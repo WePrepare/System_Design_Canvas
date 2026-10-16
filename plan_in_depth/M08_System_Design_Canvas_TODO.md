@@ -1,5 +1,9 @@
 # M08 — TODO · System Design Canvas & Diagram Understanding
 
+> **Completion: 0%** — 0 of 15 functional requirements met. **No repository.** The spec is written and, for several modules, reviewed; nothing is built. The requirement count is the spec's own, so this is a measure of scope ahead rather than of progress behind.
+>
+> _Method: `(met + ½ × partial) ÷ total`, counted from the spec, 2026-08-28. One measure applied the same way to all nineteen modules so they compare; it counts requirements, not screens or gates._
+
 Task list for taking **M8 — System Design Canvas & Diagram Understanding** to 100% of [M08_System_Design_Canvas.md](M08_System_Design_Canvas.md).
 
 > **This is the branch that holds the plan.** The `todo` branch carries the
