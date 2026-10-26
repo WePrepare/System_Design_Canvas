@@ -21,6 +21,14 @@ Legend: ✅ done · 🟡 partly done · ⬜ not started
 
 ---
 
+### 2026-10-22 — abhinav: the "System Design IRL" series plan
+
+abhinav added a content plan beside the spec on this branch (4f2a1bf):
+`plan_in_depth/Series_System_Design_IRL.md` (the episode series),
+`plan_in_depth/Series_System_Design_IRL_Sources.md`, and a first draft
+episode, `plan_in_depth/Episodes/S1E05_WhatsApp_Estimation_DRAFT.md`. No code;
+the requirements below are unchanged.
+
 ## 0. Ideas and scouting
 
 Things worth building that did not come from the spec — usually from reading
