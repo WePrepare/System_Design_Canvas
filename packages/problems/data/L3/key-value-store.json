@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "id": "key-value-store",
+  "title": "Design a Distributed Key-Value Store (Dynamo-style)",
+  "difficulty": 3,
+  "estimatedMinutes": 60,
+  "tags": ["storage", "replication", "quorum", "availability", "dynamo"],
+  "concepts": ["consistent-hashing", "replication", "eventual-consistency", "cap-theorem", "lsm-storage", "sharding"],
+  "statement": {
+    "prompt": "Design a highly available, horizontally scalable key-value store that holds hundreds of terabytes, serves millions of operations per second with low latency, and keeps working through node and network failures. Applications can tune consistency per request.",
+    "functionalRequirements": [
+      "put(key, value) and get(key) with small values (up to a few KB), and delete(key).",
+      "Automatic partitioning of data across many nodes and automatic re-balancing when nodes join or leave.",
+      "Replication across nodes (and availability zones) with tunable consistency per operation.",
+      "Optional TTL per key."
+    ],
+    "nonFunctionalRequirements": [
+      "Low latency (single-digit ms p99 within a region).",
+      "Always writable: writes succeed during node failures and partitions where possible (AP preference).",
+      "Linear scalability: add nodes to add capacity.",
+      "Durable: acknowledged writes survive node loss."
+    ],
+    "outOfScope": ["Multi-key transactions and secondary indexes", "SQL layer", "Multi-region active-active conflict resolution UI"],
+    "clarifyingQuestions": [
+      {"question": "How big is the dataset and traffic?", "answer": "100 TB of unique data and 1 million operations per second at peak.", "reveals": "node count by storage and throughput"},
+      {"question": "What consistency do applications need?", "answer": "Most are fine with eventual consistency; some need read-your-writes. Let the caller pick per request.", "reveals": "tunable quorum"},
+      {"question": "Is availability or consistency more important during partitions?", "answer": "Availability: keep accepting writes.", "reveals": "AP design with conflict resolution"},
+      {"question": "What replication factor?", "answer": "3 copies across availability zones.", "reveals": "N=3 and storage multiplier"},
+      {"question": "What is the read/write mix?", "answer": "Roughly 70% reads, 30% writes.", "reveals": "read path optimizations and LSM write path"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"peak_ops_per_sec": 1000000, "ops_per_node": 20000, "dataset_bytes": 100000000000000, "replication_n": 3, "node_disk_bytes": 8000000000000, "disk_usable_fraction": 0.7, "quorum_r": 2, "quorum_w": 2},
+    "estimates": [
+      {"name": "nodes_for_throughput", "formula": "peak_ops_per_sec / ops_per_node", "value": 50, "unit": "nodes", "explanation": "About 50 nodes are needed for throughput (counting each op once; replication adds write fan-out)."},
+      {"name": "replicated_bytes", "formula": "dataset_bytes * replication_n", "value": 300000000000000, "unit": "bytes", "explanation": "With three replicas: 300 TB on disk."},
+      {"name": "nodes_for_storage", "formula": "replicated_bytes / (node_disk_bytes * disk_usable_fraction)", "value": 53.57, "unit": "nodes", "explanation": "At 8 TB disks with 70% usable, storage needs about 53.6 nodes, so capacity drives sizing (add headroom for compaction and rebalancing)."},
+      {"name": "quorum_overlap", "formula": "quorum_r + quorum_w - replication_n", "value": 1, "unit": "replicas", "explanation": "R + W - N = 1 replicas: any read quorum overlaps any write quorum in at least that many replicas, so with R=2, W=2, N=3 a read sees the latest acknowledged write (absent failures during sloppy quorum)."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Nodes form a consistent-hash ring with virtual nodes. Each key is stored on N=3 successive nodes (preference list) placed in different availability zones. Any node can act as coordinator: a client request goes to a coordinator (via smart client or load balancer), which forwards to the replicas; writes succeed after W acks, reads after R responses, with R+W>N for read-your-writes. Failures are handled with sloppy quorum and hinted handoff; replicas diverge are repaired by read repair and background anti-entropy using Merkle trees. Conflicts from concurrent writes are detected with vector clocks (or resolved with last-write-wins timestamps). Each node stores data in an LSM-tree engine: commit log (WAL), memtable, immutable SSTables, compaction. Membership and failure detection use gossip, with a coordination service for the ring configuration.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Application clients (smart client)", "purpose": "Route requests, choose consistency level."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer (optional)", "purpose": "Entry for thin clients.", "replicas": 2},
+      {"id": "coord", "type": "app_service", "label": "Coordinator layer (any node can coordinate)", "purpose": "Forward to replicas, gather quorum, resolve versions, read repair.", "replicas": 60},
+      {"id": "nodes", "type": "nosql_db", "label": "Storage nodes (LSM-tree engine)", "purpose": "Own ring ranges; WAL + memtable + SSTables; replicate N=3 across AZs.", "replicas": 3},
+      {"id": "ring", "type": "coordination_service", "label": "Ring / membership service", "purpose": "Authoritative ring config; seeds for gossip; node join/leave workflow.", "replicas": 5},
+      {"id": "repair", "type": "worker", "label": "Anti-entropy + hinted handoff workers", "purpose": "Merkle tree comparison, replay hints, streaming data on rebalance.", "replicas": 20},
+      {"id": "backup", "type": "object_store", "label": "Snapshot backups", "purpose": "Periodic SSTable snapshots for disaster recovery."},
+      {"id": "mon", "type": "metrics_monitoring", "label": "Metrics / alerting", "purpose": "Latency, compaction backlog, hint queue depth, replica lag."}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "get/put", "protocol": "RPC"},
+      {"from": "lb", "to": "coord", "label": "any coordinator", "protocol": "RPC"},
+      {"from": "coord", "to": "nodes", "label": "replicate to N, wait for R/W", "protocol": "RPC"},
+      {"from": "coord", "to": "ring", "label": "fetch ring config", "protocol": "etcd API"},
+      {"from": "nodes", "to": "repair", "label": "hints and Merkle diffs", "protocol": "async", "async": true},
+      {"from": "repair", "to": "nodes", "label": "repair divergent replicas", "protocol": "RPC"},
+      {"from": "nodes", "to": "backup", "label": "snapshot SSTables", "protocol": "HTTPS"},
+      {"from": "nodes", "to": "mon", "label": "metrics", "protocol": "metrics"}
+    ],
+    "apiDesign": [
+      {"method": "PUT", "path": "put(key, value, ttl?, consistency=QUORUM|ONE|ALL)", "response": "ack | error", "description": "Coordinator writes to N replicas and returns after W acks."},
+      {"method": "GET", "path": "get(key, consistency)", "response": "value(s) + version context", "description": "Returns the latest value or multiple conflicting versions to be reconciled by the client if vector clocks are used."},
+      {"method": "DELETE", "path": "delete(key)", "response": "ack", "description": "Writes a tombstone retained until GC grace period passes so deletes propagate during repairs."}
+    ],
+    "dataModel": [
+      {"entity": "KeyValueRecord", "store": "nodes", "fields": ["key", "value", "version (vector clock or timestamp)", "ttl", "tombstone flag"], "keysAndIndexes": "Partition by hash(key) on the ring; within a node, SSTables sorted by key with Bloom filters and sparse indexes.", "rationale": "LSM trees turn random writes into sequential I/O, matching the write-heavy distributed workload; Bloom filters limit read amplification."},
+      {"entity": "RingConfig", "store": "ring", "fields": ["version", "nodes[{id, zone, tokens[], state}]"], "keysAndIndexes": "Versioned config.", "rationale": "Small but critical metadata that must be consistent."}
+    ],
+    "keyDecisions": [
+      {"decision": "Partitioning", "chosen": "Consistent hashing with virtual nodes", "alternatives": ["hash mod N", "Range partitioning with a directory"], "tradeoff": "Virtual nodes spread load and make adding nodes move small slices from many nodes. Range partitioning supports scans but suffers hotspots and needs a split/merge directory."},
+      {"decision": "Consistency model", "chosen": "Tunable quorums (N, R, W) with eventual consistency by default", "alternatives": ["Strong consistency via consensus (Raft) per partition"], "tradeoff": "Quorum-based AP is highly available and low latency but allows stale reads and conflicts; Raft per range gives linearizability at the cost of availability during partitions and leader latency."},
+      {"decision": "Conflict resolution", "chosen": "Vector clocks with client or app-level merge (or LWW for simple cases)", "alternatives": ["Last-write-wins by timestamp only"], "tradeoff": "LWW is simple but silently drops concurrent updates and depends on clock sync. Vector clocks preserve concurrency but add metadata and complexity for clients."},
+      {"decision": "Failure handling", "chosen": "Sloppy quorum + hinted handoff, read repair, Merkle-tree anti-entropy", "alternatives": ["Strict quorum only"], "tradeoff": "Sloppy quorum keeps writes available during node failures; it weakens the guarantee that a read quorum sees the latest write until hints are delivered."},
+      {"decision": "Storage engine", "chosen": "LSM tree (WAL, memtable, SSTables, compaction)", "alternatives": ["B-tree"], "tradeoff": "LSM gives high write throughput and compression with read amplification mitigated by Bloom filters and compaction; B-trees give predictable reads but random write I/O."}
+    ],
+    "bottlenecks": ["Compaction I/O competing with foreground traffic.", "Hot keys on a single replica set.", "Rebalancing data streams when nodes join.", "Tail latency from slow replicas."],
+    "failureModes": [
+      {"failure": "Replica node down", "impact": "Fewer copies; writes need hinted handoff.", "mitigation": "Sloppy quorum writes to a stand-in node with hints; replay on recovery; repair after prolonged outage."},
+      {"failure": "Network partition between zones", "impact": "Divergent writes.", "mitigation": "Accept writes on both sides (AP); reconcile with vector clocks/anti-entropy after heal."},
+      {"failure": "Disk failure or data corruption", "impact": "Loss of one replica.", "mitigation": "Checksums, re-replication from other replicas, snapshot restore."},
+      {"failure": "Tombstones removed too early", "impact": "Deleted data resurrects.", "mitigation": "gc_grace period longer than max repair interval."},
+      {"failure": "Coordinator crashes mid-write", "impact": "Write may have reached only some replicas.", "mitigation": "Client retry (idempotent by key+version), read repair converges replicas."}
+    ],
+    "scalingPath": ["Single node LSM store with replication to a follower.", "Consistent-hash ring with N=3 and quorum reads/writes.", "Add rack/zone-aware placement, anti-entropy, and smart clients.", "Multi-region replication with per-region quorums and conflict resolution (CRDT-style types)."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Consistency/availability needs and scale.", "check": {"kind": "llm", "expectedPoints": ["AP vs CP preference", "Tunable consistency", "Replication factor and AZ placement", "Data size and ops/s"], "partialCredit": "Half if CAP not discussed."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Node counts from throughput and storage.", "check": {"kind": "llm", "expectedPoints": ["About 50 nodes for throughput", "300 TB replicated needs about 54 nodes at 8 TB x 70%", "Quorum overlap math R+W>N"], "partialCredit": "Partial if replication multiplier missed."}},
+    {"id": "hld-coord", "category": "high-level-design", "weight": 5, "description": "Cluster membership / coordination.", "check": {"kind": "deterministic", "op": "hasType", "type": "coordination_service"}},
+    {"id": "hld-async", "category": "high-level-design", "weight": 8, "description": "Background repair / handoff workers.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "hld-backup", "category": "high-level-design", "weight": 5, "description": "Backups to object storage.", "check": {"kind": "deterministic", "op": "hasType", "type": "object_store"}},
+    {"id": "deep-dynamo", "category": "deep-dive", "weight": 20, "description": "Ring, quorums, failure handling, conflict resolution, storage engine.", "check": {"kind": "llm", "expectedPoints": ["Consistent hashing with vnodes and preference list", "Quorum N/R/W reasoning", "Hinted handoff, read repair, Merkle-tree anti-entropy", "Vector clocks vs LWW", "LSM tree write/read path"], "partialCredit": "Half for ring and replication without failure handling."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "API with consistency levels and record format.", "check": {"kind": "llm", "expectedPoints": ["put/get/delete with consistency", "Versioning metadata", "Tombstones and TTL"], "partialCredit": "Half if tombstones missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "AP vs CP, LWW vs vector clocks, LSM vs B-tree.", "check": {"kind": "llm", "expectedPoints": ["CAP/PACELC reasoning", "Conflict resolution trade-offs", "LSM vs B-tree"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failures, rebalancing, compaction, hot keys.", "check": {"kind": "llm", "expectedPoints": ["Node failure and partition handling", "Rebalancing on join/leave", "Compaction impact", "Hot key mitigation"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Storage replicated at least 3x.", "check": {"kind": "deterministic", "op": "replicated", "type": "nosql_db", "min": 3}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "How does a key map to the nodes that store it?", "expectedPoints": ["Hash to ring position", "Walk clockwise to N distinct nodes (preference list)", "Virtual nodes for balance"]},
+    {"tier": 1, "question": "What do R, W and N mean and what does R+W>N guarantee?", "expectedPoints": ["Read and write quorum sizes", "Overlap ensures a read intersects the latest write", "Latency/availability trade-off per setting"]},
+    {"tier": 2, "question": "One replica is down during a write. How does the write succeed and how does the replica catch up?", "expectedPoints": ["Sloppy quorum to stand-in node", "Hinted handoff replay", "Anti-entropy if down long"]},
+    {"tier": 2, "question": "Two clients write the same key concurrently to different replicas. What happens?", "expectedPoints": ["Concurrent versions detected via vector clocks", "Return siblings for app merge or LWW", "Trade-offs of each"]},
+    {"tier": 3, "question": "Why do deleted keys sometimes come back, and how do you prevent it?", "expectedPoints": ["Tombstones removed before all replicas saw them", "gc_grace longer than repair interval", "Regular repairs"]},
+    {"tier": 3, "question": "A customer needs linearizable compare-and-set on some keys. How would you offer it?", "expectedPoints": ["Per-partition consensus (Paxos/Raft) for those keys", "Lightweight transactions at higher latency", "Cost to availability"]}
+  ],
+  "hints": ["What decides which nodes hold a key, and what happens when a node joins?", "If you require acks from all replicas, what happens when one is down?", "How do replicas that missed a write catch up later?"],
+  "commonMistakes": ["hash mod N partitioning.", "Requiring all replicas to ack every write.", "Assuming clocks are synchronized for ordering.", "Ignoring tombstone lifetime.", "No plan for rebalancing."],
+  "redFlags": ["Cannot reason about quorum overlap.", "Treats a network partition as impossible."],
+  "sources": [{"title": "DeCandia et al., 'Dynamo: Amazon's Highly Available Key-value Store' (SOSP 2007)", "note": "Primary source for ring, sloppy quorum, hinted handoff, vector clocks, Merkle trees."}, {"title": "Lakshman & Malik, 'Cassandra - A Decentralized Structured Storage System'", "note": "LSM engine and gossip membership."}, {"title": "O'Neil et al., 'The Log-Structured Merge-Tree'", "note": "LSM trees."}],
+  "reviewStatus": "draft"
+}

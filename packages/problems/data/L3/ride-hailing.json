@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "ride-hailing",
+  "title": "Design a Ride-Hailing Service (Uber / Lyft)",
+  "difficulty": 3,
+  "estimatedMinutes": 60,
+  "tags": ["geo-spatial", "real-time", "matching", "location"],
+  "concepts": ["geo-spatial", "websockets", "event-streaming", "sharding", "capacity-estimation", "hot-keys", "eventual-consistency"],
+  "statement": {
+    "prompt": "Design the backend of a ride-hailing app. Riders request a ride, nearby drivers are matched in seconds, both see live locations, and the trip is tracked and paid. Millions of driver location updates arrive constantly, and matching must be fast and correct (a driver gets at most one ride at a time).",
+    "functionalRequirements": [
+      "Drivers send periodic location updates while online.",
+      "Riders request a ride; the system finds nearby available drivers and matches one.",
+      "Rider and driver see each other's live location and ETA during the trip.",
+      "Trip lifecycle: requested, matched, en route, in progress, completed, with fare computation and payment."
+    ],
+    "nonFunctionalRequirements": [
+      "Match latency of a few seconds.",
+      "A driver must not be assigned two concurrent rides (strong correctness for matching).",
+      "Location data is high volume but only the latest location matters for matching.",
+      "Highly available in every city; degrade gracefully."
+    ],
+    "outOfScope": ["Pricing/surge algorithm details", "Routing engine internals", "Driver onboarding and KYC"],
+    "clarifyingQuestions": [
+      {"question": "How many drivers are online at peak and how often do they report location?", "answer": "About 1 million drivers online, each reporting every 4 seconds.", "reveals": "location write throughput"},
+      {"question": "How many ride requests per day?", "answer": "20 million rides per day, with peaks 5x the average.", "reveals": "matching QPS"},
+      {"question": "What radius defines 'nearby'?", "answer": "Start at about 2 km and expand if no driver accepts.", "reveals": "geospatial query"},
+      {"question": "How accurate must driver locations be in the index?", "answer": "A few seconds stale is fine.", "reveals": "in-memory latest-location index"},
+      {"question": "Do we keep location history?", "answer": "Yes, for trips and analytics, but it is not on the matching path.", "reveals": "separate hot and history paths"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"active_drivers": 1000000, "location_interval_sec": 4, "bytes_per_update": 100, "rides_per_day": 20000000, "seconds_per_day": 86400, "peak_factor": 5, "online_hours_fraction": 0.5, "geo_entry_bytes": 100},
+    "estimates": [
+      {"name": "location_qps", "formula": "active_drivers / location_interval_sec", "value": 250000, "unit": "updates/s", "explanation": "About 250K updates/s location updates per second at peak."},
+      {"name": "location_bandwidth_bytes", "formula": "location_qps * bytes_per_update", "value": 25000000, "unit": "bytes/s", "explanation": "25 MB/s of ingest: modest bandwidth but very high request rate."},
+      {"name": "geo_index_bytes", "formula": "active_drivers * geo_entry_bytes", "value": 100000000, "unit": "bytes", "explanation": "The latest-position index for all online drivers is only about 100 MB, so it fits in memory (shard by city/region for throughput)."},
+      {"name": "avg_ride_qps", "formula": "rides_per_day / seconds_per_day", "value": 231.5, "unit": "rides/s", "explanation": "About 232 rides/s ride requests per second on average."},
+      {"name": "peak_ride_qps", "formula": "avg_ride_qps * peak_factor", "value": 1158, "unit": "rides/s", "explanation": "About 1,158 rides/s at peak: tiny compared with location writes."},
+      {"name": "history_bytes_day", "formula": "location_qps * online_hours_fraction * bytes_per_update * seconds_per_day", "value": 1080000000000, "unit": "bytes/day", "explanation": "Keeping full location history costs about 1.08 TB/day per day, so stream to cheap storage and downsample."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Drivers stream locations over persistent connections to a Location Service that writes the latest position into an in-memory geospatial index (geohash/S2 cells in Redis, sharded by city) and appends the update to an event stream for history, ETA models and analytics. A ride request goes to the Matching Service, which queries the geo index for candidate drivers within a radius, ranks them (ETA, rating), and offers the ride to the best driver through the WebSocket gateway. Driver assignment uses an atomic claim (compare-and-set on driver state) so one driver cannot get two rides. The Trip Service owns trip state in a database; payments run asynchronously through an external provider. Riders receive live updates over WebSocket.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Rider + driver apps", "purpose": "Request rides, report location, show live trip."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Distributes traffic.", "replicas": 3},
+      {"id": "gw", "type": "api_gateway", "label": "API Gateway", "purpose": "Auth, rate limits, routing."},
+      {"id": "ws", "type": "websocket_gateway", "label": "WebSocket gateways", "purpose": "Persistent connections for driver pings, ride offers, live tracking.", "replicas": 100},
+      {"id": "loc", "type": "app_service", "label": "Location Service", "purpose": "Ingest driver locations, update geo index, publish events.", "replicas": 50},
+      {"id": "match", "type": "app_service", "label": "Matching Service", "purpose": "Find nearby drivers, rank, offer, assign atomically.", "replicas": 30},
+      {"id": "trip", "type": "app_service", "label": "Trip Service", "purpose": "Trip state machine, fare calculation, history.", "replicas": 30},
+      {"id": "geo", "type": "cache", "label": "Geo index + driver state (Redis)", "purpose": "Latest driver positions by cell; driver availability state with atomic claim.", "replicas": 3},
+      {"id": "events", "type": "event_stream", "label": "Location event stream", "purpose": "Durable log of location updates and trip events.", "replicas": 3},
+      {"id": "hist", "type": "nosql_db", "label": "Location / event history store", "purpose": "Trip routes and analytics data.", "replicas": 3},
+      {"id": "tripdb", "type": "sql_db", "label": "Trips DB", "purpose": "Trip records, riders, drivers; strong consistency.", "replicas": 3},
+      {"id": "maps", "type": "external_service", "label": "Maps / routing / payments providers", "purpose": "ETA, routes, payment charge."},
+      {"id": "notify", "type": "notification_service", "label": "Push notifications", "purpose": "Offer and status pushes when apps are backgrounded.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "ride requests", "protocol": "HTTPS"},
+      {"from": "client", "to": "ws", "label": "live location / offers", "protocol": "WebSocket"},
+      {"from": "lb", "to": "gw", "label": "route", "protocol": "HTTP"},
+      {"from": "gw", "to": "match", "label": "request ride", "protocol": "HTTP"},
+      {"from": "gw", "to": "trip", "label": "trip actions", "protocol": "HTTP"},
+      {"from": "ws", "to": "loc", "label": "driver location pings", "protocol": "gRPC"},
+      {"from": "loc", "to": "geo", "label": "GEOADD latest position", "protocol": "RESP"},
+      {"from": "loc", "to": "events", "label": "append location event", "protocol": "async", "async": true},
+      {"from": "events", "to": "hist", "label": "archive", "protocol": "async", "async": true},
+      {"from": "match", "to": "geo", "label": "nearby drivers + atomic claim", "protocol": "RESP"},
+      {"from": "match", "to": "ws", "label": "ride offer to driver", "protocol": "gRPC"},
+      {"from": "match", "to": "maps", "label": "ETA ranking", "protocol": "HTTPS"},
+      {"from": "match", "to": "trip", "label": "create trip on accept", "protocol": "gRPC"},
+      {"from": "trip", "to": "tripdb", "label": "trip state", "protocol": "SQL"},
+      {"from": "trip", "to": "maps", "label": "payment on completion", "protocol": "HTTPS"},
+      {"from": "match", "to": "notify", "label": "push if app backgrounded", "protocol": "async", "async": true}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/rides", "request": "{ riderId, pickup{lat,lng}, dropoff{lat,lng}, productType }", "response": "202 { rideId }", "description": "Creates a request; updates come via WebSocket."},
+      {"method": "WS", "path": "/ws/driver", "request": "{ type: 'location', lat, lng, heading, ts } / { type: 'accept', rideId }", "response": "{ type: 'offer', rideId, pickup, expiresIn }", "description": "Driver channel for location and offers."},
+      {"method": "POST", "path": "/api/v1/trips/{id}/events", "request": "{ type: 'arrived|started|completed' }", "response": "200", "description": "Drives the trip state machine."}
+    ],
+    "dataModel": [
+      {"entity": "DriverLocation", "store": "geo", "fields": ["driverId", "lat", "lng", "cellId", "status (AVAILABLE|OFFERED|ON_TRIP)", "updatedAt"], "keysAndIndexes": "Geo index keyed by cell (geohash precision ~6-7 or S2 level ~13); sharded by city.", "rationale": "Only the latest position matters for matching, so overwrite in memory; history goes to the stream."},
+      {"entity": "Trip", "store": "tripdb", "fields": ["tripId (PK)", "riderId", "driverId", "status", "pickup", "dropoff", "fare", "timestamps"], "keysAndIndexes": "Index (riderId, createdAt), (driverId, createdAt).", "rationale": "Strong consistency and transactions for state transitions and payment."},
+      {"entity": "LocationEvent", "store": "hist", "fields": ["driverId", "ts", "lat", "lng", "tripId?"], "keysAndIndexes": "Partition by (driverId, day).", "rationale": "Append-heavy time series for analytics and dispute resolution."}
+    ],
+    "keyDecisions": [
+      {"decision": "Geospatial index", "chosen": "Geohash/S2 cell index in Redis, query cell and neighbors", "alternatives": ["Quadtree in memory", "SQL with lat/lng B-tree", "PostGIS spatial index"], "tradeoff": "SQL range scans on lat/lng are inefficient at 250K writes/s. Cell-based indexes make nearby queries a few key lookups; quadtrees adapt to density but are harder to shard and update at this write rate."},
+      {"decision": "Location write path", "chosen": "Overwrite latest in memory; append to a log asynchronously", "alternatives": ["Write every update to a database"], "tradeoff": "Synchronous DB writes at 250K/s are unnecessary for matching; the log provides history without being on the critical path."},
+      {"decision": "Avoiding double assignment", "chosen": "Atomic claim on driver state (Redis Lua/CAS) before sending the offer", "alternatives": ["Check-then-set", "Distributed lock"], "tradeoff": "Check-then-set races across matching servers. An atomic transition AVAILABLE to OFFERED guarantees one offer at a time, with a timeout to release."},
+      {"decision": "Sharding", "chosen": "By geographic region/city", "alternatives": ["Hash by driverId"], "tradeoff": "Geo sharding keeps nearby queries local to one shard but cities have uneven density (hot shards); hash sharding balances load but scatters nearby drivers."},
+      {"decision": "Offer strategy", "chosen": "Sequential offers to ranked drivers with timeout, expanding radius", "alternatives": ["Broadcast to all nearby drivers"], "tradeoff": "Broadcast wastes driver attention and creates race conditions; sequential is fairer but slower, so tune timeouts or offer to a small batch."}
+    ],
+    "bottlenecks": ["Location write throughput (250K/s).", "Dense areas (airports, events) creating hot cells.", "Matching latency under spikes.", "WebSocket connection fan-out."],
+    "failureModes": [
+      {"failure": "Redis shard for a city fails", "impact": "Matching blocked there.", "mitigation": "Replicas with failover; drivers re-ping within seconds to rebuild the index; fall back to a degraded wider-radius search."},
+      {"failure": "Driver app loses connection mid-offer", "impact": "Offer pending.", "mitigation": "Offer TTL, release driver state, offer next driver."},
+      {"failure": "Duplicate accept/complete events", "impact": "Double state transition or double charge.", "mitigation": "Idempotent state machine with version checks and idempotent payment keys."},
+      {"failure": "Payment provider outage", "impact": "Completed trips cannot be charged.", "mitigation": "Retry queue, charge later, mark trip payment pending."}
+    ],
+    "scalingPath": ["One city: single geo index and database.", "Region-based sharding with a routing layer by pickup location.", "Dedicated hot-cell handling and batch matching optimization.", "Global multi-region deployment, ML-based ETA/ranking, and supply-demand pricing."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Matching, tracking, correctness and scale.", "check": {"kind": "llm", "expectedPoints": ["Location update rate and driver count", "Match radius and latency", "No double assignment", "Trip lifecycle and payments"], "partialCredit": "Half if only matching."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Location QPS dominates.", "check": {"kind": "llm", "expectedPoints": ["About 250K location updates/s", "Ride requests only a few hundred/s", "Geo index fits in memory"], "partialCredit": "Partial if location load missed."}},
+    {"id": "hld-ws", "category": "high-level-design", "weight": 5, "description": "Persistent connections for live updates.", "check": {"kind": "deterministic", "op": "hasType", "type": "websocket_gateway"}},
+    {"id": "hld-geo", "category": "high-level-design", "weight": 8, "description": "App services use an in-memory geo index.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-stream", "category": "high-level-design", "weight": 5, "description": "Event stream for location history.", "check": {"kind": "deterministic", "op": "hasType", "type": "event_stream"}},
+    {"id": "deep-geo-match", "category": "deep-dive", "weight": 20, "description": "Geospatial indexing, matching flow, atomic driver assignment.", "check": {"kind": "llm", "expectedPoints": ["Geohash/S2/quadtree and neighbor-cell queries", "Latest-only index vs history log", "Atomic claim to avoid double assignment", "Offer timeout and re-offer", "Sharding by region and hot cells"], "partialCredit": "Half for geohash without matching correctness."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "APIs and data models.", "check": {"kind": "llm", "expectedPoints": ["Ride request and driver WebSocket protocol", "Driver location model", "Trip state machine and schema"], "partialCredit": "Half if only REST."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Index choice, consistency per path, offer strategy.", "check": {"kind": "llm", "expectedPoints": ["Geo structures compared", "Strong consistency for matching/trips vs eventual for locations", "Sequential vs broadcast offers"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failures, hot spots, scaling.", "check": {"kind": "llm", "expectedPoints": ["Redis failure and index rebuild", "Idempotent trip transitions", "Hot cells at events/airports", "Payment retry"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Matching/location services replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "How do you find drivers within 2 km of a rider efficiently?", "expectedPoints": ["Cell-based geo index (geohash/S2)", "Query rider's cell and neighbors", "Filter by exact distance and rank"]},
+    {"tier": 1, "question": "Why not store every location update in your main database?", "expectedPoints": ["250K writes/s", "Only latest matters for matching", "Append to a log for history"]},
+    {"tier": 2, "question": "Two riders request at the same moment and both pick the same best driver. What prevents double assignment?", "expectedPoints": ["Atomic state transition (CAS)", "Loser moves to next candidate", "Offer timeout releases driver"]},
+    {"tier": 2, "question": "A concert ends and 20,000 riders request in one square kilometer. What breaks?", "expectedPoints": ["Hot cell/shard", "Demand exceeds supply, batching matches", "Surge pricing, queueing, and backpressure"]},
+    {"tier": 3, "question": "The Redis geo shard for a city goes down. How does matching recover?", "expectedPoints": ["Replica promotion", "Drivers re-report within seconds to repopulate", "Temporary degraded search or queue"]},
+    {"tier": 3, "question": "How do you keep rider and driver live tracking consistent when a driver's phone drops connection?", "expectedPoints": ["Last known position with staleness indicators", "Dead-reckoning/map matching on client", "Reconnect resync and push fallback"]}
+  ],
+  "hints": ["Which data matters for matching: every location update or just the latest?", "How can you turn a distance query into a few key lookups?", "What must be atomic to avoid assigning one driver to two riders?"],
+  "commonMistakes": ["SQL lat/lng range queries for nearby search.", "Persisting every location to the OLTP database.", "Check-then-assign races.", "Ignoring density hot spots."],
+  "redFlags": ["No spatial index idea.", "Cannot explain how double assignment is prevented."],
+  "sources": [{"title": "Uber Engineering: H3 hexagonal hierarchical spatial index; DISCO dispatch system articles", "note": "Spatial indexing and dispatch ideas; verify specifics."}, {"title": "Alex Xu, System Design Interview Vol. 2, Proximity Service / Nearby Friends chapters", "note": "Geohash and location update patterns."}],
+  "reviewStatus": "draft"
+}

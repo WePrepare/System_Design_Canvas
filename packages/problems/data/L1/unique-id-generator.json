@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "id": "unique-id-generator",
+  "title": "Design a Distributed Unique ID Generator",
+  "difficulty": 1,
+  "estimatedMinutes": 30,
+  "tags": ["infrastructure", "ids", "time-ordered", "classic"],
+  "concepts": ["id-generation", "capacity-estimation", "load-balancing", "api-design"],
+  "statement": {
+    "prompt": "Design a service that hands out globally unique 64-bit IDs to many other services at very high rates. IDs should be roughly sortable by creation time and must never repeat, even across data centers and after failures.",
+    "functionalRequirements": [
+      "Return a unique ID on request (single and batch).",
+      "IDs are roughly ordered by time so database indexes stay efficient.",
+      "IDs fit in 64 bits (numeric, compact).",
+      "Uniqueness holds across multiple servers and data centers."
+    ],
+    "nonFunctionalRequirements": [
+      "Very low latency (sub-millisecond) and high throughput.",
+      "Highly available: no single point of failure.",
+      "No coordination on the hot path; generation must not require a network call per ID.",
+      "Tolerates server restarts and clock irregularities without duplicating IDs."
+    ],
+    "outOfScope": ["Cryptographically unguessable IDs", "Strict global ordering"],
+    "clarifyingQuestions": [
+      {"question": "What is the peak ID generation rate?", "answer": "About 100,000 IDs per second across the company.", "reveals": "throughput"},
+      {"question": "Do IDs need to be strictly increasing globally?", "answer": "No. Sorted by time to the millisecond is enough.", "reveals": "k-sortable IDs suffice"},
+      {"question": "How long must the scheme work before IDs run out?", "answer": "At least 50 years.", "reveals": "timestamp bit budget"},
+      {"question": "Can we use 128-bit UUIDs?", "answer": "Prefer 64-bit: it must fit a numeric DB primary key.", "reveals": "rules out UUID as primary option"},
+      {"question": "How many data centers and servers?", "answer": "Up to a few hundred generator nodes across several data centers.", "reveals": "worker ID bits"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"ts_bits": 41, "worker_bits": 10, "seq_bits": 12, "peak_ids_per_sec": 100000, "avg_to_peak": 0.3, "seconds_per_day": 86400},
+    "estimates": [
+      {"name": "ids_per_worker_sec", "formula": "2 ** seq_bits * 1000", "value": 4096000, "unit": "ids/s", "explanation": "12 sequence bits give 4096 IDs per millisecond per worker, so 4.1M ids/s per worker: one node already exceeds the peak."},
+      {"name": "timestamp_years", "formula": "2 ** ts_bits / (1000 * seconds_per_day * 365)", "value": 69.73, "unit": "years", "explanation": "41 bits of milliseconds last about 69.7 years from the chosen epoch: beyond the 50-year requirement."},
+      {"name": "max_workers", "formula": "2 ** worker_bits", "value": 1024, "unit": "workers", "explanation": "10 worker bits allow 1,024 workers generator nodes (for example 32 data centers x 32 machines)."},
+      {"name": "ids_per_day", "formula": "peak_ids_per_sec * avg_to_peak * seconds_per_day", "value": 2592000000, "unit": "ids/day", "explanation": "About 2.59B ids/day IDs per day assuming the average is 30% of peak."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Snowflake-style IDs: 1 sign bit + 41 bits of millisecond timestamp since a custom epoch + 10 bits worker ID + 12 bits per-millisecond sequence. Each generator node builds IDs locally with no network call per ID. Worker IDs are assigned at boot from a small replicated registry and the node refuses to run if its clock moves backwards. A load balancer spreads client requests over several generator nodes; clients can also embed the generator as a library.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Calling services", "purpose": "Request IDs singly or in batches."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Distributes ID requests across generator nodes.", "replicas": 2},
+      {"id": "gen", "type": "id_generator", "label": "ID generator nodes (Snowflake)", "purpose": "Compose timestamp + worker + sequence locally.", "replicas": 5},
+      {"id": "registry", "type": "nosql_db", "label": "Worker ID registry", "purpose": "Assigns a unique worker ID per node at startup using a leased entry.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "GET /ids", "protocol": "HTTP"},
+      {"from": "lb", "to": "gen", "label": "route request", "protocol": "HTTP"},
+      {"from": "gen", "to": "registry", "label": "claim worker ID at boot, renew lease", "protocol": "KV API"}
+    ],
+    "apiDesign": [
+      {"method": "GET", "path": "/api/v1/ids?count=1", "response": "{ ids: [ ... ] }", "description": "count up to 1000 per call to amortize network cost."}
+    ],
+    "dataModel": [
+      {"entity": "WorkerLease", "store": "registry", "fields": ["workerId (PK, 0-1023)", "ownerNodeId", "leaseExpiresAt"], "keysAndIndexes": "Conditional write (put-if-absent / compare-and-set) to claim.", "rationale": "Only needed at startup and for lease renewal, so a tiny strongly-consistent table is enough; no ID state is stored."}
+    ],
+    "keyDecisions": [
+      {"decision": "ID scheme", "chosen": "Snowflake-style 64-bit time + worker + sequence", "alternatives": ["UUID v4", "DB auto-increment ticket server", "UUID v7 / ULID (128-bit time-ordered)"], "tradeoff": "UUIDs need no coordination but are 128-bit and random (poor index locality). A ticket server gives dense IDs but is a bottleneck and SPOF. Snowflake is compact, time-sortable and coordination-free per ID, at the cost of clock dependence and worker ID management."},
+      {"decision": "Worker ID assignment", "chosen": "Lease from a small replicated registry at startup", "alternatives": ["Static config per host", "Derive from IP/MAC"], "tradeoff": "Static config is simple but error-prone with autoscaling; IP derivation can collide. A lease prevents two live nodes using the same worker ID."},
+      {"decision": "Clock going backwards", "chosen": "Refuse to issue IDs (or wait) until clock catches up; alert", "alternatives": ["Ignore"], "tradeoff": "Waiting briefly sacrifices availability on one node for guaranteed uniqueness; the LB routes around it."},
+      {"decision": "Sequence overflow in one millisecond", "chosen": "Wait until next millisecond", "alternatives": ["Borrow from future timestamp"], "tradeoff": "4096 per ms per node is rarely hit; waiting is simplest and safe."}
+    ],
+    "bottlenecks": ["Clock synchronization quality (NTP drift, leap seconds).", "Worker ID exhaustion if nodes churn without releasing leases."],
+    "failureModes": [
+      {"failure": "System clock jumps backwards", "impact": "Could reissue past IDs.", "mitigation": "Track last timestamp; reject/wait while now < last; alarm on large drift."},
+      {"failure": "Two nodes get the same worker ID", "impact": "Duplicate IDs.", "mitigation": "Conditional-write leases with expiry; node stops generating if it cannot renew."},
+      {"failure": "Registry unavailable at boot", "impact": "New nodes cannot start.", "mitigation": "Running nodes continue (they hold leases); replicate the registry; cache last assigned ID on disk with lease re-validation."}
+    ],
+    "scalingPath": ["Start with a single node and a static worker ID.", "Add multiple nodes with registry-based worker IDs.", "Deploy per data center with reserved worker ID ranges.", "Offer a client library mode to remove the network hop."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Clarifies size, ordering, uniqueness scope and rate.", "check": {"kind": "llm", "expectedPoints": ["64-bit requirement", "Time-sortable vs strictly ordered", "Rate and lifetime", "Multi-datacenter uniqueness"], "partialCredit": "Half if only rate is asked."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Derives bit budget from rate and lifetime.", "check": {"kind": "llm", "expectedPoints": ["41 timestamp bits give about 70 years", "Sequence bits give thousands of IDs per ms per node", "Worker bits bound node count"], "partialCredit": "Partial if bit layout is stated without justification."}},
+    {"id": "hld-gen", "category": "high-level-design", "weight": 5, "description": "A dedicated generator component exists.", "check": {"kind": "deterministic", "op": "hasType", "type": "id_generator"}},
+    {"id": "hld-path", "category": "high-level-design", "weight": 8, "description": "Callers reach generators through a load balancer.", "check": {"kind": "deterministic", "op": "pathThrough", "from": "client", "through": "load_balancer", "to": "id_generator"}},
+    {"id": "hld-registry", "category": "high-level-design", "weight": 5, "description": "Generators coordinate worker IDs via a store.", "check": {"kind": "deterministic", "op": "connected", "from": "id_generator", "to": "nosql_db"}},
+    {"id": "deep-snowflake", "category": "deep-dive", "weight": 20, "description": "Explains the bit layout, worker assignment, and clock handling.", "check": {"kind": "llm", "expectedPoints": ["Concrete bit layout: timestamp, worker, sequence", "How workers get unique IDs", "Clock backward handling", "Sequence overflow in same ms"], "partialCredit": "Half for layout without failure handling."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "API (batching) and what state exists.", "check": {"kind": "llm", "expectedPoints": ["Batch endpoint or client library", "No per-ID storage", "Registry/lease model"], "partialCredit": "Half if API only."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Compares UUID, ticket server, Snowflake.", "check": {"kind": "llm", "expectedPoints": ["UUID: size and index locality", "Ticket server: SPOF and bottleneck", "Snowflake: clock dependence", "Rough vs strict ordering"], "partialCredit": "Partial if only two options compared."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure handling and scale-out.", "check": {"kind": "llm", "expectedPoints": ["Clock drift/NTP", "Worker ID collisions", "Multiple nodes per data center", "Behavior when registry is down"], "partialCredit": "Partial for generic redundancy only."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Multiple generator nodes.", "check": {"kind": "deterministic", "op": "replicated", "type": "id_generator", "min": 3}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not just use an auto-increment column in a database?", "expectedPoints": ["Single writer bottleneck and SPOF", "Hard across data centers", "Sharding auto-increment gives collisions or gaps"]},
+    {"tier": 1, "question": "Why put the timestamp in the highest bits?", "expectedPoints": ["IDs sort by time", "B-tree inserts append, good index locality"]},
+    {"tier": 2, "question": "NTP steps a node's clock back by 2 seconds. What happens?", "expectedPoints": ["Could reuse timestamps+sequence", "Detect now < lastTimestamp, wait or fail", "Alert operators"]},
+    {"tier": 2, "question": "How do you stop two new nodes from picking the same worker ID?", "expectedPoints": ["Conditional write lease in a strongly consistent store", "Lease expiry and renewal", "Node stops when lease lost"]},
+    {"tier": 3, "question": "You need 10 times more throughput on one node. What can you change?", "expectedPoints": ["More nodes; more sequence bits trade against worker bits", "Batch allocation and client-side generation", "Reconsider epoch and layout"]},
+    {"tier": 3, "question": "A data center is partitioned from the registry for an hour. What is the impact?", "expectedPoints": ["Running nodes with valid leases keep generating", "New nodes cannot join; pre-provision capacity", "Lease length trade-off"]}
+  ],
+  "hints": ["How many bits do you have, and what must each part encode?", "What makes two IDs from different machines different without talking to each other?", "What breaks if a machine's clock goes backwards?"],
+  "clues": {
+    "components": [
+      "Many services need IDs at the same time. Which design avoids one database being the bottleneck for all of them?",
+      "If every server can create IDs on its own, what must differ between servers so that two never collide?",
+      "Client, load balancer, and several ID generator nodes. At startup each node claims a unique worker ID from a small replicated registry; after that IDs are built locally with no network call."
+    ],
+    "requirements": [
+      "Ask: how many IDs per second, must they be sortable by time, how many bits, and how many data centers?",
+      "Key requirements: 64-bit, roughly time-ordered, unique across servers and data centers, and no network call per ID.",
+      "Say what is out of scope: unguessable IDs and strict global ordering."
+    ],
+    "estimation": [
+      "A 64-bit ID has to be split into parts. Which parts, and how many bits does each need?",
+      "41 bits of milliseconds lasts about 70 years; 10 bits of worker ID allows 1,024 nodes; 12 bits of sequence gives 4,096 IDs per millisecond per node.",
+      "One node can make about 4M IDs per second, so even 100K per second needs only a few nodes (for availability)."
+    ],
+    "api": [
+      "What is the simplest call a service makes? Think about asking for many IDs at once to save round trips.",
+      "GET /ids?count=N returning an array. Allow up to about 1,000 per call, or ship a client library that generates locally.",
+      "There is no per-ID storage; the only stored state is the worker-ID leases."
+    ],
+    "dataModel": [
+      "What state must survive restarts? Hint: not the IDs themselves.",
+      "Only a worker lease table: worker ID (0 to 1023), owner node, lease expiry. It is claimed with a conditional write.",
+      "The ID itself is timestamp | worker | sequence, packed into 64 bits (the sign bit unused)."
+    ],
+    "tradeoffs": [
+      "Compare UUIDs, a database auto-increment ticket server, and Snowflake-style IDs.",
+      "UUIDs are 128-bit and random (bad for indexes); a ticket server is a single bottleneck; Snowflake IDs are compact and sortable but depend on clocks.",
+      "State the cost honestly: you rely on synchronized clocks and on never giving two live nodes the same worker ID."
+    ],
+    "notes": [
+      "What if a server's clock jumps backwards? What if two nodes get the same worker ID?",
+      "Remember the last timestamp; if now is earlier, wait or refuse. Leases with an expiry stop two nodes sharing a worker ID.",
+      "Scale by adding nodes per data center with reserved worker-ID ranges, and offer a client library to skip the network hop."
+    ]
+  },
+  "commonMistakes": ["Using UUIDs without addressing the 64-bit/index requirement.", "Calling a central counter for every ID.", "Ignoring clock skew.", "Assigning worker IDs by hand with no collision protection."],
+  "redFlags": ["Cannot explain how two nodes avoid collisions.", "Believes wall clocks are perfectly synchronized."],
+  "sources": [{"title": "Twitter Snowflake (announcement and open-source README)", "note": "Original 41/10/12 bit layout."}, {"title": "Alex Xu, System Design Interview Vol. 1, chapter 7", "note": "Comparison of ID approaches."}],
+  "reviewStatus": "draft"
+}

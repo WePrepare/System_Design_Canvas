@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "id": "job-scheduler",
+  "title": "Design a Distributed Job Scheduler",
+  "difficulty": 3,
+  "estimatedMinutes": 55,
+  "tags": ["scheduling", "leader-election", "at-least-once", "fault-tolerance"],
+  "concepts": ["distributed-locks", "message-queues", "idempotency", "sharding", "backpressure", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a platform where teams register jobs to run once or on a recurring schedule (cron-like) and the system executes them reliably on a fleet of workers. Jobs must not be lost, must not run twice at the same time unintentionally, and the system must survive scheduler and worker failures.",
+    "functionalRequirements": [
+      "Create, update, pause and delete one-time and recurring jobs (cron expressions).",
+      "Execute jobs at their scheduled time on workers with retry policies and timeouts.",
+      "Track run history and status; allow manual trigger and cancellation.",
+      "Support priorities and per-tenant concurrency limits."
+    ],
+    "nonFunctionalRequirements": [
+      "Accuracy: jobs start within a few seconds of schedule.",
+      "At-least-once execution with idempotency guidance; avoid duplicate concurrent runs of the same job instance.",
+      "Highly available scheduling with no single point of failure.",
+      "Scales to tens of millions of schedules and bursts at round times (top of the hour)."
+    ],
+    "outOfScope": ["Workflow DAG orchestration (mention as extension)", "Job code packaging and sandboxing", "Billing"],
+    "clarifyingQuestions": [
+      {"question": "How many scheduled jobs and executions?", "answer": "50 million recurring jobs, averaging 24 runs per day.", "reveals": "trigger volume"},
+      {"question": "How bursty is it?", "answer": "Peak is about 10x the average due to round-time cron expressions.", "reveals": "top-of-minute spikes"},
+      {"question": "How long do jobs run?", "answer": "Most finish in about 2 seconds, some run for hours.", "reveals": "worker capacity and lease handling"},
+      {"question": "Is exactly-once required?", "answer": "No. At-least-once is fine if jobs are idempotent, but the same scheduled instance must not be started twice concurrently.", "reveals": "dedupe of triggers"},
+      {"question": "How accurate must start times be?", "answer": "Within 5 seconds.", "reveals": "polling interval / timer design"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"scheduled_jobs": 50000000, "runs_per_job_day": 24, "seconds_per_day": 86400, "peak_factor": 10, "avg_runtime_sec": 2, "slots_per_worker": 100, "run_record_bytes": 500, "history_days": 30},
+    "estimates": [
+      {"name": "runs_per_day", "formula": "scheduled_jobs * runs_per_job_day", "value": 1200000000, "unit": "runs/day", "explanation": "1.2B runs/day executions per day."},
+      {"name": "avg_trigger_qps", "formula": "runs_per_day / seconds_per_day", "value": 13890, "unit": "triggers/s", "explanation": "About 13.9K triggers/s on average."},
+      {"name": "peak_trigger_qps", "formula": "avg_trigger_qps * peak_factor", "value": 138900, "unit": "triggers/s", "explanation": "About 139K triggers/s at round-time spikes: triggers must be sharded across scheduler nodes and buffered by a queue."},
+      {"name": "peak_concurrent_runs", "formula": "peak_trigger_qps * avg_runtime_sec", "value": 277800, "unit": "runs", "explanation": "By Little's law about 278K runs execute concurrently at peak."},
+      {"name": "workers", "formula": "peak_concurrent_runs / slots_per_worker", "value": 2778, "unit": "workers", "explanation": "At 100 slots per worker, about 2,778 workers at peak; autoscale on queue depth."},
+      {"name": "history_bytes", "formula": "runs_per_day * run_record_bytes * history_days", "value": 18000000000000, "unit": "bytes", "explanation": "30 days of run history is about 18 TB: store in a partitioned store with TTL."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Job definitions live in a database partitioned by jobId hash into many shards. Scheduler nodes each own a set of shards via leases in a coordination service (etcd/ZooKeeper), so each shard has exactly one active scheduler. Every scheduler runs a time-bucketed scan (or time wheel) of its shards for jobs whose nextRunAt falls in the next window, atomically records a run instance (jobId + scheduledTime) with a unique key (deduping triggers), advances nextRunAt, and pushes the run onto a priority work queue. Workers pull runs, take a lease with heartbeats, execute with timeout, and report results; if a lease expires, the run is re-queued (at-least-once). Failures retry with backoff, then go to a dead-letter queue.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Users / services", "purpose": "Register and manage jobs."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "API traffic.", "replicas": 2},
+      {"id": "api", "type": "app_service", "label": "Job API", "purpose": "CRUD for jobs, manual trigger, status.", "replicas": 6},
+      {"id": "sql", "type": "sql_db", "label": "Job + run DB (sharded)", "purpose": "Job definitions, nextRunAt index, run instances with unique (jobId, scheduledTime).", "replicas": 3},
+      {"id": "coord", "type": "coordination_service", "label": "Coordination (etcd / ZooKeeper)", "purpose": "Shard ownership leases, leader election, worker membership.", "replicas": 5},
+      {"id": "sched", "type": "scheduler", "label": "Scheduler nodes", "purpose": "Each owns shards; scans due jobs, creates run instances, enqueues them.", "replicas": 20},
+      {"id": "queue", "type": "message_queue", "label": "Run queue (priority lanes)", "purpose": "Buffers due runs, per-tenant fairness and rate limits.", "replicas": 3},
+      {"id": "worker", "type": "worker", "label": "Worker fleet", "purpose": "Execute runs with leases, heartbeats, timeouts, retries.", "replicas": 2800},
+      {"id": "dlq", "type": "message_queue", "label": "Dead-letter queue", "purpose": "Runs that exhausted retries for inspection.", "replicas": 2},
+      {"id": "hist", "type": "nosql_db", "label": "Run history store", "purpose": "Execution logs and results with TTL.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "job API", "protocol": "HTTPS"},
+      {"from": "lb", "to": "api", "label": "route", "protocol": "HTTP"},
+      {"from": "api", "to": "sql", "label": "write job definition", "protocol": "SQL"},
+      {"from": "sched", "to": "coord", "label": "acquire/renew shard leases", "protocol": "etcd API"},
+      {"from": "sched", "to": "sql", "label": "scan due jobs; insert run (unique)", "protocol": "SQL"},
+      {"from": "sched", "to": "queue", "label": "enqueue run", "protocol": "async", "async": true},
+      {"from": "queue", "to": "worker", "label": "pull runs", "protocol": "async", "async": true},
+      {"from": "worker", "to": "sql", "label": "lease heartbeat + status", "protocol": "SQL"},
+      {"from": "worker", "to": "hist", "label": "write logs/results", "protocol": "KV API"},
+      {"from": "worker", "to": "dlq", "label": "failed after retries", "protocol": "async", "async": true}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/jobs", "request": "{ name, schedule (cron|at), payload, retryPolicy, timeoutSec, priority, tenantId }", "response": "201 { jobId, nextRunAt }", "description": "Creates a job and computes nextRunAt."},
+      {"method": "POST", "path": "/api/v1/jobs/{id}/trigger", "response": "202 { runId }", "description": "Manual run."},
+      {"method": "GET", "path": "/api/v1/jobs/{id}/runs?cursor=", "response": "{ runs[], nextCursor }", "description": "Run history."}
+    ],
+    "dataModel": [
+      {"entity": "Job", "store": "sql", "fields": ["jobId (PK)", "tenantId", "schedule", "payload", "nextRunAt", "status", "shardId"], "keysAndIndexes": "Index (shardId, nextRunAt) so each scheduler scans only its shards' due window.", "rationale": "Range scan by next run time is the scheduler's core query."},
+      {"entity": "Run", "store": "sql", "fields": ["runId", "jobId", "scheduledTime", "status", "attempt", "leaseOwner", "leaseExpiresAt"], "keysAndIndexes": "UNIQUE (jobId, scheduledTime) dedupes duplicate triggers; index (status, leaseExpiresAt).", "rationale": "The unique key guarantees one run instance per scheduled time even if two schedulers briefly overlap."},
+      {"entity": "RunLog", "store": "hist", "fields": ["runId", "startedAt", "finishedAt", "result", "logPointer"], "keysAndIndexes": "Partition by jobId; TTL.", "rationale": "High-volume append data."}
+    ],
+    "keyDecisions": [
+      {"decision": "How to find due jobs", "chosen": "Sharded scan of an indexed nextRunAt window per scheduler", "alternatives": ["Single global scheduler", "In-memory timers only", "Delay queues per job"], "tradeoff": "A single scheduler is a SPOF and bottleneck. Pure in-memory timers are lost on restart. Sharded index scans scale and survive failure; a time wheel in memory can speed the next window while the DB stays the truth."},
+      {"decision": "Scheduler HA", "chosen": "Lease-based shard ownership in a coordination service with fencing", "alternatives": ["Active/passive pair", "No coordination, rely on DB uniqueness only"], "tradeoff": "Leases give each shard one active owner and fast failover. The unique run key remains the safety net if two schedulers briefly overlap (leases can expire during GC pauses)."},
+      {"decision": "Duplicate prevention", "chosen": "Unique (jobId, scheduledTime) insert before enqueue", "alternatives": ["Distributed lock per job"], "tradeoff": "Idempotent insert is cheaper and failure-proof compared with locks that can expire mid-operation."},
+      {"decision": "Worker liveness", "chosen": "Lease + heartbeat; expired leases re-queue", "alternatives": ["Fire and forget"], "tradeoff": "Gives at-least-once on worker crash; jobs must be idempotent or use a run-scoped idempotency key."},
+      {"decision": "Burst handling", "chosen": "Pre-fetch upcoming window and buffer in a queue; jitter optional", "alternatives": ["Fire at exact time directly"], "tradeoff": "Buffering absorbs top-of-minute spikes; strict exactness is relaxed to a few seconds."}
+    ],
+    "bottlenecks": ["Database scans at round times.", "Hot tenants flooding queues.", "Coordination service load from leases.", "Long-running jobs holding worker slots."],
+    "failureModes": [
+      {"failure": "Scheduler node dies", "impact": "Its shards stop scheduling.", "mitigation": "Lease expires in seconds, another node takes ownership and scans the missed window (catch-up policy per job: run once, skip, or run all)."},
+      {"failure": "Two schedulers both think they own a shard", "impact": "Duplicate triggers.", "mitigation": "Fencing token on writes and unique run key prevent duplicate runs."},
+      {"failure": "Worker crashes mid-run", "impact": "Run stalls.", "mitigation": "Lease expiry re-queues; retries limited; job idempotency expectations documented."},
+      {"failure": "Coordination service outage", "impact": "No new lease changes.", "mitigation": "Existing owners continue until leases lapse; 5-node quorum; schedulers fail safe (stop) when they cannot renew."}
+    ],
+    "scalingPath": ["Single scheduler process with a database table for small teams.", "Shard jobs and elect shard owners via a coordination service.", "Add priority queues, tenant quotas and autoscaled worker pools.", "Add DAG workflows, calendars and multi-region failover."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Guarantees, accuracy, scale, retries.", "check": {"kind": "llm", "expectedPoints": ["At-least-once vs exactly-once", "Start-time accuracy", "Burstiness", "Retry and timeout policy"], "partialCredit": "Half if guarantees not stated."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Trigger rates, concurrency, workers.", "check": {"kind": "llm", "expectedPoints": ["About 13.9K triggers/s avg, 139K peak", "Little's law concurrency about 278K", "About 2.8K workers"], "partialCredit": "Partial if concurrency missed."}},
+    {"id": "hld-coord", "category": "high-level-design", "weight": 5, "description": "Coordination service for ownership/election.", "check": {"kind": "deterministic", "op": "hasType", "type": "coordination_service"}},
+    {"id": "hld-async", "category": "high-level-design", "weight": 8, "description": "Workers fed via an async queue.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "hld-sched-db", "category": "high-level-design", "weight": 5, "description": "Scheduler reads due jobs from the job store.", "check": {"kind": "deterministic", "op": "connected", "from": "scheduler", "to": "sql_db"}},
+    {"id": "deep-sched", "category": "deep-dive", "weight": 20, "description": "Due-job discovery, sharding, leases, dedupe, retries.", "check": {"kind": "llm", "expectedPoints": ["nextRunAt index and windowed scan or time wheel", "Shard ownership via leases with fencing", "Unique run key for dedupe", "Worker lease/heartbeat and re-queue", "Retry/backoff and DLQ"], "partialCredit": "Half for polling without HA."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Job API and run model.", "check": {"kind": "llm", "expectedPoints": ["Job and run schemas", "Unique constraint on scheduled instance", "Run history API"], "partialCredit": "Half if run model missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Exactness vs availability, locks vs unique keys.", "check": {"kind": "llm", "expectedPoints": ["At-least-once vs exactly-once trade-off", "Unique key vs distributed lock", "Strict timing vs buffering"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failures and scale.", "check": {"kind": "llm", "expectedPoints": ["Scheduler failover and catch-up policy", "Coordination service quorum", "Tenant fairness/backpressure", "Long-running job leases"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Multiple scheduler nodes.", "check": {"kind": "deterministic", "op": "replicated", "type": "scheduler", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "How does a scheduler know which jobs are due without scanning everything?", "expectedPoints": ["Index on nextRunAt (per shard)", "Scan a short upcoming window", "Optionally in-memory time wheel"]},
+    {"tier": 1, "question": "What does the worker do if it crashes in the middle of a job?", "expectedPoints": ["Lease expires, run re-queued", "At-least-once so jobs should be idempotent"]},
+    {"tier": 2, "question": "Two schedulers briefly both own the same shard. How do you prevent running a job twice?", "expectedPoints": ["Unique (jobId, scheduledTime) insert", "Fencing tokens from lease", "Idempotent enqueue"]},
+    {"tier": 2, "question": "The scheduler is down for 10 minutes. What happens to jobs that were due?", "expectedPoints": ["New owner scans missed window", "Per-job misfire policy: skip, run once, run all", "Backpressure to avoid thundering herd"]},
+    {"tier": 3, "question": "Everyone schedules at 00:00. How do you survive the spike?", "expectedPoints": ["Pre-fetch window and enqueue early", "Queue buffering and autoscaling", "Jitter/priority and tenant quotas"]},
+    {"tier": 3, "question": "How would you support job dependencies (DAGs)?", "expectedPoints": ["Run dependency graph state", "Trigger downstream on upstream success events", "Cycle detection, partial failure semantics"]}
+  ],
+  "hints": ["What is the cheapest query that tells you what to run next?", "What happens if two scheduler instances run at once?", "How do you tell that a worker died?"],
+  "commonMistakes": ["Single scheduler instance.", "In-memory timers only.", "Distributed lock per job as the only safety.", "No lease/heartbeat on running jobs.", "Ignoring misfire policy after downtime."],
+  "redFlags": ["Believes exactly-once is trivial.", "No plan for scheduler failover."],
+  "sources": [{"title": "Google SRE Book, chapter 'Distributed Periodic Scheduling with Cron'", "note": "Cron at scale, idempotency and failure modes."}, {"title": "Quartz, Airflow and Temporal documentation", "note": "Scheduling, misfire and lease concepts in real systems."}],
+  "reviewStatus": "draft"
+}

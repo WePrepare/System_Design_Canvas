@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "global-cdn",
+  "title": "Design a Global Content Delivery Network (CDN)",
+  "difficulty": 4,
+  "estimatedMinutes": 60,
+  "tags": ["edge", "caching", "routing", "global-scale", "invalidation"],
+  "concepts": ["cdn", "caching", "multi-region", "hot-keys", "consistent-hashing", "reliability-observability", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a CDN that serves static and cacheable dynamic content for thousands of customer websites from points of presence (PoPs) around the world. It should route each user to a nearby healthy edge server, achieve very high cache hit rates to protect customers' origins, propagate purges globally within seconds, and survive PoP and link failures.",
+    "functionalRequirements": [
+      "Serve HTTP(S) content from edge servers close to users, with TLS termination.",
+      "Cache according to cache-control rules and customer configuration; fetch from the customer origin on a miss.",
+      "Purge or invalidate cached content globally (by URL, tag or prefix).",
+      "Provide analytics and billing data (bytes, requests, hit ratio) per customer."
+    ],
+    "nonFunctionalRequirements": [
+      "Low latency: users are served from a PoP within about 20-30 ms network distance.",
+      "High edge hit ratio (above 95%) to shield origins.",
+      "Global purge propagation within about 5 seconds.",
+      "Highly available: survive loss of servers, PoPs and upstream links; DDoS-resilient."
+    ],
+    "outOfScope": ["Edge compute / serverless", "Video-specific packaging", "WAF rule authoring", "Network backbone engineering"],
+    "clarifyingQuestions": [
+      {"question": "What is the peak egress and number of PoPs?", "answer": "50 Tbps peak across about 200 PoPs.", "reveals": "server count and per-PoP sizing"},
+      {"question": "What are the typical hit ratios?", "answer": "Target 95% at the edge and 80% of the remaining misses at a regional tier.", "reveals": "multi-tier caching and origin load"},
+      {"question": "What is the average object size?", "answer": "Around 500 KB, with a long tail of large downloads.", "reveals": "request rate vs bytes"},
+      {"question": "How fast must purges propagate?", "answer": "Within 5 seconds worldwide.", "reveals": "control plane fan-out design"},
+      {"question": "How do we route users to PoPs?", "answer": "You decide: DNS-based or anycast.", "reveals": "routing mechanism trade-offs"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"peak_egress_tbps": 50, "avg_object_bytes": 500000, "edge_hit_ratio": 0.95, "regional_hit_ratio": 0.8, "server_gbps": 40, "pops": 200},
+    "estimates": [
+      {"name": "egress_bytes_per_sec", "formula": "peak_egress_tbps * 1000000000000 / 8", "value": 6250000000000, "unit": "bytes/s", "explanation": "6.25 TB/s of peak egress."},
+      {"name": "peak_rps", "formula": "egress_bytes_per_sec / avg_object_bytes", "value": 12500000, "unit": "requests/s", "explanation": "With ~500 KB objects, about 12.5M requests/s requests per second globally."},
+      {"name": "edge_servers", "formula": "peak_egress_tbps * 1000 / server_gbps", "value": 1250, "unit": "servers", "explanation": "At 40 Gbps per server, about 1,250 servers just for bandwidth (plus N+1 headroom)."},
+      {"name": "servers_per_pop", "formula": "edge_servers / pops", "value": 6.25, "unit": "servers", "explanation": "Roughly 6.25 servers per PoP on average, but traffic is very uneven: large PoPs have hundreds, small ones a handful."},
+      {"name": "origin_fraction", "formula": "(1 - edge_hit_ratio) * (1 - regional_hit_ratio)", "value": 0.01, "unit": "fraction", "explanation": "Only 0.01 fraction of requests reach customer origins after two cache tiers."},
+      {"name": "origin_egress_gbps", "formula": "peak_egress_tbps * 1000 * origin_fraction", "value": 500, "unit": "Gbps", "explanation": "Customer origins see about 500 Gbps in total instead of 50,000 Gbps: the CDN's core value."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Users resolve a customer hostname through the CDN's authoritative DNS (with geo/latency-aware routing and health checks; anycast IPs are an alternative) which returns a nearby healthy PoP. Within a PoP a load balancer spreads requests across edge cache servers using consistent hashing on URL so each object lives on few servers, increasing hit ratio. Edge servers terminate TLS and serve from memory/SSD; on a miss they ask a regional (mid-tier) cache, which in turn asks an origin shield and finally the customer origin, with request collapsing so thousands of concurrent misses for one object result in a single origin fetch. A control plane distributes customer configuration and purge commands to all PoPs over a pub/sub fan-out and records purges by version so edge servers apply them within seconds. Logs stream to an analytics pipeline for billing and monitoring.",
+    "components": [
+      {"id": "client", "type": "client", "label": "End users", "purpose": "Request content."},
+      {"id": "dns", "type": "dns", "label": "CDN authoritative DNS (geo-aware)", "purpose": "Maps hostname to the best PoP using location, load and health.", "replicas": 10},
+      {"id": "edge", "type": "cdn", "label": "Edge PoPs (cache servers)", "purpose": "TLS termination, SSD/RAM cache, consistent hashing within the PoP.", "replicas": 200},
+      {"id": "regional", "type": "cache", "label": "Regional mid-tier caches", "purpose": "Aggregate misses from many PoPs; larger capacity.", "replicas": 30},
+      {"id": "shield", "type": "app_service", "label": "Origin shield + request collapsing", "purpose": "Single point of contact to the origin per region; collapses duplicate misses; retries and failover.", "replicas": 10},
+      {"id": "origin", "type": "external_service", "label": "Customer origins", "purpose": "Source of truth for content."},
+      {"id": "ctrl", "type": "app_service", "label": "Control plane (config + purge API)", "purpose": "Customer config, purge requests, certificate management.", "replicas": 6},
+      {"id": "cfg", "type": "nosql_db", "label": "Config / purge ledger", "purpose": "Versioned customer configs and purge records.", "replicas": 3},
+      {"id": "bus", "type": "pubsub", "label": "Global config + purge pub/sub", "purpose": "Fan-out to all PoPs within seconds.", "replicas": 5},
+      {"id": "logs", "type": "event_stream", "label": "Edge log stream", "purpose": "Request logs from PoPs for analytics and billing.", "replicas": 5},
+      {"id": "agg", "type": "stream_processor", "label": "Analytics aggregation", "purpose": "Per-customer bytes, requests, hit ratio; attack detection.", "replicas": 20},
+      {"id": "mon", "type": "metrics_monitoring", "label": "Health + metrics", "purpose": "PoP health feeds DNS steering; alerts."}
+    ],
+    "edges": [
+      {"from": "client", "to": "dns", "label": "resolve hostname", "protocol": "DNS"},
+      {"from": "client", "to": "edge", "label": "HTTPS GET", "protocol": "HTTPS"},
+      {"from": "edge", "to": "regional", "label": "edge miss", "protocol": "HTTPS"},
+      {"from": "regional", "to": "shield", "label": "regional miss", "protocol": "HTTPS"},
+      {"from": "shield", "to": "origin", "label": "collapsed origin fetch", "protocol": "HTTPS"},
+      {"from": "ctrl", "to": "cfg", "label": "store configs + purges", "protocol": "KV API"},
+      {"from": "ctrl", "to": "bus", "label": "publish config/purge", "protocol": "async", "async": true},
+      {"from": "bus", "to": "edge", "label": "apply purge/config", "protocol": "async", "async": true},
+      {"from": "edge", "to": "logs", "label": "request logs", "protocol": "async", "async": true},
+      {"from": "logs", "to": "agg", "label": "consume", "protocol": "async", "async": true},
+      {"from": "edge", "to": "mon", "label": "health + metrics", "protocol": "metrics"},
+      {"from": "mon", "to": "dns", "label": "steer traffic away from unhealthy PoPs", "protocol": "API"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/purge", "request": "{ type: url|tag|prefix|all, targets[] }", "response": "202 { purgeId }", "description": "Writes to the purge ledger and publishes; edges apply by version number."},
+      {"method": "PUT", "path": "/api/v1/properties/{id}", "request": "{ origin, cacheRules, tls, headers }", "response": "200", "description": "Customer configuration pushed to all PoPs."},
+      {"method": "GET", "path": "/api/v1/analytics?customer=&from=&to=", "response": "bytes, requests, hit ratio series", "description": "Reporting from aggregated logs."}
+    ],
+    "dataModel": [
+      {"entity": "CacheEntry", "store": "edge", "fields": ["cacheKey = host + path + vary", "body", "headers", "ttl/expiry", "tags", "purge version"], "keysAndIndexes": "Hash lookup in RAM, SSD log-structured store; LRU/LFU or admission-controlled (TinyLFU).", "rationale": "Admission policies avoid caching one-hit wonders that would evict popular objects."},
+      {"entity": "PropertyConfig", "store": "cfg", "fields": ["propertyId", "version", "origin", "cacheRules", "tlsCertRef"], "keysAndIndexes": "Versioned; PoPs fetch by version.", "rationale": "Versioning makes rollout and rollback safe."},
+      {"entity": "PurgeRecord", "store": "cfg", "fields": ["purgeId", "matcher", "createdAt", "version"], "keysAndIndexes": "Monotonic version counter.", "rationale": "Edges apply any purge with version greater than their last applied version, enabling catch-up after being offline."}
+    ],
+    "keyDecisions": [
+      {"decision": "Routing users to PoPs", "chosen": "Geo/latency-aware authoritative DNS with health checks (anycast for DNS itself and optionally for edges)", "alternatives": ["Pure anycast routing for content", "Client-side selection"], "tradeoff": "DNS steering gives fine control (load, cost, maintenance) but depends on resolver location and TTL; anycast routes by BGP, fails over automatically and absorbs DDoS, but gives less control and can break long TCP flows during route changes."},
+      {"decision": "Cache hierarchy", "chosen": "Edge PoP, regional tier, origin shield", "alternatives": ["Flat edge-only cache"], "tradeoff": "More tiers raise effective hit ratio and shrink origin load (99%+ offload) but add latency on deep misses and complexity."},
+      {"decision": "Distributing objects within a PoP", "chosen": "Consistent hashing on URL across servers in the PoP", "alternatives": ["Random/round-robin load balancing"], "tradeoff": "Round robin duplicates popular and tail objects across all servers, lowering effective capacity and hit ratio; hashing concentrates each object on few servers but can overload a server holding a hot object (mitigate with replication of hot objects)."},
+      {"decision": "Purge propagation", "chosen": "Versioned purge ledger fanned out via pub/sub with catch-up", "alternatives": ["Wait for TTL expiry", "Direct RPC to each server"], "tradeoff": "TTL is simple but violates freshness requirements; direct RPC to tens of thousands of servers is fragile. Pub/sub plus versions gives seconds-level propagation and reliable catch-up."},
+      {"decision": "Origin protection", "chosen": "Request collapsing, stale-while-revalidate, stale-if-error", "alternatives": ["Pass-through misses"], "tradeoff": "Collapsing avoids thundering herds at the origin; serving stale on error improves availability at the cost of freshness during incidents."}
+    ],
+    "bottlenecks": ["Bandwidth per PoP and per server (NIC limits).", "Hot objects overloading the server that owns them.", "Cache fill traffic after a PoP restart.", "Purge storms for broad matchers."],
+    "failureModes": [
+      {"failure": "PoP goes offline", "impact": "Users in the region lose their nearest edge.", "mitigation": "Health checks remove it from DNS answers/anycast announcements; neighboring PoPs absorb load (capacity planned with N+1)."},
+      {"failure": "Origin is down", "impact": "Misses fail.", "mitigation": "Serve stale-if-error, longer negative caching on 5xx with limits, origin failover lists."},
+      {"failure": "DDoS attack", "impact": "Saturation of edge links.", "mitigation": "Anycast spreads attack traffic, rate limiting, scrubbing, and per-customer isolation."},
+      {"failure": "Purge message lost to a PoP", "impact": "Stale content served.", "mitigation": "Version numbers and periodic anti-entropy sync; edge compares its version with the ledger."},
+      {"failure": "Bad config rollout", "impact": "Global outage.", "mitigation": "Canary PoPs, staged rollout, automatic rollback by version."}
+    ],
+    "scalingPath": ["Single-region cache fronting a few customers.", "Multiple PoPs with geo DNS and a mid-tier cache.", "Origin shield, tiered cache, purge pub/sub, and analytics pipeline.", "Anycast, edge compute, private backbone, and ISP-embedded caches."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Latency, hit ratio, purge speed, availability.", "check": {"kind": "llm", "expectedPoints": ["Hit ratio goals", "Purge propagation target", "Routing/failover requirements", "Analytics needs"], "partialCredit": "Half if only latency considered."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Egress, servers, origin offload.", "check": {"kind": "llm", "expectedPoints": ["About 6.25 TB/s egress and about 12.5M req/s", "About 1,250 servers by bandwidth", "Origin sees about 0.5 Tbps (1% of requests)"], "partialCredit": "Partial if origin offload omitted."}},
+    {"id": "hld-dns", "category": "high-level-design", "weight": 5, "description": "DNS-based (or anycast) routing to PoPs.", "check": {"kind": "deterministic", "op": "hasType", "type": "dns"}},
+    {"id": "hld-path", "category": "high-level-design", "weight": 8, "description": "Requests flow edge to deeper caches to origin.", "check": {"kind": "deterministic", "op": "pathThrough", "from": "client", "through": "cdn", "to": "external_service"}},
+    {"id": "hld-pubsub", "category": "high-level-design", "weight": 5, "description": "Pub/sub fan-out for purge and config.", "check": {"kind": "deterministic", "op": "hasType", "type": "pubsub"}},
+    {"id": "deep-cdn", "category": "deep-dive", "weight": 20, "description": "Cache hierarchy, request collapsing, in-PoP hashing, purge propagation, routing.", "check": {"kind": "llm", "expectedPoints": ["Multi-tier caching with origin shield", "Request collapsing and stale serving", "Consistent hashing inside the PoP and hot object handling", "Versioned purge propagation with catch-up", "DNS vs anycast routing"], "partialCredit": "Half for tiers without purge/routing details."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Purge/config APIs and cache key model.", "check": {"kind": "llm", "expectedPoints": ["Purge by URL/tag/prefix API", "Cache key construction with Vary", "Config versioning"], "partialCredit": "Half if cache key omitted."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "DNS vs anycast, tiering, TTL vs purge, hashing vs round robin.", "check": {"kind": "llm", "expectedPoints": ["DNS vs anycast", "More tiers vs latency", "Hashing vs random placement", "Stale-while-revalidate vs freshness"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "PoP failure, origin failure, DDoS, rollout safety.", "check": {"kind": "llm", "expectedPoints": ["Health-based steering and capacity headroom", "Stale-if-error", "DDoS mitigation", "Canary config rollout"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Edge tier has many replicas.", "check": {"kind": "deterministic", "op": "replicated", "type": "cdn", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why does adding a regional cache tier help if the edge already caches?", "expectedPoints": ["Aggregates misses across many PoPs", "Raises overall hit ratio and shields origin", "Tail content cached once regionally"]},
+    {"tier": 1, "question": "How does a user get routed to a nearby PoP?", "expectedPoints": ["GeoDNS/latency-based answers or anycast", "Health checks remove bad PoPs", "Resolver location caveat (EDNS client subnet)"]},
+    {"tier": 2, "question": "A million users request the same uncached object at once. What happens to the origin?", "expectedPoints": ["Request collapsing per PoP and at shield", "One origin fetch, others wait", "Stale-while-revalidate for popular items"]},
+    {"tier": 2, "question": "A customer purges /images/* because of a mistake and expects it to take effect worldwide within seconds. How?", "expectedPoints": ["Purge ledger + pub/sub fan-out", "Edge matching by prefix/tag index or version stamp", "Verify and catch up offline PoPs"]},
+    {"tier": 3, "question": "One viral object overloads the single server that owns it within a PoP. What do you do?", "expectedPoints": ["Detect hot objects", "Replicate hot object across several servers", "Local in-memory tier, load-aware hashing"]},
+    {"tier": 3, "question": "A bad configuration is pushed and breaks all PoPs. How do you prevent and recover?", "expectedPoints": ["Staged canary rollout", "Versioned configs and automatic rollback", "Separate control plane from data plane; edges keep last-known-good config"]}
+  ],
+  "hints": ["How much of the traffic should ever reach the customer's origin?", "How do thousands of servers learn about a purge quickly and reliably?", "What happens when many users miss on the same object at the same time?"],
+  "commonMistakes": ["Round-robin placement of objects within a PoP.", "No origin shield or request collapsing.", "Relying on TTL expiry for invalidation.", "Control-plane failure taking down serving.", "Ignoring capacity headroom for PoP failover."],
+  "redFlags": ["Cannot explain why a CDN reduces origin load.", "No mechanism for global invalidation."],
+  "sources": [{"title": "Nygren, Sitaraman, Sun, 'The Akamai Network: A Platform for High-Performance Internet Applications' (2010)", "note": "CDN architecture overview."}, {"title": "Cloudflare and Fastly engineering blogs (anycast, tiered cache, instant purge)", "note": "Practical designs; verify details before quoting."}, {"title": "Einziger et al., 'TinyLFU: A Highly Efficient Cache Admission Policy'", "note": "Admission policies for caches."}],
+  "reviewStatus": "draft"
+}

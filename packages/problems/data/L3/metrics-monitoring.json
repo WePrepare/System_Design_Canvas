@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "id": "metrics-monitoring",
+  "title": "Design a Metrics Monitoring and Alerting System",
+  "difficulty": 3,
+  "estimatedMinutes": 55,
+  "tags": ["time-series", "write-heavy", "alerting", "downsampling"],
+  "concepts": ["event-streaming", "stream-aggregation", "sharding", "backpressure", "capacity-estimation", "reliability-observability"],
+  "statement": {
+    "prompt": "Design a system like Datadog or Prometheus-at-scale that collects metrics from hundreds of thousands of hosts, stores them as time series, serves dashboards and ad-hoc queries, and evaluates alert rules that page engineers within a minute of a problem.",
+    "functionalRequirements": [
+      "Collect metrics (name, tags, value, timestamp) from agents and applications.",
+      "Query metrics over time ranges with aggregation (avg, p99, sum) grouped by tags.",
+      "Define alert rules (threshold, rate of change) evaluated continuously and notify via pager/email/chat.",
+      "Dashboards with sub-second to few-second queries for common time ranges."
+    ],
+    "nonFunctionalRequirements": [
+      "Very high write throughput; ingest must not be lost during bursts.",
+      "Alerts fire within about 1 minute; the alerting path must be more reliable than the systems it monitors.",
+      "Recent data queries are fast; old data is cheaper and coarser (downsampled).",
+      "Horizontally scalable and multi-tenant."
+    ],
+    "outOfScope": ["Log search", "Distributed tracing", "Anomaly detection ML", "Agent development"],
+    "clarifyingQuestions": [
+      {"question": "How many hosts and metrics?", "answer": "100,000 hosts, each reporting 500 metrics every 10 seconds.", "reveals": "ingest rate"},
+      {"question": "How long is raw data retained?", "answer": "15 days at full resolution, then 1-minute rollups for a year.", "reveals": "retention tiers and downsampling"},
+      {"question": "How fast must alerts fire?", "answer": "Within about a minute of the condition.", "reveals": "alert evaluation interval"},
+      {"question": "What is the query pattern?", "answer": "Mostly recent windows (last hour/day) from dashboards; occasional long-range.", "reveals": "hot tier and caching"},
+      {"question": "Can we lose a few data points?", "answer": "A few points, yes. A sustained data gap, no.", "reveals": "at-least-once ingest with buffering"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"hosts": 100000, "metrics_per_host": 500, "interval_sec": 10, "bytes_per_point_compressed": 2, "seconds_per_day": 86400, "hot_days": 15, "rollup_sec": 60, "cold_days": 365},
+    "estimates": [
+      {"name": "points_per_sec", "formula": "hosts * metrics_per_host / interval_sec", "value": 5000000, "unit": "points/s", "explanation": "5M points/s data points per second."},
+      {"name": "hot_storage_bytes", "formula": "points_per_sec * bytes_per_point_compressed * seconds_per_day * hot_days", "value": 12960000000000, "unit": "bytes", "explanation": "15 days of full-resolution data at ~2 bytes/point (delta-of-delta and XOR compression) is about 12.96 TB."},
+      {"name": "rollup_points_per_sec", "formula": "points_per_sec * interval_sec / rollup_sec", "value": 833300, "unit": "points/s", "explanation": "1-minute rollups cut volume to 833K points/s."},
+      {"name": "cold_storage_bytes", "formula": "rollup_points_per_sec * bytes_per_point_compressed * seconds_per_day * cold_days", "value": 52560000000000, "unit": "bytes", "explanation": "A year of rollups needs about 52.56 TB on cheap storage."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Agents batch and send metrics to stateless ingest gateways, which validate and append them to a partitioned event stream (Kafka-like) that buffers bursts and decouples producers from storage. Stream processors consume the log to write points into a sharded time-series database (hot store, partitioned by series ID and time) and to compute rollups that go to cheaper long-term storage. A Query Service fans queries to the shards, merges and caches results for dashboards. Alerting is separate: a scheduler-driven evaluator reads recent data (from the stream or hot store) per rule, tracks state with hysteresis, and sends notifications through a notification service.",
+    "components": [
+      {"id": "agents", "type": "client", "label": "Hosts with agents / apps", "purpose": "Collect and push metrics in batches."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spread ingest and query traffic.", "replicas": 3},
+      {"id": "ingest", "type": "app_service", "label": "Ingest gateways", "purpose": "Authenticate, validate, batch, write to the stream.", "replicas": 40},
+      {"id": "stream", "type": "event_stream", "label": "Metrics event stream (partitioned)", "purpose": "Durable buffer; replay for backfill and alerting.", "replicas": 6},
+      {"id": "proc", "type": "stream_processor", "label": "Stream processors (writers + rollups)", "purpose": "Write points to TSDB; compute 1-minute rollups.", "replicas": 60},
+      {"id": "tsdb", "type": "timeseries_db", "label": "Hot time-series DB (sharded)", "purpose": "Full-resolution recent data, compressed blocks.", "replicas": 3},
+      {"id": "cold", "type": "object_store", "label": "Cold storage (rollups)", "purpose": "Long-term downsampled data in columnar blocks."},
+      {"id": "query", "type": "app_service", "label": "Query Service", "purpose": "Parse queries, fan-out to shards, merge, pick resolution tier.", "replicas": 20},
+      {"id": "qcache", "type": "cache", "label": "Query cache", "purpose": "Dashboard query results and recent windows.", "replicas": 3},
+      {"id": "rules", "type": "sql_db", "label": "Rules + metadata DB", "purpose": "Alert rules, dashboards, tenants.", "replicas": 2},
+      {"id": "alertsched", "type": "scheduler", "label": "Alert scheduler", "purpose": "Triggers rule evaluations per interval, sharded by rule.", "replicas": 3},
+      {"id": "evaluator", "type": "worker", "label": "Alert evaluators", "purpose": "Run rule queries, hold alert state, dedupe and group.", "replicas": 20},
+      {"id": "notify", "type": "notification_service", "label": "Notification service", "purpose": "Pager/email/chat delivery with retries.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "agents", "to": "lb", "label": "push batches", "protocol": "HTTPS"},
+      {"from": "lb", "to": "ingest", "label": "route", "protocol": "HTTP"},
+      {"from": "ingest", "to": "stream", "label": "append batches", "protocol": "async", "async": true},
+      {"from": "stream", "to": "proc", "label": "consume", "protocol": "async", "async": true},
+      {"from": "proc", "to": "tsdb", "label": "write points", "protocol": "bulk write"},
+      {"from": "proc", "to": "cold", "label": "write rollups", "protocol": "HTTPS"},
+      {"from": "lb", "to": "query", "label": "dashboard queries", "protocol": "HTTP"},
+      {"from": "query", "to": "qcache", "label": "cache lookup", "protocol": "RESP"},
+      {"from": "query", "to": "tsdb", "label": "fan-out query", "protocol": "RPC"},
+      {"from": "query", "to": "cold", "label": "long-range queries", "protocol": "HTTPS"},
+      {"from": "alertsched", "to": "rules", "label": "load rules", "protocol": "SQL"},
+      {"from": "alertsched", "to": "evaluator", "label": "trigger evaluations", "protocol": "async", "async": true},
+      {"from": "evaluator", "to": "tsdb", "label": "evaluate rule queries", "protocol": "RPC"},
+      {"from": "evaluator", "to": "notify", "label": "fire/resolve alerts", "protocol": "HTTP"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/ingest", "request": "[{ metric, tags{}, value, ts }] (batched, compressed)", "response": "202", "description": "Idempotent by (series, timestamp); batches reduce request count."},
+      {"method": "GET", "path": "/api/v1/query?expr=avg(cpu{service=api}) by (host)&from=&to=&step=", "response": "{ series: [{ tags, points[] }] }", "description": "Server picks raw or rollup tier based on range and step."},
+      {"method": "PUT", "path": "/api/v1/alerts/{id}", "request": "{ expr, for, severity, notify[] }", "response": "200", "description": "Define alert rules."}
+    ],
+    "dataModel": [
+      {"entity": "Series", "store": "tsdb", "fields": ["seriesId = hash(metric + sorted tags)", "metric", "tags{}"], "keysAndIndexes": "Inverted index tag to seriesIds for filtering.", "rationale": "Queries filter by tags; an index from tag to series avoids scanning all series."},
+      {"entity": "DataPoint", "store": "tsdb", "fields": ["seriesId", "timestamp", "value"], "keysAndIndexes": "Partition by (seriesId hash, time block); compressed blocks (delta-of-delta timestamps, XOR floats).", "rationale": "Time-ordered append-only writes and range reads; compression reaches ~1.5-2 bytes per point."},
+      {"entity": "AlertRule/State", "store": "rules", "fields": ["ruleId", "expr", "for", "state", "lastEval"], "keysAndIndexes": "PK ruleId.", "rationale": "Small relational config."}
+    ],
+    "keyDecisions": [
+      {"decision": "Push vs pull collection", "chosen": "Agents push to ingest gateways", "alternatives": ["Central server scrapes targets (Prometheus pull)"], "tradeoff": "Push works through firewalls and short-lived jobs and scales with stateless gateways; pull gives simpler liveness detection and control over scrape rate but requires service discovery and reachable targets."},
+      {"decision": "Buffering", "chosen": "Durable partitioned stream between ingest and storage", "alternatives": ["Write directly to the TSDB"], "tradeoff": "The stream absorbs bursts, enables replay after TSDB incidents and lets multiple consumers (rollups, alerts) read the same data, at the cost of an extra hop of latency."},
+      {"decision": "Storage layout", "chosen": "Time-series DB with compressed time blocks and tag inverted index; tiered hot/cold", "alternatives": ["General-purpose SQL/NoSQL"], "tradeoff": "Generic stores waste space and CPU on time-series data; purpose-built TSDBs get 10x+ compression and fast range scans."},
+      {"decision": "Downsampling", "chosen": "Compute rollups at ingest time and query by tier", "alternatives": ["Compute at query time from raw data"], "tradeoff": "Precomputed rollups make year-long dashboards cheap; they lose raw detail and add pipeline complexity (percentiles need mergeable sketches such as t-digest or histograms)."},
+      {"decision": "Alerting path", "chosen": "Independent evaluator service with its own redundancy", "alternatives": ["Evaluate alerts inside the query service"], "tradeoff": "Isolating alerting keeps pages firing when dashboards are overloaded; it duplicates some query code but is more reliable."}
+    ],
+    "bottlenecks": ["High-cardinality tags exploding series count.", "Write amplification and compaction in the TSDB.", "Dashboard queries scanning many series.", "Alert evaluation fan-out at round minutes."],
+    "failureModes": [
+      {"failure": "TSDB shard down", "impact": "Writes for its series back up; queries incomplete.", "mitigation": "Stream buffers and replays after recovery; replicas serve reads."},
+      {"failure": "Ingest overload", "impact": "Dropped data.", "mitigation": "Backpressure with agent-side buffering and retry, tenant rate limits, load shedding of low-priority metrics."},
+      {"failure": "Cardinality explosion from a bad tag", "impact": "Memory blowup and slow queries.", "mitigation": "Per-tenant series limits, tag validation, dropping offending tags."},
+      {"failure": "Alert evaluator crash", "impact": "Missed or delayed alerts.", "mitigation": "Multiple evaluators with rule ownership leases, missing-data alerts, heartbeat watchdog ('dead man's switch') from an independent system."},
+      {"failure": "Duplicate delivery from stream", "impact": "Double-written points.", "mitigation": "Idempotent writes keyed by (series, timestamp)."}
+    ],
+    "scalingPath": ["Single TSDB node with pull-based scraping for a small fleet.", "Add ingest gateways and a stream buffer; shard the TSDB.", "Add rollup tiers, query cache and dedicated alert evaluators.", "Multi-region federation, tenant isolation, and sketch-based percentiles."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Ingest, query, alerting and retention requirements.", "check": {"kind": "llm", "expectedPoints": ["Scale of hosts/metrics/interval", "Retention tiers", "Alert latency and reliability", "Query patterns"], "partialCredit": "Half if alerting ignored."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Ingest rate and storage by tier.", "check": {"kind": "llm", "expectedPoints": ["5M points/s", "About 13 TB hot for 15 days with compression", "Rollups reduce volume 6x", "Cold storage about 50 TB"], "partialCredit": "Partial if compression ignored."}},
+    {"id": "hld-stream", "category": "high-level-design", "weight": 5, "description": "Durable stream buffers ingest.", "check": {"kind": "deterministic", "op": "hasType", "type": "event_stream"}},
+    {"id": "hld-tsdb", "category": "high-level-design", "weight": 8, "description": "Stream processing writes to a time-series DB.", "check": {"kind": "deterministic", "op": "connected", "from": "stream_processor", "to": "timeseries_db"}},
+    {"id": "hld-alert", "category": "high-level-design", "weight": 5, "description": "Alert evaluators triggered asynchronously.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "deep-tsdb", "category": "deep-dive", "weight": 20, "description": "Time-series storage, compression, cardinality, downsampling, alert evaluation.", "check": {"kind": "llm", "expectedPoints": ["Series identity and tag inverted index", "Compression and time-block layout", "Downsampling tiers and mergeable percentile sketches", "High-cardinality control", "Alert state machine, 'for' duration, hysteresis"], "partialCredit": "Half for storage without alerting."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Ingest and query API; models.", "check": {"kind": "llm", "expectedPoints": ["Batched ingest endpoint", "Query with step and aggregation", "Series/point/rule models"], "partialCredit": "Half if schema missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Push vs pull, stream buffer, rollup vs raw.", "check": {"kind": "llm", "expectedPoints": ["Push vs pull", "Direct write vs stream", "Precomputed rollups vs query-time", "Separate alert path"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure modes and scaling.", "check": {"kind": "llm", "expectedPoints": ["Backpressure and agent buffering", "Replay after storage failure", "Cardinality limits", "Watchdog for alerting health"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "TSDB replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "timeseries_db", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why put a message stream between the ingest gateways and the database?", "expectedPoints": ["Absorb bursts and decouple", "Replay on failure", "Multiple consumers (rollups, alerts)"]},
+    {"tier": 1, "question": "How do you query 'p99 latency per service for the last 30 days' quickly?", "expectedPoints": ["Use rollup tier, not raw points", "Mergeable percentile sketches/histograms", "Caching dashboards"]},
+    {"tier": 2, "question": "A developer adds a user ID as a metric tag. What happens?", "expectedPoints": ["Cardinality explosion", "Per-tenant limits and tag allow-lists", "Alert and educate"]},
+    {"tier": 2, "question": "How do you avoid flapping alerts and duplicate pages?", "expectedPoints": ["'for' duration and hysteresis", "Grouping and deduplication", "Silences and escalation"]},
+    {"tier": 3, "question": "Your metrics system is down. How do you know, and who pages you?", "expectedPoints": ["Independent watchdog / dead man's switch", "Monitoring the monitor from a separate stack", "Separate fault domain for alert path"]},
+    {"tier": 3, "question": "Ingest doubles in a week. What are the first scaling steps?", "expectedPoints": ["Add stream partitions and processors", "Shard TSDB by series hash", "Reduce resolution/cardinality, tier retention"]}
+  ],
+  "hints": ["What is special about time-series data compared to ordinary rows?", "What happens to incoming data when the database is slow?", "How can a one-year chart avoid reading billions of raw points?"],
+  "commonMistakes": ["Storing metrics in a general-purpose SQL table.", "No buffering between ingest and storage.", "Same code path for dashboards and alerts.", "Unbounded tag cardinality.", "Averaging percentiles."],
+  "redFlags": ["No downsampling story.", "Alerting depends on the system it monitors."],
+  "sources": [{"title": "Pelkonen et al., 'Gorilla: A Fast, Scalable, In-Memory Time Series Database' (VLDB 2015)", "note": "Delta-of-delta and XOR compression."}, {"title": "Alex Xu, System Design Interview Vol. 2, Metrics Monitoring and Alerting System chapter", "note": "Pipeline structure."}, {"title": "Prometheus and Google SRE Book (monitoring distributed systems)", "note": "Pull model, alerting practices."}],
+  "reviewStatus": "draft"
+}

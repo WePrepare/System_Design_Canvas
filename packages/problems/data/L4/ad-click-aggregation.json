@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "id": "ad-click-aggregation",
+  "title": "Design an Ad Click Aggregation System",
+  "difficulty": 4,
+  "estimatedMinutes": 60,
+  "tags": ["stream-processing", "exactly-once", "windowing", "billing", "lambda-kappa"],
+  "concepts": ["stream-aggregation", "event-streaming", "idempotency", "backpressure", "hot-keys", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a system that ingests billions of ad click events per day and produces accurate per-ad, per-campaign aggregates (clicks per minute, top-N ads, unique-user counts) for dashboards and billing. Numbers used for billing must be correct even with duplicates, late events and failures; dashboards must update within about a minute.",
+    "functionalRequirements": [
+      "Ingest click events (adId, campaignId, userId, timestamp, IP, etc.).",
+      "Aggregate clicks per ad per minute (and roll up to hour/day), filterable by campaign, region and device.",
+      "Return top N most clicked ads over the last M minutes.",
+      "Provide reconciled, billing-grade daily totals."
+    ],
+    "nonFunctionalRequirements": [
+      "Accuracy: no double counting or loss for billing figures (effectively-once).",
+      "Dashboards are fresh within about a minute (near real time).",
+      "Handles late and out-of-order events, and bursts (5x peak).",
+      "Recoverable: replay from durable storage after failure or bug fixes."
+    ],
+    "outOfScope": ["Click fraud ML models", "Ad serving and auction", "Attribution modeling"],
+    "clarifyingQuestions": [
+      {"question": "What are the event volumes?", "answer": "1 billion clicks per day on average, with peaks 5x the average.", "reveals": "ingest and processing throughput"},
+      {"question": "How many active campaigns and how sparse are they?", "answer": "About 1 million active campaigns; each is clicked in about 5% of its minutes.", "reveals": "aggregate table size"},
+      {"question": "How late can events arrive?", "answer": "Most within seconds; some up to 5 minutes later.", "reveals": "watermark and allowed lateness"},
+      {"question": "What is the billing accuracy requirement?", "answer": "Exact. Dashboards can be approximate temporarily but must converge.", "reveals": "batch reconciliation"},
+      {"question": "How long are raw events kept?", "answer": "30 days raw, aggregates for years.", "reveals": "archive in object storage"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"clicks_per_day": 1000000000, "seconds_per_day": 86400, "peak_factor": 5, "event_bytes": 100, "events_per_task_sec": 10000, "active_campaigns": 1000000, "minutes_per_day": 1440, "active_minute_fraction": 0.05, "agg_row_bytes": 50},
+    "estimates": [
+      {"name": "avg_click_qps", "formula": "clicks_per_day / seconds_per_day", "value": 11570, "unit": "events/s", "explanation": "About 11.6K events/s on average."},
+      {"name": "peak_click_qps", "formula": "avg_click_qps * peak_factor", "value": 57850, "unit": "events/s", "explanation": "About 57.9K events/s at peak."},
+      {"name": "raw_bytes_per_day", "formula": "clicks_per_day * event_bytes", "value": 100000000000, "unit": "bytes/day", "explanation": "Raw events total 100 GB/day per day, or about 3 TB for 30 days of retention in object storage."},
+      {"name": "stream_tasks", "formula": "peak_click_qps / events_per_task_sec", "value": 5.785, "unit": "tasks", "explanation": "At roughly 10K events/s per stream task, about 5.79 tasks at peak; run several times that for headroom and parallelism."},
+      {"name": "agg_rows_per_day", "formula": "active_campaigns * minutes_per_day * active_minute_fraction", "value": 72000000, "unit": "rows/day", "explanation": "One row per campaign-minute with activity: about 72M rows/day aggregate rows per day."},
+      {"name": "agg_bytes_per_day", "formula": "agg_rows_per_day * agg_row_bytes", "value": 3600000000, "unit": "bytes/day", "explanation": "Minute aggregates are only about 3.6 GB/day per day, 30x smaller than raw events."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Ad servers send click events to stateless ingest gateways that validate and append them to a partitioned, replicated event stream (keyed by adId or campaignId). A stream processor consumes the log and aggregates in tumbling one-minute event-time windows with watermarks and allowed lateness, writing results to an aggregate store (idempotent upserts keyed by window+ad). Raw events are also archived from the stream to object storage. A nightly batch job recomputes exact aggregates from the archive (and dedupes by event ID) and reconciles against the streaming results; billing uses the reconciled numbers (Lambda-style, or Kappa-style with replay). A query service serves dashboards from the aggregate store with a cache, and top-N from a rolling sorted structure.",
+    "components": [
+      {"id": "adservers", "type": "client", "label": "Ad servers / browsers", "purpose": "Emit click events."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spread ingest traffic.", "replicas": 3},
+      {"id": "ingest", "type": "app_service", "label": "Ingest gateways", "purpose": "Validate, assign eventId, append to stream.", "replicas": 40},
+      {"id": "stream", "type": "event_stream", "label": "Click event stream (partitioned by ad/campaign)", "purpose": "Durable buffer, replay, multiple consumers.", "replicas": 6},
+      {"id": "proc", "type": "stream_processor", "label": "Windowed aggregators", "purpose": "Tumbling windows, watermarks, dedupe by eventId, exactly-once sinks.", "replicas": 40},
+      {"id": "aggdb", "type": "nosql_db", "label": "Aggregate store", "purpose": "Per (ad, minute) counts; rollups; idempotent upserts.", "replicas": 3},
+      {"id": "archive", "type": "object_store", "label": "Raw event archive", "purpose": "Immutable raw events (30 days) for reconciliation and replay."},
+      {"id": "sched", "type": "scheduler", "label": "Reconciliation scheduler", "purpose": "Runs nightly exact batch recomputation.", "replicas": 2},
+      {"id": "batch", "type": "worker", "label": "Batch reconcile jobs", "purpose": "Recompute exact aggregates from the archive and compare.", "replicas": 50},
+      {"id": "query", "type": "app_service", "label": "Query Service", "purpose": "Dashboard and top-N queries.", "replicas": 10},
+      {"id": "qcache", "type": "cache", "label": "Query / top-N cache", "purpose": "Recent windows and top-N results.", "replicas": 3},
+      {"id": "billing", "type": "sql_db", "label": "Billing totals DB", "purpose": "Reconciled daily totals used for invoices.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "adservers", "to": "lb", "label": "click events", "protocol": "HTTPS"},
+      {"from": "lb", "to": "ingest", "label": "route", "protocol": "HTTP"},
+      {"from": "ingest", "to": "stream", "label": "append events", "protocol": "async", "async": true},
+      {"from": "stream", "to": "proc", "label": "consume", "protocol": "async", "async": true},
+      {"from": "proc", "to": "aggdb", "label": "upsert window aggregates", "protocol": "KV API"},
+      {"from": "stream", "to": "archive", "label": "archive raw events", "protocol": "async", "async": true},
+      {"from": "sched", "to": "batch", "label": "start nightly job", "protocol": "async", "async": true},
+      {"from": "batch", "to": "archive", "label": "read raw events", "protocol": "HTTPS"},
+      {"from": "batch", "to": "billing", "label": "write reconciled totals", "protocol": "SQL"},
+      {"from": "query", "to": "qcache", "label": "cache lookup", "protocol": "RESP"},
+      {"from": "query", "to": "aggdb", "label": "read aggregates", "protocol": "KV API"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/clicks", "request": "[{ eventId, adId, campaignId, userId, ts, region, device }]", "response": "202", "description": "Batched; eventId (UUID) is the dedupe key."},
+      {"method": "GET", "path": "/api/v1/campaigns/{id}/clicks?from=&to=&granularity=minute", "response": "[{ windowStart, clicks }]", "description": "Dashboard series from the aggregate store."},
+      {"method": "GET", "path": "/api/v1/top-ads?window=60m&n=100", "response": "[{ adId, clicks }]", "description": "Top N, computed per window and merged."}
+    ],
+    "dataModel": [
+      {"entity": "ClickEvent", "store": "archive", "fields": ["eventId", "adId", "campaignId", "userId", "eventTime", "ingestTime", "region", "device"], "keysAndIndexes": "Partitioned by date/hour in columnar files (Parquet).", "rationale": "Immutable source of truth enabling replay, audit and backfill."},
+      {"entity": "MinuteAggregate", "store": "aggdb", "fields": ["adId", "windowStart (PK with adId)", "clicks", "uniqueUsersSketch", "version"], "keysAndIndexes": "PK (adId, windowStart); TTL for old minutes after rollups.", "rationale": "Idempotent upserts allow reprocessing without double counting."},
+      {"entity": "BillingTotal", "store": "billing", "fields": ["campaignId", "date", "clicks", "reconciledAt"], "keysAndIndexes": "PK (campaignId, date).", "rationale": "Authoritative numbers for invoices."}
+    ],
+    "keyDecisions": [
+      {"decision": "Architecture style", "chosen": "Streaming for freshness plus batch reconciliation for correctness (Lambda); or Kappa with replay", "alternatives": ["Batch only", "Streaming only"], "tradeoff": "Batch-only is too stale for dashboards; streaming-only must be perfectly correct under every failure. Combining them gives fresh and exact results at the cost of two code paths (Kappa reduces this by replaying the log through the same processor)."},
+      {"decision": "Exactly-once effect", "chosen": "At-least-once delivery + dedupe by eventId + idempotent upserts keyed by (ad, window); checkpointed processor state", "alternatives": ["Rely on broker exactly-once alone"], "tradeoff": "End-to-end exactly-once requires idempotent or transactional sinks; dedupe state needs memory/TTL, bounded by the lateness window."},
+      {"decision": "Windowing and lateness", "chosen": "Event-time tumbling windows with watermark and 5-minute allowed lateness; later events handled by batch correction", "alternatives": ["Processing-time windows"], "tradeoff": "Processing-time windows are simple but misassign delayed events; event time is accurate but requires watermarks and holding state; very late data is corrected in the nightly job."},
+      {"decision": "Partitioning for hot ads", "chosen": "Key by adId with salting for hot keys and a second-stage merge", "alternatives": ["Single key per ad"], "tradeoff": "A viral ad can overload one partition; salting spreads load and a final aggregation combines partial counts."},
+      {"decision": "Unique users", "chosen": "HyperLogLog sketches per window (mergeable)", "alternatives": ["Exact sets"], "tradeoff": "Exact sets of user IDs are memory-heavy; HLL gives about 1% error and merges across windows."}
+    ],
+    "bottlenecks": ["Hot ads and campaigns in the stream partitions.", "State size for dedupe within the lateness window.", "Backfill and reconciliation compute.", "Aggregate store write rate during replays."],
+    "failureModes": [
+      {"failure": "Stream processor crashes", "impact": "Windows stall.", "mitigation": "Checkpoint offsets and state; restart from checkpoint; idempotent sinks prevent double counting."},
+      {"failure": "Duplicate events from retries/client resends", "impact": "Overcount.", "mitigation": "eventId dedupe within window and in batch; unique index in reconciled data."},
+      {"failure": "Late event beyond allowed lateness", "impact": "Streaming totals too low.", "mitigation": "Nightly batch recompute from the archive; billing uses reconciled numbers."},
+      {"failure": "Bug in aggregation logic discovered later", "impact": "Wrong aggregates.", "mitigation": "Replay from the stream or archive to rebuild aggregates."},
+      {"failure": "Ingest overload", "impact": "Dropped events.", "mitigation": "Stream buffering, backpressure, autoscaling gateways, client retries with the same eventId."}
+    ],
+    "scalingPath": ["Cron job summing clicks from a SQL table for small volume.", "Event stream plus a simple consumer writing counters.", "Windowed stream processing with checkpoints and a batch reconciliation job.", "Multi-region ingest, hot-key mitigation, and sketches for unique counts."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Accuracy, freshness, lateness, retention.", "check": {"kind": "llm", "expectedPoints": ["Billing accuracy vs dashboard freshness", "Late events", "Aggregation dimensions", "Replay and retention"], "partialCredit": "Half if accuracy not distinguished."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Ingest rates, storage and aggregates.", "check": {"kind": "llm", "expectedPoints": ["About 11.6K/s avg and 58K/s peak", "About 100 GB/day raw", "Aggregates far smaller than raw events"], "partialCredit": "Partial if aggregation reduction not noted."}},
+    {"id": "hld-stream", "category": "high-level-design", "weight": 5, "description": "Durable event stream.", "check": {"kind": "deterministic", "op": "hasType", "type": "event_stream"}},
+    {"id": "hld-async-proc", "category": "high-level-design", "weight": 5, "description": "Stream processor consumes events asynchronously.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "stream_processor"}},
+    {"id": "hld-sink", "category": "high-level-design", "weight": 8, "description": "Processor writes aggregates to a store.", "check": {"kind": "deterministic", "op": "connected", "from": "stream_processor", "to": "nosql_db"}},
+    {"id": "deep-exactly-once", "category": "deep-dive", "weight": 20, "description": "Windowing, watermarks, dedupe/idempotency, reconciliation.", "check": {"kind": "llm", "expectedPoints": ["Event-time windows with watermark and allowed lateness", "Dedupe by eventId plus idempotent upserts", "Checkpointing and recovery", "Batch reconciliation (Lambda) or replay (Kappa)", "Hot key salting"], "partialCredit": "Half for windowing without exactly-once reasoning."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Event schema, aggregate schema, queries.", "check": {"kind": "llm", "expectedPoints": ["Event with eventId", "Aggregate key (ad, window)", "Top-N approach", "Billing table"], "partialCredit": "Half if top-N omitted."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Lambda vs Kappa, event vs processing time, sketches.", "check": {"kind": "llm", "expectedPoints": ["Lambda vs Kappa vs streaming-only", "Event-time vs processing-time", "HLL vs exact uniques"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Recovery, replay, hot keys, overload.", "check": {"kind": "llm", "expectedPoints": ["Checkpoint recovery", "Replay from archive/log", "Backpressure and autoscaling", "Handling bugs via reprocessing"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Stream processors scaled out.", "check": {"kind": "deterministic", "op": "replicated", "type": "stream_processor", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not increment a database counter on every click?", "expectedPoints": ["58K writes/s peak and hot rows", "No replay or dedupe", "Windows and late data are hard"]},
+    {"tier": 1, "question": "What is the difference between event time and processing time here?", "expectedPoints": ["Click happened vs system saw it", "Late/out-of-order arrivals", "Event time needed for correct minute buckets"]},
+    {"tier": 2, "question": "A client retries a click after a timeout so the same event arrives twice. How do you prevent double counting?", "expectedPoints": ["eventId generated at source", "Dedupe state within window + batch dedupe", "Idempotent sink upserts"]},
+    {"tier": 2, "question": "An event arrives 20 minutes late. What happens to the numbers?", "expectedPoints": ["Beyond allowed lateness, streaming ignores/side outputs it", "Nightly batch includes it", "Billing uses reconciled results; dashboards converge"]},
+    {"tier": 3, "question": "A single viral ad has 40% of all clicks. How does your pipeline cope?", "expectedPoints": ["Hot partition", "Salt the key and pre-aggregate, then merge", "Combiner stages / local aggregation"]},
+    {"tier": 3, "question": "You discover a bug that miscounted for 3 days. How do you fix historical numbers?", "expectedPoints": ["Replay from stream retention or archive", "Rebuild aggregates idempotently", "Correct billing totals and audit trail"]}
+  ],
+  "hints": ["Which numbers must be exact, and which can be approximate for a while?", "Where do duplicates come from, and where can you remove them?", "How can you re-run the pipeline if you find a bug?"],
+  "commonMistakes": ["Counting by processing time only.", "No eventId dedupe.", "Treating the stream processor output as billing truth without reconciliation.", "Discarding raw events.", "Ignoring hot keys."],
+  "redFlags": ["Claims exactly-once is automatic.", "No answer for late events."],
+  "sources": [{"title": "Akidau et al., 'The Dataflow Model' (VLDB 2015)", "note": "Event time, windows, watermarks, triggers."}, {"title": "Alex Xu, System Design Interview Vol. 2, Ad Click Event Aggregation chapter", "note": "Pipeline and reconciliation structure."}, {"title": "Apache Flink documentation: checkpoints and exactly-once", "note": "State snapshots and sinks."}, {"title": "Kreps, 'Questioning the Lambda Architecture'", "note": "Kappa alternative."}],
+  "reviewStatus": "draft"
+}

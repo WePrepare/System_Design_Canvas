@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "id": "polling-service",
+  "title": "Design an Online Polling / Voting Service",
+  "difficulty": 1,
+  "estimatedMinutes": 35,
+  "tags": ["dedupe", "read-heavy", "spiky-traffic", "idempotency"],
+  "concepts": ["caching", "sql-vs-nosql", "indexing", "rate-limiting", "capacity-estimation", "load-balancing"],
+  "statement": {
+    "prompt": "Design a service for live polls (for example during a televised event). Viewers vote once per poll and everyone watches the results update live. Traffic is extremely spiky around the event.",
+    "functionalRequirements": [
+      "Create a poll with a question and options.",
+      "Authenticated users cast at most one vote per poll.",
+      "Show live aggregated results.",
+      "Close a poll at a set time; no votes after that."
+    ],
+    "nonFunctionalRequirements": [
+      "Accept a very high vote rate during live events without losing votes.",
+      "A user's vote is never counted twice, even on retries.",
+      "Results lag by only a few seconds.",
+      "High availability during the event window."
+    ],
+    "outOfScope": ["Anonymous voting without accounts", "Preventing sophisticated bot networks", "Ranked-choice voting"],
+    "clarifyingQuestions": [
+      {"question": "How many votes per day overall and at peak?", "answer": "100 million votes per day on average, with the live-event peak 10x the average rate.", "reveals": "write throughput"},
+      {"question": "How many people watch results live during an event?", "answer": "About 2 million viewers refreshing results every 5 seconds.", "reveals": "read load on results"},
+      {"question": "Must results be exact and instant?", "answer": "Exact when the poll closes; live results can lag a few seconds.", "reveals": "caching/aggregation allowed"},
+      {"question": "Can users change their vote?", "answer": "No. One vote, final.", "reveals": "unique constraint is enough"},
+      {"question": "Do we trust the client to identify the user?", "answer": "Users are authenticated; user ID comes from the verified token.", "reveals": "dedupe keyed on userId"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"votes_per_day": 100000000, "seconds_per_day": 86400, "peak_factor": 10, "viewers_live": 2000000, "poll_interval_sec": 5, "bytes_per_vote": 50},
+    "estimates": [
+      {"name": "avg_vote_qps", "formula": "votes_per_day / seconds_per_day", "value": 1157, "unit": "votes/s", "explanation": "About 1,157 votes/s votes per second on average."},
+      {"name": "peak_vote_qps", "formula": "avg_vote_qps * peak_factor", "value": 11570, "unit": "votes/s", "explanation": "About 11.6K votes/s at the event peak: needs a partitioned or batched write path."},
+      {"name": "result_read_qps", "formula": "viewers_live / poll_interval_sec", "value": 400000, "unit": "reads/s", "explanation": "2M viewers refreshing every 5 s produce 400K reads/s: the results must be served from cache, not computed from votes."},
+      {"name": "vote_storage_per_year", "formula": "votes_per_day * 365 * bytes_per_vote", "value": 1825000000000, "unit": "bytes", "explanation": "About 1.82 TB of vote records per year: modest."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Vote requests pass a rate limiter and the app service. The vote is inserted into a relational votes table with a unique constraint on (pollId, userId), making the vote idempotent and one-per-user. Tallies are incremented in Redis for live results; the displayed results are served from Redis (and cached briefly in app memory), never by counting rows. If Redis is lost, tallies are rebuilt from the votes table. For extreme write rates, votes table is partitioned by pollId and user hash, and tally increments are batched.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Web / mobile client", "purpose": "Votes and polls for results."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads traffic.", "replicas": 2},
+      {"id": "rl", "type": "rate_limiter", "label": "Rate Limiter", "purpose": "Limits vote attempts per user/IP."},
+      {"id": "app", "type": "app_service", "label": "Poll Service", "purpose": "Validates poll open/closed, records vote, serves results.", "replicas": 8},
+      {"id": "redis", "type": "cache", "label": "Redis tallies", "purpose": "Live counters per poll option and a cached results payload.", "replicas": 3},
+      {"id": "sql", "type": "sql_db", "label": "Votes database", "purpose": "Source of truth; unique (pollId, userId) enforces one vote.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "HTTPS", "protocol": "HTTPS"},
+      {"from": "lb", "to": "rl", "label": "vote requests", "protocol": "HTTP"},
+      {"from": "rl", "to": "app", "label": "allowed", "protocol": "HTTP"},
+      {"from": "app", "to": "sql", "label": "INSERT vote (unique constraint)", "protocol": "SQL"},
+      {"from": "app", "to": "redis", "label": "INCR tally / read results", "protocol": "RESP"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/polls/{id}/votes", "request": "{ optionId }", "response": "201, or 409 if already voted, or 403 if closed", "description": "userId from auth token. Retrying after a timeout returns the original result safely."},
+      {"method": "GET", "path": "/api/v1/polls/{id}/results", "response": "{ options: [{ id, votes, pct }], closed }", "description": "Served from cache; Cache-Control max-age of 2-5 s."}
+    ],
+    "dataModel": [
+      {"entity": "Vote", "store": "sql", "fields": ["pollId", "userId", "optionId", "createdAt"], "keysAndIndexes": "PRIMARY KEY (pollId, userId): enforces one vote per user per poll. Partition by pollId.", "rationale": "Database constraint is the only reliable dedupe under concurrency and retries."},
+      {"entity": "Tally", "store": "redis", "fields": ["key poll:{id}:opt:{optionId} -> count"], "keysAndIndexes": "Hash per poll with fields per option.", "rationale": "Reads of live results avoid COUNT(*) over millions of rows."}
+    ],
+    "keyDecisions": [
+      {"decision": "Enforcing one vote per user", "chosen": "Unique constraint on (pollId, userId)", "alternatives": ["Check-then-insert in application code", "Redis SETNX flag only"], "tradeoff": "Check-then-insert races under concurrency; Redis-only loses the guarantee if Redis is lost. The DB constraint is durable and atomic."},
+      {"decision": "Computing results", "chosen": "Increment tallies in Redis; rebuild from votes if lost", "alternatives": ["COUNT(*) GROUP BY on each read"], "tradeoff": "COUNT at 400K reads/s would melt the database. Tallies trade a tiny risk of drift for speed; a periodic reconciliation fixes drift and the final result is computed from the DB at close."},
+      {"decision": "Tally update on duplicate vote", "chosen": "Only increment when the insert succeeded", "alternatives": ["Increment before insert"], "tradeoff": "Incrementing first can double count retries; incrementing after insert may miss on a crash, repaired by reconciliation."}
+    ],
+    "bottlenecks": ["Vote insert rate at the event peak on one database.", "Hot Redis key for a single popular poll.", "Result reads from millions of viewers."],
+    "failureModes": [
+      {"failure": "Client retries because the response was lost", "impact": "Duplicate submission.", "mitigation": "Unique constraint turns the retry into a 409/idempotent success."},
+      {"failure": "Redis tally lost", "impact": "Live results wrong or missing.", "mitigation": "Rebuild tallies from votes table; keep counting from the DB meanwhile at reduced freshness."},
+      {"failure": "Database overloaded at peak", "impact": "Votes rejected or slow.", "mitigation": "Partition votes by poll and user hash, batch writes, queue votes with acknowledgment when load exceeds capacity (L2 pattern)."}
+    ],
+    "scalingPath": ["Single DB + Redis serves moderate polls.", "Cache results payload for a few seconds and use CDN-friendly caching headers.", "Partition votes table by pollId and user hash across shards.", "Introduce a queue to buffer vote writes at extreme peaks and finalize counts at close."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Clarifies uniqueness, freshness, spikes and closing.", "check": {"kind": "llm", "expectedPoints": ["One vote per user", "Live vs exact final results", "Peak traffic shape", "Poll closing semantics"], "partialCredit": "Half if uniqueness not discussed."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Computes vote and result read load.", "check": {"kind": "llm", "expectedPoints": ["Average about 1.2K votes/s, peak about 12K/s", "Result reads about 400K/s", "Concludes results must be cached"], "partialCredit": "Partial if reads ignored."}},
+    {"id": "hld-rl", "category": "high-level-design", "weight": 5, "description": "Rate limiting on vote path.", "check": {"kind": "deterministic", "op": "hasType", "type": "rate_limiter"}},
+    {"id": "hld-cache", "category": "high-level-design", "weight": 8, "description": "Results/tallies served via cache.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-sql", "category": "high-level-design", "weight": 5, "description": "Votes stored durably.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "sql_db"}},
+    {"id": "deep-dedupe", "category": "deep-dive", "weight": 20, "description": "Guarantees one vote per user under concurrency and retries.", "check": {"kind": "llm", "expectedPoints": ["Unique constraint on (pollId, userId)", "Why check-then-insert is racy", "Idempotent retry behavior", "Tally increment only on successful insert and reconciliation"], "partialCredit": "Half for dedupe in cache only."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "API (409/403 semantics) and schema.", "check": {"kind": "llm", "expectedPoints": ["Vote and results endpoints", "Status codes for duplicate/closed", "Primary key design", "Results caching headers"], "partialCredit": "Half if schema omitted."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "SQL constraint vs cache flag, exact vs live results.", "check": {"kind": "llm", "expectedPoints": ["DB constraint vs Redis-only", "Counting vs tallies", "Freshness vs load"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Peak handling, reconciliation, sharding.", "check": {"kind": "llm", "expectedPoints": ["Partition votes", "Rebuild tallies from DB", "Short-TTL cached results", "Buffer writes at extreme peaks"], "partialCredit": "Partial for 'scale DB' only."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "App tier replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "How do you stop someone voting twice by clicking quickly?", "expectedPoints": ["DB unique constraint", "Second insert fails with 409", "Client-side disable is not security"]},
+    {"tier": 1, "question": "Why not compute results with COUNT(*) per request?", "expectedPoints": ["400K reads/s", "Cache tallies and results payload"]},
+    {"tier": 2, "question": "The vote insert succeeded but the app crashed before updating Redis. What happens?", "expectedPoints": ["Tally undercount", "Reconciler recomputes from DB periodically", "Final result computed from DB at close"]},
+    {"tier": 2, "question": "How would you let a poll close at exactly 9:00 pm?", "expectedPoints": ["Compare vote time with server clock and poll end", "Database is the authority, reject after closeAt", "Handle in-flight requests deterministically"]},
+    {"tier": 3, "question": "Peak is 100x larger than planned. Describe your plan.", "expectedPoints": ["Shard votes", "Queue votes with ack, async insert", "Edge caching of results, shed load, rate limit"]},
+    {"tier": 3, "question": "How would you detect and limit a bot network creating many accounts to vote?", "expectedPoints": ["Account age/verification, per-IP and device signals", "Rate limits, CAPTCHA", "Post-hoc fraud analysis and vote invalidation requiring recount"]}
+  ],
+  "hints": ["What does the database guarantee that application code cannot?", "How many people are reading versus voting?", "What if a retry arrives after the first request already succeeded?"],
+  "clues": {
+    "components": [
+      "Millions watch results while many vote. Do viewers read the vote table directly? Why not?",
+      "A vote must count exactly once per user. Which storage guarantees that even with retries and races?",
+      "Client, load balancer, rate limiter, app servers, a relational database with a unique constraint on (poll, user) for votes, and Redis holding live tallies and a cached results payload."
+    ],
+    "requirements": [
+      "Ask: votes per day, the peak shape, how many people watch live results, and whether people can change their vote.",
+      "One vote per user, live results within seconds, an exact final result at close, and polls that close at a set time.",
+      "Say what is out of scope: anonymous voting and sophisticated bot networks."
+    ],
+    "estimation": [
+      "Votes per second is votes per day / 86,400, times a peak factor (10x at an event). Result reads are viewers / refresh interval.",
+      "About 1.2K votes per second on average and 12K at peak. 2M viewers refreshing every 5 seconds is 400K reads per second.",
+      "That read number is why results must come from a cache and never from counting rows."
+    ],
+    "api": [
+      "Which status codes tell the voter what happened? Think duplicate and closed.",
+      "POST /polls/{id}/votes returns 201, 409 if already voted, or 403 if closed; the user comes from the auth token, not the body.",
+      "GET /polls/{id}/results with a short cache lifetime (2 to 5 seconds)."
+    ],
+    "dataModel": [
+      "Which primary key makes double voting impossible by construction?",
+      "votes(poll_id, user_id, option_id, created_at) with PRIMARY KEY (poll_id, user_id).",
+      "Keep tallies in Redis per poll option, and rebuild them from the votes table if they are lost."
+    ],
+    "tradeoffs": [
+      "Check-then-insert in code, a Redis flag, or a database constraint? Which one survives concurrency and a Redis loss?",
+      "COUNT(*) per read versus incrementing tallies: speed against a tiny risk of drift, fixed by reconciliation.",
+      "Final results come from the database at close; live results may lag by a few seconds."
+    ],
+    "notes": [
+      "What if a client retries after a timeout? What if Redis loses the tallies? What if the peak is 100 times bigger?",
+      "The unique constraint turns a retry into a harmless 409; rebuild tallies from votes; partition votes by poll and user.",
+      "At extreme peaks buffer vote writes through a queue (an L2 pattern) and cache results at the edge."
+    ]
+  },
+  "commonMistakes": ["Check-then-insert race for duplicates.", "Counting rows on every results request.", "Trusting a userId sent in the request body.", "Ignoring the closing time edge case."],
+  "redFlags": ["Believes application-level checks alone are race-free.", "No caching for the results page."],
+  "sources": [{"title": "General design pattern: idempotent writes with unique constraints (e.g. Stripe idempotency keys write-up, PostgreSQL unique indexes)", "note": "Technique reference; adapt to the specific database."}],
+  "reviewStatus": "draft"
+}

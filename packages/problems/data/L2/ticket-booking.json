@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "ticket-booking",
+  "title": "Design a Ticket Booking System (Ticketmaster / BookMyShow)",
+  "difficulty": 2,
+  "estimatedMinutes": 45,
+  "tags": ["concurrency", "transactions", "flash-sale", "payments"],
+  "concepts": ["concurrency-control", "caching", "idempotency", "sql-vs-nosql", "capacity-estimation", "message-queues"],
+  "statement": {
+    "prompt": "Design a system for booking tickets to events. Users browse events, view a seat map, select seats, pay, and receive confirmation. A popular on-sale can attract millions of users for tens of thousands of seats, and no seat may ever be sold twice.",
+    "functionalRequirements": [
+      "Search/browse events and view seat availability.",
+      "Temporarily hold selected seats while the user pays (for example 10 minutes).",
+      "Confirm the booking after successful payment and send confirmation.",
+      "Release held seats automatically if the hold expires or payment fails."
+    ],
+    "nonFunctionalRequirements": [
+      "Strong consistency for seat inventory: no double selling.",
+      "Seat map reads stay fast and available during flash sales.",
+      "Payment handling is idempotent and safe on retries.",
+      "Fair access during peak demand (virtual waiting room)."
+    ],
+    "outOfScope": ["Dynamic pricing", "Resale marketplace", "Fraud detection internals"],
+    "clarifyingQuestions": [
+      {"question": "How big is a flash sale?", "answer": "50,000 seats and up to 2 million users arriving within the first minute.", "reveals": "extreme read contention versus small inventory"},
+      {"question": "How long can a user hold seats?", "answer": "10 minutes.", "reveals": "hold expiry TTL"},
+      {"question": "Is it acceptable for the seat map to be slightly stale?", "answer": "Yes for browsing, but selecting a seat must be authoritative.", "reveals": "cache reads, strong writes"},
+      {"question": "Who processes payments?", "answer": "A third-party payment provider; we integrate with it.", "reveals": "external call and idempotency"},
+      {"question": "Is the ordering of arrivals important?", "answer": "Fairness matters; people complain about bots and unfairness.", "reveals": "queue / waiting room and rate limiting"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"seats": 50000, "peak_users": 2000000, "map_polls_per_user_minute": 10, "sale_duration_sec": 300, "hold_ttl_sec": 600, "seconds_per_minute": 60},
+    "estimates": [
+      {"name": "map_read_qps", "formula": "peak_users * map_polls_per_user_minute / seconds_per_minute", "value": 333300, "unit": "reads/s", "explanation": "Seat map polling creates about 333K reads/s: this must never reach the transactional database."},
+      {"name": "bookings_per_sec", "formula": "seats / sale_duration_sec", "value": 166.7, "unit": "bookings/s", "explanation": "Even if the event sells out in 5 minutes, only about 167 bookings/s bookings per second reach the database. Inventory writes are tiny; the read storm is the problem."},
+      {"name": "concurrent_holds_max", "formula": "seats", "value": 50000, "unit": "holds", "explanation": "Holds can never exceed the 50K holds seats, so hold state is small."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A virtual waiting room admits users at a controlled rate, protecting the booking path. The seat map is served from cache (refreshed from inventory every second or two), so browsing never touches the database. Selecting seats calls the Booking Service, which performs an atomic compare-and-set in the SQL inventory (seat status AVAILABLE to HELD with holdUntil and holdId) inside a transaction. Payment goes to the external provider with an idempotency key; on success a transaction marks seats SOLD and creates the booking, then a queue triggers confirmation email/ticket generation. A scheduler (or TTL) releases expired holds.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Browser / app", "purpose": "Browse, select, pay."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads traffic.", "replicas": 3},
+      {"id": "rl", "type": "rate_limiter", "label": "Waiting room / rate limiter", "purpose": "Admits users at a controlled rate; blocks bots."},
+      {"id": "app", "type": "app_service", "label": "Booking Service", "purpose": "Seat map, hold, confirm, release logic.", "replicas": 10},
+      {"id": "cache", "type": "cache", "label": "Seat map cache", "purpose": "Serves read-only seat availability snapshots.", "replicas": 3},
+      {"id": "sql", "type": "sql_db", "label": "Inventory + bookings DB", "purpose": "Source of truth with ACID transactions; row-level locking per seat.", "replicas": 2},
+      {"id": "pay", "type": "external_service", "label": "Payment provider", "purpose": "Charges the user; supports idempotency keys."},
+      {"id": "sched", "type": "scheduler", "label": "Hold expiry job", "purpose": "Releases holds past holdUntil."},
+      {"id": "queue", "type": "message_queue", "label": "Post-booking queue", "purpose": "Async tasks after a sale.", "replicas": 2},
+      {"id": "worker", "type": "worker", "label": "Confirmation workers", "purpose": "Send tickets/emails, update analytics.", "replicas": 4}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "HTTPS", "protocol": "HTTPS"},
+      {"from": "lb", "to": "rl", "label": "all traffic", "protocol": "HTTP"},
+      {"from": "rl", "to": "app", "label": "admitted users", "protocol": "HTTP"},
+      {"from": "app", "to": "cache", "label": "read seat map", "protocol": "RESP"},
+      {"from": "app", "to": "sql", "label": "hold / confirm / release (transactions)", "protocol": "SQL"},
+      {"from": "app", "to": "pay", "label": "charge with idempotency key", "protocol": "HTTPS"},
+      {"from": "sched", "to": "sql", "label": "release expired holds", "protocol": "SQL"},
+      {"from": "app", "to": "queue", "label": "booking confirmed event", "protocol": "async", "async": true},
+      {"from": "queue", "to": "worker", "label": "consume", "protocol": "async", "async": true},
+      {"from": "sql", "to": "cache", "label": "periodic availability snapshot", "protocol": "async", "async": true}
+    ],
+    "apiDesign": [
+      {"method": "GET", "path": "/api/v1/events/{id}/seats", "response": "{ seats: [{ id, status }], asOf }", "description": "Served from cache; may be a second or two old."},
+      {"method": "POST", "path": "/api/v1/holds", "request": "{ eventId, seatIds[] }", "response": "201 { holdId, expiresAt } or 409 seat unavailable", "description": "Atomic: all seats held or none."},
+      {"method": "POST", "path": "/api/v1/bookings", "request": "{ holdId, paymentToken }  + Idempotency-Key header", "response": "201 { bookingId } or 402/409", "description": "Charges then confirms. Retrying with the same key returns the same booking."}
+    ],
+    "dataModel": [
+      {"entity": "Seat", "store": "sql", "fields": ["eventId", "seatId", "status (AVAILABLE|HELD|SOLD)", "holdId", "holdUntil", "version"], "keysAndIndexes": "PK (eventId, seatId); index on (holdUntil) for expiry sweeps.", "rationale": "Row-level atomic update guards each seat."},
+      {"entity": "Booking", "store": "sql", "fields": ["bookingId (PK)", "userId", "eventId", "seatIds", "amount", "paymentRef", "status", "idempotencyKey (unique)"], "keysAndIndexes": "Unique idempotencyKey.", "rationale": "Makes payment retries safe."}
+    ],
+    "keyDecisions": [
+      {"decision": "Preventing double booking", "chosen": "SQL transaction with conditional update (UPDATE ... WHERE status='AVAILABLE') or SELECT FOR UPDATE", "alternatives": ["Application-level lock", "Redis lock only", "Optimistic version check with retry"], "tradeoff": "Application or Redis-only locks can fail or expire incorrectly; the database row update is the single authority. Optimistic versions work well here because contention per seat is short."},
+      {"decision": "Serving the seat map", "chosen": "Snapshot cache refreshed every 1-2 seconds", "alternatives": ["Query the DB per request"], "tradeoff": "Stale views may show a taken seat, but the hold step rejects it with 409. This keeps 333K reads/s off the DB."},
+      {"decision": "Hold expiry", "chosen": "holdUntil timestamp checked in the hold query, plus a sweeper job", "alternatives": ["Redis TTL as the only source"], "tradeoff": "Timestamps in the DB are authoritative and survive cache loss; the sweeper just keeps the map fresh."},
+      {"decision": "Payment flow", "chosen": "Charge with idempotency key, confirm seats in a transaction, reconcile on timeouts", "alternatives": ["Charge after confirming seats", "Two-phase commit with provider"], "tradeoff": "Cannot do 2PC with an external provider. Idempotency keys plus reconciliation handle ambiguous outcomes."},
+      {"decision": "Handling the on-sale surge", "chosen": "Virtual waiting room at the edge", "alternatives": ["Let everyone in and scale up"], "tradeoff": "Admission control protects the booking path and improves fairness; scaling to 2M simultaneous bookers is wasteful for 50K seats."}
+    ],
+    "bottlenecks": ["Hot rows when many users fight over the best seats.", "Seat map polling traffic.", "Payment provider latency and failures."],
+    "failureModes": [
+      {"failure": "Payment times out; unknown whether charged", "impact": "Risk of charge without booking.", "mitigation": "Idempotency key; reconcile with provider status; keep hold until resolved; refund if no booking."},
+      {"failure": "Booking Service crashes after charge", "impact": "User charged, booking missing.", "mitigation": "Persist payment intent first; recovery job completes or refunds pending intents."},
+      {"failure": "Cache stale or down", "impact": "Users see wrong availability.", "mitigation": "Hold step is authoritative; degrade to DB reads with rate limiting."},
+      {"failure": "Hold sweeper delayed", "impact": "Seats remain locked after expiry.", "mitigation": "Hold query treats expired holds as available regardless of sweeper."}
+    ],
+    "scalingPath": ["Single DB with row locks handles a mid-size venue.", "Add cache for seat maps and a waiting room for flash sales.", "Partition inventory by event across database shards (events are independent).", "Multi-region read replicas for browsing, with writes routed to the event's home region."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Consistency, holds, surge shape, fairness.", "check": {"kind": "llm", "expectedPoints": ["No double selling", "Hold duration and release", "Flash sale numbers", "Payment integration"], "partialCredit": "Half if holds not discussed."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Shows reads dominate, writes are small.", "check": {"kind": "llm", "expectedPoints": ["About 333K seat map reads/s", "About 167 bookings/s", "Concludes DB must be shielded from reads"], "partialCredit": "Partial if only one side computed."}},
+    {"id": "hld-cache", "category": "high-level-design", "weight": 5, "description": "Cache for seat map reads.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-sql", "category": "high-level-design", "weight": 8, "description": "Transactional store for inventory.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "sql_db"}},
+    {"id": "hld-pay", "category": "high-level-design", "weight": 5, "description": "External payment integration.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "external_service"}},
+    {"id": "deep-concurrency", "category": "deep-dive", "weight": 20, "description": "Hold/confirm algorithm, atomicity, expiry, idempotent payment.", "check": {"kind": "llm", "expectedPoints": ["Atomic conditional update or row lock for holds", "Hold expiry handling that is authoritative", "Idempotency key for payment", "Handling payment timeout/crash windows"], "partialCredit": "Half for locks without payment edge cases."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "APIs and schema.", "check": {"kind": "llm", "expectedPoints": ["Hold and booking endpoints with 409 semantics", "Seat table with status and holdUntil", "Unique idempotency key"], "partialCredit": "Half if schema missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Pessimistic vs optimistic locking, stale cache, waiting room.", "check": {"kind": "llm", "expectedPoints": ["Locking strategies compared", "Staleness tolerated for browsing", "Waiting room vs scaling out"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure scenarios and scale.", "check": {"kind": "llm", "expectedPoints": ["Payment ambiguity recovery", "Partition by event", "Rate limiting bots", "Cache failure fallback"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Booking service replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Two users click the same seat at the same millisecond. Walk through what happens.", "expectedPoints": ["Atomic conditional update in DB", "One succeeds, other gets 409", "Cache staleness irrelevant for correctness"]},
+    {"tier": 1, "question": "Why serve the seat map from a cache if it can be stale?", "expectedPoints": ["333K reads/s would overwhelm DB", "Hold step is the source of truth"]},
+    {"tier": 2, "question": "The user pays but the hold expired a second ago. What do you do?", "expectedPoints": ["Check hold validity before charging", "If it lapsed mid-payment, re-verify the seat is still free, else refund", "Extend hold while payment is in flight"]},
+    {"tier": 2, "question": "How do bots and scalpers affect your design?", "expectedPoints": ["Waiting room with signed tokens", "Rate limits per account/IP/device", "CAPTCHA, purchase limits"]},
+    {"tier": 3, "question": "The payment provider responds with a timeout. What state is the booking in?", "expectedPoints": ["Unknown outcome", "Query provider by idempotency key", "Keep seats held, reconcile; refund if charged and booking failed"]},
+    {"tier": 3, "question": "A mega-event needs 20 simultaneous flash sales. How do you scale inventory?", "expectedPoints": ["Shard by event", "Isolate hot events onto dedicated capacity", "Per-event waiting rooms"]}
+  ],
+  "hints": ["What must be strongly consistent here, and what can be stale?", "How many writes per second does the database actually see?", "What if the payment call times out?"],
+  "commonMistakes": ["Locking in application memory or Redis only.", "Reading the seat map from the DB for every request.", "Charging before checking seat availability.", "No idempotency on payment.", "No plan for the thundering herd."],
+  "redFlags": ["Allows overselling then plans to refund as the main strategy.", "Treats the surge as a pure scaling problem."],
+  "sources": [{"title": "Alex Xu, System Design Interview Vol. 2 (Hotel Reservation / ticketing patterns)", "note": "Inventory hold and idempotent payment ideas."}, {"title": "PostgreSQL docs: row-level locking and SELECT FOR UPDATE", "note": "Mechanics for atomic seat updates."}],
+  "reviewStatus": "draft"
+}

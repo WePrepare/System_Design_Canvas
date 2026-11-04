@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "distributed-cache",
+  "title": "Design a Distributed Cache (Redis / Memcached cluster)",
+  "difficulty": 2,
+  "estimatedMinutes": 45,
+  "tags": ["infrastructure", "consistent-hashing", "eviction", "replication"],
+  "concepts": ["caching", "consistent-hashing", "sharding", "replication", "hot-keys", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a distributed in-memory cache service used by many application teams. It stores key-value pairs with TTLs, supports millions of operations per second with sub-millisecond latency, and can grow or shrink without a mass cache miss.",
+    "functionalRequirements": [
+      "GET, SET (with TTL), and DELETE of key-value pairs.",
+      "Evict entries automatically when memory is full (for example LRU).",
+      "Add or remove nodes without losing most of the cached data.",
+      "Support cache-aside use with a backing database."
+    ],
+    "nonFunctionalRequirements": [
+      "Sub-millisecond latency per operation inside a data center.",
+      "Scales to 1 million operations per second and terabytes of data.",
+      "Highly available: a node failure should not take down the cache or the database behind it.",
+      "Observable: hit rate, latency and memory per node."
+    ],
+    "outOfScope": ["Complex data structures beyond strings and hashes", "Persistence guarantees (it is a cache)", "Multi-region replication"],
+    "clarifyingQuestions": [
+      {"question": "What is the peak operation rate and dataset size?", "answer": "1 million operations per second and about 2 TB of cached data.", "reveals": "sizing"},
+      {"question": "What read/write mix and consistency do we need?", "answer": "About 90% reads. Eventual consistency with the database is fine; TTLs bound staleness.", "reveals": "cache-aside, TTL"},
+      {"question": "What happens when the cache is cold or a node dies?", "answer": "The database must survive, but we want to avoid stampedes.", "reveals": "thundering herd protection"},
+      {"question": "How often do we add or remove nodes?", "answer": "A few times a month for scaling, plus unplanned failures.", "reveals": "rebalancing must be cheap"},
+      {"question": "Do we have very hot keys?", "answer": "Yes: some keys receive 100x the average traffic.", "reveals": "hot key handling"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"peak_ops_per_sec": 1000000, "ops_per_node": 100000, "dataset_bytes": 2000000000000, "node_memory_bytes": 64000000000, "usable_fraction": 0.75, "replication_factor": 2},
+    "estimates": [
+      {"name": "nodes_for_throughput", "formula": "peak_ops_per_sec / ops_per_node", "value": 10, "unit": "nodes", "explanation": "Throughput alone needs about 10 nodes."},
+      {"name": "primaries_for_memory", "formula": "dataset_bytes / (node_memory_bytes * usable_fraction)", "value": 41.67, "unit": "nodes", "explanation": "Memory drives sizing: 2 TB over 48 GB usable per node needs about 41.7 nodes primary nodes, so capacity, not throughput, dominates."},
+      {"name": "total_nodes", "formula": "primaries_for_memory * replication_factor", "value": 83.34, "unit": "nodes", "explanation": "With one replica of each primary, about 83.3 nodes in total."},
+      {"name": "moved_fraction_consistent", "formula": "1 / primaries_for_memory", "value": 0.024, "unit": "fraction of keys", "explanation": "With consistent hashing, adding one node remaps only about 0.024 fraction of keys of keys."},
+      {"name": "moved_fraction_modulo", "formula": "1 - 1 / primaries_for_memory", "value": 0.976, "unit": "fraction of keys", "explanation": "With hash(key) mod N, adding one node remaps about 0.976 fraction of keys of keys, a near-total cache miss storm."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A client library (or thin proxy) maps each key to a node with consistent hashing using virtual nodes, so adding or removing a node moves only about 1/N of the keys. Each primary node holds an in-memory hash table with LRU/LFU eviction and per-key TTL, and has an asynchronous replica for failover. A small topology store holds the cluster map; clients refresh it on change. Hot keys are mitigated with local in-process caches and by replicating hot keys to multiple nodes. Cache stampedes are prevented with request coalescing and jittered TTLs. Metrics feed monitoring and autoscaling.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Application servers", "purpose": "Callers using the cache."},
+      {"id": "proxy", "type": "app_service", "label": "Cache client / proxy", "purpose": "Consistent hashing routing, retries, request coalescing, local near-cache.", "replicas": 20},
+      {"id": "cache", "type": "cache", "label": "Cache nodes (primary + replica)", "purpose": "In-memory key-value with TTL and LRU eviction; replicas for failover.", "replicas": 84},
+      {"id": "topology", "type": "nosql_db", "label": "Cluster topology store", "purpose": "Authoritative map of nodes, hash ranges and replicas.", "replicas": 3},
+      {"id": "db", "type": "sql_db", "label": "Backing database", "purpose": "Source of truth on cache miss (cache-aside).", "replicas": 3},
+      {"id": "mon", "type": "metrics_monitoring", "label": "Metrics / monitoring", "purpose": "Hit rate, latency, evictions, memory, hot keys; alerts and autoscaling signals."}
+    ],
+    "edges": [
+      {"from": "client", "to": "proxy", "label": "GET/SET via library or proxy", "protocol": "RESP"},
+      {"from": "proxy", "to": "cache", "label": "route by consistent hash", "protocol": "RESP"},
+      {"from": "proxy", "to": "topology", "label": "fetch cluster map", "protocol": "KV API"},
+      {"from": "proxy", "to": "db", "label": "load on miss (single-flight)", "protocol": "SQL"},
+      {"from": "cache", "to": "mon", "label": "metrics", "protocol": "metrics"},
+      {"from": "cache", "to": "cache", "label": "async replication primary to replica", "protocol": "async", "async": true}
+    ],
+    "apiDesign": [
+      {"method": "GET", "path": "cache.get(key)", "response": "value | miss", "description": "Routed to the node owning hash(key); replicas serve reads on failover."},
+      {"method": "SET", "path": "cache.set(key, value, ttlSeconds)", "response": "OK", "description": "TTL with jitter to avoid synchronized expiry."},
+      {"method": "DEL", "path": "cache.delete(key)", "response": "OK", "description": "Invalidate after database writes."}
+    ],
+    "dataModel": [
+      {"entity": "CacheEntry", "store": "cache", "fields": ["key", "value", "expiresAt", "lastAccess/frequency"], "keysAndIndexes": "Hash table keyed by key; LRU list or approximated LRU sampling.", "rationale": "O(1) access in memory; eviction metadata is cheap."},
+      {"entity": "ClusterMap", "store": "topology", "fields": ["version", "nodes[{id, addr, vnodes[], role, replicaOf}]"], "keysAndIndexes": "Single versioned document.", "rationale": "Small, rarely changing; clients cache it locally and refresh on version change or redirect."}
+    ],
+    "keyDecisions": [
+      {"decision": "Key distribution", "chosen": "Consistent hashing with virtual nodes", "alternatives": ["hash(key) mod N", "Range partitioning", "Fixed hash slots (as Redis Cluster does)"], "tradeoff": "Mod N remaps nearly every key when N changes. Consistent hashing remaps about 1/N; virtual nodes even out load. Fixed slots are another good approach: move slots between nodes."},
+      {"decision": "Eviction policy", "chosen": "LRU (or LFU) with TTL", "alternatives": ["FIFO", "Random"], "tradeoff": "LRU matches temporal locality and is cheap when approximated by sampling; LFU resists scans polluting the cache; FIFO ignores access patterns."},
+      {"decision": "Replication", "chosen": "Async primary to replica", "alternatives": ["No replication", "Synchronous replication"], "tradeoff": "No replication means a node loss causes a miss storm; synchronous replication slows writes for little gain on cache data. Async is a good balance since stale cache data is tolerable."},
+      {"decision": "Client-side vs proxy routing", "chosen": "Smart client library with an optional proxy tier", "alternatives": ["Central proxy only"], "tradeoff": "Smart clients skip a hop (lower latency) but need upgrades to change logic; proxies centralize logic at the cost of latency and capacity."},
+      {"decision": "Write policy", "chosen": "Cache-aside with delete on write", "alternatives": ["Write-through", "Write-behind"], "tradeoff": "Cache-aside is simple and tolerant to cache loss; write-through adds consistency at write latency cost; write-behind risks losing writes."}
+    ],
+    "bottlenecks": ["Memory capacity, not CPU.", "Hot keys on single nodes.", "Cache stampede on expiry or cold start.", "Network bandwidth for large values."],
+    "failureModes": [
+      {"failure": "Cache node dies", "impact": "Its key range misses; DB load spikes.", "mitigation": "Promote replica, consistent hashing limits damage to about 1/N of keys, request coalescing and DB rate limiting."},
+      {"failure": "Thundering herd on a popular key expiring", "impact": "Many concurrent DB reads.", "mitigation": "Single-flight per key, TTL jitter, serve stale while revalidating."},
+      {"failure": "Network partition leaves clients with different cluster maps", "impact": "Keys routed inconsistently.", "mitigation": "Versioned maps, MOVED/redirect responses, short TTLs bound stale entries."},
+      {"failure": "Hot key saturates a node", "impact": "Latency spikes.", "mitigation": "Near-cache in the client, key replication across nodes, detect via metrics."}
+    ],
+    "scalingPath": ["Single Redis node with persistence for a small service.", "Add replicas and sentinel failover.", "Shard with consistent hashing or fixed slots across many nodes.", "Add a proxy tier, hot key replication, and automated rebalancing."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Operations, scale, consistency, failure expectations.", "check": {"kind": "llm", "expectedPoints": ["Ops/s and data size", "Consistency with DB and TTL", "Elasticity", "Hot keys"], "partialCredit": "Half if only scale asked."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Memory-driven node count and rebalancing cost.", "check": {"kind": "llm", "expectedPoints": ["About 10 nodes for throughput vs about 42 for memory", "Replication doubles nodes", "Mod-N remaps almost everything vs consistent hashing about 1/N"], "partialCredit": "Partial if only throughput sized."}},
+    {"id": "hld-cache", "category": "high-level-design", "weight": 5, "description": "Cache nodes tier exists.", "check": {"kind": "deterministic", "op": "hasType", "type": "cache"}},
+    {"id": "hld-route", "category": "high-level-design", "weight": 8, "description": "A routing component connects to cache nodes.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-db", "category": "high-level-design", "weight": 5, "description": "Backing database for misses.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "sql_db"}},
+    {"id": "deep-hashing", "category": "deep-dive", "weight": 20, "description": "Consistent hashing, eviction, stampede and hot key handling.", "check": {"kind": "llm", "expectedPoints": ["Ring with virtual nodes and why", "Eviction policy and TTL", "Single-flight/stampede protection", "Hot key mitigation"], "partialCredit": "Half for hashing without stampede/hot keys."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Operations and cluster map.", "check": {"kind": "llm", "expectedPoints": ["get/set/delete with TTL", "Cluster map versioning", "Client routing refresh"], "partialCredit": "Half if topology missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Write policies, replication, smart client vs proxy.", "check": {"kind": "llm", "expectedPoints": ["Cache-aside vs write-through vs write-behind", "Async replication reasoning", "Client vs proxy routing"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failover, rebalancing, partitions, monitoring.", "check": {"kind": "llm", "expectedPoints": ["Replica promotion", "Minimal remap on scaling", "Protecting the DB on cold cache", "Monitoring hit rate and evictions"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Cache nodes replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "cache", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not use hash(key) mod N to pick a node?", "expectedPoints": ["Adding or removing a node remaps nearly all keys", "Massive miss storm to DB"]},
+    {"tier": 1, "question": "What are virtual nodes and why use them?", "expectedPoints": ["Many ring positions per physical node", "Smoother load distribution and gradual rebalancing"]},
+    {"tier": 2, "question": "A popular key expires and 5,000 requests miss at once. What do you do?", "expectedPoints": ["Single-flight/request coalescing", "Serve stale while revalidating", "TTL jitter"]},
+    {"tier": 2, "question": "One key gets 100x average traffic and its node is saturated. What are your options?", "expectedPoints": ["Client near-cache", "Replicate the key to multiple nodes and spread reads", "Detect hot keys via metrics"]},
+    {"tier": 3, "question": "A node dies and the replica is promoted, but some writes had not replicated. Is that a problem?", "expectedPoints": ["Stale or missing cache entries only", "TTL bounds staleness", "Cache is not source of truth; DB is"]},
+    {"tier": 3, "question": "How do you handle cache invalidation when the database row changes?", "expectedPoints": ["Delete on write (cache-aside)", "Race between read-fill and write", "TTL as backstop, optionally CDC-based invalidation"]}
+  ],
+  "hints": ["What bounds your cluster size: CPU or memory?", "What happens to existing keys when you change the number of nodes?", "What does the database see when a node disappears?"],
+  "commonMistakes": ["Using mod N hashing.", "Ignoring memory sizing and just citing QPS.", "Treating the cache as durable.", "No protection against stampedes."],
+  "redFlags": ["Cannot explain how adding a node affects key placement.", "Assumes the cache never fails."],
+  "sources": [{"title": "Karger et al., 'Consistent Hashing and Random Trees' (1997); DeCandia et al., 'Dynamo' (2007)", "note": "Consistent hashing and virtual nodes."}, {"title": "Redis Cluster specification (hash slots) and Memcached documentation", "note": "Practical alternatives for key distribution and eviction."}],
+  "reviewStatus": "draft"
+}

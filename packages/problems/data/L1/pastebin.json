@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "id": "pastebin",
+  "title": "Design Pastebin (text sharing service)",
+  "difficulty": 1,
+  "estimatedMinutes": 35,
+  "tags": ["read-heavy", "key-generation", "expiry", "classic"],
+  "concepts": ["capacity-estimation", "caching", "hashing-encoding", "id-generation", "sql-vs-nosql", "load-balancing"],
+  "statement": {
+    "prompt": "Design a service where users paste text or code, get a short shareable link, and anyone with the link can read the paste. Pastes can expire. The student should clarify requirements, estimate scale, then design the system.",
+    "functionalRequirements": [
+      "Create a paste (text up to a size limit) and receive a unique URL.",
+      "Open a paste URL to view the content (raw and rendered).",
+      "Pastes can have an expiry (10 minutes, 1 day, 1 month, never).",
+      "Optional: unlisted pastes whose URL is hard to guess."
+    ],
+    "nonFunctionalRequirements": [
+      "Reads are fast (p99 < 150 ms) and highly available.",
+      "Durable: a paste must not be lost before it expires.",
+      "URLs are unique and not trivially enumerable.",
+      "Abuse (spam, giant pastes) is bounded."
+    ],
+    "outOfScope": ["Syntax-highlighting implementation", "User accounts and paste history", "Full-text search over pastes"],
+    "clarifyingQuestions": [
+      {"question": "How many new pastes per day?", "answer": "About 5 million new pastes per day.", "reveals": "write volume"},
+      {"question": "What is the read to write ratio?", "answer": "About 5 reads per paste on average, but a few pastes get very popular.", "reveals": "read-heavy, skewed"},
+      {"question": "What is the maximum paste size and typical size?", "answer": "Max 1 MB; the average is about 10 KB.", "reveals": "storage sizing and blob handling"},
+      {"question": "How long do we keep pastes?", "answer": "Default retention is 3 years; users may choose shorter expiry.", "reveals": "storage horizon, expiry cleanup"},
+      {"question": "Can a paste be edited after creation?", "answer": "No, pastes are immutable.", "reveals": "caching is simple (no invalidation)"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"new_pastes_per_day": 5000000, "read_write_ratio": 5, "seconds_per_day": 86400, "avg_paste_bytes": 10000, "retention_years": 3, "peak_factor": 3, "cache_fraction": 0.2},
+    "estimates": [
+      {"name": "write_qps", "formula": "new_pastes_per_day / seconds_per_day", "value": 57.87, "unit": "writes/s", "explanation": "About 57.9 writes/s: a very light write load."},
+      {"name": "read_qps", "formula": "write_qps * read_write_ratio", "value": 289.3, "unit": "reads/s", "explanation": "About 289 reads/s average; reads dominate but are modest."},
+      {"name": "peak_read_qps", "formula": "read_qps * peak_factor", "value": 867.9, "unit": "reads/s", "explanation": "Plan for roughly 868 reads/s at peak: one well-provisioned cache tier plus a few app servers can serve this."},
+      {"name": "daily_bytes", "formula": "new_pastes_per_day * avg_paste_bytes", "value": 50000000000, "unit": "bytes/day", "explanation": "50 GB of new content per day."},
+      {"name": "total_bytes", "formula": "daily_bytes * 365 * retention_years", "value": 54750000000000, "unit": "bytes", "explanation": "About 54.75 TB over three years: too large for one disk, so shard or use blob storage."},
+      {"name": "keyspace_7_chars", "formula": "62 ** 7", "value": 3522000000000, "unit": "codes", "explanation": "7 base62 chars give 3.52T codes, far above the 5.5 billion pastes needed in 3 years."},
+      {"name": "cache_bytes", "formula": "new_pastes_per_day * read_write_ratio * cache_fraction * avg_paste_bytes", "value": 50000000000, "unit": "bytes", "explanation": "Caching the hottest 20% of a day's reads needs about 50 GB: a small Redis cluster."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Stateless paste service behind a load balancer. Create: get a unique ID from an ID generator, base62-encode it into a 7-char key, store paste content plus metadata in a replicated key-value store with a TTL equal to the expiry. Read: cache-aside lookup in Redis, fall back to the store; expired or missing keys return 404/410. A rate limiter bounds creation and a size cap bounds each paste. Content is immutable so cache invalidation is not needed.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Browser / API client", "purpose": "Creates and views pastes."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Distributes traffic, TLS termination.", "replicas": 2},
+      {"id": "rl", "type": "rate_limiter", "label": "Rate Limiter", "purpose": "Limits creations per IP/user to curb spam."},
+      {"id": "app", "type": "app_service", "label": "Paste Service", "purpose": "Create/read endpoints, validation, size limits.", "replicas": 3},
+      {"id": "idgen", "type": "id_generator", "label": "ID / Range Allocator", "purpose": "Unique IDs allocated in ranges to app servers.", "replicas": 3},
+      {"id": "cache", "type": "cache", "label": "Redis cache", "purpose": "Cache-aside for hot pastes, LRU + TTL.", "replicas": 2},
+      {"id": "db", "type": "nosql_db", "label": "Paste store (KV / wide-column)", "purpose": "Source of truth: key to {content, metadata}; native TTL expiry.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "HTTPS", "protocol": "HTTPS"},
+      {"from": "lb", "to": "rl", "label": "create requests", "protocol": "HTTP"},
+      {"from": "rl", "to": "app", "label": "allowed", "protocol": "HTTP"},
+      {"from": "app", "to": "cache", "label": "GET key (cache-aside)", "protocol": "RESP"},
+      {"from": "app", "to": "db", "label": "read on miss / write paste", "protocol": "KV API"},
+      {"from": "app", "to": "idgen", "label": "fetch ID range", "protocol": "RPC"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/pastes", "request": "{ content, expiresIn?, visibility? }", "response": "201 { key, url, expiresAt }", "description": "Reject content over 1 MB with 413. Rate limited."},
+      {"method": "GET", "path": "/{key}", "response": "200 paste HTML, 404 unknown, 410 expired", "description": "Rendered view; cacheable."},
+      {"method": "GET", "path": "/raw/{key}", "response": "200 text/plain", "description": "Raw content for curl-style access."}
+    ],
+    "dataModel": [
+      {"entity": "Paste", "store": "db", "fields": ["key (PK)", "content", "contentType", "createdAt", "expiresAt", "visibility"], "keysAndIndexes": "Partition key = key. TTL attribute on expiresAt.", "rationale": "Always accessed by key, immutable after write, so a KV store scales horizontally and expires data natively. Metadata is tiny relative to content at this stage; at larger sizes move content to an object store and keep only a pointer here."}
+    ],
+    "keyDecisions": [
+      {"decision": "How to generate the paste key", "chosen": "Range-allocated unique ID, base62 encoded (7 chars)", "alternatives": ["Hash of content", "Random string with collision retry"], "tradeoff": "Hashing content deduplicates identical pastes but collides when truncated and leaks whether content exists; random needs collision checks as the table fills; counters are unique by construction but guessable unless bits are permuted."},
+      {"decision": "Where to store the content", "chosen": "Inside the KV store row (up to 1 MB)", "alternatives": ["Metadata in DB, content in object storage"], "tradeoff": "Single store is simpler and keeps one read per paste. Large rows hurt KV performance, so separating blobs into object storage is the next step once average size or traffic grows."},
+      {"decision": "How to expire pastes", "chosen": "Native TTL in the store plus lazy check on read", "alternatives": ["Cron job scanning for expired rows"], "tradeoff": "TTL is free and exact enough; scan jobs add load and lag. Lazy expiry check on read guarantees an expired paste never serves even if physical deletion lags."}
+    ],
+    "bottlenecks": ["Storage growth (about 50 GB/day) requiring sharding or blob storage.", "A viral paste creating a hot key in cache.", "Large paste uploads tying up app server connections."],
+    "failureModes": [
+      {"failure": "Cache cluster down", "impact": "All reads hit the store.", "mitigation": "Store sized for peak read QPS (about 870) which is modest; replicate cache; fall back gracefully."},
+      {"failure": "Store node failure", "impact": "Some keys unavailable.", "mitigation": "3x replication with automatic failover; quorum reads/writes."},
+      {"failure": "Spam or abusive uploads", "impact": "Storage and legal risk.", "mitigation": "Rate limiter, 1 MB cap, reporting/takedown flow, TTL on anonymous pastes."}
+    ],
+    "scalingPath": [
+      "Single app server + SQL table + cache handles early traffic.",
+      "Shard the store by key; add replicas and a bigger cache cluster.",
+      "Move paste bodies to object storage with a CDN in front for public pastes.",
+      "Add an async cleanup and abuse-scanning pipeline."
+    ]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Clarifies size limits, expiry, read patterns and scale.", "check": {"kind": "llm", "expectedPoints": ["Asks max/avg paste size", "Asks about expiry and retention", "Asks read:write ratio and daily volume", "Scopes out search/accounts"], "partialCredit": "Half if only features are listed."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Estimates QPS and storage and uses them to size components.", "check": {"kind": "llm", "expectedPoints": ["Write about 58/s and read about 290/s average", "Storage about 55 TB over 3 years", "Concludes QPS is modest but storage needs sharding"], "partialCredit": "Partial if numbers are off by more than 10x."}},
+    {"id": "hld-lb", "category": "high-level-design", "weight": 5, "description": "Load balancer fronts the app tier.", "check": {"kind": "deterministic", "op": "hasType", "type": "load_balancer"}},
+    {"id": "hld-cache", "category": "high-level-design", "weight": 8, "description": "Reads go through a cache.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-id", "category": "high-level-design", "weight": 5, "description": "Unique key generation is handled by a dedicated ID generator.", "check": {"kind": "deterministic", "op": "hasType", "type": "id_generator"}},
+    {"id": "deep-key-expiry", "category": "deep-dive", "weight": 20, "description": "Key generation, collision story, and expiry handling.", "check": {"kind": "llm", "expectedPoints": ["7-char base62 justified by keyspace math", "Unique-by-construction or collision handling", "Expiry via TTL and lazy check on read", "Guessability trade-off for unlisted pastes"], "partialCredit": "Half for key generation without expiry."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "API and data model keyed by paste key.", "check": {"kind": "llm", "expectedPoints": ["POST create, GET read, raw endpoint", "Size limit with 413", "Key as partition key, TTL attribute", "410 vs 404 for expired"], "partialCredit": "Half if data model is missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Justifies storage choice and blob handling.", "check": {"kind": "llm", "expectedPoints": ["SQL vs NoSQL reasoning", "Content in DB vs object storage trade-off", "Cache-aside with immutable content needs no invalidation", "Hash vs counter vs random keys"], "partialCredit": "Partial if choices lack alternatives."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Replication, sharding, hot keys, abuse.", "check": {"kind": "llm", "expectedPoints": ["Replicated store and stateless app tier", "Shard by key as storage grows", "Hot paste mitigation (CDN/local cache)", "Rate limiting and size caps"], "partialCredit": "Partial for 'add servers' only."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "App tier has multiple replicas.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why store pastes in a key-value store instead of a relational DB?", "expectedPoints": ["Access is always by key", "Immutable rows, no joins", "Native TTL and horizontal scaling; SQL also valid at small scale"]},
+    {"tier": 1, "question": "How does a paste actually disappear after it expires?", "expectedPoints": ["Store TTL deletes eventually", "Read path checks expiresAt so stale rows never serve", "Cache TTL must not exceed paste expiry"]},
+    {"tier": 2, "question": "A single paste is linked on a front-page news site and gets 100K requests per second. What happens?", "expectedPoints": ["Hot key on one cache node", "Put a CDN in front of public pastes since content is immutable", "Local in-process cache, replicate hot key"]},
+    {"tier": 2, "question": "Someone uploads many 1 MB pastes to fill your storage. How do you respond?", "expectedPoints": ["Per-IP and per-user rate limits and quotas", "Shorter default TTL for anonymous pastes", "Abuse detection and takedown"]},
+    {"tier": 3, "question": "Average paste size grows to 500 KB. What breaks and what do you change?", "expectedPoints": ["KV rows become too large; latency and replication cost rise", "Move bodies to object storage with presigned upload", "Keep metadata in the store, serve content through CDN"]},
+    {"tier": 3, "question": "How would you let users delete a paste immediately so it is gone from every cache?", "expectedPoints": ["Delete from the store and invalidate cache keys", "CDN purge for public content", "Tombstone check on read to bound staleness"]}
+  ],
+  "hints": ["Compute QPS first: is the traffic actually large?", "Which dimension is large here: requests, or stored bytes?", "How do you stop two servers from issuing the same key?", "Immutable content makes caching easy. Why?"],
+  "clues": {
+    "components": [
+      "It has the same shape as a link shortener, but the thing you store is text. Which boxes would you reuse?",
+      "Reads are about 5 times writes and pastes never change, so a cache works very well. What gives each paste a unique key?",
+      "A client, a load balancer, app servers, a cache, a key-value store holding the paste text and its expiry, a unique-ID/key generator, and a rate limiter on creation to stop spam."
+    ],
+    "requirements": [
+      "Ask: what is the maximum paste size, how long do pastes live, and can they be edited?",
+      "Here pastes are immutable (no edits), expire (10 minutes to never), and are unlisted rather than secret. Say what you leave out: accounts and search.",
+      "Non-functional: fast reads, durable until expiry, URLs that are hard to guess, and abuse (size, spam) kept in check."
+    ],
+    "estimation": [
+      "5M pastes a day: divide by 86,400 for writes per second. Reads are about 5 times that.",
+      "Writes are about 58 per second and reads about 290: tiny. So is traffic or storage the hard part? Compute storage: pastes per day x 10 KB x 365 x 3 years.",
+      "That is about 55 TB over 3 years. QPS is modest; storage is what forces sharding or blob storage. 62^7 keys is plenty for 5.5 billion pastes."
+    ],
+    "api": [
+      "Create, view, and fetch raw text are the three actions.",
+      "POST /pastes (content, expiry) returns a key/URL; GET /{key} returns the page; GET /raw/{key} returns plain text. What do you return if the content is too big?",
+      "Return 413 for oversized content, 404 for unknown keys and 410 for expired pastes. Rate limit creation."
+    ],
+    "dataModel": [
+      "Key the paste by its short key. What else must the row hold so you can expire it?",
+      "Fields: key (primary key), content, content type, created at, expires at, visibility.",
+      "Use the store's native TTL for expiry plus a check on read. Later, move big bodies to object storage and keep only a pointer in the row."
+    ],
+    "tradeoffs": [
+      "How do you make the key? Compare a counter-based ID, a content hash and random strings.",
+      "Where does the paste text live: in the database row (simple) or in object storage (scales for big pastes)? What changes if pastes average 500 KB?",
+      "Because pastes are immutable, caching needs no invalidation. Say so: it is a real advantage."
+    ],
+    "notes": [
+      "What if one paste goes viral, with 100K requests per second on a single key?",
+      "For hot pastes use a CDN or local caches, since the content never changes. For spam: rate limits, a size cap, and a short default expiry for anonymous pastes.",
+      "Growth: shard by key, add replicas, move bodies to object storage, and run expiry cleanup in the background."
+    ]
+  },
+  "commonMistakes": ["Over-engineering for QPS that is actually small while ignoring storage growth.", "Using a cron scan instead of native TTL for expiry.", "Hashing the content and truncating without handling collisions.", "Forgetting a size limit and rate limit."],
+  "redFlags": ["Cannot say whether this system is read-bound or storage-bound.", "Proposes cache invalidation complexity for immutable data.", "No plan for abuse."],
+  "sources": [{"title": "Alex Xu, System Design Interview, Pastebin / URL shortener patterns", "note": "Common structure; numbers here are derived and machine-checked, not copied."}],
+  "reviewStatus": "draft"
+}

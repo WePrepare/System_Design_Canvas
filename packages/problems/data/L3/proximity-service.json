@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "proximity-service",
+  "title": "Design a Proximity Service (Yelp / nearby places)",
+  "difficulty": 3,
+  "estimatedMinutes": 50,
+  "tags": ["geo-spatial", "read-heavy", "indexing"],
+  "concepts": ["geo-spatial", "caching", "sharding", "indexing", "replication", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a service that returns businesses near a given location (for example restaurants within 5 km), with filters such as category and rating. The dataset is large and mostly static, queries are very frequent, and results must come back in well under 200 ms.",
+    "functionalRequirements": [
+      "Search businesses by location and radius with optional filters (category, rating, open now).",
+      "View business details.",
+      "Business owners add, update or remove listings (updates become visible within minutes).",
+      "Results are ranked (distance, rating, relevance) and paginated."
+    ],
+    "nonFunctionalRequirements": [
+      "Low latency search (p99 < 200 ms).",
+      "Heavily read-dominated and highly available.",
+      "Scales to hundreds of millions of businesses and queries.",
+      "Search results may be slightly stale after updates."
+    ],
+    "outOfScope": ["Reviews and photos", "Personalized ranking", "Map tile rendering"],
+    "clarifyingQuestions": [
+      {"question": "How many businesses and how many searches?", "answer": "200 million businesses; 100 million DAU doing about 5 searches each per day.", "reveals": "dataset and QPS"},
+      {"question": "How often do businesses change?", "answer": "Rarely: about 0.1% of listings change per day.", "reveals": "read-dominated, batch index updates are fine"},
+      {"question": "What radius ranges are supported?", "answer": "0.5 km to 20 km.", "reveals": "multi-precision cells"},
+      {"question": "How fresh must updates be?", "answer": "Within a few minutes, or even next day for deletions is tolerable.", "reveals": "no real-time index writes needed"},
+      {"question": "Is the density uniform?", "answer": "No. Manhattan is far denser than rural areas.", "reveals": "density skew in geo index"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"businesses": 200000000, "dau": 100000000, "searches_per_user_day": 5, "seconds_per_day": 86400, "peak_factor": 3, "geo_entry_bytes": 100, "business_row_bytes": 1000, "daily_change_fraction": 0.001},
+    "estimates": [
+      {"name": "avg_search_qps", "formula": "dau * searches_per_user_day / seconds_per_day", "value": 5787, "unit": "searches/s", "explanation": "About 5,787 searches/s searches per second on average."},
+      {"name": "peak_search_qps", "formula": "avg_search_qps * peak_factor", "value": 17360, "unit": "searches/s", "explanation": "About 17.4K searches/s at peak: easily served by replicas and caching."},
+      {"name": "geo_index_bytes", "formula": "businesses * geo_entry_bytes", "value": 20000000000, "unit": "bytes", "explanation": "A geo index of id + location + key filters is only about 20 GB: it fits in the memory of one large node, replicated for throughput and availability."},
+      {"name": "business_db_bytes", "formula": "businesses * business_row_bytes", "value": 200000000000, "unit": "bytes", "explanation": "Full business records total about 200 GB: shard the database, but it is small enough that sharding is mainly for throughput and availability."},
+      {"name": "daily_changes", "formula": "businesses * daily_change_fraction", "value": 200000, "unit": "updates/day", "explanation": "Only about 200K updates/day listing updates per day, so index rebuilds or incremental updates are cheap."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A Location-Based Service answers search queries by converting the query point and radius into a set of geohash cells (precision chosen from the radius), looking up business IDs in each cell from an in-memory geospatial index (replicated Redis/read replicas), filtering by exact distance and filters, ranking, and hydrating business details from a cache and a sharded database. A separate Business Service handles writes to the primary database; a periodic worker rebuilds or incrementally updates the geo index and cache. Because data is mostly static, results for common cells are cached.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Mobile / web app", "purpose": "Search with current location."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Route to services.", "replicas": 3},
+      {"id": "gw", "type": "api_gateway", "label": "API Gateway", "purpose": "Auth, rate limits, routing."},
+      {"id": "lbs", "type": "app_service", "label": "Location-Based Service (search)", "purpose": "Cell computation, candidate lookup, filtering, ranking.", "replicas": 30},
+      {"id": "biz", "type": "app_service", "label": "Business Service (CRUD)", "purpose": "Create, update, delete listings; details by ID.", "replicas": 6},
+      {"id": "geo", "type": "cache", "label": "Geohash index (Redis, replicated)", "purpose": "Cell to business IDs with lightweight attributes.", "replicas": 5},
+      {"id": "db", "type": "sql_db", "label": "Business database (sharded, replicated)", "purpose": "Source of truth for listings.", "replicas": 3},
+      {"id": "indexer", "type": "worker", "label": "Index builder", "purpose": "Applies changes to geo index and caches; periodic full rebuild.", "replicas": 3},
+      {"id": "queue", "type": "message_queue", "label": "Listing change events", "purpose": "Publishes create/update/delete events.", "replicas": 2}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "GET /search", "protocol": "HTTPS"},
+      {"from": "lb", "to": "gw", "label": "route", "protocol": "HTTP"},
+      {"from": "gw", "to": "lbs", "label": "search", "protocol": "HTTP"},
+      {"from": "gw", "to": "biz", "label": "business CRUD", "protocol": "HTTP"},
+      {"from": "lbs", "to": "geo", "label": "cells to business IDs", "protocol": "RESP"},
+      {"from": "lbs", "to": "db", "label": "hydrate details on miss (read replicas)", "protocol": "SQL"},
+      {"from": "biz", "to": "db", "label": "write listing", "protocol": "SQL"},
+      {"from": "biz", "to": "queue", "label": "listing changed event", "protocol": "async", "async": true},
+      {"from": "queue", "to": "indexer", "label": "consume", "protocol": "async", "async": true},
+      {"from": "indexer", "to": "geo", "label": "update index entries", "protocol": "RESP"}
+    ],
+    "apiDesign": [
+      {"method": "GET", "path": "/api/v1/search/nearby?lat=&lng=&radius=5000&category=&limit=20&cursor=", "response": "{ businesses: [{ id, name, distance, rating }], nextCursor }", "description": "Radius-based search with filters and pagination."},
+      {"method": "GET", "path": "/api/v1/businesses/{id}", "response": "business details", "description": "Cache-friendly, heavily cached."},
+      {"method": "POST", "path": "/api/v1/businesses", "request": "business payload", "response": "201", "description": "Owner-only; propagates to the index asynchronously."}
+    ],
+    "dataModel": [
+      {"entity": "Business", "store": "db", "fields": ["businessId (PK)", "name", "lat", "lng", "geohash", "category", "rating", "hours", "address"], "keysAndIndexes": "PK businessId; index on geohash prefix and category; shard by businessId (or region).", "rationale": "Rarely changing relational data."},
+      {"entity": "GeohashCell", "store": "geo", "fields": ["geohash (key at precision 4/5/6)", "set of businessIds (with lat, lng, rating)"], "keysAndIndexes": "One key per precision level so a query picks the level matching its radius.", "rationale": "Prefix property means nearby places share cell prefixes; a lookup is a handful of O(1) key reads."}
+    ],
+    "keyDecisions": [
+      {"decision": "Spatial index", "chosen": "Geohash (or S2) cells with neighbor expansion", "alternatives": ["Quadtree", "SQL BETWEEN on lat/lng", "R-tree / PostGIS"], "tradeoff": "Geohash is simple, shardable and cacheable but has boundary and variable-density issues (query neighbor cells; pick precision by radius). Quadtrees adapt to density but are in-memory trees that are harder to shard and rebuild. Lat/lng range scans are inefficient."},
+      {"decision": "Index update strategy", "chosen": "Asynchronous incremental updates plus nightly rebuild", "alternatives": ["Synchronous index update on each write"], "tradeoff": "Only 200K changes/day and staleness of minutes is acceptable, so async keeps writes simple and the read path unaffected."},
+      {"decision": "Replication vs sharding of the index", "chosen": "Replicate the whole index to many nodes", "alternatives": ["Shard the index"], "tradeoff": "A 20 GB index fits in memory, so replication gives throughput and availability without scatter-gather. Shard only if the dataset grows 10x or more."},
+      {"decision": "Handling density skew", "chosen": "Fine cells where dense, with adaptive precision (or quadtree splitting for hot cells)", "alternatives": ["Uniform precision"], "tradeoff": "A uniform cell in Manhattan holds thousands of places and costs more to filter and rank; adaptive precision keeps per-cell work bounded."}
+    ],
+    "bottlenecks": ["Dense cells returning many candidates to filter and rank.", "Boundary conditions at cell edges.", "Cache misses for rare locations."],
+    "failureModes": [
+      {"failure": "Index replica unavailable", "impact": "Capacity reduction.", "mitigation": "Multiple replicas behind the service; client retries; degrade radius."},
+      {"failure": "Index builder falls behind", "impact": "New listings missing from search.", "mitigation": "Monitor lag; incremental catch-up; periodic full rebuild as safety net."},
+      {"failure": "Inconsistent index vs database after bug", "impact": "Phantom or missing results.", "mitigation": "Reconciliation job comparing database to index; hydration from DB validates existence."}
+    ],
+    "scalingPath": ["Single database with a geohash column index.", "Add an in-memory geo index and cache.", "Replicate index regionally and shard the database.", "Move to adaptive structures (quadtree/S2), add ranking models, and personalization."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Radius, filters, freshness, scale.", "check": {"kind": "llm", "expectedPoints": ["Radius range and filters", "Read-dominated workload", "Update freshness", "Pagination/ranking"], "partialCredit": "Half if freshness ignored."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "QPS and dataset size.", "check": {"kind": "llm", "expectedPoints": ["About 5.8K searches/s avg, 17K peak", "Geo index about 20 GB fits in memory", "DB about 200 GB"], "partialCredit": "Partial if sizes missing."}},
+    {"id": "hld-lb", "category": "high-level-design", "weight": 5, "description": "Load balancer in front of search.", "check": {"kind": "deterministic", "op": "hasType", "type": "load_balancer"}},
+    {"id": "hld-geo", "category": "high-level-design", "weight": 8, "description": "Search service uses an in-memory index.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-db", "category": "high-level-design", "weight": 5, "description": "Persistent database for businesses.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "sql_db"}},
+    {"id": "deep-geohash", "category": "deep-dive", "weight": 20, "description": "Geohash/quadtree mechanics, radius to cells, neighbors, density.", "check": {"kind": "llm", "expectedPoints": ["Geohash prefix property and precision selection by radius", "Querying neighboring cells for boundaries", "Exact distance filtering and ranking afterward", "Density skew handling"], "partialCredit": "Half for naming geohash without boundary issues."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Search API and schema.", "check": {"kind": "llm", "expectedPoints": ["Search endpoint with pagination", "Business schema with geohash", "Index structure"], "partialCredit": "Half if index not described."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Geohash vs quadtree, replicate vs shard, async updates.", "check": {"kind": "llm", "expectedPoints": ["Geohash vs quadtree vs SQL", "Replication sufficient for 20 GB", "Async index updates"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failures and scaling.", "check": {"kind": "llm", "expectedPoints": ["Index replica failover", "Index rebuild and reconciliation", "When to shard", "Caching popular cells"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Geo index replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "cache", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not use a SQL query with lat BETWEEN and lng BETWEEN?", "expectedPoints": ["Two-dimensional range scan is inefficient with B-trees", "Many candidates and poor index use", "Cell keys turn it into key lookups"]},
+    {"tier": 1, "question": "How do you choose the geohash precision for a 5 km search?", "expectedPoints": ["Cell size roughly matches radius", "Use precision 4-5 cells", "Also query neighbors"]},
+    {"tier": 2, "question": "A user is standing near the edge of a geohash cell. What goes wrong?", "expectedPoints": ["Nearby places in the adjacent cell have different prefix", "Query the 8 neighbors", "Filter by exact distance"]},
+    {"tier": 2, "question": "Manhattan has 50,000 businesses in one cell. How do you adapt?", "expectedPoints": ["Higher precision / split dense cells", "Quadtree-like subdivision", "Limit candidates before ranking"]},
+    {"tier": 3, "question": "The index grows 20x. Do you still replicate it everywhere?", "expectedPoints": ["Shard by region/geohash prefix", "Scatter-gather only at region boundaries", "Hot region handling"]},
+    {"tier": 3, "question": "How would you add 'open now' and a sort by rating?", "expectedPoints": ["Store hours/rating summary in cell entries", "Filter after cell fetch", "Precompute ranking features"]}
+  ],
+  "hints": ["Is this system read-heavy or write-heavy? What does that suggest about the index?", "How can a two-dimensional location become a key?", "How big is the whole index, really?"],
+  "commonMistakes": ["Sharding the index prematurely when it fits in memory.", "Ignoring cell boundaries.", "Using only SQL range queries.", "Updating the index synchronously on every write."],
+  "redFlags": ["No spatial structure at all.", "Does not compute index size."],
+  "sources": [{"title": "Alex Xu, System Design Interview Vol. 2, Proximity Service chapter", "note": "Geohash vs quadtree comparison."}, {"title": "Geohash specification (Niemeyer) and Google S2 geometry library docs", "note": "Cell encodings and neighbor lookups."}],
+  "reviewStatus": "draft"
+}

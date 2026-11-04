@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "id": "url-shortener",
+  "title": "Design a URL Shortener (TinyURL / bit.ly)",
+  "difficulty": 1,
+  "estimatedMinutes": 35,
+  "tags": ["read-heavy", "key-generation", "caching", "classic"],
+  "concepts": ["capacity-estimation", "hashing-encoding", "caching", "sql-vs-nosql", "load-balancing", "api-design", "rate-limiting"],
+  "statement": {
+    "prompt": "Design a service that turns long URLs into short links (e.g. sho.rt/aZ3kP9x) and redirects anyone who opens the short link to the original URL. Students should drive the conversation: clarify requirements, estimate scale, then design the system.",
+    "functionalRequirements": [
+      "Given a long URL, create a unique short URL (optionally with a user-chosen custom alias).",
+      "Opening a short URL redirects to the original long URL.",
+      "Links may have an optional expiry; expired links stop redirecting.",
+      "Basic click analytics (count per link) is nice to have."
+    ],
+    "nonFunctionalRequirements": [
+      "Redirect latency is very low (p99 < 100 ms); redirects are the hot path.",
+      "High availability: redirects must keep working even if some components fail.",
+      "Short codes must be unique and not trivially guessable/enumerable (best effort).",
+      "Read-heavy workload (about 100 reads per write)."
+    ],
+    "outOfScope": ["User accounts and billing", "Malware / phishing URL scanning", "Link previews"],
+    "clarifyingQuestions": [
+      {"question": "How many new URLs are created per day?", "answer": "About 100 million new short URLs per day.", "reveals": "write volume"},
+      {"question": "What is the read to write ratio?", "answer": "Roughly 100 redirects for every creation.", "reveals": "read-heavy; caching matters"},
+      {"question": "How long do we keep links?", "answer": "5 years by default; users can set shorter expiry.", "reveals": "storage horizon"},
+      {"question": "Can users pick custom aliases?", "answer": "Yes, optional. Must not collide with generated codes.", "reveals": "uniqueness / key-space design"},
+      {"question": "Is it acceptable for the same long URL to produce different short URLs?", "answer": "Yes, each request creates a new short link.", "reveals": "no need for dedupe lookups"},
+      {"question": "Do we need real-time analytics?", "answer": "No. Eventually consistent counts are fine.", "reveals": "analytics can be async"}
+    ]
+  },
+  "scale": {
+    "assumptions": {
+      "new_urls_per_day": 100000000,
+      "read_write_ratio": 100,
+      "seconds_per_day": 86400,
+      "retention_years": 5,
+      "bytes_per_record": 500,
+      "peak_factor": 2,
+      "cache_fraction": 0.2
+    },
+    "estimates": [
+      {"name": "write_qps", "formula": "new_urls_per_day / seconds_per_day", "value": 1157, "unit": "writes/s", "explanation": "100M / 86,400 is about 1.16K writes per second on average."},
+      {"name": "read_qps", "formula": "write_qps * read_write_ratio", "value": 115700, "unit": "reads/s", "explanation": "100x the write rate, about 116K redirects per second on average."},
+      {"name": "peak_read_qps", "formula": "read_qps * peak_factor", "value": 231400, "unit": "reads/s", "explanation": "Plan for 2x average at peak, roughly 230K QPS. A single DB cannot serve this, so a cache is needed."},
+      {"name": "total_records", "formula": "new_urls_per_day * 365 * retention_years", "value": 182500000000, "unit": "records", "explanation": "182.5 billion links over five years."},
+      {"name": "storage_bytes", "formula": "total_records * bytes_per_record", "value": 91250000000000, "unit": "bytes", "explanation": "About 91 TB of raw data: shard across nodes; too big for one machine."},
+      {"name": "keyspace_7_chars", "formula": "62 ** 7", "value": 3522000000000, "unit": "codes", "explanation": "7 base62 characters give 3.5 trillion codes, about 19x the 182.5B needed, leaving headroom."},
+      {"name": "cache_bytes", "formula": "new_urls_per_day * read_write_ratio * cache_fraction * bytes_per_record", "value": 1000000000000, "unit": "bytes", "explanation": "Cache the hottest 20% of a day's read volume: about 1 TB, spread over a cache cluster (e.g. ~10 nodes with 100 GB each). Real cache entries are smaller than 500 B, so this is conservative."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Stateless app servers behind a load balancer. Redirect path: cache-aside lookup in Redis, falling back to a sharded, replicated key-value store keyed by short code. Creation path: obtain a unique ID from a distributed ID generator (range-allocated counters), base62-encode it into a 7-character code, and write the mapping. Rate limiter protects creation. Click counts are batched in memory and flushed periodically (a real queue is introduced at L2+ when analytics grow), so they never slow redirects.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Browser / Mobile / API client", "purpose": "Creates links and follows short links."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads traffic across app servers, health checks, TLS termination.", "replicas": 2},
+      {"id": "rl", "type": "rate_limiter", "label": "Rate Limiter", "purpose": "Throttles link creation per user/IP to prevent abuse."},
+      {"id": "app", "type": "app_service", "label": "URL Service (stateless)", "purpose": "Handles create + redirect; horizontally scalable.", "replicas": 3},
+      {"id": "idgen", "type": "id_generator", "label": "ID / Range Allocator", "purpose": "Hands out unique ID ranges (e.g. 1M at a time) to app servers; coordination via small replicated store.", "replicas": 3},
+      {"id": "cache", "type": "cache", "label": "Redis cache cluster", "purpose": "Cache-aside for hot short codes, LRU eviction, ~1 TB total.", "replicas": 3},
+      {"id": "db", "type": "nosql_db", "label": "Sharded KV store (e.g. DynamoDB/Cassandra)", "purpose": "Source of truth for code to long URL mappings; sharded by short code, replicated 3x.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "HTTPS", "protocol": "HTTPS"},
+      {"from": "lb", "to": "rl", "label": "creation requests", "protocol": "HTTP"},
+      {"from": "rl", "to": "app", "label": "allowed requests", "protocol": "HTTP"},
+      {"from": "app", "to": "cache", "label": "GET code (cache-aside)", "protocol": "RESP"},
+      {"from": "app", "to": "db", "label": "read on miss / write new mapping", "protocol": "KV API"},
+      {"from": "app", "to": "idgen", "label": "fetch ID range (infrequent)", "protocol": "RPC"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/urls", "request": "{ longUrl, customAlias?, expiresAt? }", "response": "201 { shortUrl, code, expiresAt }", "description": "Create a short link. Idempotency-Key header optional. Returns 409 if customAlias is taken."},
+      {"method": "GET", "path": "/{code}", "response": "302 Location: longUrl (or 404 / 410 if expired)", "description": "Redirect. Use 302 if you want every click to reach the server for analytics; 301 lets browsers cache permanently and cuts load but loses click counts."},
+      {"method": "GET", "path": "/api/v1/urls/{code}/stats", "response": "{ clicks, createdAt }", "description": "Read aggregated analytics."}
+    ],
+    "dataModel": [
+      {"entity": "UrlMapping", "store": "db", "fields": ["code (PK)", "longUrl", "createdAt", "expiresAt", "ownerId?"], "keysAndIndexes": "Partition key = code. No secondary index needed for the hot path.", "rationale": "Access is always by code; a KV store gives O(1) lookups and trivial horizontal scaling. No joins or multi-row transactions required."},
+      {"entity": "ClickCount", "store": "db", "fields": ["code (PK)", "count"], "keysAndIndexes": "Updated in batches by an async consumer.", "rationale": "Keeps hot-path writes off the redirect path."}
+    ],
+    "keyDecisions": [
+      {"decision": "How to generate the short code", "chosen": "Unique numeric ID from range-allocated counters, base62-encoded to 7 chars", "alternatives": ["Hash of long URL (MD5/SHA) truncated to 7 chars", "Random 7-char string with collision retry"], "tradeoff": "Counter+base62 guarantees uniqueness with zero collisions and no DB lookup on write, but sequential codes are guessable (mitigate by shuffling bits / adding a keyed permutation). Truncated hashes collide and need collision checks; random needs retries as the table fills."},
+      {"decision": "Database type", "chosen": "Sharded key-value / wide-column store", "alternatives": ["Sharded relational DB (MySQL/Postgres)"], "tradeoff": "KV scales horizontally for 91 TB and 230K QPS with simple key lookups; relational gives stronger constraints and easier ad-hoc queries but needs manual sharding. Either works at small scale; KV fits the access pattern."},
+      {"decision": "Caching strategy", "chosen": "Cache-aside with LRU and TTL ≤ link expiry", "alternatives": ["Write-through", "No cache"], "tradeoff": "Reads are 100x writes and heavily skewed (a few links are viral), so cache hit rates are very high. Cache-aside tolerates cache failure (falls back to DB) and avoids caching never-read links."},
+      {"decision": "301 vs 302 redirect", "chosen": "302 when analytics matter; 301 to minimize load", "alternatives": ["301 permanent"], "tradeoff": "301 is cacheable by browsers/CDNs (less load, no click counts, cannot change target); 302 hits server each time."}
+    ],
+    "bottlenecks": [
+      "Database read throughput on cache miss storms (cold cache after restart): warm caches, add request coalescing.",
+      "ID generator being a single point of failure/contention: hand out large ranges so the generator is rarely called.",
+      "Hot keys: a viral link hammering one cache shard; mitigate with local in-process caches or replicating the hot key."
+    ],
+    "failureModes": [
+      {"failure": "Cache cluster node dies", "impact": "Hit rate drops; more reads reach the DB.", "mitigation": "Replicated cache shards, consistent hashing to limit remapping, DB sized to survive partial cache loss, request coalescing."},
+      {"failure": "App server crashes mid-range with unused IDs", "impact": "Some IDs are never used (gaps).", "mitigation": "Acceptable: 3.5T keyspace has ample room; no need to reclaim."},
+      {"failure": "Database shard unavailable", "impact": "Creates/reads for that key range fail.", "mitigation": "3x replication with automatic failover; reads can be served from replicas; cached hot links keep working."},
+      {"failure": "Abuse / spam link creation", "impact": "Storage bloat, reputation damage.", "mitigation": "Rate limiter per user/IP, authentication for API keys, optional URL reputation check."}
+    ],
+    "scalingPath": [
+      "Start: single app server + single relational DB + Redis. Fine for millions of links.",
+      "Add load balancer and multiple stateless app servers; add read replicas.",
+      "Shard the DB by code hash; scale cache cluster with consistent hashing.",
+      "Add CDN / edge caching for the hottest redirects and regional deployments to cut latency globally.",
+      "Move analytics to a streaming pipeline (queue to aggregator to OLAP store)."
+    ]
+  },
+  "rubric": [
+    {"id": "req-clarify", "category": "requirements", "weight": 10, "description": "Clarifies functional + non-functional requirements and scale before designing.", "check": {"kind": "llm", "expectedPoints": ["Asks about scale (writes/day, read:write ratio)", "Asks about expiry, custom aliases, analytics", "States availability and latency goals", "Explicitly scopes out non-goals"], "partialCredit": "Half credit if only functional requirements or only scale are covered."}},
+    {"id": "est-capacity", "category": "estimation", "weight": 12, "description": "Estimates QPS, storage and cache size with sensible assumptions.", "check": {"kind": "llm", "expectedPoints": ["Write QPS about 1.2K and read QPS about 116K", "Storage about 90 TB over 5 years (or equivalent with stated assumptions)", "Uses estimates to justify caching and sharding", "Shows arithmetic rather than just numbers"], "partialCredit": "Partial if numbers are within an order of magnitude but not used to drive decisions."}},
+    {"id": "hld-lb", "category": "high-level-design", "weight": 5, "description": "Places a load balancer in front of the application tier.", "check": {"kind": "deterministic", "op": "hasType", "type": "load_balancer"}},
+    {"id": "hld-cache", "category": "high-level-design", "weight": 8, "description": "App tier reads through a cache for the redirect hot path.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-ratelimit", "category": "high-level-design", "weight": 4, "description": "Protects link creation with a rate limiter.", "check": {"kind": "deterministic", "op": "hasType", "type": "rate_limiter"}},
+    {"id": "deep-keygen", "category": "deep-dive", "weight": 17, "description": "Explains a correct short-code generation strategy and its collision/uniqueness story.", "check": {"kind": "llm", "expectedPoints": ["Chooses 7 base62 chars and justifies length from keyspace math", "Describes a unique-by-construction approach (counter/range/ID generator) OR hash+collision handling", "Handles custom alias collisions", "Mentions guessability / enumeration trade-off"], "partialCredit": "Partial for hash-truncation without addressing collisions."}},
+    {"id": "deep-idgen", "category": "deep-dive", "weight": 5, "description": "Includes a distributed ID/range allocator rather than a single DB auto-increment bottleneck.", "check": {"kind": "deterministic", "op": "hasType", "type": "id_generator"}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Defines sensible API(s) and data model keyed by short code.", "check": {"kind": "llm", "expectedPoints": ["POST create + GET redirect endpoints", "Redirect status code choice (301 vs 302) with reasoning", "Data model keyed by code with expiry", "Index/partition key stated"], "partialCredit": "Half if API is given without data model or vice versa."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Justifies SQL vs NoSQL, cache strategy and other choices with trade-offs.", "check": {"kind": "llm", "expectedPoints": ["Compares at least two options for database", "Explains cache-aside + eviction/TTL", "Recognizes consistency vs availability is acceptable here (eventual ok)", "Discusses 301 vs 302 or similar trade-off"], "partialCredit": "Partial if choices are stated without alternatives."}},
+    {"id": "rel-scale", "category": "reliability-scaling", "weight": 12, "description": "Addresses replication, failover, sharding, hot keys and growth.", "check": {"kind": "llm", "expectedPoints": ["Replicated and stateless app tier", "DB sharding + replication", "Identifies a bottleneck (e.g. cache miss storm, hot key) and mitigation", "Async analytics so redirects stay fast"], "partialCredit": "Partial if only 'add more servers' without specifics."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 5, "description": "App tier is run with more than one replica.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why did you choose that number of characters for the short code?", "expectedPoints": ["Compares needed ~182B codes to 62^7 = 3.5T", "Notes 6 chars (56.8B) would not suffice for 5 years"]},
+    {"tier": 1, "question": "Walk me through exactly what happens when a user opens a short link.", "expectedPoints": ["LB to app server to cache lookup", "On miss read DB then populate cache", "Return 301/302, handle 404 and expired (410)"]},
+    {"tier": 2, "question": "Two users submit the same custom alias at the same instant. What happens?", "expectedPoints": ["Needs conditional write / unique constraint (put-if-absent)", "One succeeds, other gets 409", "Not solved by check-then-write in the app"]},
+    {"tier": 2, "question": "How would you prevent someone from enumerating all links by incrementing the code?", "expectedPoints": ["Shuffle/permute ID bits or use keyed encoding", "Or random codes with collision check", "Rate limit redirect failures (404s)"]},
+    {"tier": 3, "question": "Your Redis cluster is wiped by a bad deploy and traffic is at peak. What now?", "expectedPoints": ["DB would see up to ~230K QPS and may melt", "Request coalescing / singleflight, rate-limit cache misses", "Gradual warm-up, serve stale from replicas, circuit breaker"]},
+    {"tier": 3, "question": "A single link goes viral with 500K requests per second. How do you survive?", "expectedPoints": ["Hot key on one cache shard", "Local in-process cache or replicate the key across shards", "CDN / edge caching with 301 or short TTL"]},
+    {"tier": 3, "question": "How would you make this multi-region with low redirect latency worldwide?", "expectedPoints": ["Regional read replicas + regional caches or CDN", "Writes routed to home region or multi-leader with unique ID per region", "Discuss replication lag for brand-new links"]}
+  ],
+  "hints": [
+    "Start with the numbers: how many reads per second hit the system?",
+    "Think about which operation dominates and what component absorbs repeated reads.",
+    "How can you guarantee two servers never hand out the same short code without a DB round trip every time?",
+    "Consider handing each app server a block of IDs to use locally."
+  ],
+  "clues": {
+    "components": [
+      "Start from the user's two actions: creating a short link and opening one. Which box does the browser talk to first?",
+      "Reads outnumber writes about 100 to 1. Which component absorbs repeated lookups so the database is not hit every time?",
+      "You need: a client, a load balancer, several app servers, a cache (Redis), a key-value or SQL store for the mappings, and something that hands out unique IDs without a database round trip per link. A rate limiter in front of link creation is a bonus."
+    ],
+    "requirements": [
+      "Ask: how many links are created per day, how many redirects per link, and how long do links live?",
+      "Do users pick custom aliases? Do links expire? Is click counting needed? Each answer changes the design.",
+      "Write 3 or 4 functional requirements (create, redirect, expiry, optional alias) and 3 non-functional ones (low redirect latency, high availability, unique and hard-to-guess codes, read-heavy)."
+    ],
+    "estimation": [
+      "Turn 'per day' into 'per second' by dividing by 86,400. Do writes first, then multiply by the read-to-write ratio for reads.",
+      "100M new links a day is about 1,157 writes per second. Reads are 100 times that, about 116K per second (double it for peak). Storage is links per day x 365 x years x bytes per record.",
+      "182.5 billion records x 500 bytes is about 91 TB, too big for one machine. For the code length: 62^7 is about 3.5 trillion, far above 182 billion, so 7 characters is enough."
+    ],
+    "api": [
+      "Two endpoints carry the product: one creates a link, one follows it. What HTTP verb and path does each use?",
+      "Creation is a POST with the long URL (and optional alias and expiry) that returns the short URL. Following is GET /{code}. Which status code makes the browser jump to the long URL?",
+      "Redirect with 302 if every click must reach your servers (for counting). 301 is cached by browsers, which cuts load but hides clicks. Return 404 for unknown codes and 410 for expired ones."
+    ],
+    "dataModel": [
+      "What do you ever look a link up by? Only the short code. What does that say about keys and indexes?",
+      "One table or collection: code (primary key), long URL, created time, expiry time, owner. No joins are needed.",
+      "Because access is purely by key, a key-value store scales by sharding on the code. Keep an expiry field in the row and check it on every read."
+    ],
+    "tradeoffs": [
+      "For each choice ask 'what else could I have used, and what do I give up?' Start with how you generate the short code.",
+      "Code options: hash the URL (collisions), random strings (retries as the table fills), or a counter encoded in base62 (always unique, but guessable). Pick one and say why.",
+      "Justify the cache too: cache-aside means a cache failure still works, just slower. And SQL versus key-value: both fit at small scale, but key-value fits a lookup-only pattern at 91 TB."
+    ],
+    "notes": [
+      "Pick any one box and ask: what if it dies? Which single component would hurt the most?",
+      "Run several app servers behind the load balancer, replicate the database, and consider a cache that is suddenly empty: can the database survive that traffic?",
+      "Scaling path: shard the store by code, grow the cache cluster, add a CDN for the hottest redirects, and batch click counting so it stays off the redirect path."
+    ]
+  },
+  "commonMistakes": [
+    "Skipping capacity estimation and picking components without justification.",
+    "Using a hash of the URL truncated to 7 chars and ignoring collisions.",
+    "Single auto-increment DB column as the ID source (bottleneck and SPOF).",
+    "Making the cache write-through or required, so cache failure takes the service down.",
+    "Updating click counts synchronously on the redirect path."
+  ],
+  "redFlags": [
+    "Cannot explain why caching helps beyond saying 'it is faster'.",
+    "Claims MD5 truncation has no collisions.",
+    "Proposes one big database with no sharding or replication plan for ~90 TB.",
+    "Ignores expiry or abuse entirely."
+  ],
+  "sources": [
+    {"title": "Alex Xu, System Design Interview Vol. 1, chapter 8 (Design a URL Shortener)", "note": "Canonical structure: base62, 7 chars, 301 vs 302, QPS estimates. Numbers here are re-derived by tools/validate.py, not copied."},
+    {"title": "Martin Kleppmann, Designing Data-Intensive Applications, chapters 5-6", "note": "Replication and partitioning concepts used in the failure and scaling sections."}
+  ],
+  "reviewStatus": "draft"
+}

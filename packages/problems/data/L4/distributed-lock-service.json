@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "id": "distributed-lock-service",
+  "title": "Design a Distributed Lock and Coordination Service (Chubby / etcd)",
+  "difficulty": 4,
+  "estimatedMinutes": 55,
+  "tags": ["consensus", "raft", "leases", "fencing", "coordination"],
+  "concepts": ["distributed-locks", "consensus", "cap-theorem", "replication", "reliability-observability", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a highly reliable service that other systems use to take locks, elect leaders, store small configuration data and watch for changes. It must remain correct under node failures, network partitions and process pauses: two clients must never believe they hold the same lock at the same time in a way that corrupts data.",
+    "functionalRequirements": [
+      "Acquire and release named locks with a lease/TTL so a crashed holder does not block others forever.",
+      "Store small strongly consistent key-value data (configuration, leader identity, membership).",
+      "Watch keys or prefixes for changes and receive notifications.",
+      "Support sessions with heartbeat (keepalive) and ephemeral keys that vanish when a session expires."
+    ],
+    "nonFunctionalRequirements": [
+      "Strong consistency (linearizable writes) for lock state; correctness is prioritized over availability during partitions.",
+      "Fault tolerant: tolerate failure of a minority of nodes with automatic leader election in seconds.",
+      "Supports about 100,000 clients and tens of thousands of operations per second.",
+      "Low, predictable latency for reads and writes in the same region."
+    ],
+    "outOfScope": ["General-purpose large-value storage", "Multi-region active-active locks", "Client SDK language ports"],
+    "clarifyingQuestions": [
+      {"question": "How many clients and how often do they heartbeat?", "answer": "About 100,000 client sessions heartbeating every 3 seconds with a 10-second session timeout.", "reveals": "keepalive load"},
+      {"question": "What is the write rate?", "answer": "About 20,000 lock/config writes per second at peak.", "reveals": "leader write path and batching"},
+      {"question": "What do clients do with the lock?", "answer": "Many guard shared storage or elect leaders; incorrect double ownership can corrupt data.", "reveals": "need for fencing tokens"},
+      {"question": "How much data is stored?", "answer": "About a million keys of ~1 KB.", "reveals": "fits in memory"},
+      {"question": "Is availability during a network partition required?", "answer": "A majority side must keep working; the minority side should stop serving writes.", "reveals": "CP behavior with quorum"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"clients": 100000, "heartbeat_interval_sec": 3, "write_qps": 20000, "group_commit_batch": 100, "consensus_nodes": 5, "keys": 1000000, "bytes_per_key": 1000, "fsyncs_per_sec_capacity": 5000},
+    "estimates": [
+      {"name": "keepalive_qps", "formula": "clients / heartbeat_interval_sec", "value": 33330, "unit": "requests/s", "explanation": "33.3K requests/s session keepalives per second: handle them on the leader's memory path or via follower proxies; they must not each cost a disk write."},
+      {"name": "quorum_size", "formula": "(consensus_nodes + 1) / 2", "value": 3, "unit": "nodes", "explanation": "A 5-node cluster needs 3 nodes to commit."},
+      {"name": "fault_tolerance", "formula": "consensus_nodes - quorum_size", "value": 2, "unit": "nodes", "explanation": "It tolerates the failure of 2 nodes while staying available."},
+      {"name": "commit_fsyncs_per_sec", "formula": "write_qps / group_commit_batch", "value": 200, "unit": "fsyncs/s", "explanation": "With group commit of 100 entries per batch, the leader performs only about 200 fsyncs/s fsyncs per second, well within an SSD's capacity."},
+      {"name": "state_bytes", "formula": "keys * bytes_per_key", "value": 1000000000, "unit": "bytes", "explanation": "The full state is about 1 GB: held entirely in memory on every node with periodic snapshots."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A small cluster (5 nodes) runs a replicated state machine using Raft. One elected leader orders all writes: it appends each command to its log, replicates to followers, and applies after a majority acknowledges (with group commit and fsync batching). State (keys, leases, sessions, locks) lives in memory with a write-ahead log and snapshots. Locks are keys with a lease tied to a client session; each successful lock acquisition returns a monotonically increasing fencing token (the Raft log revision). Clients send keepalives to keep sessions alive; when a session expires, the leader deletes its ephemeral keys through the log and notifies watchers. Resources protected by locks reject operations carrying an older fencing token, protecting against paused or partitioned clients. Reads can be linearizable (confirmed through the leader/read index) or serializable (local, possibly stale) by request.",
+    "components": [
+      {"id": "clients", "type": "client", "label": "Client applications (SDK)", "purpose": "Hold sessions, acquire locks, watch keys, attach fencing tokens to protected operations."},
+      {"id": "lb", "type": "load_balancer", "label": "Endpoint load balancer", "purpose": "Spreads client connections; redirect to leader for writes.", "replicas": 2},
+      {"id": "api", "type": "app_service", "label": "Lock service API (on each node)", "purpose": "Session handling, lock/lease logic, watch dispatch; forwards writes to the Raft leader.", "replicas": 5},
+      {"id": "raft", "type": "coordination_service", "label": "Raft consensus group (5 nodes)", "purpose": "Leader election, log replication, linearizable state machine.", "replicas": 5},
+      {"id": "snap", "type": "object_store", "label": "Snapshot / backup store", "purpose": "Periodic snapshots for disaster recovery and new-node bootstrap."},
+      {"id": "mon", "type": "metrics_monitoring", "label": "Metrics / alerting", "purpose": "Leader changes, commit latency, session count, disk fsync latency."},
+      {"id": "protected", "type": "external_service", "label": "Protected resource (storage/service)", "purpose": "Checks fencing tokens on every operation."}
+    ],
+    "edges": [
+      {"from": "clients", "to": "lb", "label": "connect, keepalive, lock/unlock, watch", "protocol": "gRPC"},
+      {"from": "lb", "to": "api", "label": "route to a node", "protocol": "gRPC"},
+      {"from": "api", "to": "raft", "label": "propose writes to the leader", "protocol": "Raft RPC"},
+      {"from": "raft", "to": "api", "label": "committed entries + watch events", "protocol": "Raft RPC"},
+      {"from": "raft", "to": "snap", "label": "periodic snapshots", "protocol": "HTTPS"},
+      {"from": "raft", "to": "mon", "label": "metrics", "protocol": "metrics"},
+      {"from": "clients", "to": "protected", "label": "operations carrying fencing token", "protocol": "HTTPS"}
+    ],
+    "apiDesign": [
+      {"method": "RPC", "path": "CreateSession(ttl) / KeepAlive(sessionId)", "response": "sessionId, leaseExpiry", "description": "Sessions own locks and ephemeral keys; keepalives extend the lease."},
+      {"method": "RPC", "path": "Acquire(lockName, sessionId, wait?) -> { fencingToken }", "response": "token or busy", "description": "Atomic create-if-absent bound to the session; token is the commit revision and increases monotonically."},
+      {"method": "RPC", "path": "Release(lockName, sessionId) / Put / Get(consistency) / Watch(prefix, fromRevision)", "response": "ok | events stream", "description": "Watches resume from a revision so no events are missed after reconnect."}
+    ],
+    "dataModel": [
+      {"entity": "KeyValue", "store": "raft", "fields": ["key", "value", "createRevision", "modRevision", "leaseId?"], "keysAndIndexes": "Ordered in-memory map (B-tree) with MVCC revisions.", "rationale": "Revisions provide fencing tokens, watch resume points and consistent snapshots."},
+      {"entity": "Lease/Session", "store": "raft", "fields": ["leaseId", "ttl", "expiry", "attachedKeys[]"], "keysAndIndexes": "Expiry heap on the leader.", "rationale": "Expiry commits through the log so all replicas agree on who lost their lock."},
+      {"entity": "RaftLog", "store": "raft", "fields": ["index", "term", "command"], "keysAndIndexes": "WAL on SSD, truncated after snapshot.", "rationale": "Source of truth for recovery and replication."}
+    ],
+    "keyDecisions": [
+      {"decision": "Consensus protocol", "chosen": "Raft (or Paxos/Zab) with an odd-sized cluster of 3 or 5", "alternatives": ["Single master with async replica", "Gossip/eventual consistency"], "tradeoff": "Async replication can lose lock state on failover and allow two owners. Gossip cannot provide linearizability. Raft gives safety under partitions at the price of unavailability without a majority and write latency of one quorum round trip."},
+      {"decision": "Lock safety", "chosen": "Lease + fencing token validated by the protected resource", "alternatives": ["Lease only", "Lock without expiry"], "tradeoff": "Leases alone are unsafe: a client paused by GC or partitioned may still believe it holds an expired lock. Fencing tokens let the resource reject stale holders. Locks without expiry deadlock when holders crash."},
+      {"decision": "Keepalive handling", "chosen": "Batch/aggregate keepalives per connection and keep lease expiry in leader memory, committing only expiries and grants", "alternatives": ["Log every heartbeat"], "tradeoff": "Logging 33K heartbeats per second would waste disk and bandwidth. In-memory extension means a leader change must grant a grace period to sessions (like Chubby's jeopardy period)."},
+      {"decision": "Read consistency", "chosen": "Offer linearizable (ReadIndex/leader lease) and serializable (local) reads", "alternatives": ["Always through the leader log"], "tradeoff": "Linearizable reads need a leader check; serializable reads scale across followers but may be stale. Offer both so clients choose."},
+      {"decision": "Cluster size", "chosen": "5 nodes across failure domains", "alternatives": ["3 nodes", "7+ nodes"], "tradeoff": "3 tolerates one failure; 5 tolerates two and still allows maintenance during a failure; more nodes slow writes (larger quorum) without meaningful gain."}
+    ],
+    "bottlenecks": ["Leader CPU, network and fsync latency for writes.", "Watch fan-out to many clients.", "Snapshot and log compaction pauses.", "Clock behavior affecting lease timing."],
+    "failureModes": [
+      {"failure": "Leader crashes", "impact": "Writes unavailable briefly.", "mitigation": "Followers time out and elect a new leader (about 1-2 s); clients retry; sessions get a grace period."},
+      {"failure": "Network partition isolates the leader", "impact": "Old leader cannot reach quorum.", "mitigation": "It steps down on failed quorum checks; the majority elects a new leader; fencing tokens prevent stale holders from corrupting resources."},
+      {"failure": "Client process pause (GC) beyond lease", "impact": "Client resumes believing it still holds the lock.", "mitigation": "Resource validates fencing tokens; client checks lease validity before acting and treats uncertainty as lost."},
+      {"failure": "Majority of nodes lost", "impact": "Service unavailable.", "mitigation": "Prefer unavailability over inconsistency; recover from snapshot and surviving logs with manual intervention."},
+      {"failure": "Slow disk on leader", "impact": "Commit latency spikes and false elections.", "mitigation": "Monitor fsync latency, tune election timeouts, dedicated SSDs."}
+    ],
+    "scalingPath": ["Single node with a lock table and TTL for non-critical use.", "3-node Raft cluster with sessions and watches.", "5 nodes, follower reads and proxies for fan-out and keepalive offload.", "Hierarchical/regional clusters, with observers (non-voting replicas) to scale reads."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Consistency, failure semantics, scale.", "check": {"kind": "llm", "expectedPoints": ["Mutual exclusion safety above availability", "Lease/session semantics", "Watches", "Client and operation counts"], "partialCredit": "Half if safety under partitions not discussed."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Keepalive load, quorum math, commit batching, state size.", "check": {"kind": "llm", "expectedPoints": ["About 33K keepalives/s", "Quorum 3 of 5, tolerates 2", "Group commit reduces fsyncs to about 200/s", "State about 1 GB in memory"], "partialCredit": "Partial if heartbeat load missed."}},
+    {"id": "hld-consensus", "category": "high-level-design", "weight": 5, "description": "Consensus group present.", "check": {"kind": "deterministic", "op": "hasType", "type": "coordination_service"}},
+    {"id": "hld-api", "category": "high-level-design", "weight": 8, "description": "API layer talks to the consensus group.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "coordination_service"}},
+    {"id": "hld-snap", "category": "high-level-design", "weight": 5, "description": "Snapshots stored durably.", "check": {"kind": "deterministic", "op": "hasType", "type": "object_store"}},
+    {"id": "deep-fencing", "category": "deep-dive", "weight": 20, "description": "Raft basics, leases, fencing tokens, session expiry, process-pause scenario.", "check": {"kind": "llm", "expectedPoints": ["Leader election and log replication with majority commit", "Lease-based locks tied to sessions", "Fencing tokens from monotonic revisions checked by the resource", "Why lease alone fails with a paused client", "Keepalive handling and leader failover grace"], "partialCredit": "Half for Raft without fencing."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "APIs and MVCC/lease model.", "check": {"kind": "llm", "expectedPoints": ["Session/keepalive, acquire returning token, watch with revision", "Revision-based MVCC", "WAL + snapshot"], "partialCredit": "Half if watches missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "CP vs AP, cluster size, read consistency modes.", "check": {"kind": "llm", "expectedPoints": ["CP choice and unavailability during minority partition", "3 vs 5 nodes", "Linearizable vs serializable reads", "Redis-style single-node locks vs consensus"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure scenarios and scaling reads/watches.", "check": {"kind": "llm", "expectedPoints": ["Leader failure and partition handling", "Disk latency and false elections", "Proxies/observers for fan-out", "Majority loss recovery"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Consensus group has at least 5 nodes.", "check": {"kind": "deterministic", "op": "replicated", "type": "coordination_service", "min": 5}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why does a lock need an expiry (lease)?", "expectedPoints": ["Crashed holders would block forever", "Lease bounds the damage", "Renewed by keepalive"]},
+    {"tier": 1, "question": "How many failures can a 5-node Raft cluster tolerate and why?", "expectedPoints": ["Quorum is 3", "Tolerates 2 failed nodes", "Majority intersection guarantees safety"]},
+    {"tier": 2, "question": "A client acquires a lock, pauses for 30 seconds in a GC, then writes to storage. What goes wrong and how do you prevent it?", "expectedPoints": ["Lease expired and another client holds the lock", "Fencing token with each write", "Storage rejects lower tokens"]},
+    {"tier": 2, "question": "Why not commit every heartbeat through the Raft log?", "expectedPoints": ["33K/s of log writes", "Keep lease timers in leader memory", "Grace period after leader change"]},
+    {"tier": 3, "question": "The network partitions the old leader away. For a moment both sides think they are leader. How do you stay safe?", "expectedPoints": ["Old leader cannot commit without majority", "Term numbers fence stale leaders", "Reads via ReadIndex/lease avoid stale linearizable reads"]},
+    {"tier": 3, "question": "Someone proposes Redis SETNX with expiry as the lock service. What are the risks?", "expectedPoints": ["Failover can lose the lock (async replication)", "No fencing tokens", "Clock/pause issues; fine for efficiency locks, unsafe for correctness locks"]}
+  ],
+  "hints": ["What does the system need to agree on, and among how many nodes?", "What can a client do after its lock has silently expired?", "Why is a majority needed rather than just any two nodes?"],
+  "commonMistakes": ["Lease-only locks with no fencing.", "Async replication of lock state.", "Even-sized clusters.", "Logging every heartbeat.", "Assuming clocks are perfectly synchronized."],
+  "redFlags": ["Believes a lock service can be both fully available and consistent under partitions.", "No answer for process pauses."],
+  "sources": [{"title": "Burrows, 'The Chubby Lock Service for Loosely-Coupled Distributed Systems' (OSDI 2006)", "note": "Sessions, leases, grace period, coarse-grained locking."}, {"title": "Ongaro & Ousterhout, 'In Search of an Understandable Consensus Algorithm (Raft)'", "note": "Consensus."}, {"title": "Martin Kleppmann, 'How to do distributed locking'", "note": "Fencing tokens and pitfalls of lease-based locks."}, {"title": "etcd documentation (leases, watch, linearizability)", "note": "Practical implementation."}],
+  "reviewStatus": "draft"
+}

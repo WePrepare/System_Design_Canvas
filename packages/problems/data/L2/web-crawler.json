@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "web-crawler",
+  "title": "Design a Web Crawler",
+  "difficulty": 2,
+  "estimatedMinutes": 45,
+  "tags": ["batch", "politeness", "dedupe", "pipeline"],
+  "concepts": ["message-queues", "backpressure", "object-storage", "capacity-estimation", "consistent-hashing"],
+  "statement": {
+    "prompt": "Design a web crawler that discovers and downloads web pages starting from a set of seed URLs, to feed a search engine. It must be polite to websites, avoid crawling duplicates, and scale to a billion pages per month.",
+    "functionalRequirements": [
+      "Start from seed URLs, fetch pages, extract links, and crawl newly discovered URLs.",
+      "Store downloaded page content for downstream indexing.",
+      "Avoid re-crawling the same URL repeatedly and detect duplicate content.",
+      "Respect robots.txt and per-host crawl delays."
+    ],
+    "nonFunctionalRequirements": [
+      "Scalable: about 1 billion pages per month.",
+      "Polite: never overload a single host.",
+      "Robust to bad HTML, slow servers, redirects and spider traps.",
+      "Extensible to new content types and recrawl policies."
+    ],
+    "outOfScope": ["Indexing and ranking", "JavaScript-rendered pages (mention headless rendering as an extension)", "Deep web / login-required content"],
+    "clarifyingQuestions": [
+      {"question": "How many pages per month and how big is each?", "answer": "1 billion pages per month, average 100 KB.", "reveals": "throughput and storage"},
+      {"question": "How should we prioritize what to crawl?", "answer": "Higher-quality and frequently changing sites first.", "reveals": "priority frontier"},
+      {"question": "What content types?", "answer": "HTML only for now, but design for extension.", "reveals": "pluggable parser stage"},
+      {"question": "How fresh must pages be?", "answer": "Important pages weekly, long tail monthly.", "reveals": "recrawl scheduling"},
+      {"question": "What if a site is slow or hostile?", "answer": "Timeouts, backoff, and skip traps (infinite URLs).", "reveals": "robustness requirements"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"pages_per_month": 1000000000, "seconds_per_month": 2592000, "avg_page_bytes": 100000, "pages_per_worker_sec": 4, "url_hash_bytes": 8, "total_known_urls": 10000000000},
+    "estimates": [
+      {"name": "pages_per_sec", "formula": "pages_per_month / seconds_per_month", "value": 385.8, "unit": "pages/s", "explanation": "About 386 pages/s fetches per second sustained."},
+      {"name": "fetch_workers", "formula": "pages_per_sec / pages_per_worker_sec", "value": 96.45, "unit": "workers", "explanation": "At about 4 pages/s per fetcher (network-bound), roughly 96.5 workers fetchers; use async I/O to raise per-worker throughput."},
+      {"name": "monthly_storage", "formula": "pages_per_month * avg_page_bytes", "value": 100000000000000, "unit": "bytes", "explanation": "About 100 TB of raw HTML per month, which belongs in an object store (compress to cut cost)."},
+      {"name": "bandwidth_mbps", "formula": "pages_per_sec * avg_page_bytes * 8 / 1000000", "value": 308.6, "unit": "Mbps", "explanation": "About 309 Mbps of sustained download bandwidth."},
+      {"name": "seen_set_bytes", "formula": "total_known_urls * url_hash_bytes", "value": 80000000000, "unit": "bytes", "explanation": "A set of 10 billion 8-byte URL hashes is about 80 GB: shard across nodes or use a Bloom filter in front."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A URL frontier service holds the priority and politeness logic: per-host queues ensure one fetch at a time per host with crawl delay, and priority decides which hosts are served first. URLs flow through a queue to a large fleet of fetchers that resolve DNS (cached), check robots.txt (cached), download pages, store raw content in object storage, and publish a parse job. Parser workers extract links and content hash, filter duplicates using a seen-URL set (Redis/Bloom filter backed by a KV store) and content fingerprints, and send new URLs back to the frontier. A scheduler re-injects URLs for recrawl according to freshness policy.",
+    "components": [
+      {"id": "sched", "type": "scheduler", "label": "Seed + recrawl scheduler", "purpose": "Injects seeds and due recrawls into the frontier.", "replicas": 2},
+      {"id": "frontier", "type": "app_service", "label": "URL Frontier service", "purpose": "Priority + per-host politeness queues; hands out URLs to fetchers.", "replicas": 8},
+      {"id": "q_fetch", "type": "message_queue", "label": "Fetch queue", "purpose": "Buffer of URLs ready to fetch (sharded by host).", "replicas": 3},
+      {"id": "fetcher", "type": "worker", "label": "Fetcher fleet", "purpose": "Download pages with timeouts, robots.txt checks, redirect handling.", "replicas": 100},
+      {"id": "dns", "type": "dns", "label": "DNS resolver cache", "purpose": "Cached name resolution to avoid DNS bottlenecks.", "replicas": 3},
+      {"id": "web", "type": "external_service", "label": "The public web", "purpose": "Target sites."},
+      {"id": "store", "type": "object_store", "label": "Raw page store", "purpose": "Compressed HTML for downstream indexing."},
+      {"id": "q_parse", "type": "message_queue", "label": "Parse queue", "purpose": "Buffers downloaded pages for parsing.", "replicas": 3},
+      {"id": "parser", "type": "worker", "label": "Parser / link extractor", "purpose": "Extract links, normalize URLs, compute content fingerprint, dedupe.", "replicas": 40},
+      {"id": "seen", "type": "cache", "label": "Seen-URL set (Redis / Bloom)", "purpose": "Fast duplicate URL check.", "replicas": 3},
+      {"id": "meta", "type": "nosql_db", "label": "URL metadata store", "purpose": "Last crawl time, hash, status, robots info per URL.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "sched", "to": "frontier", "label": "seeds + recrawl due", "protocol": "RPC"},
+      {"from": "frontier", "to": "q_fetch", "label": "URLs ready (politeness satisfied)", "protocol": "async", "async": true},
+      {"from": "q_fetch", "to": "fetcher", "label": "consume", "protocol": "async", "async": true},
+      {"from": "fetcher", "to": "dns", "label": "resolve host", "protocol": "DNS"},
+      {"from": "fetcher", "to": "web", "label": "HTTP GET", "protocol": "HTTP"},
+      {"from": "fetcher", "to": "store", "label": "store raw content", "protocol": "HTTPS"},
+      {"from": "fetcher", "to": "q_parse", "label": "page stored event", "protocol": "async", "async": true},
+      {"from": "q_parse", "to": "parser", "label": "consume", "protocol": "async", "async": true},
+      {"from": "parser", "to": "seen", "label": "dedupe URLs", "protocol": "RESP"},
+      {"from": "parser", "to": "meta", "label": "update URL records", "protocol": "KV API"},
+      {"from": "parser", "to": "frontier", "label": "new URLs", "protocol": "RPC"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/internal/v1/frontier/urls", "request": "{ urls: [{ url, priority, discoveredFrom }] }", "response": "202", "description": "Add URLs to the frontier after normalization and dedupe."},
+      {"method": "GET", "path": "/internal/v1/frontier/next?workerId=", "response": "{ url, host, notBefore }", "description": "Fetcher pulls next allowed URL; the frontier enforces per-host delay."}
+    ],
+    "dataModel": [
+      {"entity": "UrlRecord", "store": "meta", "fields": ["urlHash (PK)", "url", "host", "lastCrawledAt", "contentHash", "httpStatus", "changeRate", "robotsAllowed"], "keysAndIndexes": "PK urlHash; secondary index (nextCrawlAt) for scheduler scans.", "rationale": "Key lookups and range scans by due time; huge size so KV/wide-column."},
+      {"entity": "HostQueue", "store": "frontier", "fields": ["host", "nextAllowedFetchAt", "queue of URLs", "crawlDelay"], "keysAndIndexes": "One logical queue per host, host assigned to a frontier shard by hash.", "rationale": "Politeness requires per-host serialization."}
+    ],
+    "keyDecisions": [
+      {"decision": "Politeness enforcement", "chosen": "Per-host queues pinned to one frontier shard with crawl-delay timers", "alternatives": ["Global FIFO queue"], "tradeoff": "A global queue would fetch many URLs of one host in a row and hammer it; per-host queues spread load across hosts and respect delay."},
+      {"decision": "Duplicate URL detection", "chosen": "Normalize + hash, check Redis/Bloom filter, confirm in KV", "alternatives": ["Database lookup per URL"], "tradeoff": "Bloom filters are compact and fast but have false positives (skip a few new URLs); a DB lookup per URL is too slow at billions."},
+      {"decision": "Duplicate content detection", "chosen": "Content hash/simhash stored per URL", "alternatives": ["Compare full text"], "tradeoff": "Hashes catch exact duplicates cheaply; simhash catches near-duplicates at modest cost."},
+      {"decision": "Storage of pages", "chosen": "Object store (compressed)", "alternatives": ["Database blobs"], "tradeoff": "100 TB per month is cheap in object storage and awkward in a database."},
+      {"decision": "Pipeline structure", "chosen": "Decoupled stages via queues", "alternatives": ["Monolithic crawler process"], "tradeoff": "Queues let fetchers and parsers scale independently and absorb slow sites."}
+    ],
+    "bottlenecks": ["DNS resolution at hundreds of lookups per second.", "A few huge hosts dominating the frontier.", "Seen-URL set size.", "Slow servers tying up fetchers."],
+    "failureModes": [
+      {"failure": "Spider trap (infinite URLs)", "impact": "Crawler wastes resources.", "mitigation": "Max depth, URL length and per-host limits, pattern detection."},
+      {"failure": "Fetcher crashes mid-download", "impact": "URL lost.", "mitigation": "Queue visibility timeout and redelivery; idempotent storage keyed by URL hash and fetch time."},
+      {"failure": "Target host is down or slow", "impact": "Fetch timeouts consume workers.", "mitigation": "Timeouts, exponential backoff per host, deprioritize failing hosts."},
+      {"failure": "robots.txt changes", "impact": "Violating crawl rules.", "mitigation": "Cache robots.txt with TTL and refresh frequently."}
+    ],
+    "scalingPath": ["Single-machine crawler with an in-memory queue works for thousands of pages.", "Distribute fetchers behind a shared frontier and queues.", "Shard the frontier by host and the seen set by URL hash.", "Add priority/recrawl models, headless rendering for JS pages, and geo-distributed fetchers."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Scope, scale, politeness, freshness.", "check": {"kind": "llm", "expectedPoints": ["Pages/month and size", "Politeness and robots.txt", "Duplicate handling", "Freshness/recrawl"], "partialCredit": "Half if politeness missing."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Throughput, storage, bandwidth, seen-set size.", "check": {"kind": "llm", "expectedPoints": ["About 386 pages/s", "About 100 TB/month", "About 300 Mbps", "Seen-set memory"], "partialCredit": "Partial if storage only."}},
+    {"id": "hld-queue", "category": "high-level-design", "weight": 5, "description": "Queues between crawl stages.", "check": {"kind": "deterministic", "op": "hasType", "type": "message_queue"}},
+    {"id": "hld-async", "category": "high-level-design", "weight": 8, "description": "Workers consume asynchronously.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "hld-store", "category": "high-level-design", "weight": 5, "description": "Raw pages stored in object storage.", "check": {"kind": "deterministic", "op": "connected", "from": "worker", "to": "object_store"}},
+    {"id": "deep-frontier", "category": "deep-dive", "weight": 20, "description": "Frontier with priority and politeness, dedupe, traps.", "check": {"kind": "llm", "expectedPoints": ["Per-host queues with delay", "Priority tiers", "URL normalization and seen-set (Bloom/Redis)", "Spider trap protections"], "partialCredit": "Half for a plain FIFO queue."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "URL metadata schema and frontier interfaces.", "check": {"kind": "llm", "expectedPoints": ["URL record fields", "Content fingerprint", "Next-crawl scheduling index", "Frontier add/get interfaces"], "partialCredit": "Half if schema only."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Bloom vs exact, BFS vs priority, storage choices.", "check": {"kind": "llm", "expectedPoints": ["Bloom filter false positives", "Queue decoupling benefits", "Object store vs DB", "Breadth-first vs priority crawl"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failures, DNS, scale-out.", "check": {"kind": "llm", "expectedPoints": ["Retries and backoff", "DNS caching", "Shard frontier by host", "Handling slow hosts"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Fetchers run in multiple replicas.", "check": {"kind": "deterministic", "op": "replicated", "type": "worker", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not use a single FIFO queue of URLs?", "expectedPoints": ["Politeness: could hit one host repeatedly", "No prioritization", "Per-host queues needed"]},
+    {"tier": 1, "question": "How do you avoid crawling the same URL twice?", "expectedPoints": ["Normalize URL, hash", "Seen set / Bloom filter then durable store", "Handle redirects and canonical URLs"]},
+    {"tier": 2, "question": "A site generates infinite calendar URLs. What happens?", "expectedPoints": ["Spider trap", "Depth and per-host budgets", "Pattern/URL length heuristics"]},
+    {"tier": 2, "question": "How do you decide when to recrawl a page?", "expectedPoints": ["Track change rate and importance", "Adaptive intervals", "Scheduler scanning nextCrawlAt"]},
+    {"tier": 3, "question": "Your Bloom filter reaches its capacity. What are your options?", "expectedPoints": ["False positive rate climbs", "Scalable/partitioned Bloom filters, rotate by time window", "Back with exact store for confirmation"]},
+    {"tier": 3, "question": "How would you add JavaScript-heavy pages?", "expectedPoints": ["Headless browser rendering pool", "Much slower and costlier, so selective", "Separate queue and workers"]}
+  ],
+  "hints": ["What could go wrong if you crawled as fast as possible?", "How do you know a URL has been seen among billions?", "Which stages are slow and which are fast?"],
+  "commonMistakes": ["Ignoring robots.txt and politeness.", "Checking duplicates with a SQL query per URL.", "Storing raw HTML in a relational DB.", "No timeouts for slow servers.", "No spider-trap protection."],
+  "redFlags": ["Believes more threads alone solve scale.", "No notion of per-host rate limits."],
+  "sources": [{"title": "Alex Xu, System Design Interview Vol. 1, chapter 9 (Design a Web Crawler)", "note": "Frontier and politeness design."}, {"title": "Manning et al., Introduction to Information Retrieval, chapter 20 (Web crawling)", "note": "URL frontier concepts."}],
+  "reviewStatus": "draft"
+}
