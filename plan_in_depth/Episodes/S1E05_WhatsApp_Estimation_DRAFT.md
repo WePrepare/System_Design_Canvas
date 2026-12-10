@@ -112,8 +112,11 @@ Honest trade-off, keep to what the source supports:
   [This is our reasoning, not a quote from the talk. If B cannot tie it to a slide,
   label it "[ours]" in the published text.]
 - Estimates can be wrong. Round numbers hide peaks: a day's average is not the
-  busiest second. The talk's figures are averages; **peak is not given**, so any peak
-  we use must be an explicit assumption.
+  busiest second. The talk's daily figures are averages, but slide 4 also gives the
+  peaks: **230K logins/sec, 342K msgs in/sec and 712K out/sec**. Against our averages
+  (about 220K in, 463K out per second, **[ours]**) that is about 1.5x. In an interview
+  the peak is an assumption you state; here we can check it against the source.
+  [Corrected 2026-12-09: an earlier draft said "peak is not given", which was wrong.]
 
 ## 8. Use it yourself
 
