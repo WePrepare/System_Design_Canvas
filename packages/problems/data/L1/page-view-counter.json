@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "id": "page-view-counter",
+  "title": "Design a Page View / Like Counter",
+  "difficulty": 1,
+  "estimatedMinutes": 30,
+  "tags": ["write-heavy", "counters", "batching", "hot-keys"],
+  "concepts": ["caching", "sharding", "capacity-estimation", "sql-vs-nosql", "hot-keys"],
+  "statement": {
+    "prompt": "Design a service that counts views (or likes) for items on a content platform such as videos or posts. Billions of increments happen per day, and each item page must show a reasonably fresh count.",
+    "functionalRequirements": [
+      "Record a view/like event for an item.",
+      "Return the current count for an item (and in bulk for a feed of items).",
+      "Counts must not lose events permanently.",
+      "Optional: unique viewer counts per day."
+    ],
+    "nonFunctionalRequirements": [
+      "Very high write throughput with spikes on viral items.",
+      "Count reads are fast (p99 < 50 ms).",
+      "Counts may lag by a few seconds (eventual consistency is acceptable).",
+      "Highly available; losing a tiny fraction of in-flight events on a crash is tolerable."
+    ],
+    "outOfScope": ["Fraud/bot filtering", "Analytics dashboards", "Per-user view history"],
+    "clarifyingQuestions": [
+      {"question": "How many view events per day?", "answer": "About 5 billion.", "reveals": "write throughput"},
+      {"question": "How fresh must displayed counts be?", "answer": "A few seconds of lag is fine.", "reveals": "batching and buffering are allowed"},
+      {"question": "Do counts need to be exact?", "answer": "Eventually exact; approximate display like 1.2M is fine.", "reveals": "tolerance for lag and rounding"},
+      {"question": "What is the heaviest single item rate?", "answer": "A viral item can reach 100,000 events per second.", "reveals": "hot-key problem"},
+      {"question": "Can we lose events if a server crashes?", "answer": "A very small loss of buffered events is acceptable.", "reveals": "in-memory buffering is allowed"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"views_per_day": 5000000000, "seconds_per_day": 86400, "peak_factor": 3, "flush_interval_sec": 10, "distinct_items_per_flush": 300000, "hot_item_qps": 100000, "redis_ops_per_node": 100000},
+    "estimates": [
+      {"name": "avg_view_qps", "formula": "views_per_day / seconds_per_day", "value": 57870, "unit": "events/s", "explanation": "About 57.9K events/s on average."},
+      {"name": "peak_view_qps", "formula": "avg_view_qps * peak_factor", "value": 173600, "unit": "events/s", "explanation": "About 174K events/s at peak: far too many individual database writes."},
+      {"name": "db_write_qps", "formula": "distinct_items_per_flush / flush_interval_sec", "value": 30000, "unit": "writes/s", "explanation": "Aggregating for 10 seconds collapses events per item into one write per item: about 30K writes/s database writes per second."},
+      {"name": "write_reduction", "formula": "peak_view_qps / db_write_qps", "value": 5.787, "unit": "x", "explanation": "Batching cuts database writes by about 5.79 xx."},
+      {"name": "hot_key_shards", "formula": "hot_item_qps / redis_ops_per_node * 4", "value": 4, "unit": "sub-counters", "explanation": "A single hot item at 100K/s would saturate one Redis key; split into at least 4 sub-counters sub-counters (4x headroom)."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "App servers accept view events and increment counters in Redis (INCR on a sharded counter key), absorbing the write spike in memory. A periodic flush (every ~10 s) in the service reads and resets changed counters and applies them as one batched increment per item to a durable key-value store. Reads serve from Redis (hot) with fallback to the store. Hot items use N sub-counters (item:id:k) chosen randomly on write and summed on read, spreading load across shards.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Web / mobile client", "purpose": "Fires view events and reads counts."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads event traffic.", "replicas": 2},
+      {"id": "app", "type": "app_service", "label": "Counter Service", "purpose": "Accepts events, increments Redis, runs the periodic flush to the durable store.", "replicas": 6},
+      {"id": "redis", "type": "cache", "label": "Redis counter cluster", "purpose": "In-memory increments, sharded; sub-counters for hot items.", "replicas": 3},
+      {"id": "db", "type": "nosql_db", "label": "Durable counter store", "purpose": "Persisted totals per item, updated by batched increments.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "POST /views, GET /counts", "protocol": "HTTPS"},
+      {"from": "lb", "to": "app", "label": "route", "protocol": "HTTP"},
+      {"from": "app", "to": "redis", "label": "INCR sub-counter / read counts", "protocol": "RESP"},
+      {"from": "app", "to": "db", "label": "batched flush every ~10s; read fallback", "protocol": "KV API"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/items/{id}/views", "response": "202", "description": "Fire-and-forget; client does not wait for persistence."},
+      {"method": "GET", "path": "/api/v1/counts?ids=a,b,c", "response": "{ a: 1200345, b: 87, c: 5 }", "description": "Bulk read for feeds to avoid N calls."}
+    ],
+    "dataModel": [
+      {"entity": "ItemCounter", "store": "db", "fields": ["itemId (PK)", "total", "updatedAt"], "keysAndIndexes": "Key = itemId; atomic increment by delta.", "rationale": "Simple key-to-number access with atomic add; scales horizontally."},
+      {"entity": "LiveCounter", "store": "redis", "fields": ["key = cnt:{itemId}:{k}", "delta since last flush"], "keysAndIndexes": "k in 0..N-1 for hot items; N=1 for normal items.", "rationale": "Spreads one logical counter over several keys to avoid a single hot shard."}
+    ],
+    "keyDecisions": [
+      {"decision": "Write path", "chosen": "Increment in memory then flush batched deltas", "alternatives": ["Write every event to the database", "Queue every event to a stream and aggregate"], "tradeoff": "Direct DB writes cannot absorb 170K/s; per-event queue durability is costly. Batching trades a few seconds of staleness and a small crash-loss window for a huge reduction in writes."},
+      {"decision": "Hot item handling", "chosen": "Sharded sub-counters summed on read", "alternatives": ["Single key per item"], "tradeoff": "More keys and a slightly more expensive read for hot items, but write load spreads across Redis shards."},
+      {"decision": "Exactness", "chosen": "Eventual consistency with rounded display", "alternatives": ["Strongly consistent counters"], "tradeoff": "Strong counts need coordination on every event and cap throughput; users cannot perceive second-level lag."}
+    ],
+    "bottlenecks": ["Single hot item saturating a Redis shard.", "Flush job duration as distinct items per interval grow.", "Read amplification when a feed shows many items."],
+    "failureModes": [
+      {"failure": "App server crashes between flush intervals", "impact": "Loses at most its unflushed Redis deltas if flush state is node-local, none if deltas live in shared Redis.", "mitigation": "Keep deltas in shared Redis (not node memory); flush job is idempotent using a swap-and-reset script."},
+      {"failure": "Durable store temporarily down", "impact": "Flush fails.", "mitigation": "Keep deltas in Redis and retry; counts keep serving from Redis."},
+      {"failure": "Redis shard lost", "impact": "Unflushed deltas lost for its keys.", "mitigation": "Replication and short flush interval bound the loss to seconds."}
+    ],
+    "scalingPath": ["Start: one Redis, flush each minute, SQL table for totals.", "Shard Redis by item, flush every few seconds.", "Add sub-counters for items exceeding a QPS threshold (detected dynamically).", "Move to a streaming aggregation pipeline for unique counts and analytics."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Clarifies freshness, accuracy, loss tolerance, hot items.", "check": {"kind": "llm", "expectedPoints": ["Freshness target", "Exactness vs approximation", "Loss tolerance", "Viral item behavior"], "partialCredit": "Half if only volume asked."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Derives QPS and shows why per-event DB writes fail.", "check": {"kind": "llm", "expectedPoints": ["Average about 58K/s and peak about 174K/s", "Direct writes infeasible", "Batching reduction factor"], "partialCredit": "Partial if batching not quantified."}},
+    {"id": "hld-lb", "category": "high-level-design", "weight": 5, "description": "Load balancer in front of the counter service.", "check": {"kind": "deterministic", "op": "hasType", "type": "load_balancer"}},
+    {"id": "hld-redis", "category": "high-level-design", "weight": 8, "description": "In-memory counters absorb writes.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-store", "category": "high-level-design", "weight": 5, "description": "Durable store holds totals.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "nosql_db"}},
+    {"id": "deep-batch-hot", "category": "deep-dive", "weight": 20, "description": "Explains write batching/flush and hot-key sharding.", "check": {"kind": "llm", "expectedPoints": ["Aggregate in memory then flush deltas", "Atomic swap/reset so deltas are not double counted", "Sub-counters for hot items summed on read", "Sizing sub-counter count from QPS"], "partialCredit": "Half if hot keys ignored."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Event API (fire-and-forget) and counter model.", "check": {"kind": "llm", "expectedPoints": ["202 async event endpoint", "Bulk count read", "Counter key and atomic increment"], "partialCredit": "Half if bulk read missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Freshness vs throughput; durability vs speed.", "check": {"kind": "llm", "expectedPoints": ["Eventual consistency justification", "Loss window vs batching", "Redis vs queue pipeline vs direct DB"], "partialCredit": "Partial for one trade-off."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure of Redis/DB/app and scaling.", "check": {"kind": "llm", "expectedPoints": ["Flush retries and idempotency", "Replication of counters", "Dynamic hot item detection", "Scale path to streaming"], "partialCredit": "Partial for replicas only."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Counter service replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not UPDATE count = count + 1 in the database for each view?", "expectedPoints": ["170K/s writes with row lock contention on hot rows", "Batching reduces writes massively"]},
+    {"tier": 1, "question": "What does a read of the count return right after a view?", "expectedPoints": ["May be stale by seconds", "Acceptable by requirements"]},
+    {"tier": 2, "question": "One video gets 100K views per second. What breaks?", "expectedPoints": ["Single Redis key saturates one shard", "Split into sub-counters and sum on read", "Detect hot items dynamically"]},
+    {"tier": 2, "question": "How do you make the flush safe if two flush workers run at once?", "expectedPoints": ["Atomic GETSET/Lua to read-and-reset", "Idempotency keys or ownership of key ranges"]},
+    {"tier": 3, "question": "Now product wants unique viewers per day per item. What changes?", "expectedPoints": ["Need set membership: HyperLogLog for approximate uniques", "Dedup memory cost", "Accept approximation"]},
+    {"tier": 3, "question": "Redis loses a shard with 10 seconds of unflushed data. Is that acceptable and how would you reduce it?", "expectedPoints": ["Matches stated loss tolerance", "Shorter flush, replication, or log events to a stream for replay"]}
+  ],
+  "hints": ["Do you need to persist every single event individually?", "What is the cheapest place to absorb increments?", "What if one item receives most of the traffic?"],
+  "clues": {
+    "components": [
+      "Billions of increments a day: can the database take one write per view? What sits in front to soak them up?",
+      "An in-memory store can count very fast. Where do the counts become permanent?",
+      "Client, load balancer, app servers, Redis for live counters, and a durable key-value store updated in batches every few seconds."
+    ],
+    "requirements": [
+      "Ask: how fresh must counts be, how exact, and may a few events be lost in a crash?",
+      "Record a view; read a count (also in bulk for a feed). Eventually exact is fine, and a few seconds of lag is fine.",
+      "Mention the viral item: one video may get 100K views per second."
+    ],
+    "estimation": [
+      "5B views a day / 86,400 gives average views per second; multiply by a peak factor of 3.",
+      "That is about 58K per second on average and 174K at peak: far too many individual database writes.",
+      "Aggregating for 10 seconds leaves one write per item per interval, about 30K writes per second, a reduction of 5 to 6 times."
+    ],
+    "api": [
+      "Does the client need to wait for the count to be saved? Think fire-and-forget.",
+      "POST /items/{id}/views returns 202; GET /counts?ids=a,b,c returns many items at once.",
+      "Bulk reads matter: a feed shows many counts per page."
+    ],
+    "dataModel": [
+      "It is one number per item. Which operation must be atomic?",
+      "Redis: cnt:{item}:{k} with atomic INCR. Durable store: item -> total, updated by adding a delta.",
+      "For hot items use several sub-counters (k = 0..N-1) and add them up on read."
+    ],
+    "tradeoffs": [
+      "Write to the database per event, queue every event, or aggregate in memory and flush? Compare them.",
+      "Batching trades a few seconds of staleness and a small loss window for a huge cut in writes.",
+      "Say why eventual consistency is acceptable here: nobody can see second-level lag in a view count."
+    ],
+    "notes": [
+      "What if one item takes all the traffic? What if the flush fails or Redis loses a shard?",
+      "Split hot counters across keys; keep deltas in shared Redis and make the flush atomic and retryable.",
+      "Growth path: streaming aggregation for unique viewers and analytics (HyperLogLog for approximate unique counts)."
+    ]
+  },
+  "commonMistakes": ["Row-level increments in a SQL table for every event.", "Single counter key for viral items.", "Per-node in-memory buffers that vanish on crash without considering shared state.", "Demanding exact real-time counts."],
+  "redFlags": ["Does not recognize hot-key contention.", "No batching or buffering idea."],
+  "sources": [{"title": "Redis docs: INCR and HyperLogLog", "note": "Atomic counters and approximate uniques."}, {"title": "Distributed counters / sharded counters pattern (Google App Engine docs and common literature)", "note": "Sub-counter technique; verify exact sources before citing."}],
+  "reviewStatus": "draft"
+}

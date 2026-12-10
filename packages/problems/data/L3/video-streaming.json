@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "id": "video-streaming",
+  "title": "Design a Video Streaming Platform (YouTube / Netflix)",
+  "difficulty": 3,
+  "estimatedMinutes": 60,
+  "tags": ["media", "cdn", "pipeline", "egress-heavy"],
+  "concepts": ["media-pipeline", "cdn", "object-storage", "message-queues", "event-streaming", "capacity-estimation", "backpressure"],
+  "statement": {
+    "prompt": "Design a platform where users upload videos and millions of viewers stream them on any device and network quality. Playback must start fast and adapt to bandwidth. The student should reason about the upload/transcoding pipeline, storage, and above all delivery at massive scale.",
+    "functionalRequirements": [
+      "Upload videos (up to several GB) with resumable uploads.",
+      "Process each upload into multiple resolutions and formats for adaptive streaming.",
+      "Stream videos with fast start and adaptive bitrate switching.",
+      "Browse/search video metadata, view counts and watch history."
+    ],
+    "nonFunctionalRequirements": [
+      "Playback start time under 2 seconds; minimal rebuffering.",
+      "Highly available playback; uploads can be eventually processed.",
+      "Cost-efficient delivery: egress dominates cost.",
+      "Durable storage: uploaded videos are never lost."
+    ],
+    "outOfScope": ["Recommendation ranking", "Live streaming (mention as extension)", "Copyright/ContentID detection", "Comments and social features"],
+    "clarifyingQuestions": [
+      {"question": "How many uploads per day and how large?", "answer": "5 million videos per day, average 500 MB raw and about 8 minutes long.", "reveals": "ingest and transcoding load"},
+      {"question": "How many concurrent viewers at peak and at what bitrate?", "answer": "20 million concurrent streams at about 3 Mbps average.", "reveals": "egress bandwidth, CDN"},
+      {"question": "Which devices and networks?", "answer": "Everything from phones on 3G to 4K TVs.", "reveals": "adaptive bitrate with multiple renditions"},
+      {"question": "Is it acceptable for a video to be unavailable for a few minutes after upload?", "answer": "Yes, processing may take minutes.", "reveals": "async transcoding"},
+      {"question": "Is the long tail important?", "answer": "Yes: most views go to few videos, but millions of rarely watched videos exist.", "reveals": "tiered caching / CDN hit ratio"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"videos_per_day": 5000000, "raw_bytes_per_video": 500000000, "avg_video_minutes": 8, "cpu_sec_per_video_minute": 60, "seconds_per_day": 86400, "concurrent_viewers": 20000000, "avg_bitrate_mbps": 3, "stored_multiplier": 2},
+    "estimates": [
+      {"name": "raw_ingest_bytes_day", "formula": "videos_per_day * raw_bytes_per_video", "value": 2500000000000000, "unit": "bytes/day", "explanation": "2.5 PB/day of raw uploads per day."},
+      {"name": "stored_bytes_day", "formula": "raw_ingest_bytes_day * stored_multiplier", "value": 5000000000000000, "unit": "bytes/day", "explanation": "With multiple renditions plus the original (about 2x raw), roughly 5 PB/day of new storage daily: object storage with lifecycle tiers."},
+      {"name": "transcode_cpu_sec_day", "formula": "videos_per_day * avg_video_minutes * cpu_sec_per_video_minute", "value": 2400000000, "unit": "cpu-s/day", "explanation": "Transcoding all renditions costs about 2.4B cpu-s/day CPU-seconds per day."},
+      {"name": "transcode_cores", "formula": "transcode_cpu_sec_day / seconds_per_day", "value": 27780, "unit": "cores", "explanation": "About 27.8K cores sustained; spiky, so use an autoscaled worker pool, possibly with GPUs."},
+      {"name": "egress_tbps", "formula": "concurrent_viewers * avg_bitrate_mbps / 1000000", "value": 60, "unit": "Tbps", "explanation": "60 Tbps at peak: no origin can serve this. Delivery must come from a CDN with most bytes served at the edge."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Upload path: clients upload (resumable, chunked) directly to object storage via presigned URLs; the upload service records metadata and enqueues a transcoding job. A fleet of transcoding workers splits the video into segments, encodes each into a ladder of resolutions/bitrates, packages HLS/DASH manifests, writes outputs to object storage, then marks the video ready. Playback path: the player fetches the manifest and small segments from a CDN; popular segments are cached at the edge, with origin shielding to object storage. Adaptive bitrate logic runs in the client. Playback events stream into an event log and are aggregated into counts and watch history.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Player / uploader app", "purpose": "Uploads, plays, ABR switching."},
+      {"id": "cdn", "type": "cdn", "label": "CDN (edge + regional tiers)", "purpose": "Serves manifests and segments; absorbs nearly all egress."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "API traffic.", "replicas": 3},
+      {"id": "gw", "type": "api_gateway", "label": "API Gateway", "purpose": "Auth, rate limiting, routing."},
+      {"id": "api", "type": "app_service", "label": "Video API (upload + metadata)", "purpose": "Presigned uploads, metadata, signed playback URLs.", "replicas": 20},
+      {"id": "meta", "type": "sql_db", "label": "Video metadata DB", "purpose": "Titles, owners, status, rendition list (sharded by videoId).", "replicas": 3},
+      {"id": "cache", "type": "cache", "label": "Metadata cache", "purpose": "Hot video metadata.", "replicas": 3},
+      {"id": "blobs", "type": "object_store", "label": "Object storage (raw + renditions)", "purpose": "Durable store for originals, segments, manifests.", "replicas": 3},
+      {"id": "q_job", "type": "message_queue", "label": "Transcode job queue", "purpose": "Buffers jobs; supports retry and priority.", "replicas": 3},
+      {"id": "xcode", "type": "worker", "label": "Transcoding workers", "purpose": "Split, encode multi-bitrate ladder, package HLS/DASH, thumbnails.", "replicas": 500},
+      {"id": "events", "type": "event_stream", "label": "Playback event stream", "purpose": "Views, watch progress, quality metrics.", "replicas": 3},
+      {"id": "agg", "type": "stream_processor", "label": "Stream aggregator", "purpose": "Aggregates view counts and watch history.", "replicas": 20},
+      {"id": "counts", "type": "nosql_db", "label": "Counts + history store", "purpose": "View counts, watch history per user.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "API + upload init", "protocol": "HTTPS"},
+      {"from": "client", "to": "blobs", "label": "resumable chunk upload (presigned)", "protocol": "HTTPS"},
+      {"from": "client", "to": "cdn", "label": "manifest + segments", "protocol": "HTTPS"},
+      {"from": "cdn", "to": "blobs", "label": "origin fetch on miss", "protocol": "HTTPS"},
+      {"from": "lb", "to": "gw", "label": "route", "protocol": "HTTP"},
+      {"from": "gw", "to": "api", "label": "requests", "protocol": "HTTP"},
+      {"from": "api", "to": "meta", "label": "metadata", "protocol": "SQL"},
+      {"from": "api", "to": "cache", "label": "hot metadata", "protocol": "RESP"},
+      {"from": "api", "to": "q_job", "label": "enqueue transcode on upload complete", "protocol": "async", "async": true},
+      {"from": "q_job", "to": "xcode", "label": "consume jobs", "protocol": "async", "async": true},
+      {"from": "xcode", "to": "blobs", "label": "read original, write renditions", "protocol": "HTTPS"},
+      {"from": "xcode", "to": "meta", "label": "mark ready", "protocol": "SQL"},
+      {"from": "api", "to": "events", "label": "playback events", "protocol": "async", "async": true},
+      {"from": "events", "to": "agg", "label": "consume", "protocol": "async", "async": true},
+      {"from": "agg", "to": "counts", "label": "write aggregates", "protocol": "KV API"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/videos", "request": "{ title, size, contentType }", "response": "201 { videoId, uploadUrls[] }", "description": "Starts a multipart/resumable upload with presigned chunk URLs."},
+      {"method": "POST", "path": "/api/v1/videos/{id}/complete", "request": "{ parts[] }", "response": "202", "description": "Finalizes upload and queues transcoding."},
+      {"method": "GET", "path": "/api/v1/videos/{id}/playback", "response": "{ manifestUrl (signed), drm? }", "description": "Returns CDN manifest URL; segments are fetched directly from CDN."},
+      {"method": "POST", "path": "/api/v1/events/playback", "request": "{ videoId, position, quality, event }", "response": "204", "description": "Batched client telemetry."}
+    ],
+    "dataModel": [
+      {"entity": "Video", "store": "meta", "fields": ["videoId (PK)", "ownerId", "title", "status (UPLOADING|PROCESSING|READY|FAILED)", "durationSec", "renditions[]", "createdAt"], "keysAndIndexes": "PK videoId; index (ownerId, createdAt).", "rationale": "Relational metadata with moderate write rate."},
+      {"entity": "Segment/Manifest", "store": "blobs", "fields": ["videos/{id}/{rendition}/seg_{n}.ts", "videos/{id}/master.m3u8"], "keysAndIndexes": "Path-based keys; immutable objects.", "rationale": "Immutable objects with long cache TTL are ideal for CDN caching."},
+      {"entity": "ViewCount / WatchHistory", "store": "counts", "fields": ["videoId -> count", "userId, videoId, position, updatedAt"], "keysAndIndexes": "Partition by videoId / userId.", "rationale": "High write rate, key-based access."}
+    ],
+    "keyDecisions": [
+      {"decision": "Streaming protocol", "chosen": "Adaptive bitrate over HTTP (HLS/DASH) with 2-6 second segments", "alternatives": ["Single progressive MP4", "RTMP/WebRTC"], "tradeoff": "Segmented HTTP streaming is CDN-friendly and lets the player switch quality as bandwidth changes; progressive files cannot adapt; RTMP/WebRTC suit live low-latency, not mass VOD."},
+      {"decision": "Delivery", "chosen": "CDN with origin shield; popular content pushed or pre-warmed", "alternatives": ["Serve from origin servers"], "tradeoff": "At 60 Tbps origin delivery is impossible. CDN adds cost and cache management but is the only feasible option. Open-connect style ISP caches cut cost further."},
+      {"decision": "Transcoding parallelism", "chosen": "Split video into chunks, encode chunks in parallel on a worker pool via a queue", "alternatives": ["Encode each video on one machine"], "tradeoff": "Parallel chunks reduce latency for long videos at the cost of orchestration and stitching; queues provide retries and autoscaling."},
+      {"decision": "Upload path", "chosen": "Direct-to-object-store resumable multipart upload", "alternatives": ["Upload through app servers"], "tradeoff": "Direct upload removes large bandwidth from app servers and enables resume."},
+      {"decision": "Storage tiering", "chosen": "Hot/warm/cold tiers by access pattern, drop unused renditions", "alternatives": ["Everything on hot storage"], "tradeoff": "The long tail is rarely watched; lifecycle policies cut storage cost with modest retrieval latency."}
+    ],
+    "bottlenecks": ["CDN cache hit ratio for long-tail content.", "Transcoding capacity spikes.", "Hot videos creating thundering herds at origin shield.", "Metadata DB reads for popular videos."],
+    "failureModes": [
+      {"failure": "Transcoding worker crashes mid-job", "impact": "Video stuck in PROCESSING.", "mitigation": "Queue visibility timeouts, idempotent chunk outputs, job status timeouts and retries."},
+      {"failure": "CDN region failure", "impact": "Playback errors for that region.", "mitigation": "Multi-CDN failover, DNS/traffic steering, client retry across hosts."},
+      {"failure": "Corrupt upload", "impact": "Unplayable video.", "mitigation": "Checksum verification per part, validation before marking READY."},
+      {"failure": "Viral video surge", "impact": "Origin overload.", "mitigation": "Origin shield, request collapsing, pre-warm edge, tiered caches."}
+    ],
+    "scalingPath": ["Single encoder and storage bucket with a CDN fronting it.", "Queue-based transcoding pool and metadata DB.", "Multi-tier CDN, origin shield, and chunk-parallel encoding.", "Per-title encoding optimization, ISP-embedded caches, live streaming, and regional processing."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Upload, playback, devices, latency, cost.", "check": {"kind": "llm", "expectedPoints": ["Adaptive bitrate for varied networks", "Upload size and resumability", "Playback start target", "Scope exclusions (live, recs)"], "partialCredit": "Half if only playback."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Storage, transcode compute, egress.", "check": {"kind": "llm", "expectedPoints": ["About 2.5 PB/day raw ingest", "About 28K cores for transcoding", "About 60 Tbps egress implying CDN"], "partialCredit": "Partial if egress missing."}},
+    {"id": "hld-cdn", "category": "high-level-design", "weight": 5, "description": "CDN serves playback.", "check": {"kind": "deterministic", "op": "hasType", "type": "cdn"}},
+    {"id": "hld-async", "category": "high-level-design", "weight": 8, "description": "Async transcoding via queue and workers.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "hld-store", "category": "high-level-design", "weight": 5, "description": "Workers read/write object storage.", "check": {"kind": "deterministic", "op": "connected", "from": "worker", "to": "object_store"}},
+    {"id": "deep-pipeline", "category": "deep-dive", "weight": 20, "description": "Transcoding pipeline and adaptive streaming delivery.", "check": {"kind": "llm", "expectedPoints": ["Chunked parallel transcoding into a bitrate ladder", "HLS/DASH manifests and segments", "CDN caching with origin shield", "Resumable direct upload", "Client-side ABR"], "partialCredit": "Half for CDN without pipeline details."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "APIs and storage layout.", "check": {"kind": "llm", "expectedPoints": ["Presigned/multipart upload flow", "Playback manifest endpoint", "Segment naming and immutability", "Metadata schema with status"], "partialCredit": "Half if schema missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Protocol, CDN cost, encoding cost vs quality.", "check": {"kind": "llm", "expectedPoints": ["ABR vs progressive", "CDN vs origin cost", "Pre-encode all renditions vs on-demand", "Hot/cold storage tiers"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failures and scale.", "check": {"kind": "llm", "expectedPoints": ["Retry/idempotency in transcoding", "Multi-CDN failover", "Viral content handling", "Long-tail caching"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Transcoding workers scaled out.", "check": {"kind": "deterministic", "op": "replicated", "type": "worker", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why split videos into small segments instead of serving one file?", "expectedPoints": ["Adaptive bitrate switching per segment", "CDN caches small immutable objects", "Fast start and seeking"]},
+    {"tier": 1, "question": "Why upload directly to object storage?", "expectedPoints": ["Avoid proxying GBs through app servers", "Resumable multipart", "Cheaper and scalable"]},
+    {"tier": 2, "question": "A 3-hour video must be ready quickly. How do you speed up transcoding?", "expectedPoints": ["Split into chunks, encode in parallel", "Stitch/manifest assembly", "Prioritize lower renditions first for early availability"]},
+    {"tier": 2, "question": "What happens when a newly released episode is requested by 10 million users at once?", "expectedPoints": ["Pre-warm CDN edges", "Origin shield and request collapsing", "Stagger manifest release"]},
+    {"tier": 3, "question": "CDN bills are your largest cost. What do you do?", "expectedPoints": ["Higher edge hit ratio, ISP caches, better codecs (AV1/HEVC)", "Per-title bitrate ladders", "Cache only popular tails, multi-CDN negotiation"]},
+    {"tier": 3, "question": "How would you extend this to live streaming?", "expectedPoints": ["Low-latency ingest (RTMP/WebRTC/SRT)", "Real-time transcoding and short segments", "Fan-out via CDN, no pre-processing time"]}
+  ],
+  "hints": ["Where does most of the cost and traffic come from: uploads or playback?", "How can one video work on both a slow phone and a 4K TV?", "What stops the origin from melting under a viral video?"],
+  "commonMistakes": ["Serving video from application servers.", "Synchronous transcoding in the upload request.", "A single resolution file.", "Ignoring egress cost and CDN hit ratio."],
+  "redFlags": ["No CDN in a design that streams to millions.", "Cannot explain adaptive bitrate."],
+  "sources": [{"title": "Netflix Tech Blog: Open Connect, per-title encoding and Dynamic Optimizer", "note": "CDN and encoding approach; verify specifics."}, {"title": "Alex Xu, System Design Interview Vol. 1, chapter 14 (Design YouTube)", "note": "Upload/transcode/streaming architecture."}, {"title": "Apple HLS and MPEG-DASH specifications", "note": "Segmented adaptive streaming."}],
+  "reviewStatus": "draft"
+}

@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "id": "rate-limiter",
+  "title": "Design a Rate Limiter",
+  "difficulty": 1,
+  "estimatedMinutes": 35,
+  "tags": ["infrastructure", "low-latency", "algorithms", "classic"],
+  "concepts": ["rate-limiting", "caching", "load-balancing", "capacity-estimation", "api-design"],
+  "statement": {
+    "prompt": "Design a rate limiter that protects an API from being overwhelmed. It should reject requests from a client that exceeds its allowed rate, work across many API servers, and add almost no latency.",
+    "functionalRequirements": [
+      "Limit requests per client (API key, user ID or IP) per time window, e.g. 100 requests per minute.",
+      "Support different limits per endpoint or plan tier, configurable without redeploying.",
+      "Return HTTP 429 with a Retry-After header and remaining-quota headers.",
+      "Limits are enforced consistently across all API servers."
+    ],
+    "nonFunctionalRequirements": [
+      "Adds under 2 ms to each request.",
+      "Highly available: if the limiter is unhealthy it must not take the API down (fail open by default).",
+      "Accurate enough: small overshoot is tolerable, large bursts are not.",
+      "Scales with total API traffic."
+    ],
+    "outOfScope": ["DDoS protection at network layer", "Billing/quota reporting dashboards", "Per-request cost weighting"],
+    "clarifyingQuestions": [
+      {"question": "What is the peak request rate we must check?", "answer": "About 500,000 requests per second across the fleet.", "reveals": "throughput for the counter store"},
+      {"question": "How many distinct clients are active in a window?", "answer": "About 50 million active client keys.", "reveals": "memory for counters"},
+      {"question": "Is it acceptable to briefly allow slightly more than the limit?", "answer": "Yes, within a few percent. Hard overshoot is not OK.", "reveals": "algorithm and consistency choice"},
+      {"question": "Should the limiter fail open or closed when it is down?", "answer": "Fail open for general APIs; fail closed for login endpoints.", "reveals": "failure policy per route"},
+      {"question": "Do limits change often?", "answer": "Rules change a few times a day by operators.", "reveals": "rules can be cached locally and refreshed"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"peak_check_qps": 500000, "active_clients": 50000000, "bytes_per_client": 200, "redis_ops_per_node": 100000, "reject_fraction": 0.02},
+    "estimates": [
+      {"name": "counter_memory_bytes", "formula": "active_clients * bytes_per_client", "value": 10000000000, "unit": "bytes", "explanation": "Counters for 50M clients need about 10 GB: fits in a small Redis cluster."},
+      {"name": "redis_primaries", "formula": "peak_check_qps / redis_ops_per_node", "value": 5, "unit": "nodes", "explanation": "At roughly 100K single-script ops/s per node, plan 5 nodes primary shards, then add replicas and headroom."},
+      {"name": "rejected_qps", "formula": "peak_check_qps * reject_fraction", "value": 10000, "unit": "rejects/s", "explanation": "Assuming 2% rejected: about 10K rejects/s. Rejections must be the cheapest possible path."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A rate limiter layer sits after the load balancer and before the application. It reads the client key, loads the matching rule from a locally cached rules store, and runs one atomic Redis operation (a Lua script implementing a sliding-window counter or token bucket) on the shard owning that key. Allowed requests continue to the app; rejected ones get 429 with Retry-After. Redis is sharded by client key and replicated. Rules live in a small database and are refreshed into each limiter node every few seconds.",
+    "components": [
+      {"id": "client", "type": "client", "label": "API client", "purpose": "Sends API requests."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads traffic to limiter nodes.", "replicas": 2},
+      {"id": "rl", "type": "rate_limiter", "label": "Rate limiter middleware", "purpose": "Extracts client key, evaluates the rule, allows or rejects.", "replicas": 6},
+      {"id": "counters", "type": "cache", "label": "Redis counter cluster", "purpose": "Sharded by client key; atomic Lua script per check; TTL clears old windows.", "replicas": 2},
+      {"id": "rules", "type": "nosql_db", "label": "Rules store", "purpose": "Per-endpoint and per-tier limits; cached in limiter nodes.", "replicas": 2},
+      {"id": "app", "type": "app_service", "label": "Protected API service", "purpose": "Business logic; only receives allowed traffic.", "replicas": 4}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "HTTPS", "protocol": "HTTPS"},
+      {"from": "lb", "to": "rl", "label": "all API requests", "protocol": "HTTP"},
+      {"from": "rl", "to": "counters", "label": "atomic check-and-increment", "protocol": "RESP + Lua"},
+      {"from": "rl", "to": "rules", "label": "refresh rules every few seconds", "protocol": "KV API"},
+      {"from": "rl", "to": "app", "label": "forward allowed requests", "protocol": "HTTP"}
+    ],
+    "apiDesign": [
+      {"method": "ANY", "path": "/api/*", "response": "Allowed: upstream response + X-RateLimit-Limit/Remaining/Reset. Rejected: 429 + Retry-After", "description": "Limiter is transparent middleware: no new endpoint for callers."},
+      {"method": "PUT", "path": "/admin/v1/rules/{ruleId}", "request": "{ match: {endpoint, tier}, limit, windowSec, algorithm }", "response": "204", "description": "Operators update limits; nodes pick them up on next refresh."}
+    ],
+    "dataModel": [
+      {"entity": "Counter", "store": "counters", "fields": ["key = ruleId:clientId:windowStart", "count (or tokens + lastRefill)"], "keysAndIndexes": "Redis key with TTL = window length.", "rationale": "In-memory atomic increments with automatic expiry are exactly what the problem needs; memory is bounded by active clients."},
+      {"entity": "Rule", "store": "rules", "fields": ["ruleId", "endpointPattern", "tier", "limit", "windowSec", "algorithm", "failMode"], "keysAndIndexes": "Key = ruleId.", "rationale": "Tiny, rarely changing config; cached locally in every limiter node."}
+    ],
+    "keyDecisions": [
+      {"decision": "Algorithm", "chosen": "Sliding-window counter (or token bucket for burst-friendly APIs)", "alternatives": ["Fixed window counter", "Sliding window log", "Leaky bucket"], "tradeoff": "Fixed window lets 2x burst at window edges. Sliding log is exact but stores a timestamp per request (memory heavy). Sliding-window counter approximates with two counters: tiny memory, small error. Token bucket allows controlled bursts with two numbers per key."},
+      {"decision": "Where counters live", "chosen": "Central sharded Redis with atomic Lua", "alternatives": ["Local in-memory counters per node", "Sticky routing by client"], "tradeoff": "Local counters are fastest but each node sees a fraction of traffic, so limits are inexact. Central Redis is accurate at the cost of a network hop (~0.5 ms)."},
+      {"decision": "Race conditions", "chosen": "Single atomic script (read, check, increment) per request", "alternatives": ["GET then SET from the app"], "tradeoff": "Separate read and write allows two concurrent requests to both pass at the limit boundary."},
+      {"decision": "Failure policy", "chosen": "Fail open by default, fail closed on sensitive routes", "alternatives": ["Always fail closed"], "tradeoff": "Failing closed turns a limiter outage into an API outage; failing open risks overload but protects availability."}
+    ],
+    "bottlenecks": ["Hot client keys concentrating load on one Redis shard.", "Redis network round trip adding latency to every request.", "Clock skew if windows are computed on different nodes."],
+    "failureModes": [
+      {"failure": "Redis shard unavailable", "impact": "Checks for its keys fail.", "mitigation": "Replica promotion; meanwhile fail open (or closed on login) per rule policy; local fallback counters with a conservative limit."},
+      {"failure": "Rules store unreachable", "impact": "Rules cannot refresh.", "mitigation": "Nodes keep last known rules in memory and keep serving."},
+      {"failure": "Limiter node crash", "impact": "Capacity drop.", "mitigation": "Stateless nodes behind the LB; health checks."}
+    ],
+    "scalingPath": ["Start with in-process counters on a single gateway.", "Move to a shared Redis for accurate global limits.", "Shard Redis by client key, replicate, and batch rule refresh.", "Add local token pre-fetch to cut Redis calls for very hot clients, and multi-region with per-region budgets."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Clarifies keys, limits, accuracy and failure policy.", "check": {"kind": "llm", "expectedPoints": ["What identifies a client (key/user/IP)", "Hard vs soft limits and accuracy tolerance", "Latency budget", "Fail-open vs fail-closed"], "partialCredit": "Half if only the basic limit is stated."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Sizes throughput and counter memory.", "check": {"kind": "llm", "expectedPoints": ["500K checks/s requires multiple Redis shards", "Memory about 10 GB for 50M clients", "Rejected path cost is considered"], "partialCredit": "Partial if only QPS or only memory is computed."}},
+    {"id": "hld-rl", "category": "high-level-design", "weight": 5, "description": "A dedicated rate limiter layer exists.", "check": {"kind": "deterministic", "op": "hasType", "type": "rate_limiter"}},
+    {"id": "hld-store", "category": "high-level-design", "weight": 8, "description": "Limiter uses a shared counter store (cache).", "check": {"kind": "deterministic", "op": "connected", "from": "rate_limiter", "to": "cache"}},
+    {"id": "hld-path", "category": "high-level-design", "weight": 5, "description": "Client traffic reaches the API only via the limiter.", "check": {"kind": "deterministic", "op": "pathThrough", "from": "client", "through": "rate_limiter", "to": "app_service"}},
+    {"id": "deep-algo", "category": "deep-dive", "weight": 20, "description": "Compares algorithms and solves the atomicity/race problem.", "check": {"kind": "llm", "expectedPoints": ["Describes at least two algorithms (token bucket, sliding window, fixed window) with trade-offs", "Edge-of-window burst problem of fixed windows", "Atomic check-and-increment (Lua/INCR) to avoid races", "Response headers and 429 behavior"], "partialCredit": "Half for naming one algorithm without race handling."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Counter keys, TTL, rule model and headers.", "check": {"kind": "llm", "expectedPoints": ["Key design with client+rule+window", "TTL to expire counters", "Rules stored separately and cached locally", "Retry-After and X-RateLimit headers"], "partialCredit": "Half if rules are hard-coded."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Central vs local counters, accuracy vs latency, fail open vs closed.", "check": {"kind": "llm", "expectedPoints": ["Central Redis vs local counters trade-off", "Memory vs accuracy across algorithms", "Fail-open vs fail-closed per route"], "partialCredit": "Partial if only one trade-off is discussed."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Sharding, replication, hot keys, multi-region.", "check": {"kind": "llm", "expectedPoints": ["Shard by client key with consistent hashing", "Replica failover and degraded mode", "Hot key mitigation", "Distributed deployment and clock issues"], "partialCredit": "Partial for generic scaling statements."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Counter cache is replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "cache", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why is a fixed window counter not good enough?", "expectedPoints": ["Burst of 2x limit across a window boundary", "Sliding window or token bucket smooth this"]},
+    {"tier": 1, "question": "Where do you place the limiter: client, API gateway, or each service?", "expectedPoints": ["Server side; client side can be bypassed", "Gateway/middleware centralizes policy", "Per-service limits for internal protection"]},
+    {"tier": 2, "question": "Two requests from the same user arrive at two limiter nodes at the same time with one token left. What happens?", "expectedPoints": ["Race if read then write", "Atomic Lua script or INCR returns post-increment value", "Only one succeeds"]},
+    {"tier": 2, "question": "How do you apply different limits to free and paid tiers?", "expectedPoints": ["Rule lookup by tier + endpoint", "Cached rules in node memory", "Tier resolved from API key"]},
+    {"tier": 3, "question": "Redis goes down during peak. What should happen?", "expectedPoints": ["Fail open for most routes, closed for login", "Local fallback limits", "Replica promotion and alerting"]},
+    {"tier": 3, "question": "One customer sends 200K req/s, all on one key. How do you protect Redis?", "expectedPoints": ["Hot key on one shard", "Local pre-allocated token batches per node", "Early rejection at the edge or network layer"]},
+    {"tier": 3, "question": "How do you rate limit across two regions with a global limit of 1000/min?", "expectedPoints": ["Split budget per region, rebalance periodically", "Or async-replicate counters accepting overshoot", "Trade accuracy for latency"]}
+  ],
+  "hints": ["What is the minimal state you need per client?", "What goes wrong if two servers update that state at once?", "Where should the state live if many servers must agree on it?", "What should happen if the state store is down?"],
+  "clues": {
+    "components": [
+      "Where in the request path would you stop an abusive client: before or after your application code?",
+      "The limiter has to remember how many requests each client made recently, and many servers must agree on it. Where can that shared memory live and still be fast?",
+      "Client, load balancer, rate limiter, protected API. The limiter reads and writes counters in a shared in-memory store (Redis) and reads its rules from a small config store."
+    ],
+    "requirements": [
+      "What identifies a client: an API key, a user ID or an IP address? What happens to a rejected request?",
+      "Limits per endpoint or plan tier, changeable without a redeploy; reject with 429 and Retry-After; enforced consistently across all servers.",
+      "Decide whether the limiter fails open or closed when it is down, and say it explicitly."
+    ],
+    "estimation": [
+      "How many checks per second, and how many distinct clients are active at once? Memory is clients x bytes per counter.",
+      "50M clients x about 200 bytes is roughly 10 GB of counters. 500K checks per second needs several Redis shards (about 100K operations per second per node).",
+      "That gives 5 primary shards before replicas. Rejections (around 2%) must be the cheapest path through the system."
+    ],
+    "api": [
+      "Callers do not call the limiter directly, it is middleware. What do they see in the response when they are close to the limit?",
+      "Allowed requests carry X-RateLimit-Limit, Remaining and Reset headers; rejected ones get 429 and Retry-After.",
+      "Operators need an admin API to change rules (match endpoint and tier, limit, window, algorithm)."
+    ],
+    "dataModel": [
+      "Two things are stored: counters (hot, short-lived) and rules (small, rarely changed).",
+      "Counter key = rule : client : window start, with a TTL equal to the window so memory cleans itself up.",
+      "Rules live in a tiny database and are cached in every limiter node, refreshed every few seconds."
+    ],
+    "tradeoffs": [
+      "Name two algorithms (fixed window, sliding window, token bucket) and the flaw of the simplest one.",
+      "Fixed windows allow a 2x burst at a window boundary; a sliding-window counter fixes it using just two numbers per client.",
+      "Central Redis counters are accurate but add a network hop; local counters are fast but each server sees only part of the traffic. Also, two requests can arrive at once, so do check-and-increment in one atomic script."
+    ],
+    "notes": [
+      "What if Redis goes down? What if one client alone sends 200K requests per second?",
+      "Fail open for most routes and closed for login; use replicas and failover for Redis; give very hot clients local token batches.",
+      "Scale by sharding counters by client key with consistent hashing. Across regions, split the budget or accept some overshoot."
+    ]
+  },
+  "commonMistakes": ["Read-then-write counters causing race conditions.", "Per-node in-memory counters presented as a global limit.", "Failing closed everywhere so the limiter becomes a SPOF.", "Ignoring rule changes and per-tier limits."],
+  "redFlags": ["Cannot describe even one algorithm precisely.", "No plan for the limiter itself failing.", "Ignores that a network hop to Redis costs latency."],
+  "sources": [{"title": "Alex Xu, System Design Interview Vol. 1, chapter 4 (Design a Rate Limiter)", "note": "Algorithm comparison; Redis numbers are order-of-magnitude assumptions, verify against your Redis setup."}],
+  "reviewStatus": "draft"
+}

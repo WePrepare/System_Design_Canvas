@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "distributed-message-queue",
+  "title": "Design a Distributed Message Queue (Kafka-style log)",
+  "difficulty": 4,
+  "estimatedMinutes": 60,
+  "tags": ["log", "replication", "throughput", "ordering", "storage"],
+  "concepts": ["event-streaming", "replication", "sharding", "consensus", "lsm-storage", "backpressure", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a distributed, durable, partitioned message log used as the backbone for event streaming. Producers append messages to topics at millions of messages per second; many independent consumer groups read them with ordering guarantees per partition, and messages are retained for days. The student should explain the storage model, replication, delivery semantics and scaling.",
+    "functionalRequirements": [
+      "Producers publish messages to named topics; topics are split into partitions.",
+      "Consumers in a consumer group each own a subset of partitions and read in order; multiple groups read independently.",
+      "Messages are durable and retained for a configurable period; consumers can replay from any offset.",
+      "Configurable delivery guarantees: at-most-once, at-least-once, and effectively-once with idempotent producers and transactions."
+    ],
+    "nonFunctionalRequirements": [
+      "Throughput on the order of 1 GB/s ingest with single-digit-millisecond produce latency at p99.",
+      "Ordering within a partition; no ordering across partitions.",
+      "Durability: acknowledged messages survive broker failures (replication factor 3).",
+      "Elastic: add brokers and partitions with minimal disruption."
+    ],
+    "outOfScope": ["Stream processing frameworks", "Schema registry details", "Multi-cluster mirroring (mention as extension)"],
+    "clarifyingQuestions": [
+      {"question": "What is the peak ingest and message size?", "answer": "1 million messages per second of about 1 KB each.", "reveals": "1 GB/s ingest"},
+      {"question": "How many consumers read the data?", "answer": "About 3 independent consumer groups read every message.", "reveals": "read fan-out and network sizing"},
+      {"question": "How long is data retained?", "answer": "7 days.", "reveals": "storage volume and tiering"},
+      {"question": "What ordering is required?", "answer": "Per key. Messages with the same key must be consumed in order.", "reveals": "key-based partitioning"},
+      {"question": "What happens on a broker failure?", "answer": "No data loss for acknowledged writes and recovery within seconds.", "reveals": "leader election and in-sync replicas"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"msgs_per_sec": 1000000, "msg_bytes": 1000, "retention_days": 7, "hot_days": 1, "replication_n": 3, "consumer_groups": 3, "seconds_per_day": 86400, "broker_disk_bytes": 24000000000000, "disk_usable": 0.7, "nic_effective_bytes_per_sec": 625000000, "partition_bytes_per_sec": 10000000},
+    "estimates": [
+      {"name": "ingest_bytes_per_sec", "formula": "msgs_per_sec * msg_bytes", "value": 1000000000, "unit": "bytes/s", "explanation": "Ingest is 1 GB/s."},
+      {"name": "min_partitions", "formula": "ingest_bytes_per_sec / partition_bytes_per_sec", "value": 100, "unit": "partitions", "explanation": "At about 10 MB/s per partition (single sequential writer), at least 100 partitions; provision several times more for consumer parallelism and growth."},
+      {"name": "retained_bytes", "formula": "ingest_bytes_per_sec * seconds_per_day * retention_days", "value": 604800000000000, "unit": "bytes", "explanation": "Seven days of retention is 604.8 TB before replication."},
+      {"name": "brokers_all_local_disk", "formula": "retained_bytes * replication_n / (broker_disk_bytes * disk_usable)", "value": 108, "unit": "brokers", "explanation": "Keeping everything on broker disks with 3x replication needs about 108 brokers (disk-bound)."},
+      {"name": "brokers_with_tiering", "formula": "ingest_bytes_per_sec * seconds_per_day * hot_days * replication_n / (broker_disk_bytes * disk_usable)", "value": 15.43, "unit": "brokers", "explanation": "Keeping only 1 day local and tiering older segments to object storage cuts disk needs to about 15.4 brokers."},
+      {"name": "brokers_for_network", "formula": "ingest_bytes_per_sec * (replication_n + consumer_groups) / nic_effective_bytes_per_sec", "value": 9.6, "unit": "brokers", "explanation": "Each byte is written once by the producer path, replicated, and read by 3 groups, giving about 9.6 brokers of network capacity. Storage, not network, dominates sizing."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A topic is split into partitions; each partition is an append-only log of immutable segment files on a broker (the leader), replicated to followers on other brokers/zones. Producers hash a message key to choose the partition and send batches to the partition leader; the leader appends to its log (sequential disk I/O, page cache) and the write is acknowledged once all in-sync replicas (ISR) have it (acks=all, min.insync.replicas=2). Consumers pull in batches by offset from the leader (zero-copy sendfile) and commit offsets per consumer group. A controller quorum (Raft-based) stores cluster metadata, elects partition leaders on failure and assigns partitions. Old segments are deleted by retention or tiered to object storage. Idempotent producers (producer ID + sequence numbers) deduplicate retries; transactions enable atomic writes across partitions.",
+    "components": [
+      {"id": "producers", "type": "client", "label": "Producers", "purpose": "Batch, compress, and send messages to partition leaders."},
+      {"id": "consumers", "type": "client", "label": "Consumer groups", "purpose": "Pull messages by offset; commit offsets."},
+      {"id": "lb", "type": "load_balancer", "label": "Bootstrap endpoint", "purpose": "Initial metadata discovery; clients then connect to brokers directly.", "replicas": 2},
+      {"id": "brokers", "type": "app_service", "label": "Brokers (partition leaders/followers)", "purpose": "Own partition logs; serve produce/fetch; replicate to followers.", "replicas": 30},
+      {"id": "ctrl", "type": "coordination_service", "label": "Controller quorum (Raft)", "purpose": "Cluster metadata, leader election, partition assignment, ISR changes.", "replicas": 5},
+      {"id": "tier", "type": "object_store", "label": "Tiered storage", "purpose": "Older log segments offloaded from broker disks."},
+      {"id": "mon", "type": "metrics_monitoring", "label": "Metrics / lag monitoring", "purpose": "Under-replicated partitions, consumer lag, request latency."},
+      {"id": "offsets", "type": "nosql_db", "label": "Consumer offsets (internal compacted topic)", "purpose": "Committed offset per (group, partition); stored in a compacted log.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "producers", "to": "lb", "label": "metadata bootstrap", "protocol": "TCP"},
+      {"from": "lb", "to": "brokers", "label": "metadata request", "protocol": "TCP"},
+      {"from": "producers", "to": "brokers", "label": "produce batches to partition leader", "protocol": "TCP"},
+      {"from": "brokers", "to": "consumers", "label": "fetch responses (zero-copy)", "protocol": "TCP"},
+      {"from": "brokers", "to": "brokers", "label": "follower fetch replication", "protocol": "TCP"},
+      {"from": "brokers", "to": "ctrl", "label": "register, heartbeat, ISR updates", "protocol": "RPC"},
+      {"from": "brokers", "to": "tier", "label": "offload closed segments", "protocol": "HTTPS"},
+      {"from": "brokers", "to": "offsets", "label": "commit offsets", "protocol": "TCP"},
+      {"from": "brokers", "to": "mon", "label": "metrics", "protocol": "metrics"}
+    ],
+    "apiDesign": [
+      {"method": "PRODUCE", "path": "produce(topic, key, value, acks=all, idempotent=true)", "response": "(partition, offset) | error", "description": "Batched; key selects the partition; producerId+sequence deduplicates retries."},
+      {"method": "FETCH", "path": "fetch(topic, partition, offset, maxBytes)", "response": "records[] + highWatermark", "description": "Long-poll pull; consumers only see data up to the high watermark (replicated to ISR)."},
+      {"method": "COMMIT", "path": "commitOffsets(group, {topic-partition: offset})", "response": "ok", "description": "Group membership via a coordinator broker with rebalancing."}
+    ],
+    "dataModel": [
+      {"entity": "PartitionLog", "store": "brokers", "fields": ["segment files .log (records)", ".index (offset to position)", ".timeindex (time to offset)"], "keysAndIndexes": "Sparse offset index; segment rolled by size/time (e.g. 1 GB).", "rationale": "Append-only sequential writes and sequential reads let spinning or SSD disks sustain GB/s; the OS page cache serves recent data."},
+      {"entity": "ClusterMetadata", "store": "ctrl", "fields": ["topics, partitions", "leader, replicas, ISR per partition", "epochs"], "keysAndIndexes": "Replicated Raft log.", "rationale": "Small, critical, strongly consistent."},
+      {"entity": "ConsumerOffset", "store": "offsets", "fields": ["(group, topic, partition) -> offset, metadata"], "keysAndIndexes": "Compacted topic keyed by group+partition.", "rationale": "Offsets are themselves stored durably in the log with compaction."}
+    ],
+    "keyDecisions": [
+      {"decision": "Storage model", "chosen": "Append-only partitioned log with sequential I/O and page cache", "alternatives": ["Per-message queue with deletion/ack tracking (broker-managed state)"], "tradeoff": "A log is simple, fast and allows replay and multiple consumer groups; per-message acks give flexible redelivery and priority but need random I/O and per-message state."},
+      {"decision": "Pull vs push consumers", "chosen": "Pull", "alternatives": ["Push to consumers"], "tradeoff": "Pull lets consumers control rate (natural backpressure) and batch aggressively; push reduces latency slightly but risks overwhelming slow consumers."},
+      {"decision": "Replication", "chosen": "Leader-follower per partition with in-sync replicas and acks=all", "alternatives": ["Quorum writes per message", "Async replication"], "tradeoff": "ISR gives durability with tolerance of slow replicas by removing them from the ISR; async replication risks data loss on leader failure."},
+      {"decision": "Partitioning", "chosen": "hash(key) mod partitions", "alternatives": ["Round robin", "Custom partitioner"], "tradeoff": "Key hashing preserves per-key order but increasing partitions later changes the mapping; round robin balances load but loses ordering."},
+      {"decision": "Delivery semantics", "chosen": "At-least-once by default; idempotent producer + transactions for effectively-once", "alternatives": ["Exactly-once at the broker level (not truly possible end-to-end)"], "tradeoff": "Dedup via sequence numbers and atomic commits across partitions plus offsets gives effectively-once within the system, but external side effects still need idempotency."},
+      {"decision": "Retention cost", "chosen": "Tiered storage to object store", "alternatives": ["All local disks"], "tradeoff": "Cuts broker count several fold at the cost of higher latency for old data reads."}
+    ],
+    "bottlenecks": ["Disk throughput per broker and page cache hit rate.", "Hot partitions (skewed keys).", "Rebalancing and reassigning partitions copying lots of data.", "Controller metadata load with huge partition counts."],
+    "failureModes": [
+      {"failure": "Partition leader broker fails", "impact": "Partition unavailable briefly.", "mitigation": "Controller elects a new leader from the ISR; producers retry; no acknowledged data lost with acks=all."},
+      {"failure": "Follower falls behind", "impact": "ISR shrinks.", "mitigation": "Leader drops it from ISR; min.insync.replicas prevents writes if too few replicas remain."},
+      {"failure": "Unclean leader election (all ISR replicas down)", "impact": "Choose availability or consistency.", "mitigation": "Default to consistency (wait for ISR); optionally allow unclean election and accept potential data loss."},
+      {"failure": "Consumer crashes or rebalances", "impact": "Messages reprocessed from last committed offset.", "mitigation": "Idempotent consumers; commit offsets after processing."},
+      {"failure": "Network partition isolates a leader", "impact": "Split-brain risk.", "mitigation": "Leader epochs fence old leaders; followers reject stale epoch."}
+    ],
+    "scalingPath": ["Single broker with a few partitions.", "Multi-broker cluster with replication factor 3 and controller quorum.", "Add partitions/brokers with reassignment tooling and rack-aware placement.", "Tiered storage, quotas, multi-cluster replication and geo-distribution."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Throughput, ordering, durability, retention.", "check": {"kind": "llm", "expectedPoints": ["Ingest rate and message size", "Ordering scope per partition/key", "Durability and replication", "Retention and replay"], "partialCredit": "Half if ordering ignored."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Partitions and broker counts from storage and network.", "check": {"kind": "llm", "expectedPoints": ["About 1 GB/s ingest", "About 605 TB retained for 7 days, 1.8 PB replicated", "Storage-bound broker count about 108, reduced by tiering", "Network is not the bottleneck"], "partialCredit": "Partial if replication multiplier missed."}},
+    {"id": "hld-ctrl", "category": "high-level-design", "weight": 5, "description": "Controller / coordination quorum.", "check": {"kind": "deterministic", "op": "hasType", "type": "coordination_service"}},
+    {"id": "hld-tier", "category": "high-level-design", "weight": 8, "description": "Brokers offload to object storage.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "object_store"}},
+    {"id": "hld-mon", "category": "high-level-design", "weight": 5, "description": "Monitoring for lag and replication health.", "check": {"kind": "deterministic", "op": "hasType", "type": "metrics_monitoring"}},
+    {"id": "deep-log", "category": "deep-dive", "weight": 20, "description": "Log storage, replication/ISR, consumer groups and offsets, delivery semantics.", "check": {"kind": "llm", "expectedPoints": ["Append-only segmented log with sequential I/O and page cache", "ISR replication, high watermark, acks=all", "Consumer group partition assignment and offset commits", "Idempotent producer and transactions for effectively-once", "Leader epochs for fencing"], "partialCredit": "Half for log + replication without semantics."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Produce/fetch APIs and on-disk/metadata models.", "check": {"kind": "llm", "expectedPoints": ["Produce with key and acks", "Fetch by offset with long poll", "Offset storage", "Segment and index layout"], "partialCredit": "Half if storage layout missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Log vs queue, pull vs push, ISR vs quorum, partition count.", "check": {"kind": "llm", "expectedPoints": ["Log vs traditional queue", "Pull vs push", "Availability vs durability on leader election", "Partitioning and re-partitioning pain"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure handling, rebalancing, hot partitions.", "check": {"kind": "llm", "expectedPoints": ["Leader failover from ISR", "Fencing with epochs", "Rebalance and reassignment cost", "Hot partition mitigation"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Broker tier replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 3}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why is an append-only log so fast compared to a traditional message queue?", "expectedPoints": ["Sequential disk I/O", "OS page cache and zero-copy", "No per-message random updates"]},
+    {"tier": 1, "question": "How does a consumer know where to resume after a crash?", "expectedPoints": ["Committed offset per group and partition", "Resume from last committed offset", "At-least-once reprocessing window"]},
+    {"tier": 2, "question": "A leader acknowledges a write and then dies before followers get it. Can data be lost?", "expectedPoints": ["With acks=all only after ISR has it, no", "With acks=1 yes", "High watermark prevents consumers seeing uncommitted data"]},
+    {"tier": 2, "question": "Messages for one key arrive at different partitions after you increase the partition count. Why?", "expectedPoints": ["hash mod N changes", "Order per key is lost across the change", "Plan partition counts upfront or use consistent hashing/migration"]},
+    {"tier": 3, "question": "How would you provide exactly-once processing from topic A to topic B?", "expectedPoints": ["Idempotent producer with sequence numbers", "Transactions committing output and consumed offsets atomically", "Read-committed consumers; external effects remain at-least-once"]},
+    {"tier": 3, "question": "All in-sync replicas of a partition fail. What are your choices?", "expectedPoints": ["Wait for an ISR replica (consistency, unavailable)", "Unclean election of a lagging replica (available, lose data)", "Make it a per-topic policy"]}
+  ],
+  "hints": ["What kind of disk access pattern is fastest?", "Who decides which replica is the leader, and how do you stop an old leader from writing?", "What must be true before you tell a producer the write is safe?"],
+  "commonMistakes": ["Per-message acknowledgment state as the primary design.", "Assuming global ordering.", "Async replication with acks=1 and claiming no data loss.", "Ignoring consumer offset storage and rebalancing."],
+  "redFlags": ["Cannot explain how replicas stay consistent.", "Claims exactly-once delivery end to end without caveats."],
+  "sources": [{"title": "Kreps, Narkhede, Rao, 'Kafka: a Distributed Messaging System for Log Processing' (2011)", "note": "Original design: log, partitions, pull consumers."}, {"title": "Apache Kafka documentation: replication, ISR, idempotent producer and transactions, KRaft", "note": "Current behaviors."}, {"title": "Ongaro & Ousterhout, 'In Search of an Understandable Consensus Algorithm (Raft)'", "note": "Controller quorum."}],
+  "reviewStatus": "draft"
+}

@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "search-engine",
+  "title": "Design a Distributed Search Engine",
+  "difficulty": 3,
+  "estimatedMinutes": 60,
+  "tags": ["inverted-index", "scatter-gather", "ranking", "indexing-pipeline"],
+  "concepts": ["search-indexing", "sharding", "replication", "caching", "event-streaming", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a full-text search system over a large corpus (for example a billion documents such as articles, products or pages). Users type keyword queries and expect relevant, ranked results in under 200 ms. New and updated documents must become searchable within minutes.",
+    "functionalRequirements": [
+      "Keyword search over document text with ranked results and pagination.",
+      "Documents are added, updated and deleted continuously.",
+      "Support filters (language, date, category) and phrase queries.",
+      "Return snippets and highlight matches."
+    ],
+    "nonFunctionalRequirements": [
+      "Query latency p99 under 200 ms.",
+      "Freshness: new documents searchable within a few minutes.",
+      "Highly available with no single index node being critical.",
+      "Scales horizontally in both corpus size and query volume."
+    ],
+    "outOfScope": ["Web crawling (see the crawler problem)", "Learning-to-rank model training", "Spell correction and query understanding details"],
+    "clarifyingQuestions": [
+      {"question": "How many documents and how large?", "answer": "1 billion documents, about 5 KB of index data each.", "reveals": "index size and shard count"},
+      {"question": "What query volume?", "answer": "Peak 20,000 queries per second; about 40% are repeated popular queries.", "reveals": "query load and cache value"},
+      {"question": "How fresh must results be?", "answer": "A few minutes is fine.", "reveals": "near-real-time indexing pipeline"},
+      {"question": "How is relevance defined?", "answer": "BM25-style text relevance plus a precomputed document quality score.", "reveals": "scoring at shard level and merge"},
+      {"question": "How often do documents change?", "answer": "About 1% of the corpus changes per day.", "reveals": "update volume and segment merging"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"documents": 1000000000, "index_bytes_per_doc": 5000, "shard_bytes": 100000000000, "peak_qps": 20000, "cache_hit_ratio": 0.4, "node_qps": 400, "daily_change_fraction": 0.01, "seconds_per_day": 86400},
+    "estimates": [
+      {"name": "index_bytes", "formula": "documents * index_bytes_per_doc", "value": 5000000000000, "unit": "bytes", "explanation": "The index is about 5 TB."},
+      {"name": "shards", "formula": "index_bytes / shard_bytes", "value": 50, "unit": "shards", "explanation": "At about 100 GB per shard: 50 shards."},
+      {"name": "backend_qps", "formula": "peak_qps * (1 - cache_hit_ratio)", "value": 12000, "unit": "queries/s", "explanation": "After result caching, about 12K queries/s queries reach the index. Each one is scattered to every shard."},
+      {"name": "replicas_per_shard", "formula": "backend_qps / node_qps", "value": 30, "unit": "replicas", "explanation": "Every shard sees every backend query, so each shard needs about 30 replicas to serve it at ~400 QPS per node."},
+      {"name": "search_nodes", "formula": "shards * replicas_per_shard", "value": 1500, "unit": "nodes", "explanation": "Roughly 1,500 nodes index nodes: query throughput, not storage, drives the node count. This is why caching and tiered indexes matter."},
+      {"name": "daily_updates", "formula": "documents * daily_change_fraction", "value": 10000000, "unit": "docs/day", "explanation": "About 10M docs/day document changes per day, or a few hundred per second: handled by an indexing pipeline writing small segments."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Documents flow from a source store through an event stream to indexing workers that tokenize, analyze and build inverted-index segments, which are shipped to shards. The corpus is partitioned into shards by document ID; each shard has several replicas for throughput and availability. A query hits a stateless Query Service which checks a result cache, then scatters the query to one replica of every shard, each shard scores its local top-K with BM25, and the Query Service merges the global top-K, hydrates snippets from a document store, and returns results. Updates are written as small immutable segments that are merged in the background; deletes are tombstones. A tiered index serves popular/high-quality documents first to keep latency down.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Search UI / API clients", "purpose": "Issue queries."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Distribute queries.", "replicas": 3},
+      {"id": "query", "type": "app_service", "label": "Query Service", "purpose": "Parse query, cache lookup, scatter-gather, merge, snippets.", "replicas": 60},
+      {"id": "cache", "type": "cache", "label": "Query result cache", "purpose": "Popular query results with short TTL.", "replicas": 3},
+      {"id": "index", "type": "search_index", "label": "Sharded inverted index (50 shards x 30 replicas)", "purpose": "Per-shard posting lists, BM25 scoring and local top-K.", "replicas": 30},
+      {"id": "docs", "type": "nosql_db", "label": "Document store", "purpose": "Full documents and metadata for snippets and filters.", "replicas": 3},
+      {"id": "changes", "type": "event_stream", "label": "Document change stream", "purpose": "Ordered feed of creates, updates and deletes.", "replicas": 3},
+      {"id": "indexer", "type": "worker", "label": "Indexing workers", "purpose": "Analyze text, build segments, push to shard primaries and replicas.", "replicas": 40},
+      {"id": "blob", "type": "object_store", "label": "Segment snapshots", "purpose": "Durable index segment storage for replica bootstrap and recovery."}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "GET /search?q=", "protocol": "HTTPS"},
+      {"from": "lb", "to": "query", "label": "route", "protocol": "HTTP"},
+      {"from": "query", "to": "cache", "label": "check cached results", "protocol": "RESP"},
+      {"from": "query", "to": "index", "label": "scatter query to all shards", "protocol": "gRPC"},
+      {"from": "query", "to": "docs", "label": "hydrate top results / snippets", "protocol": "KV API"},
+      {"from": "changes", "to": "indexer", "label": "consume changes", "protocol": "async", "async": true},
+      {"from": "indexer", "to": "index", "label": "write segments", "protocol": "bulk"},
+      {"from": "indexer", "to": "blob", "label": "snapshot segments", "protocol": "HTTPS"},
+      {"from": "docs", "to": "changes", "label": "change data capture", "protocol": "async", "async": true}
+    ],
+    "apiDesign": [
+      {"method": "GET", "path": "/api/v1/search?q=&filters=&limit=10&cursor=", "response": "{ hits: [{ id, title, snippet, score }], total, nextCursor }", "description": "Cursor or search_after pagination; deep offset pagination is expensive in scatter-gather."},
+      {"method": "PUT", "path": "/api/v1/documents/{id}", "request": "document", "response": "202", "description": "Stored then indexed asynchronously (near real time)."},
+      {"method": "DELETE", "path": "/api/v1/documents/{id}", "response": "202", "description": "Tombstone applied to index."}
+    ],
+    "dataModel": [
+      {"entity": "PostingList", "store": "index", "fields": ["term", "docIds[] (sorted)", "termFreqs[]", "positions[] (for phrases)", "skip pointers"], "keysAndIndexes": "Term dictionary (FST) mapping term to postings; compressed with delta encoding.", "rationale": "Inverted structure turns keyword lookup into a few list intersections instead of a corpus scan."},
+      {"entity": "Document", "store": "docs", "fields": ["docId (PK)", "title", "body", "language", "category", "updatedAt", "qualityScore"], "keysAndIndexes": "Partition by docId.", "rationale": "Source of truth and snippet source."},
+      {"entity": "Segment", "store": "blob", "fields": ["shardId", "segmentId", "immutable index files"], "keysAndIndexes": "Path by shard and segment.", "rationale": "Immutable segments simplify replication, merging and recovery."}
+    ],
+    "keyDecisions": [
+      {"decision": "Partitioning", "chosen": "Document-partitioned shards (each shard indexes a subset of documents)", "alternatives": ["Term-partitioned shards"], "tradeoff": "Document partitioning means every query fans out to all shards but each shard scores independently and ingestion is simple. Term partitioning contacts only shards owning query terms but needs large posting-list transfers for intersections and creates hot terms."},
+      {"decision": "Query throughput", "chosen": "Replicas per shard plus result caching plus tiered index", "alternatives": ["Only add shards"], "tradeoff": "More shards do not reduce per-shard QPS in document partitioning; replicas do. Caching removes repeated queries; tiering lets most queries stop after a small hot tier."},
+      {"decision": "Index updates", "chosen": "Immutable segments with background merging; deletes via tombstones", "alternatives": ["In-place updates of posting lists"], "tradeoff": "Immutable segments are fast to write, cache-friendly and easy to replicate; they cost merge I/O and temporarily show deleted docs until merged (filtered by tombstones)."},
+      {"decision": "Freshness", "chosen": "Near-real-time refresh every few seconds to minutes", "alternatives": ["Synchronous indexing on write", "Nightly batch"], "tradeoff": "Synchronous indexing slows writes; nightly batches violate freshness. Near-real-time is a balance."},
+      {"decision": "Deep pagination", "chosen": "search_after cursors, cap on offset", "alternatives": ["Offset/limit"], "tradeoff": "Offset N requires each shard to return N+K results, which grows expensive; cursors resume from the last score/id."}
+    ],
+    "bottlenecks": ["Per-shard query throughput (every query hits every shard).", "Tail latency from the slowest shard.", "Segment merge I/O during heavy updates.", "Hot queries during events."],
+    "failureModes": [
+      {"failure": "Shard replica slow or down", "impact": "Tail latency or partial results.", "mitigation": "Hedged requests to a second replica, timeouts, serve partial results flagged as degraded."},
+      {"failure": "Indexer lag", "impact": "Stale search results.", "mitigation": "Monitor stream lag, scale indexers, replay from the change stream (idempotent by docId and version)."},
+      {"failure": "Corrupt or lost shard", "impact": "Missing results.", "mitigation": "Rebuild from segment snapshots plus change stream replay; replicas hold copies."},
+      {"failure": "Query of death (expensive wildcard)", "impact": "Shard overload.", "mitigation": "Query cost limits, timeouts, circuit breakers."}
+    ],
+    "scalingPath": ["Single node index (Lucene-like) for millions of docs.", "Shard and replicate; add Query Service with scatter-gather.", "Add caching, tiered indexes and hedged requests.", "Multi-region replicas and ML ranking with a second-stage re-ranker."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Query types, freshness, scale, relevance.", "check": {"kind": "llm", "expectedPoints": ["Corpus size and QPS", "Freshness target", "Ranking approach", "Filters and phrase queries"], "partialCredit": "Half if scale missing."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Index size, shard and node counts driven by QPS.", "check": {"kind": "llm", "expectedPoints": ["Index about 5 TB and about 50 shards", "Every shard sees every query so replicas by QPS", "About 1,500 nodes", "Cache effect"], "partialCredit": "Partial if replicas ignored."}},
+    {"id": "hld-index", "category": "high-level-design", "weight": 5, "description": "Dedicated search index tier.", "check": {"kind": "deterministic", "op": "hasType", "type": "search_index"}},
+    {"id": "hld-query", "category": "high-level-design", "weight": 8, "description": "Query service talks to the index.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "search_index"}},
+    {"id": "hld-pipeline", "category": "high-level-design", "weight": 5, "description": "Asynchronous indexing pipeline.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "deep-inverted", "category": "deep-dive", "weight": 20, "description": "Inverted index, scoring, scatter-gather, segments.", "check": {"kind": "llm", "expectedPoints": ["Inverted index with posting lists and how a multi-term query intersects them", "BM25/TF-IDF scoring and per-shard top-K merge", "Document-partitioned scatter-gather and tail latency", "Immutable segments, merges and tombstones"], "partialCredit": "Half for inverted index only."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "APIs and index/document models.", "check": {"kind": "llm", "expectedPoints": ["Search API with cursor pagination", "Async document ingestion API", "Posting list structure", "Document store separate from index"], "partialCredit": "Half if only search API."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Document vs term partitioning, freshness vs cost, caching.", "check": {"kind": "llm", "expectedPoints": ["Doc vs term partitioning", "NRT vs batch/sync indexing", "Cache and tiering benefits"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Tail latency, failures, rebuilds.", "check": {"kind": "llm", "expectedPoints": ["Hedged requests and timeouts", "Replica failover and partial results", "Rebuild from snapshots + replay", "Indexer lag monitoring"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Index tier has replicas.", "check": {"kind": "deterministic", "op": "replicated", "type": "search_index", "min": 3}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Explain how a query for 'distributed systems' finds matching documents without scanning all of them.", "expectedPoints": ["Term dictionary lookup", "Posting lists for each term", "Intersect/union sorted lists, then score"]},
+    {"tier": 1, "question": "Why do all shards see every query, and what does that imply for scaling?", "expectedPoints": ["Document partitioning scatters to all shards", "Add replicas for QPS, shards for data size"]},
+    {"tier": 2, "question": "One shard replica is slow and drags p99 up. What can you do?", "expectedPoints": ["Hedged/backup requests", "Timeouts and partial results", "Replica health-based routing"]},
+    {"tier": 2, "question": "How can a user paginate to page 500 of results?", "expectedPoints": ["Deep paging is costly in scatter-gather", "search_after cursors", "Cap depth"]},
+    {"tier": 3, "question": "A bulk reindex of 100 million documents must not hurt live queries. How?", "expectedPoints": ["Build new index in the background, alias swap", "Throttle indexing, separate resources", "Replay change stream during cutover"]},
+    {"tier": 3, "question": "How do you reduce the 1,500-node cost?", "expectedPoints": ["Tiered index: hot tier for top documents, cold tier consulted rarely", "Better caching", "Query result and posting-list caching, compression"]}
+  ],
+  "hints": ["What data structure makes finding documents by word fast?", "If the corpus is split across shards, which shards must a query visit?", "What drives the number of nodes: data size or query rate?"],
+  "commonMistakes": ["Using SQL LIKE or full scans.", "Adding shards to fix throughput.", "Updating posting lists in place.", "Ignoring tail latency from the slowest shard."],
+  "redFlags": ["Cannot describe an inverted index.", "No story for updates and deletes."],
+  "sources": [{"title": "Manning, Raghavan, Schütze, Introduction to Information Retrieval", "note": "Inverted indexes, BM25, index construction."}, {"title": "Elasticsearch and Apache Lucene documentation: segments, shards, near-real-time search", "note": "Segment merging and replica behavior."}, {"title": "Dean, 'The Tail at Scale' (CACM 2013)", "note": "Hedged requests for tail latency."}],
+  "reviewStatus": "draft"
+}

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "typeahead-autocomplete",
+  "title": "Design Search Typeahead / Autocomplete",
+  "difficulty": 2,
+  "estimatedMinutes": 40,
+  "tags": ["latency", "read-heavy", "trie", "offline-pipeline"],
+  "concepts": ["trie-autocomplete", "caching", "cdn", "message-queues", "capacity-estimation", "sharding"],
+  "statement": {
+    "prompt": "Design the autocomplete feature of a search box: as a user types a prefix, show the top few most relevant completions with very low latency. Suggestions should reflect what people actually search, updating as trends change.",
+    "functionalRequirements": [
+      "Given a prefix, return the top 5 suggested queries.",
+      "Suggestions are ranked mostly by popularity (search frequency), with some recency weighting.",
+      "Suggestions update with new trends within an hour or so.",
+      "Filter out offensive or blocked queries."
+    ],
+    "nonFunctionalRequirements": [
+      "Responses within 100 ms end to end (users type quickly).",
+      "Very high read throughput; each keystroke can trigger a request.",
+      "High availability; a stale suggestion list is better than none.",
+      "Memory-efficient storage of billions of prefixes."
+    ],
+    "outOfScope": ["Personalized suggestions", "Spell correction", "Multi-language ranking nuances"],
+    "clarifyingQuestions": [
+      {"question": "How many users and searches per day?", "answer": "100 million daily active users, about 10 searches each.", "reveals": "volume"},
+      {"question": "How many suggestion requests does one search produce?", "answer": "About 4 after client-side debouncing.", "reveals": "request amplification"},
+      {"question": "How fresh must suggestions be?", "answer": "Updates every hour are fine. Breaking news can take a bit longer.", "reveals": "offline batch pipeline is acceptable"},
+      {"question": "How many distinct queries exist and how long are they?", "answer": "About 100 million distinct queries, 20 characters on average.", "reveals": "prefix table size"},
+      {"question": "Do we serve personalized results?", "answer": "No. Global popularity only for now.", "reveals": "responses are cacheable across users"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"dau": 100000000, "searches_per_user_day": 10, "requests_per_search": 4, "seconds_per_day": 86400, "peak_factor": 3, "distinct_queries": 100000000, "avg_query_len": 20, "bytes_per_prefix_entry": 100},
+    "estimates": [
+      {"name": "avg_suggest_qps", "formula": "dau * searches_per_user_day * requests_per_search / seconds_per_day", "value": 46300, "unit": "reqs/s", "explanation": "About 46.3K reqs/s on average."},
+      {"name": "peak_suggest_qps", "formula": "avg_suggest_qps * peak_factor", "value": 138900, "unit": "reqs/s", "explanation": "About 139K reqs/s at peak: caching at the CDN and cache layers is essential."},
+      {"name": "prefix_entries", "formula": "distinct_queries * avg_query_len", "value": 2000000000, "unit": "entries", "explanation": "Upper bound of 2B entries prefix entries if every prefix of every query were stored (real tables are far smaller because prefixes overlap heavily and rare ones are pruned)."},
+      {"name": "prefix_table_bytes", "formula": "prefix_entries * bytes_per_prefix_entry", "value": 200000000000, "unit": "bytes", "explanation": "Upper bound of about 200 GB: pruning to frequent prefixes (top few hundred million) shrinks this to tens of GB, which can be partitioned across cache and KV nodes."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Two paths. Query path: clients (debounced) call the suggest service through a CDN that caches responses for popular prefixes; misses go to a Redis cache of prefix to top-5, then to a sharded key-value table of precomputed prefix to top-5 lists. Data path: search events are published to a queue; stream/batch workers aggregate query frequencies (with recency weighting), filter blocked terms, and rebuild the prefix to top-K table periodically, then publish new versions into the KV store and warm caches.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Search box (web/mobile)", "purpose": "Sends debounced prefix requests."},
+      {"id": "cdn", "type": "cdn", "label": "CDN", "purpose": "Caches responses for popular short prefixes at the edge."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Distributes miss traffic.", "replicas": 2},
+      {"id": "suggest", "type": "app_service", "label": "Suggest Service", "purpose": "Normalizes prefix, looks up top-K, returns suggestions.", "replicas": 20},
+      {"id": "cache", "type": "cache", "label": "Redis: prefix to top-5", "purpose": "Hot prefixes in memory.", "replicas": 3},
+      {"id": "kv", "type": "nosql_db", "label": "Prefix table (KV)", "purpose": "Precomputed prefix to top-K list, sharded by prefix.", "replicas": 3},
+      {"id": "events", "type": "message_queue", "label": "Search events queue", "purpose": "Collects completed-search events from search servers.", "replicas": 3},
+      {"id": "builder", "type": "worker", "label": "Aggregation / trie builder", "purpose": "Aggregate frequencies, apply decay and blocklist, build prefix to top-K and publish.", "replicas": 10}
+    ],
+    "edges": [
+      {"from": "client", "to": "cdn", "label": "GET /suggest?q=prefix", "protocol": "HTTPS"},
+      {"from": "cdn", "to": "lb", "label": "cache miss", "protocol": "HTTPS"},
+      {"from": "lb", "to": "suggest", "label": "route", "protocol": "HTTP"},
+      {"from": "suggest", "to": "cache", "label": "lookup prefix", "protocol": "RESP"},
+      {"from": "suggest", "to": "kv", "label": "lookup on miss", "protocol": "KV API"},
+      {"from": "suggest", "to": "events", "label": "log completed searches (sampled)", "protocol": "async", "async": true},
+      {"from": "events", "to": "builder", "label": "consume events", "protocol": "async", "async": true},
+      {"from": "builder", "to": "kv", "label": "publish new prefix table version", "protocol": "bulk write"}
+    ],
+    "apiDesign": [
+      {"method": "GET", "path": "/api/v1/suggest?q={prefix}&limit=5", "response": "{ suggestions: [\"...\"] }", "description": "Cacheable by prefix with a short max-age (for example 1 hour) so CDNs absorb most traffic."}
+    ],
+    "dataModel": [
+      {"entity": "PrefixSuggestions", "store": "kv", "fields": ["prefix (PK)", "topK[ {query, score} ]", "version"], "keysAndIndexes": "Key = normalized prefix; shard by prefix hash (or first 2-3 chars with care for hot shards).", "rationale": "Reads are by exact prefix, so precomputing top-K per prefix makes a lookup O(1) instead of traversing a trie and sorting at query time."},
+      {"entity": "QueryFrequency", "store": "builder", "fields": ["query", "dailyCounts", "decayedScore"], "keysAndIndexes": "Batch dataset processed by workers.", "rationale": "Offline aggregation of search logs."}
+    ],
+    "keyDecisions": [
+      {"decision": "Compute suggestions online or offline", "chosen": "Offline precompute prefix to top-K, serve by key lookup", "alternatives": ["Walk an in-memory trie and sort at query time", "Search index prefix queries"], "tradeoff": "Online trie traversal costs CPU for every keystroke and hot prefixes repeat. Precompute makes reads trivial and cacheable at the cost of freshness (hourly) and more storage."},
+      {"decision": "Where to cache", "chosen": "CDN for short popular prefixes, Redis for the rest", "alternatives": ["Only server-side cache"], "tradeoff": "Short prefixes ('a', 'ap') are asked billions of times with identical answers, so edge caching removes most load; long prefixes are rare and personal."},
+      {"decision": "Data structure for building", "chosen": "Trie with top-K stored at each node during the build", "alternatives": ["Plain hash map of all prefixes"], "tradeoff": "A trie shares storage across common prefixes during build; the published artifact is flattened into the KV table."},
+      {"decision": "Freshness", "chosen": "Hourly rebuild plus a small fast path for trending queries", "alternatives": ["Real-time update on every search"], "tradeoff": "Per-search updates would write-amplify (every prefix of every query). Batching meets the freshness requirement cheaply."}
+    ],
+    "bottlenecks": ["Very short prefixes (hot keys) concentrating on a few shards.", "Rebuild job duration and atomic publish.", "Debounce missing on clients causing request storms."],
+    "failureModes": [
+      {"failure": "Builder pipeline fails", "impact": "Suggestions go stale.", "mitigation": "Serve the last good version; alert on version age."},
+      {"failure": "Cache cluster outage", "impact": "KV takes full load.", "mitigation": "KV sized for degraded mode; CDN absorbs most traffic anyway."},
+      {"failure": "Bad data (offensive suggestion) published", "impact": "Brand damage.", "mitigation": "Blocklist applied at build and at serve time; fast override path."}
+    ],
+    "scalingPath": ["Single-node trie in memory serves a small product.", "Precompute prefix to top-K into a KV store with Redis in front.", "Add CDN caching for hot prefixes and shard the KV table.", "Add personalization and near-real-time trending signals via a streaming layer."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Latency, freshness, ranking, scope.", "check": {"kind": "llm", "expectedPoints": ["Number of suggestions and ranking signal", "Latency target", "Freshness", "Filtering"], "partialCredit": "Half if ranking not discussed."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Request amplification and storage estimate.", "check": {"kind": "llm", "expectedPoints": ["About 46K/s average, 140K/s peak", "Notes keystroke amplification and debounce", "Prefix table size reasoning with pruning"], "partialCredit": "Partial if storage ignored."}},
+    {"id": "hld-cdn", "category": "high-level-design", "weight": 5, "description": "Edge caching for popular prefixes.", "check": {"kind": "deterministic", "op": "hasType", "type": "cdn"}},
+    {"id": "hld-cache", "category": "high-level-design", "weight": 8, "description": "Server-side cache in the read path.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-pipeline", "category": "high-level-design", "weight": 5, "description": "Offline/async pipeline updates suggestions.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "deep-prefix", "category": "deep-dive", "weight": 20, "description": "Trie or precomputed prefix table with top-K and update strategy.", "check": {"kind": "llm", "expectedPoints": ["Trie concept and why top-K stored per node", "Precompute vs compute at query time", "Rebuild and atomic version swap", "Pruning rare prefixes / memory control"], "partialCredit": "Half for trie without top-K caching."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Cacheable API and storage model.", "check": {"kind": "llm", "expectedPoints": ["GET with prefix and cache headers", "Key by prefix, value top-K", "Event log schema for aggregation"], "partialCredit": "Half if cacheability missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Freshness vs cost, trie vs table, CDN caching.", "check": {"kind": "llm", "expectedPoints": ["Batch vs real-time", "Storage vs CPU", "Sharding by prefix hotspots"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure handling and scaling.", "check": {"kind": "llm", "expectedPoints": ["Serve last good version", "Hot short prefixes", "Shard strategy", "Blocklist enforcement"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Suggest service replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not search the trie for every keystroke at query time?", "expectedPoints": ["Traversal plus sort per request is expensive at 140K/s", "Precomputed top-K gives O(1) lookup"]},
+    {"tier": 1, "question": "How do you keep requests down while the user types quickly?", "expectedPoints": ["Client debounce (~100-200 ms)", "Cancel in-flight requests", "Browser/CDN caching"]},
+    {"tier": 2, "question": "A news event makes a new query trend globally. How soon do suggestions reflect it?", "expectedPoints": ["Hourly batch is too slow for breaking news", "Add a streaming/trending overlay merged at serve time", "Small fast update path"]},
+    {"tier": 2, "question": "How do you shard the prefix table?", "expectedPoints": ["Hash of prefix vs first characters", "Hot short prefixes cause skew", "Replicate or CDN short prefixes"]},
+    {"tier": 3, "question": "The rebuild publishes a corrupted table. How do you recover?", "expectedPoints": ["Versioned tables with atomic pointer swap", "Keep last N versions, instant rollback", "Validation checks before publish"]},
+    {"tier": 3, "question": "Now suggestions must be personalized per user. What changes?", "expectedPoints": ["Cache hit rate drops (not shareable)", "Blend global top-K with user history at serve time", "Keep per-user data small and local"]}
+  ],
+  "hints": ["Where is the work cheapest: when a user types, or beforehand?", "Which prefixes get most of the traffic?", "How do new trends get into the data?"],
+  "commonMistakes": ["Computing top-K by scanning at query time.", "Updating the table on every search.", "No caching for hot prefixes.", "Ignoring blocklists."],
+  "redFlags": ["Cannot explain what is stored per prefix.", "Believes every keystroke must hit the database."],
+  "sources": [{"title": "Alex Xu, System Design Interview Vol. 1, chapter 13 (Design a Search Autocomplete System)", "note": "Trie and top-K approach."}],
+  "reviewStatus": "draft"
+}

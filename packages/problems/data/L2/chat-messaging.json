@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "id": "chat-messaging",
+  "title": "Design a Chat Application (1:1 and small groups)",
+  "difficulty": 2,
+  "estimatedMinutes": 45,
+  "tags": ["real-time", "websockets", "stateful-connections", "storage"],
+  "concepts": ["websockets", "message-queues", "sharding", "id-generation", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a chat service like WhatsApp or Messenger supporting one-to-one chats and small groups (up to 100 members). Messages should be delivered in real time to online users, stored for offline users, and kept in order within each conversation.",
+    "functionalRequirements": [
+      "Send and receive text messages in 1:1 and group conversations in real time.",
+      "Deliver messages to offline users when they reconnect (and send a push notification).",
+      "Show delivery status (sent, delivered, read) and online presence.",
+      "Retrieve message history with pagination."
+    ],
+    "nonFunctionalRequirements": [
+      "Low latency (under 200 ms) message delivery between online users.",
+      "Messages in a conversation appear in the same order for everyone.",
+      "Durable: delivered messages are never lost.",
+      "Supports tens of millions of concurrent connections."
+    ],
+    "outOfScope": ["End-to-end encryption protocol details", "Voice and video calls", "Media upload pipeline", "Very large groups or channels"],
+    "clarifyingQuestions": [
+      {"question": "How many users and messages?", "answer": "50 million DAU, about 40 messages sent per user per day.", "reveals": "message throughput"},
+      {"question": "How many users are connected at once?", "answer": "Up to 10 million concurrent connections at peak.", "reveals": "gateway sizing"},
+      {"question": "What are the group size limits?", "answer": "Up to 100 members.", "reveals": "fan-out on write is fine"},
+      {"question": "How long is history kept?", "answer": "Forever on the server for now; users can delete.", "reveals": "long-term storage growth"},
+      {"question": "What ordering is needed?", "answer": "A consistent order within a conversation. No global order.", "reveals": "per-conversation sequencing"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"dau": 50000000, "msgs_per_user_day": 40, "seconds_per_day": 86400, "peak_factor": 3, "concurrent_connections": 10000000, "conn_per_gateway": 50000, "avg_msg_bytes": 100, "avg_group_fanout": 1.5},
+    "estimates": [
+      {"name": "msgs_per_day", "formula": "dau * msgs_per_user_day", "value": 2000000000, "unit": "msgs/day", "explanation": "2B msgs/day sent per day."},
+      {"name": "avg_send_qps", "formula": "msgs_per_day / seconds_per_day", "value": 23150, "unit": "msgs/s", "explanation": "About 23.1K msgs/s on average."},
+      {"name": "peak_send_qps", "formula": "avg_send_qps * peak_factor", "value": 69450, "unit": "msgs/s", "explanation": "About 69.5K msgs/s at peak."},
+      {"name": "peak_deliveries_qps", "formula": "peak_send_qps * avg_group_fanout", "value": 104200, "unit": "deliveries/s", "explanation": "With group fan-out averaging 1.5 recipients per message, peak deliveries are about 104K deliveries/s."},
+      {"name": "gateways", "formula": "concurrent_connections / conn_per_gateway", "value": 200, "unit": "servers", "explanation": "10M connections at 50K per server need about 200 servers gateway servers (plus headroom)."},
+      {"name": "yearly_storage", "formula": "msgs_per_day * avg_msg_bytes * 365", "value": 73000000000000, "unit": "bytes", "explanation": "About 73 TB of message text per year: a partitioned wide-column store."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Clients keep a WebSocket to a gateway. The gateway authenticates and registers the user's connection in a session registry (Redis: userId to gatewayId). On send, the chat service assigns a per-conversation sequence number (or time-ordered message ID), persists the message to a conversation-partitioned store, then delivers: for online recipients it looks up their gateway and pushes via that gateway; for offline recipients it relies on the stored message (sync on reconnect) and calls the notification service for push. Groups fan out on write to each member. Delivery and read receipts flow back as small messages.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Mobile / web client", "purpose": "Maintains WebSocket, sends messages, syncs history."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads new connections across gateways.", "replicas": 2},
+      {"id": "gw", "type": "websocket_gateway", "label": "WebSocket Gateways", "purpose": "Hold persistent connections, forward messages, deliver to clients.", "replicas": 200},
+      {"id": "chat", "type": "app_service", "label": "Chat Service", "purpose": "Sequence, persist, route and fan out messages.", "replicas": 30},
+      {"id": "idgen", "type": "id_generator", "label": "Message ID generator", "purpose": "Time-ordered unique message IDs.", "replicas": 3},
+      {"id": "sessions", "type": "cache", "label": "Session + presence registry", "purpose": "userId to gateway mapping and presence with TTL heartbeats.", "replicas": 3},
+      {"id": "msgs", "type": "nosql_db", "label": "Message store (wide-column)", "purpose": "Messages partitioned by conversationId, clustered by message ID.", "replicas": 3},
+      {"id": "meta", "type": "sql_db", "label": "User + group metadata", "purpose": "Users, contacts, group membership.", "replicas": 2},
+      {"id": "queue", "type": "message_queue", "label": "Delivery queue", "purpose": "Buffers cross-gateway delivery and offline push triggers.", "replicas": 3},
+      {"id": "notify", "type": "notification_service", "label": "Push notification service", "purpose": "Sends mobile pushes to offline users.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "WSS connect", "protocol": "WebSocket"},
+      {"from": "lb", "to": "gw", "label": "route connection", "protocol": "WebSocket"},
+      {"from": "gw", "to": "chat", "label": "send message", "protocol": "gRPC"},
+      {"from": "chat", "to": "gw", "label": "deliver to recipient's gateway", "protocol": "gRPC"},
+      {"from": "chat", "to": "idgen", "label": "get message ID", "protocol": "RPC"},
+      {"from": "chat", "to": "msgs", "label": "persist message", "protocol": "KV API"},
+      {"from": "chat", "to": "sessions", "label": "lookup recipient gateway / presence", "protocol": "RESP"},
+      {"from": "chat", "to": "meta", "label": "group membership", "protocol": "SQL"},
+      {"from": "chat", "to": "queue", "label": "offline delivery events", "protocol": "async", "async": true},
+      {"from": "queue", "to": "notify", "label": "trigger push", "protocol": "async", "async": true},
+      {"from": "gw", "to": "sessions", "label": "register / heartbeat", "protocol": "RESP"}
+    ],
+    "apiDesign": [
+      {"method": "WS", "path": "/ws", "request": "{ type: 'send', conversationId, clientMsgId, body }", "response": "{ type: 'ack', clientMsgId, messageId, seq } and pushed { type: 'message', ... }", "description": "clientMsgId makes retries idempotent."},
+      {"method": "GET", "path": "/api/v1/conversations/{id}/messages?before={messageId}&limit=50", "response": "{ messages[], nextCursor }", "description": "Cursor pagination for history; also used to sync after reconnect with ?after=lastSeenId."},
+      {"method": "POST", "path": "/api/v1/groups", "request": "{ name, memberIds[] }", "response": "201 { groupId }", "description": "Create a group."}
+    ],
+    "dataModel": [
+      {"entity": "Message", "store": "msgs", "fields": ["conversationId (partition key)", "messageId (clustering, time-ordered)", "senderId", "body", "createdAt", "status"], "keysAndIndexes": "Partition by conversationId, sorted by messageId. Range read by messageId gives history in order.", "rationale": "All access is by conversation and time range, which wide-column stores handle with sequential reads and enormous write throughput."},
+      {"entity": "Session", "store": "sessions", "fields": ["userId -> gatewayId, lastHeartbeatAt (TTL 60s)"], "keysAndIndexes": "Redis key per user.", "rationale": "Ephemeral routing state that must be fast and can be rebuilt on reconnect."},
+      {"entity": "Group", "store": "meta", "fields": ["groupId (PK)", "name", "memberIds", "createdAt"], "keysAndIndexes": "Index on userId to list memberships.", "rationale": "Relational and small."}
+    ],
+    "keyDecisions": [
+      {"decision": "Transport", "chosen": "WebSocket", "alternatives": ["HTTP polling", "Long polling", "Server-sent events"], "tradeoff": "Polling wastes requests and adds latency; long polling is a fallback. WebSockets give full-duplex low latency but require stateful gateways and connection management."},
+      {"decision": "Message ordering", "chosen": "Time-ordered unique message IDs, ordering by (conversationId, messageId)", "alternatives": ["Global sequence number", "Client timestamps"], "tradeoff": "A global sequencer is a bottleneck; client timestamps are untrustworthy. Per-conversation order via server IDs is sufficient."},
+      {"decision": "Storage", "chosen": "Wide-column store partitioned by conversationId", "alternatives": ["Relational DB", "Per-user inbox"], "tradeoff": "Relational DBs struggle with this write volume and growth; per-user inbox duplicates messages for each recipient but speeds sync, which is reasonable for groups of 100 (fan-out on write)."},
+      {"decision": "Group delivery", "chosen": "Fan-out on write to each member (max 100)", "alternatives": ["Members pull from a shared conversation log"], "tradeoff": "Small groups make fan-out cheap and delivery simple; large channels would need a pull or hybrid model."},
+      {"decision": "Offline users", "chosen": "Persist first, push notify, sync on reconnect using last seen ID", "alternatives": ["Keep messages in memory queues"], "tradeoff": "Persistence guarantees durability; queues alone risk loss."}
+    ],
+    "bottlenecks": ["Gateway connection capacity and memory.", "Hot conversations (active groups) on a single partition.", "Session registry traffic from heartbeats."],
+    "failureModes": [
+      {"failure": "Gateway crashes", "impact": "Its ~50K connections drop.", "mitigation": "Clients reconnect with backoff to another gateway, re-register, and sync missed messages by lastSeenId."},
+      {"failure": "Message sent twice by client retry", "impact": "Duplicate messages.", "mitigation": "clientMsgId dedupe in the chat service."},
+      {"failure": "Session registry stale (user shown online but disconnected)", "impact": "Delivery attempt fails.", "mitigation": "Treat failed push to gateway as offline: message is already persisted, send notification."},
+      {"failure": "Message store partition unavailable", "impact": "Cannot persist for those conversations.", "mitigation": "Replication with quorum writes; reject sends rather than ack unpersisted messages."}
+    ],
+    "scalingPath": ["Single server with WebSockets and a DB serves a small user base.", "Separate gateways from chat logic and add the session registry.", "Shard messages by conversationId and scale gateways horizontally.", "Add multi-region deployments, media pipeline, and E2E encryption."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Features, scale, ordering, offline behavior.", "check": {"kind": "llm", "expectedPoints": ["1:1 vs group size limit", "Online and offline delivery", "Ordering guarantee", "History retention"], "partialCredit": "Half if offline ignored."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Message rate, connection count and storage.", "check": {"kind": "llm", "expectedPoints": ["About 23K msgs/s avg, 69K/s peak", "About 200 gateways for 10M connections", "About 73 TB/year"], "partialCredit": "Partial if connections ignored."}},
+    {"id": "hld-ws", "category": "high-level-design", "weight": 5, "description": "WebSocket gateways for persistent connections.", "check": {"kind": "deterministic", "op": "hasType", "type": "websocket_gateway"}},
+    {"id": "hld-path", "category": "high-level-design", "weight": 8, "description": "Clients reach chat logic through gateways.", "check": {"kind": "deterministic", "op": "pathThrough", "from": "client", "through": "websocket_gateway", "to": "app_service"}},
+    {"id": "hld-push", "category": "high-level-design", "weight": 5, "description": "Offline users are notified via the notification service.", "check": {"kind": "deterministic", "op": "hasType", "type": "notification_service"}},
+    {"id": "deep-delivery", "category": "deep-dive", "weight": 20, "description": "Delivery flow, ordering, presence/session routing, idempotency.", "check": {"kind": "llm", "expectedPoints": ["Session registry userId to gateway", "Persist before ack", "Ordering via per-conversation message IDs", "Offline sync with lastSeenId and push", "Retry dedupe with clientMsgId"], "partialCredit": "Half for happy path only."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Message schema and APIs.", "check": {"kind": "llm", "expectedPoints": ["Partition by conversationId", "Cursor-based history", "ACK format"], "partialCredit": "Half if schema only."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Transport, storage, fan-out choices.", "check": {"kind": "llm", "expectedPoints": ["WebSocket vs polling", "Wide-column vs relational", "Fan-out on write for small groups"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Reconnects, failures, scaling gateways.", "check": {"kind": "llm", "expectedPoints": ["Reconnect backoff and resync", "Gateway failure handling", "Hot partition mitigation", "Heartbeats and presence cost"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Gateways run in multiple replicas.", "check": {"kind": "deterministic", "op": "replicated", "type": "websocket_gateway", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "How does the server know which gateway holds the recipient's connection?", "expectedPoints": ["Session registry in Redis", "Updated on connect/disconnect, heartbeats with TTL"]},
+    {"tier": 1, "question": "What happens when the recipient is offline?", "expectedPoints": ["Message already persisted", "Push notification", "Sync from lastSeenId on reconnect"]},
+    {"tier": 2, "question": "A client sends a message and the network drops before the ack. What happens on retry?", "expectedPoints": ["clientMsgId idempotency", "Server returns original messageId", "No duplicate"]},
+    {"tier": 2, "question": "How do you guarantee all group members see messages in the same order?", "expectedPoints": ["Server-assigned ordering within the conversation", "Single sequencer per conversation or monotonic IDs", "Clients sort by server ID not local time"]},
+    {"tier": 3, "question": "A gateway dies. Describe what clients experience and what the system does.", "expectedPoints": ["Connection drop, reconnect with jitter", "Session re-registration, sync missed messages", "In-flight sends retried via clientMsgId"]},
+    {"tier": 3, "question": "Groups are raised to 100,000 members. What breaks?", "expectedPoints": ["Fan-out on write explodes", "Move to pull/hybrid with shared log", "Delivery receipts and presence aggregated"]}
+  ],
+  "hints": ["Why can't a normal stateless HTTP server push messages to a client?", "How will one server find the connection held by another server?", "Where do messages live if the receiver is offline?"],
+  "commonMistakes": ["Polling the server for new messages.", "Using client timestamps for ordering.", "Acknowledging before persisting.", "Not planning for reconnect and sync."],
+  "redFlags": ["Cannot explain how cross-server delivery works.", "No offline story."],
+  "sources": [{"title": "Alex Xu, System Design Interview Vol. 1, chapter 12 (Design a Chat System)", "note": "Gateway, session and storage layout."}, {"title": "WhatsApp / Discord engineering blog posts on connection handling", "note": "Scale numbers are illustrative; verify before quoting."}],
+  "reviewStatus": "draft"
+}

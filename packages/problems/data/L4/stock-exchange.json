@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "id": "stock-exchange",
+  "title": "Design a Stock Exchange (order matching engine)",
+  "difficulty": 4,
+  "estimatedMinutes": 60,
+  "tags": ["low-latency", "determinism", "sequencer", "market-data", "fairness"],
+  "concepts": ["order-matching", "event-streaming", "consensus", "replication", "capacity-estimation", "eventual-consistency"],
+  "statement": {
+    "prompt": "Design the core of an electronic stock exchange: brokers submit buy and sell orders, a matching engine matches them by price-time priority, trades are published, and market data is broadcast to thousands of subscribers. Latency must be microseconds to low milliseconds, behavior must be deterministic and fair, and no order or trade may ever be lost.",
+    "functionalRequirements": [
+      "Accept new, cancel and replace orders for limit and market order types.",
+      "Match orders in strict price-time priority and emit trade executions.",
+      "Maintain an order book per symbol and publish market data (top of book, depth, trades) to subscribers.",
+      "Perform pre-trade risk checks (credit/position limits) and persist all orders and trades for settlement and audit."
+    ],
+    "nonFunctionalRequirements": [
+      "Ultra-low, predictable latency (tens to hundreds of microseconds inside the matching core, single-digit milliseconds end to end).",
+      "Deterministic and fair: the same input sequence always produces the same output; first-come-first-served within a price level.",
+      "Zero data loss and fast failover (seconds or less) with no inconsistent state.",
+      "High availability during trading hours; auditable and regulator-friendly."
+    ],
+    "outOfScope": ["Clearing and settlement", "Auction/opening-closing cross algorithms", "Derivatives and complex order types", "Regulatory reporting formats"],
+    "clarifyingQuestions": [
+      {"question": "What are the peak order rates and symbol counts?", "answer": "Up to 1 million order messages per second across about 5,000 symbols; activity is highly skewed toward a few hot symbols.", "reveals": "partitioning by symbol and hot symbol limits"},
+      {"question": "What latency target?", "answer": "Order acknowledgement within a millisecond at the 99th percentile; matching itself in microseconds.", "reveals": "in-memory single-threaded matching, no network hops in the core"},
+      {"question": "What ordering guarantee do we need?", "answer": "A single total order of events per symbol, and a reproducible sequence for audit.", "reveals": "sequencer and event sourcing"},
+      {"question": "What happens if the matching engine crashes?", "answer": "A hot standby must take over within seconds with identical state.", "reveals": "replicated state machine via the input log"},
+      {"question": "How many market data subscribers?", "answer": "About 10,000 firms, many receiving the full feed.", "reveals": "fan-out via multicast / pub-sub"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"peak_orders_per_sec": 1000000, "engine_msgs_per_sec": 250000, "open_orders": 50000000, "bytes_per_order": 100, "msg_bytes": 64, "trading_seconds": 23400, "md_updates_per_order": 0.5, "subscribers": 10000, "symbols": 5000},
+    "estimates": [
+      {"name": "engines_needed", "formula": "peak_orders_per_sec / engine_msgs_per_sec", "value": 4, "unit": "engines", "explanation": "A journaling single-threaded engine handles roughly 250K msgs/s, so about 4 engines symbol-sharded engines, ignoring skew. Hot symbols may need dedicated engines."},
+      {"name": "symbols_per_engine", "formula": "symbols / engines_needed", "value": 1250, "unit": "symbols", "explanation": "About 1,250 symbols per engine on average, but assignment should be by measured load, not count."},
+      {"name": "order_book_bytes", "formula": "open_orders * bytes_per_order", "value": 5000000000, "unit": "bytes", "explanation": "All open orders in memory take about 5 GB: the whole book fits in RAM easily."},
+      {"name": "journal_bytes_per_sec", "formula": "peak_orders_per_sec * msg_bytes", "value": 64000000, "unit": "bytes/s", "explanation": "The input journal grows at 64 MB/s: sequential append is trivial for modern NVMe."},
+      {"name": "journal_bytes_per_day", "formula": "journal_bytes_per_sec * trading_seconds", "value": 1498000000000, "unit": "bytes/day", "explanation": "A full trading day at peak is about 1.5 TB/day of journal: retain for years in archive."},
+      {"name": "md_msgs_per_sec", "formula": "peak_orders_per_sec * md_updates_per_order", "value": 500000, "unit": "updates/s", "explanation": "About 500K updates/s market data updates per second."},
+      {"name": "md_fanout_msgs_per_sec", "formula": "md_msgs_per_sec * subscribers", "value": 5000000000, "unit": "msgs/s", "explanation": "Unicast fan-out would be 5B msgs/s messages per second, which is why market data uses multicast or a dedicated distribution tier."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Orders enter through gateways that authenticate and do light validation, then pass pre-trade risk checks, then go to a sequencer that assigns a global per-partition sequence number and writes every inbound message to a replicated, append-only input journal. Matching engines (one per symbol shard, single-threaded and in-memory) consume the sequenced stream and apply messages deterministically to order books, emitting executions and book updates as an output stream. A hot standby engine consumes the same sequenced input and maintains identical state; on failure it is promoted (leader election via a coordination service with fencing). Executions are persisted to a database for clearing; market data is published through a distribution tier using multicast/pub-sub. The design is event sourcing: state is a pure function of the ordered input log.",
+    "components": [
+      {"id": "brokers", "type": "client", "label": "Brokers / trading firms", "purpose": "Submit orders; consume execution reports and market data."},
+      {"id": "lb", "type": "load_balancer", "label": "Gateway load balancer", "purpose": "Spreads sessions; sticky per firm session.", "replicas": 4},
+      {"id": "gw", "type": "app_service", "label": "Order gateways (FIX / binary)", "purpose": "Authentication, session management, validation, rate limits.", "replicas": 20},
+      {"id": "risk", "type": "app_service", "label": "Pre-trade risk service", "purpose": "Position and credit checks against in-memory limits.", "replicas": 8},
+      {"id": "seq", "type": "app_service", "label": "Sequencer", "purpose": "Assigns sequence numbers and journals inbound messages; defines the total order.", "replicas": 3},
+      {"id": "journal", "type": "event_stream", "label": "Replicated input journal", "purpose": "Durable ordered log of all inbound messages; the single source of truth.", "replicas": 3},
+      {"id": "engine", "type": "app_service", "label": "Matching engines (primary + hot standby)", "purpose": "Single-threaded in-memory order books by symbol shard; deterministic matching.", "replicas": 2},
+      {"id": "coord", "type": "coordination_service", "label": "Leader election / config", "purpose": "Primary election, symbol-to-engine assignment, fencing tokens.", "replicas": 5},
+      {"id": "md", "type": "pubsub", "label": "Market data distribution", "purpose": "Multicast/pub-sub of trades and book updates to subscribers.", "replicas": 6},
+      {"id": "trades", "type": "sql_db", "label": "Trade + order store", "purpose": "Durable record for clearing, audit and reporting.", "replicas": 3},
+      {"id": "accounts", "type": "cache", "label": "Account limits (in-memory)", "purpose": "Fast risk limits and positions.", "replicas": 3},
+      {"id": "archive", "type": "object_store", "label": "Journal archive", "purpose": "Long-term immutable storage for audit and replay."}
+    ],
+    "edges": [
+      {"from": "brokers", "to": "lb", "label": "orders", "protocol": "FIX/binary"},
+      {"from": "lb", "to": "gw", "label": "sessions", "protocol": "TCP"},
+      {"from": "gw", "to": "risk", "label": "pre-trade check", "protocol": "RPC"},
+      {"from": "risk", "to": "accounts", "label": "limits and positions", "protocol": "RESP"},
+      {"from": "risk", "to": "seq", "label": "accepted orders", "protocol": "RPC"},
+      {"from": "seq", "to": "journal", "label": "append sequenced message (replicated)", "protocol": "async", "async": true},
+      {"from": "journal", "to": "engine", "label": "deterministic input stream", "protocol": "async", "async": true},
+      {"from": "engine", "to": "coord", "label": "leadership lease + fencing", "protocol": "RPC"},
+      {"from": "engine", "to": "md", "label": "trades + book updates", "protocol": "async", "async": true},
+      {"from": "engine", "to": "trades", "label": "executions for clearing", "protocol": "SQL"},
+      {"from": "engine", "to": "gw", "label": "execution reports", "protocol": "RPC"},
+      {"from": "md", "to": "brokers", "label": "market data feed", "protocol": "multicast/pubsub"},
+      {"from": "journal", "to": "archive", "label": "archive", "protocol": "async", "async": true}
+    ],
+    "apiDesign": [
+      {"method": "NEW_ORDER", "path": "NewOrderSingle(clOrdId, symbol, side, qty, type, price, tif)", "response": "ExecutionReport(ack|reject)", "description": "clOrdId is unique per session; duplicates are rejected, making retries safe."},
+      {"method": "CANCEL", "path": "OrderCancelRequest(origClOrdId)", "response": "ExecutionReport(canceled|reject)", "description": "Processed in sequence; cancel racing a fill resolves by sequence order."},
+      {"method": "MARKET_DATA", "path": "subscribe(symbols, depth)", "response": "snapshot + incremental updates with sequence numbers", "description": "Gap detection through sequence numbers; subscribers request a snapshot to recover."}
+    ],
+    "dataModel": [
+      {"entity": "OrderBook", "store": "engine", "fields": ["symbol", "bids: price levels -> FIFO queue of orders", "asks: price levels -> FIFO queue of orders"], "keysAndIndexes": "Sorted structure of price levels (e.g. array or tree) + hash map orderId to order for O(1) cancel.", "rationale": "Price-time priority is a FIFO per price level; in-memory, cache-friendly structures give microsecond matching."},
+      {"entity": "JournalEntry", "store": "journal", "fields": ["seqNo", "timestamp", "sessionId", "message"], "keysAndIndexes": "Append-only; seqNo contiguous per partition.", "rationale": "Event sourcing: replay reproduces state exactly."},
+      {"entity": "Trade", "store": "trades", "fields": ["tradeId", "symbol", "price", "qty", "buyOrderId", "sellOrderId", "seqNo", "timestamp"], "keysAndIndexes": "PK tradeId; index (symbol, timestamp).", "rationale": "Durable record for clearing and regulators."}
+    ],
+    "keyDecisions": [
+      {"decision": "Concurrency model of the matcher", "chosen": "Single-threaded per symbol shard, driven by the sequenced input", "alternatives": ["Multithreaded with locks on books"], "tradeoff": "Locks add latency, jitter and non-determinism. A single thread avoids contention and is deterministic; scale by sharding symbols across engines."},
+      {"decision": "Total ordering", "chosen": "A sequencer writing to a replicated journal before matching", "alternatives": ["Timestamps from gateways", "Distributed consensus per order"], "tradeoff": "Gateway timestamps are unfair/skewed. Consensus per order is too slow for microseconds. A sequencer defines order cheaply; the journal replication provides durability."},
+      {"decision": "High availability", "chosen": "Hot standby replaying the same input stream (replicated state machine) with fenced failover", "alternatives": ["Snapshot + cold restart", "Active-active matching"], "tradeoff": "Cold restart takes too long; active-active would require agreeing on order per symbol anyway. A deterministic standby fed by the journal fails over in seconds with no divergence."},
+      {"decision": "Persistence", "chosen": "Journal first (write-ahead), then match; derived data stored asynchronously", "alternatives": ["Write to a database on the hot path"], "tradeoff": "Databases in the hot path add milliseconds; the journal is the durable truth and databases are projections."},
+      {"decision": "Market data distribution", "chosen": "Sequence-numbered incremental feed via multicast/pub-sub with snapshots for recovery", "alternatives": ["Per-subscriber TCP push from the engine"], "tradeoff": "Unicast from the engine would burden the matching core (5 billion msgs/s fan-out). Dedicated distribution decouples engine latency from subscriber count; fairness requires equal-latency delivery."}
+    ],
+    "bottlenecks": ["Hot symbols saturating one single-threaded engine.", "Journal replication latency.", "Garbage collection pauses or OS jitter (use pinned cores, no GC, pre-allocated memory).", "Market data fan-out."],
+    "failureModes": [
+      {"failure": "Primary matching engine crashes", "impact": "Trading for its symbols halts.", "mitigation": "Standby, already caught up, takes over via leader election; unacknowledged orders are retried by sessions using clOrdId dedupe."},
+      {"failure": "Split-brain (old primary still running)", "impact": "Two engines produce divergent outputs.", "mitigation": "Fencing tokens: only the engine holding the current epoch can publish/persist; others are rejected."},
+      {"failure": "Sequencer failure", "impact": "Orders stop being ordered.", "mitigation": "Replicated sequencer with leader election and journal quorum; sequence continuity checked."},
+      {"failure": "Subscriber misses market data packets", "impact": "Stale book.", "mitigation": "Sequence gap detection, retransmission/snapshot channel."},
+      {"failure": "Bad order flood from one firm", "impact": "Latency for others.", "mitigation": "Per-session rate limits and kill switches at the gateway and risk layers."}
+    ],
+    "scalingPath": ["Single process matching one symbol with a file journal.", "Multiple symbol shards, a sequencer and standby engines.", "Dedicated engines for hot symbols and a multicast market data tier.", "Co-location, hardware timestamping, FPGA gateways, and multi-datacenter disaster recovery."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Latency, fairness, determinism, durability, scale.", "check": {"kind": "llm", "expectedPoints": ["Price-time priority", "Latency targets", "Determinism/audit", "Failover expectations"], "partialCredit": "Half if fairness not mentioned."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Engine count, memory, journal and fan-out.", "check": {"kind": "llm", "expectedPoints": ["About 4 engines from throughput", "Order book about 5 GB in RAM", "Journal about 64 MB/s", "Market data fan-out explains multicast"], "partialCredit": "Partial if fan-out omitted."}},
+    {"id": "hld-journal", "category": "high-level-design", "weight": 5, "description": "Durable sequenced journal.", "check": {"kind": "deterministic", "op": "hasType", "type": "event_stream"}},
+    {"id": "hld-md", "category": "high-level-design", "weight": 8, "description": "Dedicated market data distribution.", "check": {"kind": "deterministic", "op": "hasType", "type": "pubsub"}},
+    {"id": "hld-coord", "category": "high-level-design", "weight": 5, "description": "Coordination for leader election and fencing.", "check": {"kind": "deterministic", "op": "hasType", "type": "coordination_service"}},
+    {"id": "deep-matching", "category": "deep-dive", "weight": 20, "description": "Sequencer, deterministic matching, order book structure, HA via replicated state machine.", "check": {"kind": "llm", "expectedPoints": ["Sequencer gives total order and journal is truth", "Single-threaded deterministic matching, price-time priority", "Order book data structures with O(1) cancel", "Hot standby replay and fenced failover", "Event sourcing/replay"], "partialCredit": "Half for matching without HA/ordering."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Order protocol semantics and models.", "check": {"kind": "llm", "expectedPoints": ["Order/cancel messages with client order IDs", "Execution reports", "Sequence-numbered market data with snapshots", "Trade store schema"], "partialCredit": "Half if idempotency/gap handling missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Locks vs single thread, sequencer vs consensus, multicast.", "check": {"kind": "llm", "expectedPoints": ["Single-threaded vs locked multithreaded", "Sequencer vs per-order consensus", "Journal-before-match", "Multicast vs unicast fan-out"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failover, split-brain, hot symbols, data gaps.", "check": {"kind": "llm", "expectedPoints": ["Fencing tokens", "Hot symbol dedicated engines", "Retransmission/snapshot for market data", "Kill switches and rate limits"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Engines have primary and standby.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "How do you guarantee two orders at the same price are filled in arrival order?", "expectedPoints": ["FIFO queue per price level", "Arrival order defined by the sequencer, not wall clocks"]},
+    {"tier": 1, "question": "Why is the matching engine single-threaded?", "expectedPoints": ["Avoids locks and jitter", "Determinism", "Scale by sharding symbols"]},
+    {"tier": 2, "question": "The primary engine crashes mid-day. How does the standby have the exact same book?", "expectedPoints": ["Both consume the same sequenced journal", "Deterministic matching", "Promotion with fencing; replay from checkpoint if lagging"]},
+    {"tier": 2, "question": "A cancel and a fill for the same order race. Who wins?", "expectedPoints": ["Whichever has the lower sequence number", "Cancel after fill is rejected with 'too late'", "Deterministic outcome"]},
+    {"tier": 3, "question": "One symbol suddenly gets 40% of all traffic. What breaks and what can you do?", "expectedPoints": ["Single-threaded engine for that symbol saturates", "Dedicated core/engine, optimize book structure, shed non-essential work", "Cannot split one book across engines without breaking order; rate-limit or circuit breakers"]},
+    {"tier": 3, "question": "How would you add a disaster recovery site 500 km away without hurting latency?", "expectedPoints": ["Asynchronous journal replication to DR site", "Accept small RPO or synchronous only for critical flows", "Regulatory trade-off between RPO and latency"]}
+  ],
+  "hints": ["What makes the output reproducible given the same input?", "What defines 'first' when orders arrive through many gateways?", "How can a backup machine always have the same state as the primary?"],
+  "commonMistakes": ["Locking the order book across threads.", "Using wall-clock timestamps from gateways for ordering.", "Writing each order to a database before matching.", "Unicast market data from the matching engine.", "No fencing for failover."],
+  "redFlags": ["Cannot define ordering authority.", "Treats microsecond latency like a normal web service."],
+  "sources": [{"title": "Martin Thompson et al., LMAX Architecture (the Disruptor) and Martin Fowler's 'The LMAX Architecture'", "note": "Single-threaded business logic, event sourcing, replicated journal."}, {"title": "Alex Xu, System Design Interview Vol. 2, Stock Exchange chapter", "note": "Sequencer and matching engine structure."}, {"title": "Jane Street / Nasdaq / CME public talks on matching engine architecture", "note": "Deterministic replicated state machine; verify specifics before citing."}],
+  "reviewStatus": "draft"
+}

@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "id": "leaderboard",
+  "title": "Design a Real-Time Game Leaderboard",
+  "difficulty": 1,
+  "estimatedMinutes": 35,
+  "tags": ["ranking", "redis", "read-heavy", "gaming"],
+  "concepts": ["caching", "sql-vs-nosql", "indexing", "capacity-estimation", "sharding"],
+  "statement": {
+    "prompt": "Design the leaderboard for an online game with tens of millions of players. Players submit scores after each match; everyone can view the global top 100 and see their own rank. The board must feel real time.",
+    "functionalRequirements": [
+      "Submit/update a player's score after a match.",
+      "Show the global top N (for example 100) players.",
+      "Show a given player's current rank and the players just above and below them.",
+      "Support a monthly leaderboard that resets, while keeping history."
+    ],
+    "nonFunctionalRequirements": [
+      "Rank and top-N queries respond within 100 ms.",
+      "Score updates appear on the board within about 1 second.",
+      "Scores are durable: a Redis restart must not lose them.",
+      "Handles traffic spikes after tournaments."
+    ],
+    "outOfScope": ["Anti-cheat detection", "Friends-only boards (mention as an extension)", "Matchmaking"],
+    "clarifyingQuestions": [
+      {"question": "How many players and how many are active daily?", "answer": "50 million registered, 10 million daily active.", "reveals": "set size and load"},
+      {"question": "How often do players submit scores?", "answer": "About 5 matches per active player per day.", "reveals": "write QPS"},
+      {"question": "How often do players look at the leaderboard?", "answer": "About 20 views per active player per day.", "reveals": "read-heavy"},
+      {"question": "Is the score a single number where higher is better?", "answer": "Yes, one integer score; ties are broken by who reached it first.", "reveals": "sorted-set model and tie-break"},
+      {"question": "Is exact real-time rank required at 50 million players?", "answer": "Exact for the top 1000 and the player's own rank; approximate is fine for deep ranks.", "reveals": "approximation allowed deep in the tail"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"dau": 10000000, "matches_per_user_day": 5, "views_per_user_day": 20, "seconds_per_day": 86400, "peak_factor": 4, "total_players": 50000000, "bytes_per_entry": 100},
+    "estimates": [
+      {"name": "update_qps", "formula": "dau * matches_per_user_day / seconds_per_day", "value": 578.7, "unit": "updates/s", "explanation": "About 579 updates/s average score updates per second."},
+      {"name": "view_qps", "formula": "dau * views_per_user_day / seconds_per_day", "value": 2315, "unit": "views/s", "explanation": "About 2,315 views/s average leaderboard views per second: reads outnumber writes about 4 to 1."},
+      {"name": "peak_total_qps", "formula": "(update_qps + view_qps) * peak_factor", "value": 11570, "unit": "ops/s", "explanation": "Around 11.6K ops/s at peak, comfortably within one Redis primary (about 100K ops/s)."},
+      {"name": "sorted_set_bytes", "formula": "total_players * bytes_per_entry", "value": 5000000000, "unit": "bytes", "explanation": "All 50M players in one sorted set take about 5 GB: fits in memory on one large node."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Redis sorted sets hold the leaderboard: member = playerId, score = (score, tie-break encoded). Score updates go through the game/app service to Redis (ZADD/ZINCRBY) and are also written to a relational database as the durable record. Top-N is ZREVRANGE, a player's rank is ZREVRANK and neighbors are a small ZREVRANGE around that rank. Redis persistence (AOF) plus replicas protect against restarts, and the SQL database can rebuild the sorted set. Monthly boards use a separate key per month.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Game client", "purpose": "Submits scores and views the board."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads requests.", "replicas": 2},
+      {"id": "app", "type": "app_service", "label": "Leaderboard Service", "purpose": "Validates scores, updates sorted set, serves rank and top-N.", "replicas": 4},
+      {"id": "redis", "type": "cache", "label": "Redis sorted sets", "purpose": "In-memory ranked set per board; O(log N) updates and rank queries.", "replicas": 3},
+      {"id": "sql", "type": "sql_db", "label": "Scores database", "purpose": "Durable score history, source of truth for rebuilds and monthly archives.", "replicas": 2},
+      {"id": "rl", "type": "rate_limiter", "label": "Rate Limiter", "purpose": "Blocks score-spam from a single player."}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "HTTPS", "protocol": "HTTPS"},
+      {"from": "lb", "to": "rl", "label": "write requests", "protocol": "HTTP"},
+      {"from": "rl", "to": "app", "label": "allowed", "protocol": "HTTP"},
+      {"from": "app", "to": "redis", "label": "ZADD / ZREVRANK / ZREVRANGE", "protocol": "RESP"},
+      {"from": "app", "to": "sql", "label": "insert match result", "protocol": "SQL"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/scores", "request": "{ playerId, matchId, score }", "response": "202 { rank }", "description": "matchId makes the call idempotent so retries do not double count."},
+      {"method": "GET", "path": "/api/v1/leaderboard?limit=100&board=2026-11", "response": "[{ rank, playerId, score }]", "description": "Top N for a board."},
+      {"method": "GET", "path": "/api/v1/players/{id}/rank?window=5", "response": "{ rank, score, neighbors[] }", "description": "Rank plus surrounding players."}
+    ],
+    "dataModel": [
+      {"entity": "Board", "store": "redis", "fields": ["key lb:{board}", "member playerId", "score = score*2^20 + (maxTime - achievedAt) for tie-break"], "keysAndIndexes": "Sorted set; a new key per month.", "rationale": "Sorted sets give O(log N) insert and rank, exactly the operations required; the tie-break is encoded in the score."},
+      {"entity": "MatchResult", "store": "sql", "fields": ["matchId (PK)", "playerId", "score", "createdAt"], "keysAndIndexes": "Index on (playerId, createdAt); unique matchId.", "rationale": "Durable audit trail enabling rebuild, monthly aggregation and idempotency checks."}
+    ],
+    "keyDecisions": [
+      {"decision": "How to compute rank", "chosen": "Redis sorted set rank queries", "alternatives": ["SQL ORDER BY score DESC with COUNT(*) for rank", "Periodic batch ranking job"], "tradeoff": "SQL ranking at 50M rows costs a large index scan for every request; batch jobs are stale. Sorted sets keep exact rank in O(log N) memory-resident."},
+      {"decision": "Durability", "chosen": "Write to SQL as the source of truth and update Redis; Redis can be rebuilt", "alternatives": ["Redis only with AOF"], "tradeoff": "Dual write needs reconciliation but protects against Redis loss. Redis-only is simpler but riskier."},
+      {"decision": "Scaling beyond one node", "chosen": "Shard by score range or player hash only when needed", "alternatives": ["Shard by player hash with scatter-gather top-N"], "tradeoff": "Hash shards balance writes but top-N needs merging across shards; range shards make top-N cheap but create hot top shards."}
+    ],
+    "bottlenecks": ["Single Redis sorted set for 50M members as traffic grows.", "Hot top-100 reads: cache the rendered top 100 for a second.", "Dual-write consistency between SQL and Redis."],
+    "failureModes": [
+      {"failure": "Redis primary crashes", "impact": "Board unavailable or stale.", "mitigation": "Replica promotion; AOF; rebuild from SQL if needed."},
+      {"failure": "Redis updated but SQL write fails (or reverse)", "impact": "Inconsistent view.", "mitigation": "Write SQL first with idempotent matchId, then Redis; reconciler job replays recent matches."},
+      {"failure": "Score spam or duplicate submissions", "impact": "Inflated ranks.", "mitigation": "Rate limit, idempotency via matchId, server-side score validation."}
+    ],
+    "scalingPath": ["One Redis primary with replicas covers tens of millions of players.", "Cache the top-100 response for 1 second to absorb read spikes.", "Shard boards by region or by score range when a single set exceeds memory.", "Add friends-only boards using per-user sorted sets or on-demand merges."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Clarifies board scope, tie-breaking, freshness and approximation.", "check": {"kind": "llm", "expectedPoints": ["Top-N vs own rank", "Freshness target", "Tie-breaking", "Monthly reset"], "partialCredit": "Half if only top-N considered."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Sizes QPS and memory and concludes one Redis node can hold the set.", "check": {"kind": "llm", "expectedPoints": ["Update about 580/s and views about 2.3K/s average", "Peak about 4x", "Sorted set about 5 GB"], "partialCredit": "Partial if memory not estimated."}},
+    {"id": "hld-cache", "category": "high-level-design", "weight": 5, "description": "An in-memory ranked store is used.", "check": {"kind": "deterministic", "op": "hasType", "type": "cache"}},
+    {"id": "hld-redis", "category": "high-level-design", "weight": 8, "description": "App service queries the ranked store.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-durable", "category": "high-level-design", "weight": 5, "description": "Scores are persisted in a database.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "sql_db"}},
+    {"id": "deep-rank", "category": "deep-dive", "weight": 20, "description": "Explains how rank and top-N are computed efficiently, tie-breaking and rebuilds.", "check": {"kind": "llm", "expectedPoints": ["Sorted set (skip list) with O(log N) update and rank", "Why SQL COUNT-based rank is too slow", "Tie-break encoding", "Rebuild from durable store"], "partialCredit": "Half for naming Redis without the operations."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "API and data model with idempotent score submission.", "check": {"kind": "llm", "expectedPoints": ["matchId idempotency", "Top-N and rank endpoints", "Key per board/month", "SQL table for history"], "partialCredit": "Half if idempotency missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "SQL vs in-memory, exact vs approximate, dual-write approach.", "check": {"kind": "llm", "expectedPoints": ["Why not SQL for ranking", "Durability vs speed", "Exact top vs approximate tail", "Sharding strategies"], "partialCredit": "Partial for one-sided justification."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failover, consistency, hot reads, sharding.", "check": {"kind": "llm", "expectedPoints": ["Replica failover and AOF", "Reconciliation of dual writes", "Cache top-100 to absorb reads", "Sharding approach with top-N merge"], "partialCredit": "Partial for replication only."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "App tier is replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "How do you get a player's rank among 50 million?", "expectedPoints": ["ZREVRANK in O(log N)", "Not COUNT(*) WHERE score > x"]},
+    {"tier": 1, "question": "How do you break ties between equal scores?", "expectedPoints": ["Encode timestamp in score fraction or composite", "Earlier achiever ranks higher"]},
+    {"tier": 2, "question": "Redis restarts and loses memory. What do you do?", "expectedPoints": ["AOF/RDB and replicas", "Rebuild from SQL scores", "Serve stale cache meanwhile"]},
+    {"tier": 2, "question": "How do you implement the monthly reset?", "expectedPoints": ["New key per month", "Archive old board to SQL, expire old key", "Switch via config at month boundary"]},
+    {"tier": 3, "question": "A tournament makes the top-100 view receive 200K requests per second. How do you cope?", "expectedPoints": ["Cache rendered top-100 for ~1s in app memory/CDN", "Replicas for reads", "Collapse identical requests"]},
+    {"tier": 3, "question": "The player base grows to 1 billion. How do you shard?", "expectedPoints": ["Hash shards need scatter-gather for top-N", "Score-range shards make top-N cheap but hot", "Approximate rank for deep tail"]}
+  ],
+  "hints": ["Which data structure keeps items ordered while allowing fast updates?", "Is computing rank with SQL cheap at 50M rows?", "What should be the source of truth if Redis is lost?"],
+  "clues": {
+    "components": [
+      "Players submit scores and want to see the top 100 and their own rank. What data structure keeps things ordered while scores keep changing?",
+      "A SQL query that counts how many players beat you is slow at 50M rows. Which in-memory store has a ranked structure built in?",
+      "Client, load balancer, app servers, Redis with sorted sets (for ranks and top-N), and a relational database as the durable record of every match. A rate limiter stops score spam."
+    ],
+    "requirements": [
+      "Ask: how many players, how often scores arrive, and how fresh the board must be.",
+      "Features: submit a score, show the top N, show my rank and neighbours, and reset monthly while keeping history.",
+      "Decide: exact rank for the top and for yourself, approximate deeper down is fine. Break ties by who got there first."
+    ],
+    "estimation": [
+      "Compute updates per second and views per second from daily active users x actions per day / 86,400.",
+      "10M DAU x 5 matches is about 580 updates per second; x 20 views is about 2.3K views per second; peak is roughly 4x.",
+      "50M players x 100 bytes is about 5 GB, so one Redis node can hold the entire sorted set."
+    ],
+    "api": [
+      "Three calls cover it: submit a score, get the top N, get one player's rank (with neighbours).",
+      "POST /scores (include a match ID so retries do not double count), GET /leaderboard?limit=100, GET /players/{id}/rank.",
+      "Think about the monthly board: put the month in the board's name."
+    ],
+    "dataModel": [
+      "Where does the ordered list live, and where does the permanent record live?",
+      "A Redis sorted set per board: member = player, score = score (encode a tie-break in the fraction).",
+      "A SQL table of match results (match ID unique) lets you rebuild Redis and archive old months."
+    ],
+    "tradeoffs": [
+      "Why not just ORDER BY score in SQL? What does Redis cost you?",
+      "Redis is fast but memory-bound and needs a durable copy; SQL is durable, but ranking 50M rows on every request is too slow.",
+      "Also discuss exact versus approximate rank in the tail, and one big sorted set versus sharding."
+    ],
+    "notes": [
+      "What if Redis restarts and loses memory? What if a tournament makes the top-100 page 100 times busier?",
+      "Rebuild Redis from SQL, cache the rendered top 100 for a second, and use replicas for reads.",
+      "To grow past one node, shard by score range or player hash and merge shard results for the top N."
+    ]
+  },
+  "commonMistakes": ["Ranking with SELECT COUNT over a huge table per request.", "Only storing scores in Redis with no durable copy.", "Ignoring tie-breaking.", "No idempotency for score submissions."],
+  "redFlags": ["Cannot name a suitable ordered data structure.", "Treats exact rank for every player as free."],
+  "sources": [{"title": "Redis documentation: sorted sets (ZADD, ZREVRANK, ZREVRANGE)", "note": "Complexity guarantees and commands."}, {"title": "Alex Xu, System Design Interview Vol. 2, Real-time Gaming Leaderboard", "note": "Common treatment of the problem."}],
+  "reviewStatus": "draft"
+}

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "distributed-database",
+  "title": "Design a Distributed SQL Database (Spanner / CockroachDB style)",
+  "difficulty": 4,
+  "estimatedMinutes": 70,
+  "tags": ["consensus", "transactions", "sharding", "multi-region", "newsql"],
+  "concepts": ["consensus", "sharding", "replication", "multi-region", "cap-theorem", "lsm-storage", "saga-transactions"],
+  "statement": {
+    "prompt": "Design a horizontally scalable relational database that offers SQL, ACID transactions across rows on different machines, strong consistency, automatic sharding and failover, and the option to survive the loss of an entire region. The student should explain data partitioning, replication, the distributed transaction protocol, and the latency trade-offs of geographic replication.",
+    "functionalRequirements": [
+      "SQL interface with secondary indexes and multi-statement serializable transactions.",
+      "Automatic partitioning of tables into ranges that split, merge and rebalance without downtime.",
+      "Synchronous replication of every range with automatic leader election and failover.",
+      "Online schema changes and consistent backups; optional geo-partitioning of data (for residency or latency)."
+    ],
+    "nonFunctionalRequirements": [
+      "Strong consistency: serializable (or external-consistency) transactions.",
+      "Scales to hundreds of terabytes and hundreds of thousands of transactions per second by adding nodes.",
+      "Survives node, zone, and (when configured) region failure without data loss (RPO 0) and recovers in seconds.",
+      "Predictable latency: single-region transactions in a few milliseconds."
+    ],
+    "outOfScope": ["SQL optimizer internals", "Analytics/columnar engines (HTAP)", "Full compatibility with a specific SQL dialect"],
+    "clarifyingQuestions": [
+      {"question": "How much data and what workload?", "answer": "500 TB of data, mostly OLTP point reads/writes and short transactions touching 1 to 10 rows.", "reveals": "range sizes and node counts"},
+      {"question": "What replication and failure tolerance do we need?", "answer": "3 replicas; survive any single zone failure. Some tables must survive a region failure.", "reveals": "zone vs region survival goals"},
+      {"question": "Is serializability required, or is snapshot isolation enough?", "answer": "Serializable by default.", "reveals": "transaction protocol (MVCC + timestamp ordering / 2PC)"},
+      {"question": "What multi-region latency is acceptable?", "answer": "Writes may pay a cross-region round trip (about 70 ms) when region survival is required; local reads should stay fast.", "reveals": "leaseholders, follower reads, geo-partitioning"},
+      {"question": "How is hardware provisioned?", "answer": "Commodity nodes with 16 TB of SSD each; run storage at about 60% utilization.", "reveals": "node count"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"data_bytes": 500000000000000, "range_bytes": 512000000, "replication_n": 3, "node_disk_bytes": 16000000000000, "disk_target_util": 0.6, "rtt_local_ms": 1, "rtt_cross_region_ms": 70, "fsync_ms": 2},
+    "estimates": [
+      {"name": "ranges", "formula": "data_bytes / range_bytes", "value": 976600, "unit": "ranges", "explanation": "About 977K ranges of ~512 MB; each is an independent Raft group."},
+      {"name": "range_replicas", "formula": "ranges * replication_n", "value": 2930000, "unit": "replicas", "explanation": "With 3 replicas per range: 2.93M replicas range replicas to place."},
+      {"name": "nodes", "formula": "data_bytes * replication_n / (node_disk_bytes * disk_target_util)", "value": 156.2, "unit": "nodes", "explanation": "At 16 TB disks and 60% utilization, about 156 nodes."},
+      {"name": "replicas_per_node", "formula": "range_replicas / nodes", "value": 18760, "unit": "replicas", "explanation": "Each node hosts about 18.8K replicas range replicas, so per-range Raft heartbeats must be coalesced per node pair."},
+      {"name": "commit_ms_single_region", "formula": "2 * rtt_local_ms + 2 * fsync_ms", "value": 6, "unit": "ms", "explanation": "A single-range commit within a region needs one majority round trip plus fsyncs: about 6 ms."},
+      {"name": "commit_ms_cross_region", "formula": "2 * rtt_cross_region_ms + 2 * fsync_ms", "value": 144, "unit": "ms", "explanation": "A two-phase, cross-region commit pays about two wide-area round trips: roughly 144 ms. This is the cost of surviving a region failure with serializable transactions."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Data is stored as a sorted key-value map split into ranges (~512 MB). Each range is replicated by its own Raft group (3 or 5 replicas, spread across zones/regions); the Raft leader doubles as the range leaseholder serving consistent reads without a quorum round trip. SQL gateways parse and plan queries, map keys to ranges via a distributed range directory, and route operations to leaseholders. Transactions use MVCC with hybrid-logical-clock (or TrueTime-style) timestamps: single-range transactions commit through one Raft round; multi-range transactions use two-phase commit coordinated through a transaction record that is itself replicated, with write intents resolved on commit. Serializability is enforced via timestamp ordering with read refreshes/uncertainty intervals (or commit-wait with TrueTime). A placement driver/metadata service splits, merges and rebalances ranges and moves leaseholders. Each node stores data in an LSM engine. Backups and changefeeds stream from MVCC history.",
+    "components": [
+      {"id": "client", "type": "client", "label": "SQL clients / apps", "purpose": "Issue SQL over a standard wire protocol."},
+      {"id": "lb", "type": "load_balancer", "label": "Load balancer", "purpose": "Distributes connections across SQL gateways.", "replicas": 3},
+      {"id": "sql", "type": "app_service", "label": "SQL gateway / distributed executor", "purpose": "Parse, plan, route key operations to ranges, coordinate transactions.", "replicas": 60},
+      {"id": "pd", "type": "coordination_service", "label": "Placement driver / metadata (Raft)", "purpose": "Range directory, timestamp oracle or clock sync config, split/merge/rebalance decisions.", "replicas": 5},
+      {"id": "kv", "type": "nosql_db", "label": "Range replicas (Raft groups on LSM storage)", "purpose": "Sorted KV ranges with MVCC; leader/leaseholder per range; 3 replicas across zones.", "replicas": 3},
+      {"id": "cache", "type": "cache", "label": "Range location cache", "purpose": "Per-gateway cache of key-range to leaseholder mappings.", "replicas": 3},
+      {"id": "feed", "type": "event_stream", "label": "Changefeed stream", "purpose": "Ordered change events from MVCC history for CDC consumers.", "replicas": 3},
+      {"id": "backup", "type": "object_store", "label": "Backup storage", "purpose": "Consistent full and incremental backups at a timestamp."},
+      {"id": "mon", "type": "metrics_monitoring", "label": "Metrics / alerting", "purpose": "Range health, replication lag, hot ranges, transaction retries."}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "SQL connections", "protocol": "pgwire"},
+      {"from": "lb", "to": "sql", "label": "route", "protocol": "TCP"},
+      {"from": "sql", "to": "cache", "label": "resolve range leaseholder", "protocol": "RESP"},
+      {"from": "sql", "to": "pd", "label": "range directory miss / split info", "protocol": "RPC"},
+      {"from": "sql", "to": "kv", "label": "reads, writes, transaction intents", "protocol": "gRPC"},
+      {"from": "pd", "to": "kv", "label": "rebalance, split, merge, lease transfer", "protocol": "RPC"},
+      {"from": "kv", "to": "feed", "label": "committed changes", "protocol": "async", "async": true},
+      {"from": "kv", "to": "backup", "label": "backup at timestamp", "protocol": "HTTPS"},
+      {"from": "kv", "to": "mon", "label": "metrics", "protocol": "metrics"}
+    ],
+    "apiDesign": [
+      {"method": "SQL", "path": "BEGIN; SELECT/UPDATE ...; COMMIT;", "response": "result sets; serialization failure => client retry", "description": "Standard SQL. Clients retry transactions on retryable errors (40001)."},
+      {"method": "SQL", "path": "ALTER TABLE ... CONFIGURE ZONE / REGIONAL BY ROW", "response": "ok", "description": "Declare replication and locality policy (survive zone vs region failure, home region per row)."},
+      {"method": "SQL", "path": "SELECT ... AS OF SYSTEM TIME '-5s'", "response": "stale consistent read", "description": "Bounded-staleness reads served by the nearest replica without wide-area round trips."}
+    ],
+    "dataModel": [
+      {"entity": "MVCCKeyValue", "store": "kv", "fields": ["key (table/index prefix + primary key)", "timestamp (HLC)", "value or tombstone", "intent metadata"], "keysAndIndexes": "Sorted by (key, timestamp desc) in an LSM tree.", "rationale": "Multi-versioning enables snapshot reads, non-blocking reads, and consistent backups."},
+      {"entity": "RangeDescriptor", "store": "pd", "fields": ["rangeId", "startKey", "endKey", "replicas[{node, zone}]", "leaseholder", "generation"], "keysAndIndexes": "Meta ranges themselves stored as ranges (two-level index).", "rationale": "Directory is replicated like any other data so there is no special single point of failure."},
+      {"entity": "TransactionRecord", "store": "kv", "fields": ["txnId", "status (PENDING|COMMITTED|ABORTED)", "timestamp", "intent keys"], "keysAndIndexes": "Stored in the range of the transaction's first write key.", "rationale": "Replicated record of the commit decision makes 2PC recoverable when the coordinator fails."}
+    ],
+    "keyDecisions": [
+      {"decision": "Partitioning", "chosen": "Range partitioning on the sorted key space with automatic split/merge", "alternatives": ["Hash partitioning"], "tradeoff": "Ranges keep scans and index lookups efficient and support locality; sequential keys can create hotspots (mitigate with hashed or UUID prefixes and load-based splits). Hash partitioning spreads writes but makes range scans scatter-gather."},
+      {"decision": "Replication", "chosen": "Raft group per range with leaseholder reads", "alternatives": ["Primary-backup with async replication", "One Raft group for the whole database"], "tradeoff": "Async replication loses data on failover (RPO>0). A single global group cannot scale writes. Per-range consensus scales with data volume at the cost of many Raft groups to manage (coalesced heartbeats)."},
+      {"decision": "Transaction protocol", "chosen": "MVCC + two-phase commit across ranges with a replicated transaction record", "alternatives": ["Single-master with locks", "Calvin-style deterministic ordering"], "tradeoff": "2PC over consensus groups is general and survives coordinator failure, but multi-range commits cost extra round trips. Deterministic ordering avoids 2PC but requires knowing the read/write sets upfront."},
+      {"decision": "Time and ordering", "chosen": "Hybrid logical clocks with uncertainty intervals (or TrueTime with commit-wait)", "alternatives": ["Centralized timestamp oracle"], "tradeoff": "A central oracle is simple but adds a round trip and becomes a bottleneck across regions. HLC/TrueTime allows local timestamping; HLC needs retry on clock uncertainty while TrueTime needs special hardware (GPS/atomic clocks) and commit wait of a few ms."},
+      {"decision": "Multi-region configuration", "chosen": "Configurable survival goals per database/table; follower reads and geo-partitioned leaseholders for latency", "alternatives": ["Always replicate across all regions"], "tradeoff": "Region survival adds a wide-area round trip to writes (~70 ms); zone survival keeps writes fast but loses data availability on region loss. Offer the choice per table."}
+    ],
+    "bottlenecks": ["Hot ranges (sequential keys, hot rows).", "Cross-range transactions requiring extra round trips.", "Raft heartbeat and metadata load with millions of ranges.", "Rebalancing traffic during node failure."],
+    "failureModes": [
+      {"failure": "Node failure", "impact": "Leaders on that node unavailable briefly.", "mitigation": "Raft elects new leaders; leases transfer; ranges are re-replicated to restore the replication factor."},
+      {"failure": "Coordinator fails mid-2PC", "impact": "Locks/intents left behind.", "mitigation": "Replicated transaction record decides outcome; other transactions encountering intents check the record and resolve them (push or abort)."},
+      {"failure": "Clock skew exceeds bound", "impact": "Consistency violations if undetected.", "mitigation": "Nodes detect excess offset and shut down; uncertainty intervals restart reads; TrueTime commit-wait covers the error bound."},
+      {"failure": "Region outage", "impact": "Data unavailable or unsafe if replicas are only local.", "mitigation": "Survival goal 'region' keeps quorum in the remaining regions (RPO 0); regional tables accept downtime."},
+      {"failure": "Hot range overload", "impact": "Latency spikes.", "mitigation": "Load-based split, lease and replica rebalancing, application key design guidance."}
+    ],
+    "scalingPath": ["Single-node SQL database (Postgres) with replicas.", "Shard by key manually with application-level routing.", "Range-sharded Raft groups with automated rebalancing and distributed transactions.", "Multi-region with locality policies, follower reads, and changefeeds."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Consistency level, failure domains, scale, multi-region goals.", "check": {"kind": "llm", "expectedPoints": ["Isolation level required", "Failure tolerance (zone/region)", "Scale and workload", "Latency expectations by topology"], "partialCredit": "Half if failure domains ignored."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Ranges, nodes, per-node replica load, commit latency.", "check": {"kind": "llm", "expectedPoints": ["About 977K ranges of 512 MB", "About 156 nodes at 3x replication", "About 18.8K range replicas per node so Raft heartbeats must be coalesced", "Local vs cross-region commit latency (about 6 ms vs 144 ms)"], "partialCredit": "Partial if latency math is missing."}},
+    {"id": "hld-meta", "category": "high-level-design", "weight": 5, "description": "Replicated metadata / placement service.", "check": {"kind": "deterministic", "op": "hasType", "type": "coordination_service"}},
+    {"id": "hld-gw", "category": "high-level-design", "weight": 8, "description": "SQL layer talks to the replicated KV ranges.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "nosql_db"}},
+    {"id": "hld-backup", "category": "high-level-design", "weight": 5, "description": "Backups to durable object storage.", "check": {"kind": "deterministic", "op": "hasType", "type": "object_store"}},
+    {"id": "deep-txn", "category": "deep-dive", "weight": 20, "description": "Range replication with Raft, MVCC timestamps, distributed transaction commit, clock handling.", "check": {"kind": "llm", "expectedPoints": ["Range split and Raft group per range with leaseholder", "MVCC and timestamp assignment (HLC or TrueTime)", "2PC with replicated transaction record and intent resolution", "Serializability enforcement and retry on conflict/uncertainty", "Online rebalancing and splits"], "partialCredit": "Half for sharding and replication without the transaction protocol."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "SQL semantics, locality configuration, storage model.", "check": {"kind": "llm", "expectedPoints": ["Retryable transaction errors", "Stale/follower reads (AS OF SYSTEM TIME)", "Key encoding for rows and indexes", "Range descriptors and directory"], "partialCredit": "Half if directory not described."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Range vs hash sharding, HLC vs TrueTime vs oracle, region survival cost.", "check": {"kind": "llm", "expectedPoints": ["Range vs hash partitioning", "Timestamp mechanisms compared", "Latency vs survivability", "2PC vs deterministic transactions"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure handling and rebalancing.", "check": {"kind": "llm", "expectedPoints": ["Leader failover and re-replication", "Coordinator failure during 2PC", "Clock skew detection", "Hot range mitigation"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Range storage replicated at least 3x.", "check": {"kind": "deterministic", "op": "replicated", "type": "nosql_db", "min": 3}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "How does the database decide which machine holds a given row?", "expectedPoints": ["Key space split into ranges", "Range directory maps key to replicas and leaseholder", "Gateways cache locations"]},
+    {"tier": 1, "question": "What happens when a range grows too large or too hot?", "expectedPoints": ["Automatic split at size/load thresholds", "New Raft group, rebalance replicas and leases", "No downtime"]},
+    {"tier": 2, "question": "Walk through a transaction that updates two rows on different ranges.", "expectedPoints": ["Write intents on both ranges via Raft", "Transaction record decides commit atomically", "Resolve intents afterward; 2PC with replicated state"]},
+    {"tier": 2, "question": "Why does cross-region survival make writes slower?", "expectedPoints": ["Quorum must include a remote region", "Wide-area RTT per consensus round", "Mitigate with follower reads, locality, region-specific tables"]},
+    {"tier": 3, "question": "The transaction coordinator dies after prepare. How do other transactions make progress?", "expectedPoints": ["Transaction record is replicated and discoverable", "Other transactions push/abort or finish commit based on record", "No blocking on a single machine"]},
+    {"tier": 3, "question": "Two nodes have clocks 500 ms apart. What could go wrong with serializability?", "expectedPoints": ["Timestamp ordering anomalies", "Uncertainty interval and read restarts, commit-wait", "Reject/shut down nodes beyond max offset"]}
+  ],
+  "hints": ["What is the unit of replication, and what is the unit of transaction?", "What if the node coordinating a multi-row commit dies halfway?", "How do two machines agree on 'before' and 'after' without perfect clocks?"],
+  "commonMistakes": ["One Raft group for everything.", "Async replication with 'no data loss' claims.", "Ignoring clock skew in timestamp ordering.", "Hash sharding while promising efficient range scans.", "No story for hot keys or splits."],
+  "redFlags": ["Treats distributed transactions as free.", "Cannot explain how commit atomicity survives coordinator failure."],
+  "sources": [{"title": "Corbett et al., 'Spanner: Google's Globally-Distributed Database' (OSDI 2012)", "note": "TrueTime, Paxos groups per tablet, 2PC across groups."}, {"title": "Taft et al., 'CockroachDB: The Resilient Geo-Distributed SQL Database' (SIGMOD 2020)", "note": "Ranges, Raft, HLC, transaction protocol."}, {"title": "Ongaro & Ousterhout, Raft paper; Thomson et al., 'Calvin' (SIGMOD 2012)", "note": "Consensus and deterministic alternative."}],
+  "reviewStatus": "draft"
+}

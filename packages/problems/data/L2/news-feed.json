@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "id": "news-feed",
+  "title": "Design a Social News Feed (Facebook / Instagram timeline)",
+  "difficulty": 2,
+  "estimatedMinutes": 45,
+  "tags": ["fan-out", "read-heavy", "async", "social"],
+  "concepts": ["fan-out", "message-queues", "caching", "pagination", "cdn", "object-storage", "sharding", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design the home feed of a social network: users publish posts (text + optional image), follow other users, and see a reverse-chronological (or lightly ranked) feed of posts from people they follow.",
+    "functionalRequirements": [
+      "Users can publish posts with text and optionally one image.",
+      "Users can follow / unfollow other users.",
+      "Users can fetch their home feed: recent posts from followed accounts, paginated.",
+      "Images load quickly worldwide."
+    ],
+    "nonFunctionalRequirements": [
+      "Feed reads are fast (p99 < 300 ms).",
+      "A new post should appear in followers' feeds within a few seconds (eventual consistency is fine).",
+      "Highly available; a degraded (slightly stale) feed is better than an error.",
+      "Handles accounts with millions of followers."
+    ],
+    "outOfScope": ["ML ranking of the feed", "Comments and likes", "Ads", "Search"],
+    "clarifyingQuestions": [
+      {"question": "How many daily active users?", "answer": "200 million DAU.", "reveals": "scale"},
+      {"question": "How often do users post and how often do they open the feed?", "answer": "Each user posts 0.5 times a day on average and opens the feed 10 times a day.", "reveals": "read:write skew"},
+      {"question": "How many followers does a typical user have, and is there a maximum?", "answer": "Average 200; some celebrity accounts have 10M+.", "reveals": "celebrity / hot-key problem"},
+      {"question": "How fresh must the feed be?", "answer": "Seconds of delay is fine; it does not need to be strictly real-time.", "reveals": "async fan-out is acceptable"},
+      {"question": "Is the feed ranked or chronological?", "answer": "Reverse chronological for now.", "reveals": "simpler storage of feed as sorted IDs"}
+    ]
+  },
+  "scale": {
+    "assumptions": {
+      "dau": 200000000,
+      "posts_per_user_day": 0.5,
+      "feed_reads_per_user_day": 10,
+      "avg_followers": 200,
+      "seconds_per_day": 86400,
+      "feed_length": 500,
+      "id_bytes": 8,
+      "media_fraction": 0.2,
+      "media_bytes": 500000
+    },
+    "estimates": [
+      {"name": "posts_per_day", "formula": "dau * posts_per_user_day", "value": 100000000, "unit": "posts/day", "explanation": "100M new posts per day."},
+      {"name": "post_write_qps", "formula": "posts_per_day / seconds_per_day", "value": 1157, "unit": "writes/s", "explanation": "About 1.2K post writes per second: modest."},
+      {"name": "feed_reads_per_day", "formula": "dau * feed_reads_per_user_day", "value": 2000000000, "unit": "reads/day", "explanation": "2 billion feed loads per day."},
+      {"name": "feed_read_qps", "formula": "feed_reads_per_day / seconds_per_day", "value": 23150, "unit": "reads/s", "explanation": "About 23K feed reads per second, 20x the write rate: read-heavy, so precompute feeds."},
+      {"name": "fanout_writes_per_day", "formula": "posts_per_day * avg_followers", "value": 20000000000, "unit": "inserts/day", "explanation": "Fan-out on write turns 100M posts into 20 billion feed-list inserts per day."},
+      {"name": "fanout_qps", "formula": "fanout_writes_per_day / seconds_per_day", "value": 231500, "unit": "inserts/s", "explanation": "About 231K feed inserts per second: needs a queue and a worker fleet, not synchronous writes in the post request."},
+      {"name": "feed_cache_bytes", "formula": "dau * feed_length * id_bytes", "value": 800000000000, "unit": "bytes", "explanation": "Cache 500 post IDs (8 B each) per active user: 800 GB, only IDs not full posts, so it is feasible in a sharded Redis cluster."},
+      {"name": "media_bytes_per_day", "formula": "posts_per_day * media_fraction * media_bytes", "value": 10000000000000, "unit": "bytes/day", "explanation": "About 10 TB of new images per day: needs object storage + CDN, never the database."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Hybrid fan-out. On post, the Post Service stores the post and its media (object store behind a CDN), then enqueues a fan-out job. Workers push the post ID into each follower's precomputed feed list in Redis (fan-out on write). For celebrity accounts (above a follower threshold) fan-out is skipped; their posts are pulled and merged into the feed at read time (fan-out on read). Feed Service reads the cached ID list, merges celebrity posts, hydrates post bodies from cache/DB, and returns a cursor-paginated page.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Mobile / Web client", "purpose": "Posts, follows, and reads feed."},
+      {"id": "cdn", "type": "cdn", "label": "CDN", "purpose": "Serves images from edge locations."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Distributes traffic.", "replicas": 2},
+      {"id": "gw", "type": "api_gateway", "label": "API Gateway", "purpose": "Auth, routing, rate limiting."},
+      {"id": "post_svc", "type": "app_service", "label": "Post Service", "purpose": "Creates posts, stores metadata, enqueues fan-out.", "replicas": 3},
+      {"id": "feed_svc", "type": "app_service", "label": "Feed Service", "purpose": "Builds and returns the home feed page.", "replicas": 5},
+      {"id": "queue", "type": "message_queue", "label": "Fan-out Queue", "purpose": "Buffers fan-out jobs; absorbs bursts; retries failures.", "replicas": 3},
+      {"id": "worker", "type": "worker", "label": "Fan-out Workers", "purpose": "For each new post, look up followers and push post ID into their feed lists.", "replicas": 20},
+      {"id": "feed_cache", "type": "cache", "label": "Feed + Post Cache (Redis)", "purpose": "Per-user list of recent post IDs plus hot post bodies.", "replicas": 3},
+      {"id": "posts_db", "type": "nosql_db", "label": "Posts store (sharded by post/user ID)", "purpose": "Source of truth for posts.", "replicas": 3},
+      {"id": "graph_db", "type": "sql_db", "label": "Follow graph store", "purpose": "follower/followee relations, indexed both directions; sharded by user ID.", "replicas": 2},
+      {"id": "media", "type": "object_store", "label": "Object Store", "purpose": "Image blobs; origin for the CDN."}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "API calls", "protocol": "HTTPS"},
+      {"from": "client", "to": "cdn", "label": "image fetch", "protocol": "HTTPS"},
+      {"from": "cdn", "to": "media", "label": "origin pull", "protocol": "HTTPS"},
+      {"from": "lb", "to": "gw", "label": "route", "protocol": "HTTP"},
+      {"from": "gw", "to": "post_svc", "label": "POST /posts", "protocol": "HTTP"},
+      {"from": "gw", "to": "feed_svc", "label": "GET /feed", "protocol": "HTTP"},
+      {"from": "post_svc", "to": "posts_db", "label": "store post", "protocol": "KV API"},
+      {"from": "post_svc", "to": "media", "label": "store image (via presigned upload)", "protocol": "HTTPS"},
+      {"from": "post_svc", "to": "queue", "label": "enqueue fan-out job", "protocol": "async", "async": true},
+      {"from": "queue", "to": "worker", "label": "deliver job", "protocol": "async", "async": true},
+      {"from": "worker", "to": "graph_db", "label": "read followers", "protocol": "SQL"},
+      {"from": "worker", "to": "feed_cache", "label": "LPUSH post ID to each follower feed", "protocol": "RESP"},
+      {"from": "feed_svc", "to": "feed_cache", "label": "read feed IDs + hydrate", "protocol": "RESP"},
+      {"from": "feed_svc", "to": "posts_db", "label": "hydrate misses / celebrity pull", "protocol": "KV API"},
+      {"from": "feed_svc", "to": "graph_db", "label": "which celebrities do I follow", "protocol": "SQL"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/posts", "request": "{ text, mediaId? }", "response": "201 { postId }", "description": "Create a post. Media is uploaded separately via a presigned URL to the object store."},
+      {"method": "GET", "path": "/api/v1/feed?cursor=&limit=20", "response": "{ posts[], nextCursor }", "description": "Cursor-based pagination (cursor = last post ID/timestamp), not offset, so new posts do not shift pages."},
+      {"method": "POST", "path": "/api/v1/users/{id}/follow", "response": "204", "description": "Follow a user; idempotent."},
+      {"method": "DELETE", "path": "/api/v1/users/{id}/follow", "response": "204", "description": "Unfollow."}
+    ],
+    "dataModel": [
+      {"entity": "Post", "store": "posts_db", "fields": ["postId (time-sortable ID)", "authorId", "text", "mediaUrl", "createdAt"], "keysAndIndexes": "Partition by postId; secondary access by (authorId, createdAt) for celebrity pull and profile pages.", "rationale": "Write-once, read by key; KV/wide-column scales horizontally."},
+      {"entity": "Follow", "store": "graph_db", "fields": ["followerId", "followeeId", "createdAt"], "keysAndIndexes": "Composite indexes on (followeeId, followerId) for fan-out and (followerId, followeeId) for 'who do I follow'.", "rationale": "Both directions are hot; relational table with two indexes, sharded by user."},
+      {"entity": "FeedList", "store": "feed_cache", "fields": ["userId -> list of postIds (capped at 500)"], "keysAndIndexes": "Redis list/sorted set by timestamp.", "rationale": "Only IDs are stored (8 B each), keeping 200M users under 1 TB. If lost it can be rebuilt from the follow graph and posts."}
+    ],
+    "keyDecisions": [
+      {"decision": "Fan-out strategy", "chosen": "Hybrid: fan-out on write for normal users, fan-out on read for celebrities", "alternatives": ["Pure fan-out on write (push)", "Pure fan-out on read (pull)"], "tradeoff": "Push gives O(1) fast reads but a 10M-follower post causes 10M writes (slow, wasteful, inactive users). Pull is cheap to write but every feed read queries many authors (too slow at 23K QPS). Hybrid bounds both costs at the price of merge logic on read."},
+      {"decision": "How the post request interacts with fan-out", "chosen": "Asynchronous via a message queue", "alternatives": ["Synchronous fan-out inside the POST request"], "tradeoff": "Async keeps post latency low, absorbs spikes, enables retries, but followers see the post with a small delay (eventual consistency, which the requirements allow)."},
+      {"decision": "What to cache per user", "chosen": "Only post IDs (500 per user), hydrate bodies from a shared post cache", "alternatives": ["Cache full post bodies per feed"], "tradeoff": "IDs are tiny and avoid duplicating one post body across 200 feeds; hydration costs one extra batched lookup per read."},
+      {"decision": "Pagination", "chosen": "Cursor-based", "alternatives": ["Offset/limit"], "tradeoff": "Offset pagination breaks (duplicates/skips) when new posts arrive and gets slower with depth."}
+    ],
+    "bottlenecks": [
+      "Celebrity posts causing fan-out storms (millions of writes).",
+      "Feed cache memory (800 GB of IDs) and hot shards.",
+      "Follow graph lookups during fan-out for large accounts: paginate follower reads.",
+      "Thundering herd on cache miss when a user returns after a long absence (rebuild feed lazily)."
+    ],
+    "failureModes": [
+      {"failure": "Fan-out workers fall behind or crash", "impact": "Feeds become stale.", "mitigation": "Queue buffers jobs, workers are idempotent (re-pushing the same ID is harmless via sorted set), autoscale on queue depth, dead-letter queue for poison messages."},
+      {"failure": "Feed cache loses data", "impact": "Users see empty feeds.", "mitigation": "Rebuild on demand from follow graph + recent posts (pull path as fallback), rate-limit rebuilds."},
+      {"failure": "Post DB shard slow or down", "impact": "Hydration fails.", "mitigation": "Replicas, serve cached bodies, return partial feed rather than an error."},
+      {"failure": "Duplicate queue delivery", "impact": "Post inserted twice in feeds.", "mitigation": "Use sorted-set semantics keyed by postId so inserts are idempotent."}
+    ],
+    "scalingPath": [
+      "Start: single DB, query 'posts from people I follow' with a join. Fine for thousands of users.",
+      "Add cache of per-user feed and a queue + workers for fan-out.",
+      "Shard posts and follow graph by user; scale Redis with consistent hashing.",
+      "Introduce celebrity threshold and hybrid fan-out.",
+      "Add ranking service, multi-region replicas and feed prefetch for active users."
+    ]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Clarifies features, scale, freshness and celebrity accounts.", "check": {"kind": "llm", "expectedPoints": ["Asks DAU, post and read frequency, followers distribution", "Identifies feed freshness tolerance", "Notes celebrity/skew case", "Scopes out ranking, comments, ads"], "partialCredit": "Half if scale asked but no skew/celebrity."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Derives post QPS, feed QPS and fan-out volume, then uses them to justify an async design.", "check": {"kind": "llm", "expectedPoints": ["Feed reads about 23K QPS vs about 1.2K post writes", "Fan-out amplification (about 20B inserts/day or 231K/s)", "Media volume forces object store + CDN", "Concludes read-heavy so precompute feeds"], "partialCredit": "Partial if QPS given but fan-out amplification missed."}},
+    {"id": "hld-fanout-async", "category": "high-level-design", "weight": 8, "description": "Fan-out is done asynchronously by workers consuming from a queue.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "hld-cache", "category": "high-level-design", "weight": 7, "description": "Feed service reads from a cache.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "cache"}},
+    {"id": "hld-cdn", "category": "high-level-design", "weight": 4, "description": "Images served via CDN.", "check": {"kind": "deterministic", "op": "hasType", "type": "cdn"}},
+    {"id": "hld-objstore", "category": "high-level-design", "weight": 4, "description": "Media stored in an object store, not the DB.", "check": {"kind": "deterministic", "op": "hasType", "type": "object_store"}},
+    {"id": "deep-fanout", "category": "deep-dive", "weight": 18, "description": "Explains push vs pull vs hybrid fan-out and handles the celebrity problem.", "check": {"kind": "llm", "expectedPoints": ["Describes fan-out on write and its write amplification", "Describes fan-out on read and its read cost", "Proposes hybrid with a follower-count threshold", "Explains merge of pulled celebrity posts at read time", "Mentions skipping inactive users or lazy feed building"], "partialCredit": "Half credit for push-only with celebrity problem acknowledged but unsolved."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "API with cursor pagination; data model for posts, follows, feed lists.", "check": {"kind": "llm", "expectedPoints": ["Feed endpoint with cursor pagination and why not offset", "Follow table indexed for both directions", "Feed stored as list of post IDs, not bodies", "Media uploaded separately (presigned URL)"], "partialCredit": "Partial for missing pagination reasoning."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 11, "description": "Weighs alternatives and states consistency choices.", "check": {"kind": "llm", "expectedPoints": ["Eventual consistency of feeds accepted and justified", "Push vs pull cost comparison with numbers", "IDs-only cache vs full bodies", "SQL vs NoSQL choice per data type"], "partialCredit": "Partial if choices lack alternatives."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 12, "description": "Addresses failures of workers/cache/DB and how the system scales.", "check": {"kind": "llm", "expectedPoints": ["Idempotent fan-out / duplicate handling", "Queue buffering and autoscaling workers", "Cache loss recovery by rebuild", "Sharding strategy for posts, graph and cache"], "partialCredit": "Partial for generic 'add replicas' only."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Stateless services have multiple replicas.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not just query the posts of everyone I follow when I open the feed?", "expectedPoints": ["Scatter-gather across many authors at 23K QPS is too slow/expensive", "Precomputing trades write cost for read speed since reads dominate"]},
+    {"tier": 1, "question": "What exactly do you store in the feed cache for each user?", "expectedPoints": ["Post IDs not bodies", "Capped list (e.g. 500), 8 B each", "Bodies hydrated from post cache/DB"]},
+    {"tier": 2, "question": "A user with 20 million followers posts. What happens in your system?", "expectedPoints": ["Naive push causes 20M inserts", "Skip fan-out for celebrities, pull on read and merge", "Or fan-out lazily only to active followers"]},
+    {"tier": 2, "question": "A user unfollows someone. How do you remove that person's posts from their precomputed feed?", "expectedPoints": ["Filter at read time against current follow set, or lazy cleanup", "Eventual removal acceptable", "Avoid scanning entire feed synchronously"]},
+    {"tier": 3, "question": "The queue delivers a fan-out job twice. What breaks and how do you prevent it?", "expectedPoints": ["Duplicate entries in feed", "Idempotent inserts using sorted set keyed by post ID", "At-least-once delivery assumption"]},
+    {"tier": 3, "question": "Your Redis feed cache cluster loses 30% of its shards. Walk through recovery and user impact.", "expectedPoints": ["Affected users' feeds rebuilt lazily on read from follow graph + recent posts", "Rate limit rebuilds to protect DB", "Serve degraded/stale feeds, replicas to reduce impact"]},
+    {"tier": 3, "question": "Now add ranking: the feed is no longer chronological. What changes?", "expectedPoints": ["Candidate generation from the existing feed lists + ranking service at read time", "Feature store / precomputed scores", "Cache ranked results short-term; latency budget"]}
+  ],
+  "hints": [
+    "Compare how often people read the feed versus post. What does that suggest about where to do the work?",
+    "What if the work of building a feed was done when a post is created, not when it is read?",
+    "That creates a problem for an account with millions of followers. Think about treating them differently.",
+    "Should the post request wait for all feeds to be updated?"
+  ],
+  "commonMistakes": [
+    "Storing images in the database instead of an object store + CDN.",
+    "Synchronous fan-out inside the post request.",
+    "Offset-based pagination for a constantly changing feed.",
+    "Ignoring the celebrity problem or inactive users.",
+    "Caching full post bodies in every follower's feed."
+  ],
+  "redFlags": [
+    "Cannot articulate why reads dominate and what that implies.",
+    "Proposes a single SQL join across follows and posts at 200M DAU.",
+    "No story for duplicate or failed fan-out jobs.",
+    "Treats eventual consistency as unacceptable without reasoning."
+  ],
+  "sources": [
+    {"title": "Alex Xu, System Design Interview Vol. 1, chapter 11 (Design a News Feed System)", "note": "Fan-out on write/read and hybrid approach structure."},
+    {"title": "Twitter engineering talks on timeline architecture (Raffi Krikorian, 'Timelines at Scale')", "note": "Hybrid push/pull for high-follower accounts; verify specifics before citing."},
+    {"title": "Martin Kleppmann, Designing Data-Intensive Applications, chapter 1 (Twitter timeline example)", "note": "Fan-out trade-off discussion."}
+  ],
+  "reviewStatus": "draft"
+}

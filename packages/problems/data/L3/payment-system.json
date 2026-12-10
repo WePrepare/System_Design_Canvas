@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "id": "payment-system",
+  "title": "Design a Payment Processing System",
+  "difficulty": 3,
+  "estimatedMinutes": 60,
+  "tags": ["idempotency", "ledger", "consistency", "reconciliation", "money"],
+  "concepts": ["idempotency", "saga-transactions", "message-queues", "sql-vs-nosql", "concurrency-control", "reliability-observability"],
+  "statement": {
+    "prompt": "Design the backend of a payment platform that lets merchants accept card and wallet payments. Money must never be lost, created or double-charged, even with retries, timeouts, crashes and flaky external banks. Every cent must be traceable.",
+    "functionalRequirements": [
+      "Create a payment (charge) for an order; support authorize, capture, refund.",
+      "Route the payment to an external payment service provider (PSP) or bank and handle asynchronous results via webhooks.",
+      "Maintain a double-entry ledger of all money movement.",
+      "Reconcile internal records with PSP/bank settlement files daily."
+    ],
+    "nonFunctionalRequirements": [
+      "Correctness over speed: strong consistency for money state; no double charges.",
+      "Idempotent APIs: clients and PSPs may retry any request.",
+      "Durable, auditable records retained for years.",
+      "High availability for payment initiation; graceful behavior if a PSP is down."
+    ],
+    "outOfScope": ["Card data vaulting and PCI details (use tokenization)", "Fraud ML models", "Currency exchange pricing", "Merchant onboarding"],
+    "clarifyingQuestions": [
+      {"question": "What is the payment volume?", "answer": "10 million payments per day with peaks 10x the average.", "reveals": "TPS"},
+      {"question": "What is acceptable if a PSP call times out?", "answer": "Never charge twice and never lose a payment. Resolving later is acceptable.", "reveals": "unknown-state handling and reconciliation"},
+      {"question": "Do we hold card numbers?", "answer": "No. A vault/PSP tokenizes cards; we handle tokens.", "reveals": "scope reduction"},
+      {"question": "How many ledger entries per payment?", "answer": "About 4 (double-entry for charge plus fees).", "reveals": "ledger write volume"},
+      {"question": "How long must records be kept?", "answer": "At least 7 years.", "reveals": "storage and immutability"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"payments_per_day": 10000000, "seconds_per_day": 86400, "peak_factor": 10, "ledger_entries_per_payment": 4, "ledger_entry_bytes": 200, "retention_years": 7, "unknown_outcome_fraction": 0.001},
+    "estimates": [
+      {"name": "avg_tps", "formula": "payments_per_day / seconds_per_day", "value": 115.7, "unit": "payments/s", "explanation": "About 116 payments/s on average."},
+      {"name": "peak_tps", "formula": "avg_tps * peak_factor", "value": 1157, "unit": "payments/s", "explanation": "About 1,157 payments/s at peak: modest for a sharded relational database, so correctness, not throughput, is the challenge."},
+      {"name": "ledger_rows_per_day", "formula": "payments_per_day * ledger_entries_per_payment", "value": 40000000, "unit": "rows/day", "explanation": "40M rows/day ledger rows per day."},
+      {"name": "ledger_bytes", "formula": "ledger_rows_per_day * ledger_entry_bytes * 365 * retention_years", "value": 20440000000000, "unit": "bytes", "explanation": "Seven years of ledger is about 20.44 TB: partition by time and archive."},
+      {"name": "unknown_per_day", "formula": "payments_per_day * unknown_outcome_fraction", "value": 10000, "unit": "payments/day", "explanation": "About 10K payments/day payments per day end in an unknown state (timeouts) and must be resolved by status queries and reconciliation."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A Payment API validates the request and requires an Idempotency-Key. In one database transaction it inserts a payment record (unique on merchant + idempotency key) in state CREATED and writes an outbox event. A worker drives the payment state machine: it calls the PSP with the payment's own idempotency key, records the result, and posts balanced double-entry ledger rows in the same transaction as the state change. Timeouts leave the payment in PENDING; a reconciliation/status-polling worker and PSP webhooks resolve them. Webhooks are verified and deduplicated. Money state lives in a strongly consistent SQL database; an append-only ledger is the source of truth, and nightly reconciliation compares it to PSP settlement files.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Merchant checkout / API clients", "purpose": "Create and query payments."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads API traffic.", "replicas": 3},
+      {"id": "gw", "type": "api_gateway", "label": "API Gateway", "purpose": "Auth, rate limits, request signing."},
+      {"id": "api", "type": "app_service", "label": "Payment Service", "purpose": "Idempotent create, state machine, ledger posting.", "replicas": 12},
+      {"id": "idem", "type": "cache", "label": "Idempotency cache", "purpose": "Fast duplicate detection for recent keys (DB unique constraint remains authoritative).", "replicas": 3},
+      {"id": "sql", "type": "sql_db", "label": "Payments + Ledger DB (sharded by merchant)", "purpose": "ACID state, double-entry ledger, outbox; synchronous replication.", "replicas": 3},
+      {"id": "queue", "type": "message_queue", "label": "Payment events queue", "purpose": "Outbox relay to workers: PSP calls, webhooks processing, notifications.", "replicas": 3},
+      {"id": "worker", "type": "worker", "label": "Payment workers", "purpose": "Call PSP, handle results, retries, status polling.", "replicas": 30},
+      {"id": "recon", "type": "scheduler", "label": "Reconciliation scheduler", "purpose": "Daily settlement comparison and stuck-payment sweeps.", "replicas": 2},
+      {"id": "psp", "type": "external_service", "label": "PSP / bank", "purpose": "Authorizes and settles payments."},
+      {"id": "audit", "type": "object_store", "label": "Audit + settlement archive", "purpose": "Immutable archives of events and settlement files."}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "POST /payments", "protocol": "HTTPS"},
+      {"from": "lb", "to": "gw", "label": "route", "protocol": "HTTP"},
+      {"from": "gw", "to": "api", "label": "authenticated requests", "protocol": "HTTP"},
+      {"from": "api", "to": "idem", "label": "duplicate check", "protocol": "RESP"},
+      {"from": "api", "to": "sql", "label": "payment + outbox in one transaction", "protocol": "SQL"},
+      {"from": "api", "to": "queue", "label": "relay outbox events", "protocol": "async", "async": true},
+      {"from": "queue", "to": "worker", "label": "consume", "protocol": "async", "async": true},
+      {"from": "worker", "to": "psp", "label": "charge with idempotency key", "protocol": "HTTPS"},
+      {"from": "worker", "to": "sql", "label": "record result + ledger entries (transaction)", "protocol": "SQL"},
+      {"from": "psp", "to": "api", "label": "webhooks (signed)", "protocol": "HTTPS"},
+      {"from": "recon", "to": "sql", "label": "stuck payments + reconciliation", "protocol": "SQL"},
+      {"from": "recon", "to": "audit", "label": "settlement files and reports", "protocol": "HTTPS"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/payments", "request": "{ orderId, amount, currency, paymentMethodToken }  + Idempotency-Key header", "response": "201/202 { paymentId, status }", "description": "Same key and body returns the original result; same key with different body returns 422."},
+      {"method": "GET", "path": "/api/v1/payments/{id}", "response": "{ status, amount, history[] }", "description": "Clients poll or receive webhooks."},
+      {"method": "POST", "path": "/api/v1/payments/{id}/refunds", "request": "{ amount }  + Idempotency-Key", "response": "202", "description": "Refund against a captured payment; cannot exceed captured amount."},
+      {"method": "POST", "path": "/webhooks/psp", "request": "PSP event", "response": "200", "description": "Verify signature, dedupe by event ID, apply state transition."}
+    ],
+    "dataModel": [
+      {"entity": "Payment", "store": "sql", "fields": ["paymentId (PK)", "merchantId", "idempotencyKey", "amount", "currency", "status (CREATED|PENDING|AUTHORIZED|CAPTURED|FAILED|REFUNDED)", "pspRef", "version", "createdAt"], "keysAndIndexes": "UNIQUE (merchantId, idempotencyKey); index (status, updatedAt) for sweepers.", "rationale": "DB constraints enforce idempotency; version column enforces legal state transitions."},
+      {"entity": "LedgerEntry", "store": "sql", "fields": ["entryId", "transactionId", "account", "debit/credit", "amount", "currency", "createdAt"], "keysAndIndexes": "Append-only; every transactionId sums to zero; partitioned by time.", "rationale": "Double-entry makes errors detectable: debits must equal credits."},
+      {"entity": "Outbox", "store": "sql", "fields": ["eventId", "paymentId", "type", "payload", "publishedAt"], "keysAndIndexes": "Index on unpublished rows.", "rationale": "Transactional outbox avoids losing events between database commit and queue publish."}
+    ],
+    "keyDecisions": [
+      {"decision": "Idempotency", "chosen": "Client-supplied idempotency key stored with a unique constraint; same key sent downstream to the PSP", "alternatives": ["Best-effort dedupe in cache only"], "tradeoff": "Cache-only dedupe fails when evicted or lost; a database unique constraint is durable and atomic. Passing a derived key to the PSP extends the guarantee end to end."},
+      {"decision": "Database", "chosen": "Sharded relational database with ACID transactions", "alternatives": ["NoSQL with eventual consistency"], "tradeoff": "Money requires atomic multi-row updates (payment state plus ledger entries). Eventual consistency risks lost or duplicated money. Throughput needs (about 1.2K TPS peak) are well within relational capacity."},
+      {"decision": "Cross-system consistency with the PSP", "chosen": "Saga with outbox and reconciliation (no distributed transaction)", "alternatives": ["Two-phase commit"], "tradeoff": "PSPs do not participate in 2PC. A saga of local transactions with compensations (refund/void) and reconciliation reaches eventual agreement."},
+      {"decision": "Handling timeouts", "chosen": "Treat as unknown: mark PENDING, query PSP by idempotency key, rely on webhooks and sweeper", "alternatives": ["Assume failure and retry as new payment", "Assume success"], "tradeoff": "Assuming failure may double charge; assuming success may give free goods. Unknown must be resolved from the PSP's source of truth."},
+      {"decision": "Ledger design", "chosen": "Immutable append-only double-entry ledger; balances derived", "alternatives": ["Mutable balance column only"], "tradeoff": "Mutable balances lose audit history and hide bugs. The ledger can be re-summed and reconciled; balances may be cached for speed."}
+    ],
+    "bottlenecks": ["Hot merchant accounts (balance updates serialize).", "PSP latency and rate limits.", "Reconciliation scale across many PSP files."],
+    "failureModes": [
+      {"failure": "PSP times out after possibly charging", "impact": "Unknown outcome.", "mitigation": "PENDING state, status query with idempotency key, webhooks, sweeper; never retry as a new charge."},
+      {"failure": "Service crashes after DB commit before publishing event", "impact": "Payment stuck CREATED.", "mitigation": "Transactional outbox relay publishes uncommitted events after recovery; sweeper for old CREATED payments."},
+      {"failure": "Duplicate webhook or out-of-order webhook", "impact": "Double state transition.", "mitigation": "Dedupe by event ID; state machine with versioned legal transitions ignores stale events."},
+      {"failure": "Reconciliation mismatch", "impact": "Money discrepancy.", "mitigation": "Daily comparison with alerts, manual review queue, immutable adjustments ledger entries."},
+      {"failure": "Database primary fails", "impact": "Writes unavailable.", "mitigation": "Synchronous replica failover so no committed payment is lost; API returns retryable errors meanwhile."}
+    ],
+    "scalingPath": ["Single DB with payments, ledger and a PSP integration.", "Idempotency, outbox and worker queue; add reconciliation.", "Shard by merchant; move reporting to replicas and a warehouse.", "Multi-PSP routing with failover, multi-region active/passive with sync replication for the ledger."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Correctness requirements, scope, volume.", "check": {"kind": "llm", "expectedPoints": ["No double charge/no lost money", "Idempotency need", "Async PSP results", "Audit and retention"], "partialCredit": "Half if idempotency missed."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "TPS, ledger volume and unknown outcomes.", "check": {"kind": "llm", "expectedPoints": ["About 116 TPS avg, 1.2K peak", "Ledger rows 40M/day and multi-TB for 7 years", "Concludes correctness not throughput is hard"], "partialCredit": "Partial if ledger ignored."}},
+    {"id": "hld-sql", "category": "high-level-design", "weight": 5, "description": "Transactional relational store for money state.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "sql_db"}},
+    {"id": "hld-psp", "category": "high-level-design", "weight": 8, "description": "Integration with an external PSP.", "check": {"kind": "deterministic", "op": "connected", "from": "worker", "to": "external_service"}},
+    {"id": "hld-async", "category": "high-level-design", "weight": 5, "description": "Asynchronous processing via queue and workers.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "deep-idem", "category": "deep-dive", "weight": 20, "description": "Idempotency, state machine, outbox, unknown outcomes, ledger.", "check": {"kind": "llm", "expectedPoints": ["Idempotency key with unique constraint end to end", "State machine with legal transitions", "Transactional outbox", "Timeout means unknown: query/webhook/reconcile", "Double-entry ledger invariants"], "partialCredit": "Half for idempotency alone."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "API semantics and schemas.", "check": {"kind": "llm", "expectedPoints": ["Idempotency-Key semantics and conflicts", "Payment, ledger, outbox tables", "Webhook handling with dedupe/signature"], "partialCredit": "Half if ledger missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "SQL vs NoSQL, saga vs 2PC, timeout policy.", "check": {"kind": "llm", "expectedPoints": ["ACID vs eventual consistency for money", "Saga/reconciliation vs 2PC", "Assume failure/success pitfalls"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Failure scenarios, reconciliation, scaling.", "check": {"kind": "llm", "expectedPoints": ["Crash windows and outbox", "Reconciliation process", "Sharding by merchant and hot accounts", "DB failover with sync replication"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Transactional DB is replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "sql_db", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "A client retries POST /payments after a timeout. How do you avoid double charging?", "expectedPoints": ["Idempotency key", "Unique constraint on (merchant, key)", "Return the original result"]},
+    {"tier": 1, "question": "Why use a double-entry ledger instead of just updating a balance?", "expectedPoints": ["Auditability and immutability", "Debits equal credits invariant", "Balances can be recomputed"]},
+    {"tier": 2, "question": "The PSP call times out. What state is the payment in and what do you do?", "expectedPoints": ["Unknown/PENDING", "Query PSP by idempotency key, webhooks, sweeper", "Never retry as a new charge"]},
+    {"tier": 2, "question": "Your service commits the payment row and crashes before telling the queue. What happens?", "expectedPoints": ["Transactional outbox relay", "Sweeper for stale CREATED", "At-least-once with idempotent consumers"]},
+    {"tier": 3, "question": "A webhook arrives twice and out of order (CAPTURED before AUTHORIZED). How do you stay correct?", "expectedPoints": ["Dedupe by event ID", "State machine with versions and legal transitions", "Fetch current state from PSP when unsure"]},
+    {"tier": 3, "question": "A single merchant gets 5,000 payments per second. What breaks?", "expectedPoints": ["Hot row on merchant balance", "Batch/append-only ledger with derived balances", "Sub-accounts / sharded balance counters"]}
+  ],
+  "hints": ["What must be atomic: the payment status and what else?", "If you do not know whether the PSP charged the card, what is the safe next step?", "How do you make retries harmless?"],
+  "commonMistakes": ["Eventual consistency for money state.", "Retrying a timed-out charge as a new request.", "Updating a mutable balance without a ledger.", "Publishing events outside the DB transaction.", "No reconciliation."],
+  "redFlags": ["Assumes the network is reliable.", "No concept of idempotency keys."],
+  "sources": [{"title": "Stripe API docs: Idempotent requests; Stripe engineering blog on idempotency", "note": "Idempotency-key semantics."}, {"title": "Alex Xu, System Design Interview Vol. 2, Payment System chapter", "note": "Outbox, reconciliation, PSP integration pattern."}, {"title": "Pat Helland, 'Life beyond distributed transactions'; microservices.io transactional outbox pattern", "note": "Saga and outbox concepts."}],
+  "reviewStatus": "draft"
+}

@@ -1,0 +1,464 @@
+<title>System Design Canvas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: drafting-table workspace. Palette rail left, grid canvas center, brief/score/interview tabs right.
+   Palette: cool drafting paper + one teal accent; component categories get their own muted hues. */
+:root {
+  --bg: #E9EEEC; --panel: #F7F9F8; --panel2: #EDF1EF; --ink: #14201D; --muted: #55665F; --line: #C9D4D0;
+  --accent: #0A6B5D; --accent-ink: #FFFFFF; --grid: #C3CEC9; --good: #17703F; --warn: #94600A; --bad: #AE3326;
+  --c-edge: #2F6DB5; --c-compute: #A8730A; --c-storage: #8B3E73; --c-messaging: #C0492B; --c-coordination: #55707A; --c-ops: #6C7A2B;
+  --f-display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E1513; --panel: #151E1B; --panel2: #1B2724; --ink: #E3ECE8; --muted: #8FA39C; --line: #2B3A36;
+  --accent: #3FC4AB; --accent-ink: #06201B; --grid: #213029; --good: #4CC38A; --warn: #E0A23B; --bad: #F0776A;
+  --c-edge: #6FA3EA; --c-compute: #E0A63B; --c-storage: #D17FB5; --c-messaging: #EE8A6B; --c-coordination: #8FAAB3; --c-ops: #A8BA5C;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0E1513; --panel: #151E1B; --panel2: #1B2724; --ink: #E3ECE8; --muted: #8FA39C; --line: #2B3A36;
+  --accent: #3FC4AB; --accent-ink: #06201B; --grid: #213029; --good: #4CC38A; --warn: #E0A23B; --bad: #F0776A;
+  --c-edge: #6FA3EA; --c-compute: #E0A63B; --c-storage: #D17FB5; --c-messaging: #EE8A6B; --c-coordination: #8FAAB3; --c-ops: #A8BA5C;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 28px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+.mono { font-family: var(--f-mono); }
+.eyebrow { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-bottom: 12px; }
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand h1 { font-size: 22px; letter-spacing: -.01em; }
+.brand span { color: var(--muted); font-size: 12px; }
+.probs { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 520px; }
+.levels, .plist { display: flex; flex-wrap: wrap; gap: 6px; }
+.lvlbtn { padding: 5px 11px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; font-size: 12.5px; }
+.lvlbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.lvlbtn .cnt { font-family: var(--f-mono); font-size: 11px; opacity: .75; margin-left: 4px; }
+.prob { display: flex; align-items: center; gap: 8px; padding: 5px 11px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; font-size: 12.5px; }
+.prob[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.lvl { font-family: var(--f-mono); font-size: 11px; font-weight: 500; padding: 2px 6px; border-radius: 4px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); }
+.prob[aria-pressed="true"] .lvl { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.themebtn { margin-left: auto; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+
+/* workspace */
+.app { display: grid; grid-template-columns: 210px minmax(0, 1fr) 380px; gap: 12px; align-items: start; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.palette { padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+.palette .grp { display: flex; flex-direction: column; gap: 4px; }
+.pbtn { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel2); font-size: 12.5px; line-height: 1.25; }
+.pbtn:hover:not(:disabled) { border-color: var(--accent); }
+.pbtn:disabled { opacity: .5; cursor: not-allowed; }
+.sw { width: 9px; height: 9px; border-radius: 2px; flex: none; background: var(--cat); }
+.pbtn .lock { margin-left: auto; font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
+.cat-edge { --cat: var(--c-edge); } .cat-compute { --cat: var(--c-compute); } .cat-storage { --cat: var(--c-storage); }
+.cat-messaging { --cat: var(--c-messaging); } .cat-coordination { --cat: var(--c-coordination); } .cat-ops { --cat: var(--c-ops); }
+
+.stage { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; }
+.tbtn { padding: 5px 11px; border: 1px solid var(--line); background: var(--panel2); border-radius: 5px; font-size: 12.5px; font-weight: 500; }
+.tbtn[aria-pressed="true"], .tbtn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.status { margin-left: auto; font-size: 12px; color: var(--muted); min-width: 0; }
+.canvaswrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+svg#cv { display: block; width: 100%; min-width: 720px; height: auto; touch-action: none; user-select: none;
+  background-image: radial-gradient(var(--grid) 1px, transparent 1.2px); background-size: 24px 24px; }
+.node rect.body { fill: var(--panel); stroke: var(--cat); stroke-width: 1.6; }
+.node.sel rect.body { stroke: var(--accent); stroke-width: 2.6; }
+.node.from rect.body { stroke-dasharray: 4 3; stroke: var(--accent); stroke-width: 2.6; }
+.node text { fill: var(--ink); pointer-events: none; }
+.node .sub { font-family: var(--f-mono); font-size: 10px; fill: var(--muted); }
+.node .ttl { font-family: var(--f-body); font-size: 12px; font-weight: 600; }
+.node .rep { font-family: var(--f-mono); font-size: 10px; fill: var(--cat); font-weight: 500; }
+.node .mark { fill: var(--cat); }
+.node { cursor: grab; }
+.cmode .node { cursor: crosshair; }
+.edge line { stroke: var(--muted); stroke-width: 1.5; }
+.edge.async line { stroke-dasharray: 6 4; }
+.edge.sel line { stroke: var(--accent); stroke-width: 2.6; }
+.edge .hit { stroke: transparent; stroke-width: 12; }
+.edge { cursor: pointer; }
+.arrow { fill: var(--muted); }
+.empty { fill: var(--muted); font-size: 13px; }
+
+.inspector { padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 50px; font-size: 12.5px; }
+.inspector label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.inspector input[type=text], .inspector input[type=number] { border: 1px solid var(--line); background: var(--panel2); border-radius: 5px; padding: 4px 8px; width: 180px; }
+.inspector input[type=number] { width: 62px; }
+.danger { border: 1px solid var(--bad); color: var(--bad); background: transparent; border-radius: 5px; padding: 4px 10px; font-size: 12.5px; }
+
+/* side */
+.side { min-width: 0; display: flex; flex-direction: column; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tab { flex: 1; padding: 10px 6px; border: 0; background: transparent; font-size: 12.5px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.pane { padding: 14px; display: flex; flex-direction: column; gap: 14px; max-height: 760px; overflow-y: auto; }
+.pane h2 { font-size: 17px; }
+.pane h3 { font-size: 13px; letter-spacing: .02em; }
+.pane ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.pane p { margin: 0; }
+.muted { color: var(--muted); }
+.qa { display: flex; flex-direction: column; gap: 6px; }
+.q { text-align: left; border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.q .a { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--muted); }
+.q .tag { font-family: var(--f-mono); font-size: 10px; color: var(--accent); margin-right: 6px; }
+.chip { display: inline-block; font-family: var(--f-mono); font-size: 10.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); }
+.chip.pass { color: var(--good); border-color: var(--good); }
+.chip.miss { color: var(--bad); border-color: var(--bad); }
+.chip.ai { color: var(--muted); }
+.meter { height: 10px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.big { font-family: var(--f-display); font-size: 30px; font-weight: 700; line-height: 1; }
+.crit { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
+.crit .w { font-family: var(--f-mono); color: var(--muted); font-size: 11.5px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 3px; }
+details ul { font-size: 12px; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { text-align: left; padding: 6px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+th { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+td.num { font-family: var(--f-mono); white-space: nowrap; text-align: right; }
+.scroll-x { overflow-x: auto; }
+.tier { display: flex; flex-direction: column; gap: 6px; }
+.fu { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--panel2); font-size: 13px; }
+.note { font-size: 12px; color: var(--muted); padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--panel2); border-radius: 0 6px 6px 0; }
+.btn { padding: 7px 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 12.5px; align-self: flex-start; }
+.btn.ghost { background: transparent; color: var(--accent); }
+
+@media (max-width: 1180px) { .app { grid-template-columns: 1fr; } .palette { flex-direction: row; flex-wrap: wrap; } .palette .grp { flex: 1 1 200px; } .pane { max-height: none; } }
+@media (prefers-reduced-motion: no-preference) { .meter i { transition: width .25s; } }
+</style>
+
+<header class="top">
+  <div class="brand"><h1>System Design Canvas</h1><span>30 problems · 4 levels</span></div>
+  <nav class="probs" id="probs" aria-label="Problems"></nav>
+  <button class="themebtn" id="themebtn" type="button">Theme</button>
+</header>
+
+<main class="app">
+  <aside class="box palette" id="palette" aria-label="Component palette"></aside>
+
+  <section class="stage">
+    <div class="box toolbar" id="toolbar"></div>
+    <div class="canvaswrap"><svg id="cv" viewBox="0 0 1200 620" role="img" aria-label="Design canvas"></svg></div>
+    <div class="box inspector" id="inspector"></div>
+  </section>
+
+  <aside class="box side">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="pane" id="pane"></div>
+  </aside>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const PROBS = DATA.problems.sort((a, b) => a.difficulty - b.difficulty);
+const COMPS = DATA.components;
+const CTYPE = Object.fromEntries(COMPS.map(c => [c.type, c]));
+const LEVEL_NAMES = {1: 'Foundations', 2: 'Intermediate', 3: 'Advanced', 4: 'Expert'};
+let W = 1200; const H = 620, NW = 156, NH = 46;
+
+const state = { pid: PROBS[0].id, tab: 'brief', mode: 'select', sel: null, from: null, designs: {}, revealed: {}, hints: {}, refStep: false, clearStep: false };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const prob = () => PROBS.find(p => p.id === state.pid);
+let uid = 1;
+
+function starter(p) {
+  if (p.id !== 'url-shortener') return { nodes: [], edges: [] };
+  const n = (type, label, x, y) => ({ id: 'n' + uid++, type, label, x, y, replicas: 1 });
+  const a = n('client', 'Client', 110, 300), b = n('load_balancer', 'Load Balancer', 330, 300), c = n('app_service', 'URL Service', 550, 300), d = n('sql_db', 'Postgres', 770, 300);
+  const e = (f, t) => ({ id: 'e' + uid++, from: f.id, to: t.id, label: '', async: false });
+  return { nodes: [a, b, c, d], edges: [e(a, b), e(b, c), e(c, d)] };
+}
+const design = () => state.designs[state.pid] || (state.designs[state.pid] = starter(prob()));
+
+/* ---------- deterministic checks (port of tools/validate.py) ---------- */
+function runCheck(chk, nodes, edges) {
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const adj = Object.fromEntries(nodes.map(n => [n.id, []]));
+  edges.forEach(e => { if (adj[e.from] && byId[e.to]) adj[e.from].push(e.to); });
+  const ofType = t => nodes.filter(n => n.type === t);
+  if (chk.op === 'hasType') return ofType(chk.type).length >= (chk.min || 1);
+  if (chk.op === 'connected') return ofType(chk.from).some(a => adj[a.id].some(b => byId[b].type === chk.to));
+  if (chk.op === 'pathThrough') {
+    const seen = new Set(), stack = ofType(chk.from).map(n => [n.id, n.type === chk.through]);
+    while (stack.length) {
+      const [id, passed] = stack.pop(), k = id + ':' + passed;
+      if (seen.has(k)) continue; seen.add(k);
+      if (passed && byId[id].type === chk.to) return true;
+      adj[id].forEach(nx => stack.push([nx, passed || byId[nx].type === chk.through]));
+    }
+    return false;
+  }
+  if (chk.op === 'replicated') { const ns = ofType(chk.type), m = chk.min || 2; return ns.length >= m || ns.some(n => (n.replicas || 1) >= m); }
+  if (chk.op === 'asyncEdgeTo') return edges.some(e => e.async && byId[e.to] && byId[e.to].type === chk.to);
+  return false;
+}
+const L = t => CTYPE[t].label;
+function DET_TEXT(c) {
+  switch (c.op) {
+    case 'hasType': return `Has a ${L(c.type)}`;
+    case 'connected': return `${L(c.from)} connects to ${L(c.to)}`;
+    case 'pathThrough': return `Path ${L(c.from)} → ${L(c.through)} → ${L(c.to)}`;
+    case 'replicated': return `${L(c.type)} has ≥${c.min || 2} replicas`;
+    case 'asyncEdgeTo': return `Async edge into ${L(c.to)}`;
+  }
+  return c.op;
+}
+
+/* ---------- helpers ---------- */
+function fmt(v, unit) {
+  if (unit.startsWith('bytes')) {
+    const suf = unit.replace('bytes', ''), u = ['B','KB','MB','GB','TB','PB']; let i = 0, x = v;
+    while (x >= 1000 && i < 5) { x /= 1000; i++; }
+    return `${x < 10 ? x.toFixed(2) : x.toFixed(1)} ${u[i]}${suf}`;
+  }
+  const s = v >= 1e9 ? (v / 1e9).toFixed(v % 1e9 ? 1 : 0) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(0) + 'K' : v.toLocaleString();
+  return `${s} ${unit}`;
+}
+function autoLayout(comps, edges) {
+  const adj = {}; comps.forEach(c => adj[c.id] = []); edges.forEach(e => adj[e.from].push(e.to));
+  const depth = {}, q = [];
+  comps.filter(c => c.type === 'client').forEach(c => { depth[c.id] = 0; q.push(c.id); });
+  if (!q.length) { depth[comps[0].id] = 0; q.push(comps[0].id); }
+  while (q.length) { const id = q.shift(); adj[id].forEach(n => { if (!(n in depth)) { depth[n] = depth[id] + 1; q.push(n); } }); }
+  // nodes nothing reaches (schedulers, producers of back-edges): sit one column left of what they feed
+  for (let pass = 0; pass < comps.length; pass++) {
+    let changed = false;
+    comps.forEach(c => {
+      if (c.id in depth) return;
+      const nd = adj[c.id].filter(n => n in depth).map(n => depth[n]);
+      if (nd.length) { depth[c.id] = Math.max(0, Math.min(...nd) - 1); changed = true; }
+    });
+    if (!changed) break;
+  }
+  const max = Math.max(...Object.values(depth), 0);
+  comps.forEach(c => { if (!(c.id in depth)) depth[c.id] = max + 1; });
+  const cols = Math.max(...Object.values(depth)) + 1, xs = Math.min(200, Math.max(168, 1000 / Math.max(cols - 1, 1)));
+  const groups = {}; comps.forEach(c => (groups[depth[c.id]] = groups[depth[c.id]] || []).push(c));
+  const pos = {};
+  Object.entries(groups).forEach(([d, g]) => g.forEach((c, i) => pos[c.id] = { x: 100 + d * xs, y: H * (i + 1) / (g.length + 1) }));
+  return pos;
+}
+function loadReference() {
+  const sol = prob().referenceSolution, pos = autoLayout(sol.components, sol.edges), map = {};
+  const nodes = sol.components.map(c => { const id = 'n' + uid++; map[c.id] = id; return { id, type: c.type, label: c.label.replace(/\s*\(.*?\)\s*/g, ' ').trim(), x: pos[c.id].x, y: pos[c.id].y, replicas: Math.min(c.replicas || 1, 9), purpose: c.purpose }; });
+  const edges = sol.edges.map(e => ({ id: 'e' + uid++, from: map[e.from], to: map[e.to], label: e.label, async: !!e.async }));
+  state.designs[state.pid] = { nodes, edges }; state.sel = null; state.from = null;
+}
+
+/* ---------- render: header / palette / toolbar ---------- */
+function renderProbs() {
+  const lv = prob().difficulty;
+  const levels = [1, 2, 3, 4].map(l => `<button type="button" class="lvlbtn" data-lvl="${l}" aria-pressed="${l === lv}"><b>L${l}</b> ${LEVEL_NAMES[l]} <span class="cnt">${PROBS.filter(p => p.difficulty === l).length}</span></button>`).join('');
+  const list = PROBS.filter(p => p.difficulty === lv).map(p => `<button type="button" class="prob" data-pid="${p.id}" aria-pressed="${p.id === state.pid}">${esc(p.title.replace(/^Design (a |an )?/, '').replace(/\s*\(.*\)/, ''))}</button>`).join('');
+  $('probs').innerHTML = `<div class="levels">${levels}</div><div class="plist">${list}</div>`;
+}
+function renderPalette() {
+  const p = prob(), cats = {};
+  COMPS.forEach(c => (cats[c.category] = cats[c.category] || []).push(c));
+  $('palette').innerHTML = `<div><div class="eyebrow">Level ${p.difficulty} · ${LEVEL_NAMES[p.difficulty]}</div><p class="muted" style="margin:4px 0 0;font-size:12px">Click a component to drop it on the canvas. Higher-level components unlock as problems get harder.</p></div>` +
+    Object.entries(cats).map(([cat, list]) => `<div class="grp"><div class="eyebrow">${cat}</div>${list.map(c => {
+      const locked = c.unlockLevel > p.difficulty;
+      return `<button type="button" class="pbtn cat-${cat}" data-add="${c.type}" ${locked ? 'disabled' : ''}><i class="sw"></i><span>${esc(c.label)}</span>${locked ? `<span class="lock">L${c.unlockLevel}</span>` : ''}</button>`;
+    }).join('')}</div>`).join('');
+}
+function renderToolbar() {
+  const d = design(), msg = state.mode === 'connect' ? (state.from ? 'Click the target component' : 'Click the source component') : `${d.nodes.length} components · ${d.edges.length} connections`;
+  $('toolbar').innerHTML = `<button type="button" class="tbtn" data-mode="select" aria-pressed="${state.mode === 'select'}">Select / move</button>
+    <button type="button" class="tbtn" data-mode="connect" aria-pressed="${state.mode === 'connect'}">Connect</button>
+    <button type="button" class="tbtn" data-act="clear">${state.clearStep ? 'Confirm clear' : 'Clear canvas'}</button>
+    <span class="status">${msg}</span>`;
+  $('cv').parentElement.classList.toggle('cmode', state.mode === 'connect');
+}
+
+/* ---------- render: canvas ---------- */
+function edgeGeom(e, byId, hasRev) {
+  const a = byId[e.from], b = byId[e.to]; if (!a || !b) return null;
+  let dx = b.x - a.x, dy = b.y - a.y; const len = Math.hypot(dx, dy) || 1;
+  const clip = (ddx, ddy, pad) => { const t = Math.min((NW / 2 + pad) / (Math.abs(ddx) || 1e-6), (NH / 2 + pad) / (Math.abs(ddy) || 1e-6)); return [ddx * t, ddy * t]; };
+  const ox = hasRev ? -dy / len * 7 : 0, oy = hasRev ? dx / len * 7 : 0;
+  const [sx, sy] = clip(dx, dy, 1), [tx, ty] = clip(-dx, -dy, 5);
+  return { x1: a.x + sx + ox, y1: a.y + sy + oy, x2: b.x + tx + ox, y2: b.y + ty + oy };
+}
+function renderCanvas() {
+  const d = design(), byId = Object.fromEntries(d.nodes.map(n => [n.id, n]));
+  const pairs = new Set(d.edges.map(e => e.from + '>' + e.to));
+  W = Math.max(1200, d.nodes.reduce((m, n) => Math.max(m, n.x), 0) + NW / 2 + 40);
+  $('cv').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let out = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>`;
+  if (!d.nodes.length) out += `<text class="empty" x="${W / 2}" y="${H / 2 - 6}" text-anchor="middle">Empty canvas. Add components from the palette,</text><text class="empty" x="${W / 2}" y="${H / 2 + 14}" text-anchor="middle">then use Connect to draw request flows.</text>`;
+  d.edges.forEach(e => {
+    if (e.from === e.to) return;
+    const g = edgeGeom(e, byId, pairs.has(e.to + '>' + e.from)); if (!g) return;
+    out += `<g class="edge ${e.async ? 'async' : ''} ${state.sel && state.sel.id === e.id ? 'sel' : ''}" data-edge="${e.id}"><title>${esc(e.label || (e.async ? 'async' : 'sync'))}</title><line class="hit" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"/><line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" marker-end="url(#ah)"/></g>`;
+  });
+  d.nodes.forEach(n => {
+    const c = CTYPE[n.type], lab = n.label.length > 21 ? n.label.slice(0, 20) + '…' : n.label;
+    out += `<g class="node cat-${c.category} ${state.sel && state.sel.id === n.id ? 'sel' : ''} ${state.from === n.id ? 'from' : ''}" data-node="${n.id}" transform="translate(${n.x - NW / 2},${n.y - NH / 2})"><title>${esc(n.label)}${n.purpose ? ' — ' + esc(n.purpose) : ''}</title>
+      <rect class="body" width="${NW}" height="${NH}" rx="6"/><rect class="mark" x="9" y="${NH / 2 - 5}" width="9" height="9" rx="2"/>
+      <text class="ttl" x="26" y="19">${esc(lab)}</text><text class="sub" x="26" y="34">${esc(n.type)}</text>
+      ${n.replicas > 1 ? `<text class="rep" x="${NW - 8}" y="34" text-anchor="end">×${n.replicas}</text>` : ''}</g>`;
+  });
+  $('cv').innerHTML = out;
+}
+
+/* ---------- render: inspector ---------- */
+function renderInspector() {
+  const d = design(), el = $('inspector'), s = state.sel;
+  if (s && s.kind === 'node') {
+    const n = d.nodes.find(x => x.id === s.id); if (!n) { state.sel = null; return renderInspector(); }
+    el.innerHTML = `<span class="eyebrow">${esc(CTYPE[n.type].label)}</span><label>Label <input type="text" id="i-label" value="${esc(n.label)}"></label>
+      <label>Replicas <input type="number" id="i-rep" min="1" max="99" value="${n.replicas || 1}"></label><button type="button" class="danger" data-act="del">Delete</button>`;
+  } else if (s && s.kind === 'edge') {
+    const e = d.edges.find(x => x.id === s.id); if (!e) { state.sel = null; return renderInspector(); }
+    el.innerHTML = `<span class="eyebrow">Connection</span><label>Label <input type="text" id="i-elabel" value="${esc(e.label)}" placeholder="e.g. cache lookup"></label>
+      <label><input type="checkbox" id="i-async" ${e.async ? 'checked' : ''}> Asynchronous (queue / event)</label><button type="button" class="danger" data-act="del">Delete</button>`;
+  } else {
+    el.innerHTML = `<span class="muted">Select a component or connection to rename it, set replicas, or mark a flow asynchronous. Delete key removes the selection.</span>`;
+  }
+}
+
+/* ---------- render: side panel ---------- */
+function renderTabs() {
+  const tabs = [['brief', 'Brief'], ['score', 'Score'], ['interview', 'Interviewer'], ['ref', 'Reference']];
+  $('tabs').innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" class="tab" data-tab="${k}" aria-selected="${state.tab === k}">${l}</button>`).join('');
+}
+function paneBrief(p) {
+  const rv = state.revealed[p.id] || {}, hn = state.hints[p.id] || 0;
+  return `<div><div class="eyebrow">L${p.difficulty} · ${LEVEL_NAMES[p.difficulty]} · ~${p.estimatedMinutes} min</div><h2>${esc(p.title)}</h2></div>
+  <p>${esc(p.statement.prompt)}</p>
+  <div><h3>Functional requirements</h3><ul>${p.statement.functionalRequirements.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div><h3>Non-functional requirements</h3><ul>${p.statement.nonFunctionalRequirements.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div><h3>Ask the interviewer</h3><p class="muted" style="font-size:12px;margin-bottom:6px">Canned answers like these let an AI interviewer respond consistently. Click a question to reveal the answer.</p>
+  <div class="qa">${p.statement.clarifyingQuestions.map((q, i) => `<button type="button" class="q" data-q="${i}">${esc(q.question)}${rv[i] ? `<span class="a">${esc(q.answer)}</span>` : ''}</button>`).join('')}</div></div>
+  <div><h3>Hints</h3>${hn ? `<ul>${p.hints.slice(0, hn).map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '<p class="muted" style="font-size:12px">No hints used. Each hint would cost points in a timed attempt.</p>'}
+  ${hn < p.hints.length ? `<button type="button" class="btn ghost" data-act="hint" style="margin-top:8px">Show hint ${hn + 1} of ${p.hints.length}</button>` : ''}</div>
+  <div><h3>Concepts</h3><p>${p.concepts.map(c => `<span class="chip">${esc(c)}</span>`).join(' ')}</p></div>`;
+}
+function paneScore(p) {
+  const d = design(); let got = 0, tot = 0, aiW = 0;
+  const rows = p.rubric.map(r => {
+    if (r.check.kind === 'deterministic') {
+      const ok = runCheck(r.check, d.nodes, d.edges); tot += r.weight; if (ok) got += r.weight;
+      return `<div class="crit"><span class="chip ${ok ? 'pass' : 'miss'}">${ok ? 'pass' : 'miss'}</span><div>${esc(DET_TEXT(r.check))}<div class="muted" style="font-size:11.5px">${esc(r.description)}</div></div><span class="w">${r.weight} pt</span></div>`;
+    }
+    aiW += r.weight;
+    return `<div class="crit"><span class="chip ai">AI panel</span><div>${esc(r.description)}<details><summary>What a full-marks answer contains</summary><ul>${r.check.expectedPoints.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div><span class="w">${r.weight} pt</span></div>`;
+  });
+  const pct = Math.round(got / tot * 100);
+  return `<div><div class="eyebrow">Automated structure checks</div><div style="display:flex;align-items:baseline;gap:10px;margin:6px 0"><span class="big">${got}<span class="muted" style="font-size:16px"> / ${tot}</span></span><span class="muted">${pct}% of the points a graph can prove</span></div><div class="meter"><i style="width:${pct}%"></i></div></div>
+  <p class="note">The other ${aiW} points (requirements, estimation, deep dives, trade-offs) are graded by the LLM panel from the student's written answers and spoken reasoning. They are listed below with the exact points the grader looks for.</p>
+  <div>${rows.join('')}</div>`;
+}
+function paneInterview(p) {
+  const tiers = {1: 'Tier 1 · Clarify', 2: 'Tier 2 · Challenge', 3: 'Tier 3 · Stress'};
+  return `<div><h2>Interviewer script</h2><p class="muted" style="font-size:12.5px;margin-top:4px">This is the structured data the future agentic panel will read: escalating follow-ups, what a good answer must include, and red flags. Students never receive this view.</p></div>
+  ${[1, 2, 3].map(t => `<div class="tier"><h3>${tiers[t]}</h3>${p.followUps.filter(f => f.tier === t).map(f => `<div class="fu">${esc(f.question)}<details><summary>Expected points</summary><ul>${f.expectedPoints.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>`).join('')}</div>`).join('')}
+  <div><h3>Red flags</h3><ul>${p.redFlags.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div><h3>Common mistakes</h3><ul>${p.commonMistakes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+function paneRef(p) {
+  const s = p.referenceSolution;
+  return `<div><h2>Reference answer</h2><p style="margin-top:6px">${esc(s.summary)}</p></div>
+  <div><button type="button" class="btn" data-act="ref">${state.refStep ? 'Replace my design? Click to confirm' : 'Load reference onto canvas'}</button></div>
+  <div><h3>Capacity estimate</h3><p class="muted" style="font-size:12px;margin:4px 0 6px">Each formula is re-computed by the validator, so the numbers cannot drift from the math.</p>
+  <div class="scroll-x"><table><thead><tr><th>Quantity</th><th style="text-align:right">Result</th></tr></thead><tbody>${p.scale.estimates.map(e => `<tr><td><b>${esc(e.name)}</b><div class="mono muted" style="font-size:11px">${esc(e.formula)}</div><div class="muted">${esc(e.explanation)}</div></td><td class="num">${esc(fmt(e.value, e.unit))}</td></tr>`).join('')}</tbody></table></div></div>
+  <div><h3>Key decisions</h3>${s.keyDecisions.map(k => `<div style="margin-top:8px"><b>${esc(k.decision)}:</b> ${esc(k.chosen)}<div class="muted" style="font-size:12.5px">Alternatives: ${esc(k.alternatives.join('; '))}. ${esc(k.tradeoff)}</div></div>`).join('')}</div>
+  <div><h3>Failure modes</h3>${s.failureModes.map(f => `<div style="margin-top:8px"><b>${esc(f.failure)}</b><div class="muted" style="font-size:12.5px">${esc(f.impact)} → ${esc(f.mitigation)}</div></div>`).join('')}</div>
+  <div><h3>Status</h3><p><span class="chip">${esc(p.reviewStatus)}</span> <span class="muted" style="font-size:12px">Needs human review before it is marked reviewed.</span></p></div>`;
+}
+function renderPane() {
+  const p = prob();
+  $('pane').innerHTML = { brief: paneBrief, score: paneScore, interview: paneInterview, ref: paneRef }[state.tab](p);
+}
+function renderAll() { renderProbs(); renderPalette(); renderToolbar(); renderCanvas(); renderInspector(); renderTabs(); renderPane(); }
+
+/* ---------- interaction ---------- */
+function addNode(type) {
+  const d = design(), i = d.nodes.length, c = CTYPE[type];
+  d.nodes.push({ id: 'n' + uid++, type, label: c.label.replace(/\s*\(.*?\)\s*/g, ' ').trim(), x: 110 + (i % 6) * 190, y: 90 + Math.floor(i / 6) * 120 + (i % 2) * 28, replicas: 1 });
+  state.sel = { kind: 'node', id: d.nodes[d.nodes.length - 1].id };
+  renderToolbar(); renderCanvas(); renderInspector(); if (state.tab === 'score') renderPane();
+}
+function svgPoint(ev) { const s = $('cv'), pt = s.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(s.getScreenCTM().inverse()); }
+let drag = null;
+$('cv').addEventListener('pointerdown', ev => {
+  const nodeEl = ev.target.closest('[data-node]'), edgeEl = ev.target.closest('[data-edge]'), d = design();
+  if (nodeEl) {
+    const id = nodeEl.dataset.node;
+    if (state.mode === 'connect') {
+      if (!state.from) state.from = id;
+      else if (state.from !== id) {
+        if (!d.edges.some(e => e.from === state.from && e.to === id)) d.edges.push({ id: 'e' + uid++, from: state.from, to: id, label: '', async: false });
+        state.from = null;
+      } else state.from = null;
+      renderToolbar(); renderCanvas(); if (state.tab === 'score') renderPane(); return;
+    }
+    const n = d.nodes.find(x => x.id === id), p = svgPoint(ev);
+    drag = { id, dx: n.x - p.x, dy: n.y - p.y, moved: false };
+    state.sel = { kind: 'node', id }; $('cv').setPointerCapture(ev.pointerId); renderCanvas(); renderInspector();
+  } else if (edgeEl) { state.sel = { kind: 'edge', id: edgeEl.dataset.edge }; renderCanvas(); renderInspector(); }
+  else { state.sel = null; state.from = null; renderToolbar(); renderCanvas(); renderInspector(); }
+});
+$('cv').addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const n = design().nodes.find(x => x.id === drag.id), p = svgPoint(ev);
+  n.x = Math.max(NW / 2, Math.min(W - NW / 2, p.x + drag.dx)); n.y = Math.max(NH / 2, Math.min(H - NH / 2, p.y + drag.dy));
+  drag.moved = true; renderCanvas();
+});
+const endDrag = () => { drag = null; };
+$('cv').addEventListener('pointerup', endDrag); $('cv').addEventListener('pointercancel', endDrag);
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.dataset.lvl) { state.pid = PROBS.find(p => p.difficulty == t.dataset.lvl).id; state.sel = null; state.from = null; state.refStep = false; renderAll(); }
+  else if (t.dataset.pid) { state.pid = t.dataset.pid; state.sel = null; state.from = null; state.refStep = false; renderAll(); }
+  else if (t.dataset.add) addNode(t.dataset.add);
+  else if (t.dataset.mode) { state.mode = t.dataset.mode; state.from = null; renderToolbar(); renderCanvas(); }
+  else if (t.dataset.tab) { state.tab = t.dataset.tab; state.refStep = false; renderTabs(); renderPane(); }
+  else if (t.dataset.q !== undefined) { const r = state.revealed[state.pid] = state.revealed[state.pid] || {}; r[t.dataset.q] = !r[t.dataset.q]; renderPane(); }
+  else if (t.dataset.act === 'hint') { state.hints[state.pid] = (state.hints[state.pid] || 0) + 1; renderPane(); }
+  else if (t.dataset.act === 'clear') {
+    if (!state.clearStep) { state.clearStep = true; setTimeout(() => { state.clearStep = false; renderToolbar(); }, 3000); }
+    else { state.designs[state.pid] = { nodes: [], edges: [] }; state.sel = null; state.from = null; state.clearStep = false; renderToolbar(); renderCanvas(); renderInspector(); if (state.tab === 'score') renderPane(); return; }
+    renderToolbar();
+  }
+  else if (t.dataset.act === 'ref') {
+    if (!state.refStep) { state.refStep = true; renderPane(); }
+    else { loadReference(); state.refStep = false; state.tab = 'score'; renderAll(); }
+  }
+  else if (t.dataset.act === 'del') deleteSel();
+});
+function deleteSel() {
+  const d = design(), s = state.sel; if (!s) return;
+  if (s.kind === 'node') { d.nodes = d.nodes.filter(n => n.id !== s.id); d.edges = d.edges.filter(e => e.from !== s.id && e.to !== s.id); }
+  else d.edges = d.edges.filter(e => e.id !== s.id);
+  state.sel = null; renderToolbar(); renderCanvas(); renderInspector(); if (state.tab === 'score') renderPane();
+}
+document.addEventListener('input', ev => {
+  const d = design(), s = state.sel; if (!s) return;
+  if (ev.target.id === 'i-label') { d.nodes.find(n => n.id === s.id).label = ev.target.value || '(unnamed)'; renderCanvas(); }
+  else if (ev.target.id === 'i-rep') { d.nodes.find(n => n.id === s.id).replicas = Math.max(1, parseInt(ev.target.value) || 1); renderCanvas(); if (state.tab === 'score') renderPane(); }
+  else if (ev.target.id === 'i-elabel') { d.edges.find(e => e.id === s.id).label = ev.target.value; }
+  else if (ev.target.id === 'i-async') { d.edges.find(e => e.id === s.id).async = ev.target.checked; renderCanvas(); if (state.tab === 'score') renderPane(); }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') { state.from = null; state.mode = 'select'; renderToolbar(); renderCanvas(); }
+  if ((ev.key === 'Delete' || ev.key === 'Backspace') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { ev.preventDefault(); deleteSel(); }
+});
+$('themebtn').addEventListener('click', () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+});
+renderAll();
+</script>

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "notification-system",
+  "title": "Design a Notification System (push, SMS, email)",
+  "difficulty": 2,
+  "estimatedMinutes": 45,
+  "tags": ["async", "multi-channel", "retries", "third-party"],
+  "concepts": ["message-queues", "idempotency", "backpressure", "capacity-estimation", "reliability-observability", "caching"],
+  "statement": {
+    "prompt": "Design a platform that lets internal services send notifications (mobile push, SMS, email) to users. It must honor user preferences, retry failures, avoid duplicates, and absorb large bursts such as a marketing campaign sent to millions of users.",
+    "functionalRequirements": [
+      "Internal services call an API to send a notification to a user (or a list of users) on one or more channels.",
+      "Respect user preferences (opt-out per channel and category) and quiet hours.",
+      "Support scheduled and templated notifications.",
+      "Track delivery status (queued, sent, delivered, failed)."
+    ],
+    "nonFunctionalRequirements": [
+      "Soft real time: transactional notifications (OTP) within seconds; campaigns may take minutes.",
+      "At-least-once delivery with deduplication so users do not receive the same message twice.",
+      "Survives third-party provider outages without losing notifications.",
+      "Scales to bursts without affecting latency of transactional messages."
+    ],
+    "outOfScope": ["Building the provider integrations themselves (APNs/FCM/SMS carriers)", "In-app notification inbox UI", "A/B testing of content"],
+    "clarifyingQuestions": [
+      {"question": "How many notifications per day, and what is the burst shape?", "answer": "About 1 billion per day, with peaks 5x the average during campaigns.", "reveals": "throughput and burst handling"},
+      {"question": "What is the channel mix?", "answer": "Roughly 70% push, 20% email and 10% SMS.", "reveals": "per-channel capacity and SMS cost"},
+      {"question": "Are some notifications more urgent than others?", "answer": "Yes. OTP and security alerts must not wait behind marketing sends.", "reveals": "priority queues"},
+      {"question": "Is losing a notification acceptable? Is a duplicate?", "answer": "Rarely lose. Duplicates are annoying so we try to avoid them but accept very rare ones.", "reveals": "at-least-once plus idempotency"},
+      {"question": "Do users have preferences we must check?", "answer": "Yes: channel opt-outs, categories and quiet hours.", "reveals": "preference lookup on the hot path"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"notifications_per_day": 1000000000, "seconds_per_day": 86400, "peak_factor": 5, "push_share": 0.7, "sms_share": 0.1, "worker_throughput_per_sec": 500, "log_bytes": 300, "log_retention_days": 30},
+    "estimates": [
+      {"name": "avg_qps", "formula": "notifications_per_day / seconds_per_day", "value": 11570, "unit": "msgs/s", "explanation": "About 11.6K msgs/s on average."},
+      {"name": "peak_qps", "formula": "avg_qps * peak_factor", "value": 57850, "unit": "msgs/s", "explanation": "About 57.9K msgs/s at campaign peak: the queue must buffer and workers scale out."},
+      {"name": "peak_push_qps", "formula": "peak_qps * push_share", "value": 40500, "unit": "msgs/s", "explanation": "Push is the largest channel at 40.5K msgs/s."},
+      {"name": "push_workers", "formula": "peak_push_qps / worker_throughput_per_sec", "value": 81, "unit": "workers", "explanation": "At ~500 sends/s per worker, plan about 81 workers push workers (before headroom)."},
+      {"name": "sms_per_day", "formula": "notifications_per_day * sms_share", "value": 100000000, "unit": "sms/day", "explanation": "100M sms/day: SMS is expensive per message, so rate limits and preference checks directly save money."},
+      {"name": "log_storage", "formula": "notifications_per_day * log_bytes * log_retention_days", "value": 9000000000000, "unit": "bytes", "explanation": "Status logs for 30 days need about 9 TB: use a partitioned store with TTL."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Producers call the Notification API, which validates, looks up preferences (cached), de-duplicates by an idempotency key, writes a record, and publishes to a per-channel (and per-priority) message queue. Channel workers consume from their queue, render the template, call the external provider (APNs/FCM, SMS gateway, email service), and update delivery status. Failures retry with exponential backoff and land in a dead-letter queue after N attempts. A scheduler triggers scheduled sends. Providers send delivery receipts via webhooks to update status.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Producer services", "purpose": "Internal services requesting notifications."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads API traffic.", "replicas": 2},
+      {"id": "api", "type": "app_service", "label": "Notification API", "purpose": "Validates, checks preferences, dedupes, enqueues.", "replicas": 6},
+      {"id": "sched", "type": "scheduler", "label": "Scheduler", "purpose": "Releases scheduled notifications at their send time.", "replicas": 2},
+      {"id": "prefs", "type": "sql_db", "label": "Users / preferences DB", "purpose": "Device tokens, contact info, opt-outs.", "replicas": 2},
+      {"id": "cache", "type": "cache", "label": "Preference + dedupe cache", "purpose": "Hot preference lookups and idempotency keys with TTL.", "replicas": 3},
+      {"id": "q_push", "type": "message_queue", "label": "Push queue", "purpose": "Buffer for push sends (priority lanes).", "replicas": 3},
+      {"id": "q_sms", "type": "message_queue", "label": "SMS queue", "purpose": "Buffer for SMS sends.", "replicas": 3},
+      {"id": "q_email", "type": "message_queue", "label": "Email queue", "purpose": "Buffer for email sends.", "replicas": 3},
+      {"id": "w_push", "type": "worker", "label": "Push workers", "purpose": "Render and send via push providers; retry/backoff.", "replicas": 90},
+      {"id": "w_sms", "type": "worker", "label": "SMS workers", "purpose": "Send via SMS gateway with rate limits.", "replicas": 20},
+      {"id": "w_email", "type": "worker", "label": "Email workers", "purpose": "Send via email provider.", "replicas": 30},
+      {"id": "ext_push", "type": "external_service", "label": "APNs / FCM", "purpose": "Mobile push providers."},
+      {"id": "ext_sms", "type": "external_service", "label": "SMS gateway", "purpose": "Carrier aggregator."},
+      {"id": "ext_email", "type": "external_service", "label": "Email provider", "purpose": "SMTP/API email delivery."},
+      {"id": "log", "type": "nosql_db", "label": "Notification log", "purpose": "Per-notification status and history with TTL.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "POST /notifications", "protocol": "HTTPS"},
+      {"from": "lb", "to": "api", "label": "route", "protocol": "HTTP"},
+      {"from": "sched", "to": "api", "label": "trigger due sends", "protocol": "HTTP"},
+      {"from": "api", "to": "cache", "label": "prefs + idempotency check", "protocol": "RESP"},
+      {"from": "api", "to": "prefs", "label": "prefs on cache miss", "protocol": "SQL"},
+      {"from": "api", "to": "q_push", "label": "enqueue push", "protocol": "async", "async": true},
+      {"from": "api", "to": "q_sms", "label": "enqueue sms", "protocol": "async", "async": true},
+      {"from": "api", "to": "q_email", "label": "enqueue email", "protocol": "async", "async": true},
+      {"from": "q_push", "to": "w_push", "label": "consume", "protocol": "async", "async": true},
+      {"from": "q_sms", "to": "w_sms", "label": "consume", "protocol": "async", "async": true},
+      {"from": "q_email", "to": "w_email", "label": "consume", "protocol": "async", "async": true},
+      {"from": "w_push", "to": "ext_push", "label": "send", "protocol": "HTTPS"},
+      {"from": "w_sms", "to": "ext_sms", "label": "send", "protocol": "HTTPS"},
+      {"from": "w_email", "to": "ext_email", "label": "send", "protocol": "HTTPS"},
+      {"from": "w_push", "to": "log", "label": "status updates", "protocol": "KV API"},
+      {"from": "w_sms", "to": "log", "label": "status updates", "protocol": "KV API"},
+      {"from": "w_email", "to": "log", "label": "status updates", "protocol": "KV API"}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/notifications", "request": "{ idempotencyKey, userId|userIds, template, params, channels?, priority, sendAt? }", "response": "202 { notificationId }", "description": "Accepts and enqueues; returns before delivery. Duplicate idempotencyKey returns the original id."},
+      {"method": "GET", "path": "/api/v1/notifications/{id}", "response": "{ status, attempts[], deliveredAt? }", "description": "Delivery status."},
+      {"method": "POST", "path": "/webhooks/{provider}", "request": "provider receipt", "response": "200", "description": "Delivery receipts update status."}
+    ],
+    "dataModel": [
+      {"entity": "UserContact", "store": "prefs", "fields": ["userId (PK)", "deviceTokens[]", "email", "phone", "optOuts{channel,category}", "quietHours", "timezone"], "keysAndIndexes": "PK userId.", "rationale": "Relational and small per user; read-mostly, cached."},
+      {"entity": "NotificationLog", "store": "log", "fields": ["notificationId (PK)", "userId", "channel", "status", "attempts", "providerMsgId", "createdAt"], "keysAndIndexes": "Partition by notificationId; secondary lookup by (userId, createdAt) if needed. TTL 30 days.", "rationale": "Write-heavy append/update workload at hundreds of thousands of rows per second: wide-column/KV store."},
+      {"entity": "IdempotencyKey", "store": "cache", "fields": ["key -> notificationId (TTL 24h)"], "keysAndIndexes": "Redis SETNX with TTL.", "rationale": "Cheap duplicate suppression at the API edge."}
+    ],
+    "keyDecisions": [
+      {"decision": "Decouple send from request", "chosen": "Queue per channel with priority lanes", "alternatives": ["Send synchronously from the API", "One shared queue"], "tradeoff": "Synchronous sends couple API latency to slow providers and lose messages on crash. Separate queues isolate a slow SMS provider from push, and priority lanes keep OTP from queuing behind a campaign."},
+      {"decision": "Delivery guarantee", "chosen": "At-least-once with idempotency keys and status checks", "alternatives": ["At-most-once", "Exactly-once"], "tradeoff": "At-most-once loses messages on crash; true exactly-once across third parties is impossible. At-least-once plus dedupe makes duplicates very rare."},
+      {"decision": "Retry strategy", "chosen": "Exponential backoff with jitter, max attempts, then dead-letter queue", "alternatives": ["Immediate infinite retry"], "tradeoff": "Immediate retries hammer a struggling provider. Backoff plus DLQ protects providers and preserves failed messages for inspection."},
+      {"decision": "Where to check preferences", "chosen": "In the API before enqueue (cached)", "alternatives": ["In workers at send time"], "tradeoff": "Checking early avoids queueing work that will be dropped; re-check quiet hours at send time for delayed messages."}
+    ],
+    "bottlenecks": ["Provider rate limits (APNs/FCM/SMS carriers).", "Campaign bursts overwhelming a single queue partition.", "Preference lookups at 58K/s peak without a cache."],
+    "failureModes": [
+      {"failure": "Third-party provider outage", "impact": "Messages pile up in that channel's queue.", "mitigation": "Per-provider circuit breaker, backoff, secondary provider failover, queue retains messages; alert on depth."},
+      {"failure": "Worker crashes after sending but before acking", "impact": "Message redelivered, duplicate send.", "mitigation": "Check notification status/idempotency before sending; provider-side dedupe key where supported."},
+      {"failure": "Poison message repeatedly failing", "impact": "Blocks the queue head.", "mitigation": "Max attempts, DLQ, separate retry queue."},
+      {"failure": "Campaign floods the system", "impact": "Transactional messages delayed.", "mitigation": "Separate priority queues and worker pools; rate-limit campaign producers."}
+    ],
+    "scalingPath": ["Single queue and worker pool covers early volume.", "Split by channel and priority; autoscale workers on queue depth.", "Partition queues by user hash to scale throughput.", "Add multi-provider failover and regional deployments for latency and data residency."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Channels, priorities, guarantees, preferences.", "check": {"kind": "llm", "expectedPoints": ["Channel mix and volume", "Urgent vs bulk priority", "Delivery guarantee and duplicates", "User preferences/quiet hours"], "partialCredit": "Half if only volume asked."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "QPS, burst, worker counts, SMS cost awareness.", "check": {"kind": "llm", "expectedPoints": ["Average about 11.6K/s and peak about 58K/s", "Per-channel split and worker sizing", "Log storage estimate"], "partialCredit": "Partial if peak ignored."}},
+    {"id": "hld-queue", "category": "high-level-design", "weight": 5, "description": "Message queues decouple the API from delivery.", "check": {"kind": "deterministic", "op": "hasType", "type": "message_queue"}},
+    {"id": "hld-async", "category": "high-level-design", "weight": 8, "description": "Workers consume from queues asynchronously.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "hld-ext", "category": "high-level-design", "weight": 5, "description": "Workers call external providers.", "check": {"kind": "deterministic", "op": "connected", "from": "worker", "to": "external_service"}},
+    {"id": "deep-reliability", "category": "deep-dive", "weight": 20, "description": "Retries, idempotency, DLQ, priority isolation.", "check": {"kind": "llm", "expectedPoints": ["At-least-once with idempotency key", "Exponential backoff with jitter and DLQ", "Priority lanes so OTP bypasses campaigns", "Provider outage handling with circuit breaker/failover"], "partialCredit": "Half if retries without dedupe."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "API with idempotency key and data model.", "check": {"kind": "llm", "expectedPoints": ["202 accepted semantics", "Idempotency key", "Status endpoint/webhooks", "Preferences and log schemas"], "partialCredit": "Half if no idempotency."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Sync vs async, guarantee levels, preference checks.", "check": {"kind": "llm", "expectedPoints": ["Why queues", "At-least-once vs exactly-once", "One queue vs per-channel/priority", "Check prefs early vs late"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Provider limits, scaling workers, monitoring.", "check": {"kind": "llm", "expectedPoints": ["Autoscale on queue depth", "Provider rate limits and backpressure", "Monitoring queue lag and failure rates", "Partitioning queues"], "partialCredit": "Partial for generic scaling."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Workers run with multiple replicas.", "check": {"kind": "deterministic", "op": "replicated", "type": "worker", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Why not call the push provider directly from the API request?", "expectedPoints": ["Provider latency and failures block the API", "Crash loses the message", "Cannot absorb bursts"]},
+    {"tier": 1, "question": "How do you stop the user receiving the same notification twice?", "expectedPoints": ["Idempotency key at the API", "Status check before send, provider dedupe ids", "Accept rare duplicates under at-least-once"]},
+    {"tier": 2, "question": "The SMS provider is down for 30 minutes. What happens to other channels?", "expectedPoints": ["Separate queues isolate the failure", "Circuit breaker and backoff, optional failover provider", "Messages retained in queue; alert"]},
+    {"tier": 2, "question": "How do OTP messages avoid waiting behind a 10-million-user campaign?", "expectedPoints": ["Priority queues and dedicated workers", "Rate limit campaign producers", "Capacity reserved for high priority"]},
+    {"tier": 3, "question": "A worker sends the message, then dies before acknowledging. What does the user see?", "expectedPoints": ["Redelivery causes a duplicate", "Mitigate with status check and provider idempotency", "Document at-least-once"]},
+    {"tier": 3, "question": "Scheduled notifications for 9am local time across time zones create a spike each hour. How do you handle that?", "expectedPoints": ["Scheduler partitioned by send time", "Smooth with jitter, pre-enqueue, autoscale", "Per-timezone batches"]}
+  ],
+  "hints": ["What part of sending can be slow or fail outside your control?", "What do you put between the API and the providers?", "What if a message must not be sent twice but a worker can crash anytime?"],
+  "commonMistakes": ["Synchronous provider calls in the API.", "A single queue for every channel and priority.", "Retrying immediately forever.", "Ignoring user preferences or quiet hours.", "No dead-letter queue or visibility into failures."],
+  "redFlags": ["Promises exactly-once delivery without caveats.", "No plan for provider outages."],
+  "sources": [{"title": "Alex Xu, System Design Interview Vol. 1, chapter 10 (Design a Notification System)", "note": "Structure of queues and workers; numbers here are derived."}, {"title": "AWS SQS / Kafka documentation on dead-letter queues and at-least-once delivery", "note": "Mechanics of retries and redelivery."}],
+  "reviewStatus": "draft"
+}

@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "file-sync-dropbox-lite",
+  "title": "Design a File Sync Service (Dropbox-lite)",
+  "difficulty": 2,
+  "estimatedMinutes": 50,
+  "tags": ["storage", "sync", "chunking", "dedupe"],
+  "concepts": ["object-storage", "message-queues", "websockets", "capacity-estimation", "sql-vs-nosql"],
+  "statement": {
+    "prompt": "Design a service that keeps a user's folder in sync across their devices. Users add or edit files on one device and see the changes on the others. Files can be large, and bandwidth is limited, so the design must avoid re-uploading whole files for small edits.",
+    "functionalRequirements": [
+      "Upload, download, and update files; changes sync to the user's other devices.",
+      "Keep version history so users can restore previous versions.",
+      "Handle conflicts when the same file is edited on two devices.",
+      "Share a file or folder with another user."
+    ],
+    "nonFunctionalRequirements": [
+      "Reliable: no data loss, files must be durable.",
+      "Efficient: transfer only the changed parts of large files.",
+      "Sync notifications arrive within seconds.",
+      "Scales to tens of millions of users and petabytes of data."
+    ],
+    "outOfScope": ["Real-time collaborative editing", "Desktop client UI", "Full-text search over content"],
+    "clarifyingQuestions": [
+      {"question": "How many users and how much data per user?", "answer": "50 million users with 2 GB on average.", "reveals": "total storage"},
+      {"question": "How active are users and how large are changes?", "answer": "10 million DAU, each changing about 5 files per day; after chunk-level diffs, about 500 KB is uploaded per change.", "reveals": "ingest volume"},
+      {"question": "How many files does a user have?", "answer": "About 1,000 on average.", "reveals": "metadata scale"},
+      {"question": "Is deduplication across users acceptable?", "answer": "Yes at the block level; we estimate about 30% savings.", "reveals": "content-addressed blocks"},
+      {"question": "How do we resolve conflicting edits?", "answer": "Keep both: the later sync becomes a 'conflicted copy'.", "reveals": "conflict policy"}
+    ]
+  },
+  "scale": {
+    "assumptions": {"users": 50000000, "avg_bytes_per_user": 2000000000, "dedupe_ratio": 0.3, "dau": 10000000, "changes_per_user_day": 5, "bytes_per_change": 500000, "files_per_user": 1000, "bytes_per_file_meta": 500, "seconds_per_day": 86400, "block_bytes": 4000000},
+    "estimates": [
+      {"name": "raw_bytes", "formula": "users * avg_bytes_per_user", "value": 100000000000000000, "unit": "bytes", "explanation": "Raw logical data: 100 PB."},
+      {"name": "stored_bytes", "formula": "raw_bytes * (1 - dedupe_ratio)", "value": 70000000000000000, "unit": "bytes", "explanation": "After 30% block-level dedupe: about 70 PB in object storage (before replication or erasure coding overhead)."},
+      {"name": "daily_ingest_bytes", "formula": "dau * changes_per_user_day * bytes_per_change", "value": 25000000000000, "unit": "bytes/day", "explanation": "About 25 TB/day uploaded per day thanks to chunk-level diffs."},
+      {"name": "avg_ingest_bytes_per_sec", "formula": "daily_ingest_bytes / seconds_per_day", "value": 289400000, "unit": "bytes/s", "explanation": "About 289.4 MB/s of sustained ingest. Block uploads should go directly to object storage, not through app servers."},
+      {"name": "metadata_bytes", "formula": "users * files_per_user * bytes_per_file_meta", "value": 25000000000000, "unit": "bytes", "explanation": "File metadata totals about 25 TB: too big for one database, so shard by user."},
+      {"name": "blocks_for_avg_user", "formula": "avg_bytes_per_user / block_bytes", "value": 500, "unit": "blocks", "explanation": "An average user's 2 GB is about 500 blocks of 4 MB, so metadata must track block lists compactly."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "The desktop client splits files into 4 MB content-addressed blocks (hash per block). To sync a change, it sends the metadata service a new file version listing block hashes; the service replies with which blocks are missing; the client uploads only those blocks directly to object storage via presigned URLs. The metadata service commits the new version in a SQL database (sharded by user). A change event goes onto a queue and notifies the user's other devices through a long-lived connection (WebSocket gateway); those devices fetch the new block list and download only missing blocks, optionally from a CDN. Versions keep older block lists for restore; blocks are reference counted for garbage collection.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Sync client (desktop/mobile)", "purpose": "Watches folders, chunks files, hashes blocks, uploads/downloads."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Spreads API traffic.", "replicas": 2},
+      {"id": "gw", "type": "api_gateway", "label": "API Gateway", "purpose": "Auth, rate limits, routing."},
+      {"id": "meta_svc", "type": "app_service", "label": "Metadata Service", "purpose": "File tree, versions, block lists, sharing, presigned URLs.", "replicas": 20},
+      {"id": "sql", "type": "sql_db", "label": "Metadata DB (sharded by user)", "purpose": "Files, versions, block lists, ACLs with transactions.", "replicas": 3},
+      {"id": "blocks", "type": "object_store", "label": "Block store (content-addressed)", "purpose": "Durable storage of 4 MB blocks keyed by hash; deduped."},
+      {"id": "queue", "type": "message_queue", "label": "Change events queue", "purpose": "Publishes 'user X changed' events.", "replicas": 3},
+      {"id": "notify", "type": "websocket_gateway", "label": "Sync notification gateways", "purpose": "Long-lived connections that tell devices to sync.", "replicas": 20},
+      {"id": "gc", "type": "worker", "label": "Block GC / thumbnail workers", "purpose": "Reference counting, garbage collection of unreferenced blocks, background tasks.", "replicas": 5},
+      {"id": "cache", "type": "cache", "label": "Metadata cache", "purpose": "Hot folder listings and block existence checks.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "metadata API", "protocol": "HTTPS"},
+      {"from": "lb", "to": "gw", "label": "route", "protocol": "HTTP"},
+      {"from": "gw", "to": "meta_svc", "label": "commit version / list changes", "protocol": "HTTP"},
+      {"from": "meta_svc", "to": "sql", "label": "transactional metadata", "protocol": "SQL"},
+      {"from": "meta_svc", "to": "cache", "label": "hot metadata", "protocol": "RESP"},
+      {"from": "meta_svc", "to": "blocks", "label": "presign upload/download, existence check", "protocol": "HTTPS"},
+      {"from": "client", "to": "blocks", "label": "upload/download blocks via presigned URL", "protocol": "HTTPS"},
+      {"from": "meta_svc", "to": "queue", "label": "file changed event", "protocol": "async", "async": true},
+      {"from": "queue", "to": "notify", "label": "fan out to user's devices", "protocol": "async", "async": true},
+      {"from": "notify", "to": "client", "label": "sync hint over long-lived connection", "protocol": "WebSocket"},
+      {"from": "queue", "to": "gc", "label": "version/ref-count events", "protocol": "async", "async": true}
+    ],
+    "apiDesign": [
+      {"method": "POST", "path": "/api/v1/files/{fileId}/versions", "request": "{ baseVersion, blockHashes[], size, mtime }", "response": "200 { versionId, missingBlocks[] } or 409 conflict", "description": "Client proposes a new version; server says which blocks to upload. Commit finalizes after blocks arrive."},
+      {"method": "GET", "path": "/api/v1/changes?cursor={cursor}", "response": "{ changes[], nextCursor }", "description": "Per-user change feed. Devices sync from their last cursor."},
+      {"method": "POST", "path": "/api/v1/blocks/upload-urls", "request": "{ hashes[] }", "response": "{ urls: { hash: presignedUrl } }", "description": "Only for blocks the store does not already have."},
+      {"method": "POST", "path": "/api/v1/shares", "request": "{ path, userId, role }", "response": "201", "description": "Share a file or folder."}
+    ],
+    "dataModel": [
+      {"entity": "FileVersion", "store": "sql", "fields": ["fileId", "versionId", "ownerId", "path", "size", "blockHashes[]", "createdAt", "deviceId"], "keysAndIndexes": "PK (fileId, versionId); index (ownerId, path); shard by ownerId.", "rationale": "Needs transactions for commits and conflict checks."},
+      {"entity": "Block", "store": "blocks", "fields": ["hash (key)", "bytes", "refCount (tracked in SQL)"], "keysAndIndexes": "Key = SHA-256 of content.", "rationale": "Content addressing gives dedupe and integrity checks for free."},
+      {"entity": "ChangeLog", "store": "sql", "fields": ["ownerId", "seq (monotonic per user)", "fileId", "versionId", "type"], "keysAndIndexes": "PK (ownerId, seq).", "rationale": "Ordered per-user feed that each device reads from its cursor."}
+    ],
+    "keyDecisions": [
+      {"decision": "Chunking", "chosen": "Fixed 4 MB blocks with content hashes (optionally content-defined chunking)", "alternatives": ["Whole-file upload", "Content-defined variable chunks"], "tradeoff": "Whole-file upload wastes bandwidth on small edits. Fixed blocks are simple but an insertion shifts all later blocks; content-defined chunking fixes that at higher CPU and complexity."},
+      {"decision": "Where block bytes flow", "chosen": "Client talks directly to object storage via presigned URLs", "alternatives": ["Proxy through app servers"], "tradeoff": "Direct transfer removes huge bandwidth from app servers; the metadata service stays small and stateless."},
+      {"decision": "Metadata store", "chosen": "Sharded SQL by user", "alternatives": ["NoSQL"], "tradeoff": "Version commits and conflict checks want transactions, and all queries are per user, which shards cleanly."},
+      {"decision": "How devices learn about changes", "chosen": "Push a hint over a long-lived connection, then pull the change feed by cursor", "alternatives": ["Poll every few seconds"], "tradeoff": "Polling from millions of clients is wasteful; push hints plus pull make delivery reliable and efficient."},
+      {"decision": "Conflicts", "chosen": "Optimistic versioning with conflicted copies", "alternatives": ["Locking", "Auto-merge"], "tradeoff": "Locking breaks offline work; auto-merge works only for specific formats. Conflicted copies never lose data."}
+    ],
+    "bottlenecks": ["Metadata DB write throughput during large folder syncs.", "Object storage request rate for small blocks.", "Notification connection count."],
+    "failureModes": [
+      {"failure": "Upload interrupted mid-file", "impact": "Partial upload.", "mitigation": "Blocks are independent and resumable; version commits only after all blocks exist."},
+      {"failure": "Block store loses data", "impact": "Corrupt file.", "mitigation": "Replication / erasure coding across zones; verify hash on read."},
+      {"failure": "Two devices edit the same file offline", "impact": "Conflict.", "mitigation": "Base version check returns 409; client creates conflicted copy."},
+      {"failure": "GC deletes a block still needed", "impact": "Data loss.", "mitigation": "Reference counts with delayed deletion and verification; never delete within a safety window."}
+    ],
+    "scalingPath": ["Single server with disk and DB for a small team.", "Move blocks to object storage, add metadata service and queue.", "Shard metadata by user; add notification gateways.", "Add cross-region replication, CDN downloads, and content-defined chunking."]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 10, "description": "Sync semantics, versions, conflicts, sharing, scale.", "check": {"kind": "llm", "expectedPoints": ["Versioning and restore", "Conflict policy", "Large file efficiency", "Scale of users/data"], "partialCredit": "Half if conflicts ignored."}},
+    {"id": "est", "category": "estimation", "weight": 12, "description": "Storage, ingest, metadata size.", "check": {"kind": "llm", "expectedPoints": ["About 100 PB raw, 70 PB after dedupe", "About 25 TB/day ingest", "About 25 TB of metadata"], "partialCredit": "Partial if one is missing."}},
+    {"id": "hld-obj", "category": "high-level-design", "weight": 5, "description": "Object storage for file blocks.", "check": {"kind": "deterministic", "op": "hasType", "type": "object_store"}},
+    {"id": "hld-meta", "category": "high-level-design", "weight": 8, "description": "Metadata service with transactional DB.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "sql_db"}},
+    {"id": "hld-notify", "category": "high-level-design", "weight": 5, "description": "Push channel to notify devices.", "check": {"kind": "deterministic", "op": "hasType", "type": "websocket_gateway"}},
+    {"id": "deep-chunk", "category": "deep-dive", "weight": 20, "description": "Chunking, dedupe, delta sync, versioning and GC.", "check": {"kind": "llm", "expectedPoints": ["Block hashing and missing-block negotiation", "Direct upload via presigned URLs", "Versions as block lists", "Reference counting GC", "Resumable uploads"], "partialCredit": "Half for chunking without dedupe/GC."}},
+    {"id": "data-api", "category": "data-api", "weight": 10, "description": "Metadata schema and sync API.", "check": {"kind": "llm", "expectedPoints": ["Version commit with base version", "Change feed with cursor", "Blocks keyed by hash"], "partialCredit": "Half if sync feed missing."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 12, "description": "Chunk sizes, SQL vs NoSQL, conflict handling, push vs poll.", "check": {"kind": "llm", "expectedPoints": ["Fixed vs content-defined chunking", "Proxy vs direct upload", "Conflicted copies vs locking", "Push vs polling"], "partialCredit": "Partial for one."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 14, "description": "Durability, failures, scaling metadata.", "check": {"kind": "llm", "expectedPoints": ["Replication/erasure coding", "Sharding metadata by user", "Resumable transfers", "Safe garbage collection"], "partialCredit": "Partial for generic."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 4, "description": "Metadata service replicated.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "A user edits one paragraph in a 1 GB file. What gets uploaded?", "expectedPoints": ["Only changed 4 MB blocks", "Client diffs block hashes, server lists missing blocks"]},
+    {"tier": 1, "question": "Why not send file bytes through your application servers?", "expectedPoints": ["Bandwidth and cost", "Presigned direct upload", "Keep app tier small"]},
+    {"tier": 2, "question": "Two laptops edit the same file offline and then reconnect. What happens?", "expectedPoints": ["Base version mismatch gives 409", "Keep both, create conflicted copy", "No data loss"]},
+    {"tier": 2, "question": "Insert a byte at the start of a large file. What does fixed-size chunking do?", "expectedPoints": ["All later blocks shift and change hashes", "Content-defined chunking limits changes", "Trade-off in CPU and complexity"]},
+    {"tier": 3, "question": "How do you safely delete blocks no version references anymore?", "expectedPoints": ["Ref counts or mark-and-sweep", "Grace period", "Race with concurrent uploads of the same block"]},
+    {"tier": 3, "question": "A user with 5 million small files logs in on a new device. What breaks and how do you fix it?", "expectedPoints": ["Huge metadata sync", "Paginated change feed, lazy folder loading", "Placeholders / on-demand download"]}
+  ],
+  "hints": ["How can you avoid re-uploading unchanged data?", "Who should carry large file bytes: your servers or the storage service?", "How does device B find out device A changed something?"],
+  "commonMistakes": ["Whole-file uploads for every change.", "Streaming all bytes through app servers.", "Using file names or timestamps as identity instead of content hashes.", "Locking files instead of handling conflicts."],
+  "redFlags": ["No answer for large files with small edits.", "No mention of integrity or durability of stored data."],
+  "sources": [{"title": "Alex Xu, System Design Interview Vol. 1, chapter 15 (Design Google Drive)", "note": "Block servers, metadata DB and notification service pattern."}, {"title": "Dropbox tech blog: 'Streaming File Synchronization' and 'Rewriting the heart of our sync engine'", "note": "Chunking and sync design; verify specifics before citing."}],
+  "reviewStatus": "draft"
+}

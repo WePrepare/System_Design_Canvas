@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "id": "collaborative-docs",
+  "title": "Design Google Docs (real-time collaborative editing)",
+  "difficulty": 4,
+  "estimatedMinutes": 60,
+  "tags": ["real-time", "consistency", "ot-crdt", "websockets", "stateful"],
+  "concepts": ["crdt-ot", "websockets", "consensus", "distributed-locks", "eventual-consistency", "event-streaming", "sharding", "capacity-estimation"],
+  "statement": {
+    "prompt": "Design a collaborative document editor where multiple users edit the same document simultaneously and see each other's changes in near real time. Concurrent edits must converge to the same document for everyone, and no acknowledged edit may ever be lost.",
+    "functionalRequirements": [
+      "Multiple users can edit one document concurrently; edits appear for others within about 200 ms.",
+      "All replicas converge to an identical document regardless of operation arrival order.",
+      "Full revision history and the ability to restore an earlier version.",
+      "Presence: show collaborators' cursors and selections.",
+      "Edits made offline or during a brief disconnect are merged when the client reconnects."
+    ],
+    "nonFunctionalRequirements": [
+      "Local typing feels instant (client applies edits optimistically).",
+      "No acknowledged edit is ever lost (durability).",
+      "High availability for documents; a server failure must not corrupt a document.",
+      "Scales to tens of millions of concurrent connections."
+    ],
+    "outOfScope": ["Rich-text formatting semantics in detail", "Comments and suggestions UI", "Spreadsheets/slides", "Full-text search across documents"],
+    "clarifyingQuestions": [
+      {"question": "How many users are editing concurrently, and how many people edit a single document at once?", "answer": "About 10M concurrent connections; roughly 5M actively typing. A typical doc has about 2 editors; the hard cap is 100 per doc.", "reveals": "scale and per-document concurrency"},
+      {"question": "How frequently does an active editor generate operations?", "answer": "About one operation every 2 seconds on average after client-side batching (0.5 ops/s), ~100 bytes each.", "reveals": "op rate"},
+      {"question": "What consistency do we need between collaborators?", "answer": "Convergence: all clients end with an identical document. Intermediate states may differ briefly.", "reveals": "eventual consistency with convergence, not linearizable reads"},
+      {"question": "Do we need to support offline editing?", "answer": "Short disconnects (tens of seconds to minutes) yes; long-lived offline branches are out of scope for now.", "reveals": "client buffering + resync protocol"},
+      {"question": "Are server-side components allowed to be the source of truth, or must clients be peer-to-peer?", "answer": "Server-mediated is fine and preferred.", "reveals": "central sequencing per document is acceptable"}
+    ]
+  },
+  "scale": {
+    "assumptions": {
+      "concurrent_connections": 10000000,
+      "concurrent_editors": 5000000,
+      "ops_per_editor_sec": 0.5,
+      "op_bytes": 100,
+      "avg_editors_per_doc": 2,
+      "conn_per_gateway": 100000,
+      "avg_to_peak": 0.2,
+      "seconds_per_day": 86400
+    },
+    "estimates": [
+      {"name": "ops_qps", "formula": "concurrent_editors * ops_per_editor_sec", "value": 2500000, "unit": "ops/s", "explanation": "2.5M operations per second at peak across all documents."},
+      {"name": "active_docs", "formula": "concurrent_editors / avg_editors_per_doc", "value": 2500000, "unit": "docs", "explanation": "About 2.5M documents are being edited at any moment. Each op stream is tiny, so partitioning by document ID spreads load almost perfectly."},
+      {"name": "gateway_servers", "formula": "concurrent_connections / conn_per_gateway", "value": 100, "unit": "servers", "explanation": "Around 100 WebSocket gateway servers at 100K connections each (before redundancy and headroom)."},
+      {"name": "op_bandwidth_bytes", "formula": "ops_qps * op_bytes", "value": 250000000, "unit": "bytes/s", "explanation": "250 MB/s ingest of raw ops (before fan-out to other collaborators): comfortably handled by a partitioned log."},
+      {"name": "daily_op_bytes", "formula": "ops_qps * avg_to_peak * op_bytes * seconds_per_day", "value": 4320000000000, "unit": "bytes/day", "explanation": "Assuming the daily average is 20% of peak: about 4.3 TB of ops per day, so periodic snapshots + compaction of old ops are required."}
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Each document has exactly one authoritative 'document session' on a collaboration server (single-writer per doc), found by consistent hashing and protected by a lease in a coordination service. Clients keep a WebSocket to a gateway; the gateway routes ops to the owning session. The session assigns a total order to operations, applies Operational Transformation against concurrent ops, appends the transformed op durably to a log, and broadcasts it to all connected editors. Clients apply their own ops optimistically and transform incoming ones. Snapshots are produced periodically by workers; document state = latest snapshot + ops since. If the owner dies, another server takes the lease, rebuilds state from snapshot + log, and clients resync from their last acknowledged revision.",
+    "components": [
+      {"id": "client", "type": "client", "label": "Editor client", "purpose": "Optimistic local apply, op buffering, OT transform of remote ops, reconnect/resync."},
+      {"id": "lb", "type": "load_balancer", "label": "Load Balancer", "purpose": "Terminates TLS, spreads WebSocket upgrade requests.", "replicas": 3},
+      {"id": "gw", "type": "websocket_gateway", "label": "WebSocket Gateways", "purpose": "Hold persistent connections (~100K each), authenticate, route ops by docId to the owning session server.", "replicas": 100},
+      {"id": "collab", "type": "app_service", "label": "Collaboration (Document Session) Servers", "purpose": "Single-writer owner per doc: sequence ops, run OT, persist, broadcast.", "replicas": 60},
+      {"id": "coord", "type": "coordination_service", "label": "Coordination service (etcd/ZooKeeper)", "purpose": "Leases for document ownership with fencing tokens; membership for consistent hashing.", "replicas": 5},
+      {"id": "oplog", "type": "event_stream", "label": "Durable Op Log (partitioned by docId)", "purpose": "Append-only ordered ops per doc; source for snapshots, history, and recovery.", "replicas": 3},
+      {"id": "snapshotter", "type": "worker", "label": "Snapshot / Compaction Workers", "purpose": "Consume op log, write periodic snapshots, compact old ops, build revision history.", "replicas": 10},
+      {"id": "docdb", "type": "nosql_db", "label": "Document + Snapshot Store", "purpose": "Snapshots and compacted history keyed by (docId, revision).", "replicas": 3},
+      {"id": "meta", "type": "sql_db", "label": "Metadata / ACL DB", "purpose": "Doc ownership, sharing permissions, titles. Low write rate, needs transactions.", "replicas": 2},
+      {"id": "cache", "type": "cache", "label": "Hot document cache", "purpose": "Recently loaded doc state and ACL decisions for fast session start.", "replicas": 3},
+      {"id": "presence", "type": "pubsub", "label": "Presence Pub/Sub", "purpose": "Ephemeral cursor/selection broadcast; never persisted.", "replicas": 3}
+    ],
+    "edges": [
+      {"from": "client", "to": "lb", "label": "WSS upgrade", "protocol": "WebSocket"},
+      {"from": "lb", "to": "gw", "label": "sticky connection", "protocol": "WebSocket"},
+      {"from": "gw", "to": "collab", "label": "forward ops by docId", "protocol": "gRPC stream"},
+      {"from": "collab", "to": "gw", "label": "ack + broadcast transformed ops", "protocol": "gRPC stream"},
+      {"from": "collab", "to": "coord", "label": "acquire/renew doc lease + fencing token", "protocol": "etcd API"},
+      {"from": "collab", "to": "oplog", "label": "append op (durable before ack)", "protocol": "Kafka"},
+      {"from": "oplog", "to": "snapshotter", "label": "consume ops", "protocol": "async", "async": true},
+      {"from": "snapshotter", "to": "docdb", "label": "write snapshot", "protocol": "KV API"},
+      {"from": "collab", "to": "docdb", "label": "load latest snapshot on session start", "protocol": "KV API"},
+      {"from": "collab", "to": "cache", "label": "hot doc state / ACL cache", "protocol": "RESP"},
+      {"from": "collab", "to": "meta", "label": "permission check on open", "protocol": "SQL"},
+      {"from": "gw", "to": "presence", "label": "publish/subscribe cursors", "protocol": "pubsub"}
+    ],
+    "apiDesign": [
+      {"method": "WS", "path": "/ws/docs/{docId}?rev={lastRev}", "request": "client messages: { type: 'op', baseRev, clientOpId, ops[] }, { type: 'cursor', ... }", "response": "server messages: { type: 'ack', clientOpId, rev }, { type: 'op', rev, ops[], authorId }, { type: 'resync', snapshotRev }", "description": "Single bidirectional channel. baseRev is the last server revision the client had seen when generating the op; clientOpId makes retries idempotent."},
+      {"method": "GET", "path": "/api/v1/docs/{docId}/revisions", "response": "[{ rev, author, timestamp }]", "description": "Revision history list, paginated."},
+      {"method": "POST", "path": "/api/v1/docs/{docId}/restore", "request": "{ rev }", "response": "202", "description": "Restoring creates a new revision containing old content, history is never rewritten."},
+      {"method": "PUT", "path": "/api/v1/docs/{docId}/permissions", "request": "{ userId, role }", "response": "204", "description": "Share / ACL change; handled by metadata DB."}
+    ],
+    "dataModel": [
+      {"entity": "Operation (log entry)", "store": "oplog", "fields": ["docId (partition key)", "rev (monotonic per doc)", "authorId", "clientOpId (dedupe)", "ops[] (insert/delete/retain)", "timestamp"], "keysAndIndexes": "Partition by docId so each doc's ops are strictly ordered.", "rationale": "A per-document totally ordered log is the heart of OT: the server order IS the canonical order."},
+      {"entity": "Snapshot", "store": "docdb", "fields": ["docId", "rev", "content (compressed)", "createdAt"], "keysAndIndexes": "Key (docId, rev); latest-rev lookup.", "rationale": "Bounds recovery time: load nearest snapshot then replay ops after it."},
+      {"entity": "DocumentMeta + ACL", "store": "meta", "fields": ["docId", "ownerId", "title", "createdAt", "acl[(userId, role)]"], "keysAndIndexes": "PK docId; index on userId for 'docs shared with me'.", "rationale": "Relational data with transactional updates, low QPS."}
+    ],
+    "keyDecisions": [
+      {"decision": "Concurrency control algorithm", "chosen": "Operational Transformation with a central server order", "alternatives": ["CRDT (e.g. RGA/Yjs/Automerge)"], "tradeoff": "OT with a central sequencer keeps ops small and the transform logic simple (only client vs server), and is proven at Google scale; it needs a single authoritative server per doc. CRDTs work peer-to-peer and offline with no central order, but carry per-character metadata (memory/size overhead) and tombstone garbage collection. With a server-mediated requirement, OT is lean; CRDT is the better pick if long offline editing or P2P matters."},
+      {"decision": "Who orders operations for a document", "chosen": "Single-writer 'document session' per doc, chosen by consistent hashing and guarded by a lease", "alternatives": ["Multi-leader with conflict resolution", "Consensus (Raft/Paxos) group per document"], "tradeoff": "One writer per doc eliminates distributed ordering cost and keeps latency low; doc is unavailable briefly during owner failover. A Raft group per doc is far too heavy for millions of small docs; leases with fencing tokens give safety at a fraction of the cost."},
+      {"decision": "Durability point", "chosen": "Append to replicated log before acking the client", "alternatives": ["Ack after in-memory apply, flush asynchronously"], "tradeoff": "Adds a few ms of latency but guarantees no acknowledged edit is lost if the session server dies."},
+      {"decision": "Persistence format", "chosen": "Op log plus periodic snapshots", "alternatives": ["Store only full doc on each change", "Store only ops forever"], "tradeoff": "Full-doc writes amplify I/O; ops-only makes cold loads slow. Snapshot + tail gives fast loads, cheap writes, and complete history."},
+      {"decision": "Presence transport", "chosen": "Ephemeral pub/sub, not persisted", "alternatives": ["Store cursors in the op log"], "tradeoff": "Cursor updates are high-frequency and worthless after a few seconds; keeping them out of the log avoids bloat; loss on failure is harmless."}
+    ],
+    "bottlenecks": [
+      "Hot documents with many editors (hundreds): one session server must sequence and broadcast all ops; cap editors per doc and shard presence separately.",
+      "Gateway connection memory and file descriptors at 100K connections each.",
+      "Owner failover latency: rebuilding doc state from snapshot + log tail.",
+      "OT transform complexity growing with long chains of concurrent unacknowledged ops: limit in-flight ops per client."
+    ],
+    "failureModes": [
+      {"failure": "Collaboration server owning a doc crashes", "impact": "Editors of its documents stall; unacked client ops are in-flight.", "mitigation": "Lease expires, another server takes over with a higher fencing token, rebuilds state from snapshot + log, clients reconnect with their lastRev and resend unacknowledged ops (deduped by clientOpId)."},
+      {"failure": "Network partition / zombie owner continues writing after losing its lease", "impact": "Two writers could fork the document.", "mitigation": "Fencing token checked by the op log append; stale tokens are rejected so the old owner cannot corrupt history."},
+      {"failure": "Gateway server dies", "impact": "Its ~100K connections drop.", "mitigation": "Clients auto-reconnect via LB to another gateway with exponential backoff and jitter to avoid a reconnect storm; resync from lastRev."},
+      {"failure": "Client resends an op after a lost ack", "impact": "Duplicate insertion.", "mitigation": "Server dedupes by (docId, clientOpId); ack replays the original revision."},
+      {"failure": "Op log or snapshot store partial outage", "impact": "Cannot persist new ops.", "mitigation": "Replicated log with quorum writes; sessions stop acking (read-only mode) rather than risk losing edits."}
+    ],
+    "scalingPath": [
+      "Start: one server holds all docs in memory with a WebSocket and a database; OT in-process.",
+      "Split gateways from collaboration servers; add a durable op log and snapshots.",
+      "Partition docs across collaboration servers by consistent hashing with leases in a coordination service.",
+      "Multi-region: home each document in one region (edits routed to it), replicate log asynchronously for DR, optionally serve read-only viewers regionally.",
+      "Consider CRDTs if you add peer-to-peer or long-lived offline editing."
+    ]
+  },
+  "rubric": [
+    {"id": "req", "category": "requirements", "weight": 6, "description": "Clarifies convergence, latency, durability, offline and per-doc concurrency.", "check": {"kind": "llm", "expectedPoints": ["Distinguishes convergence from strict consistency", "Asks about editors per doc and total concurrency", "Durability of acknowledged edits", "Offline/reconnect expectations"], "partialCredit": "Half if only functional features are listed."}},
+    {"id": "est", "category": "estimation", "weight": 8, "description": "Estimates connections, op rate and storage growth and derives gateway count / log sizing.", "check": {"kind": "llm", "expectedPoints": ["About 2.5M ops/s from 5M editors at 0.5 ops/s", "About 100 gateways from 10M connections at 100K each", "Ops volume implies snapshots/compaction", "Notes per-doc rate is tiny so partitioning by doc scales"], "partialCredit": "Partial if gateways or op rate missing."}},
+    {"id": "hld-ws", "category": "high-level-design", "weight": 5, "description": "Uses persistent WebSocket gateways.", "check": {"kind": "deterministic", "op": "hasType", "type": "websocket_gateway"}},
+    {"id": "hld-path", "category": "high-level-design", "weight": 4, "description": "Clients reach collaboration servers through the WebSocket gateway.", "check": {"kind": "deterministic", "op": "pathThrough", "from": "client", "through": "websocket_gateway", "to": "app_service"}},
+    {"id": "hld-coord", "category": "high-level-design", "weight": 6, "description": "Document ownership coordinated through a coordination service.", "check": {"kind": "deterministic", "op": "connected", "from": "app_service", "to": "coordination_service"}},
+    {"id": "hld-log", "category": "high-level-design", "weight": 5, "description": "Durable ordered op log.", "check": {"kind": "deterministic", "op": "hasType", "type": "event_stream"}},
+    {"id": "hld-async", "category": "high-level-design", "weight": 4, "description": "Snapshots/compaction done asynchronously by workers.", "check": {"kind": "deterministic", "op": "asyncEdgeTo", "to": "worker"}},
+    {"id": "deep-ot", "category": "deep-dive", "weight": 18, "description": "Explains how concurrent edits converge (OT or CRDT), including transform of concurrent ops and client/server protocol.", "check": {"kind": "llm", "expectedPoints": ["Gives a concrete example: two concurrent inserts/deletes at the same position and how they converge", "Server assigns total order; client tracks baseRev and transforms against concurrent ops", "Client applies local ops optimistically and handles ack/in-flight buffer", "States why simple last-write-wins or locking is inadequate"], "partialCredit": "Half credit for naming OT/CRDT without a worked example or protocol."}},
+    {"id": "deep-owner", "category": "deep-dive", "weight": 10, "description": "Explains single-writer-per-document ownership, lease and fencing, and failover.", "check": {"kind": "llm", "expectedPoints": ["Doc routed to one owner via consistent hashing", "Lease in coordination service with expiry", "Fencing token prevents zombie owner writes", "Recovery from snapshot + log tail"], "partialCredit": "Partial for 'sticky routing' without failure handling."}},
+    {"id": "data-api", "category": "data-api", "weight": 8, "description": "Op format with revisions, dedupe, snapshot + log persistence, history and restore.", "check": {"kind": "llm", "expectedPoints": ["Ops carry baseRev and clientOpId", "Snapshot plus op log rather than full-document rewrites", "Revision history/restore as new revision", "ACL kept in transactional store"], "partialCredit": "Half if persistence is described without op identity/dedupe."}},
+    {"id": "tradeoffs", "category": "tradeoffs", "weight": 11, "description": "Compares OT vs CRDT, central vs P2P, durability vs latency.", "check": {"kind": "llm", "expectedPoints": ["OT vs CRDT trade-offs (server dependency, metadata overhead, offline)", "Why not consensus per document (cost) and why leases suffice", "Ack-after-durable-append cost vs safety", "Presence kept ephemeral"], "partialCredit": "Partial for one-sided justification."}},
+    {"id": "rel", "category": "reliability-scaling", "weight": 12, "description": "Reconnect/resync, owner failover, duplicate ops, reconnect storms, hot documents, multi-region.", "check": {"kind": "llm", "expectedPoints": ["Client resend with lastRev and dedupe by clientOpId", "Backoff + jitter against reconnect storm", "Hot-document limits (editor cap, view-only fan-out)", "Region homing of documents and DR replication"], "partialCredit": "Partial for generic replication statements."}},
+    {"id": "rel-replicated", "category": "reliability-scaling", "weight": 3, "description": "Collaboration tier runs multiple replicas.", "check": {"kind": "deterministic", "op": "replicated", "type": "app_service", "min": 2}}
+  ],
+  "followUps": [
+    {"tier": 1, "question": "Two users type at the same position at the same moment. What does each client see, and how does the document end up the same for everyone?", "expectedPoints": ["Each client applies own op locally immediately", "Server orders ops; the later one is transformed against the earlier", "All clients converge to same text regardless of arrival order"]},
+    {"tier": 1, "question": "Why can't you just lock the document or use last-write-wins?", "expectedPoints": ["Locking kills real-time collaboration and fails on disconnect", "LWW on whole doc or paragraph discards concurrent edits", "Need operation-level merging"]},
+    {"tier": 2, "question": "Why not use CRDTs and drop the central server entirely?", "expectedPoints": ["CRDTs allow P2P and offline merges but add per-character metadata and tombstones", "Server still needed for persistence, ACL, history", "Valid choice; trade-off is size/GC complexity vs central sequencer dependency"]},
+    {"tier": 2, "question": "How does a client know which operations its edit was concurrent with?", "expectedPoints": ["baseRev: last server revision seen when op created", "Server transforms against ops with rev > baseRev", "Client keeps a buffer of unacknowledged ops and transforms incoming ops against it"]},
+    {"tier": 3, "question": "The server that owns a document hangs for 30 seconds, then wakes up and keeps accepting ops while a new owner has been elected. How do you prevent corruption?", "expectedPoints": ["Fencing tokens from lease; log append rejects stale token", "Old owner must stop on lease loss", "Clock skew and GC pauses are why leases alone are insufficient"]},
+    {"tier": 3, "question": "A pop-star's live-event notes doc has 50,000 people viewing and 200 editing. What breaks?", "expectedPoints": ["Single session server broadcast fan-out and OT cost", "Separate view-only fan-out tier (read replicas / pub-sub) from editors", "Cap or batch edits; throttle presence"]},
+    {"tier": 3, "question": "Gateways in one availability zone fail and 3 million clients reconnect at once. Describe what happens and how you survive it.", "expectedPoints": ["Reconnect storm hits LB, auth, and collaboration servers", "Exponential backoff with jitter, connection admission control", "Resync from lastRev is cheap because snapshot+log are cached; shed load gracefully"]}
+  ],
+  "hints": [
+    "Start by asking what has to be true for two people's screens to end up identical when they edit simultaneously.",
+    "Think about who decides the order of operations, and how many such deciders you need per document.",
+    "How does a client apply its own keystrokes instantly yet still handle another user's edit that arrived first at the server?",
+    "What happens to ownership of a document if the machine that owns it freezes and later comes back?"
+  ],
+  "commonMistakes": [
+    "Sending whole-document updates and using last-write-wins.",
+    "Using plain WebSockets broadcast between clients with no server ordering.",
+    "Choosing a single global lock or one global sequencer for all documents.",
+    "Acknowledging edits before they are durably stored.",
+    "Ignoring failover and fencing: assuming the owner never fails or that a lease alone is safe.",
+    "Persisting cursor positions in the main op log."
+  ],
+  "redFlags": [
+    "Cannot explain convergence with a concrete example.",
+    "Proposes locking regions or whole documents for editing.",
+    "Believes strong consistency across all clients at all times is required (and pays for it with global consensus).",
+    "No answer to 'what if the document owner crashes mid-edit?'."
+  ],
+  "sources": [
+    {"title": "Ellis & Gibbs, 'Concurrency control in groupware systems' (1989)", "note": "Origin of Operational Transformation."},
+    {"title": "Google Wave / Google Docs OT write-ups (e.g. 'What's different about the new Google Docs')", "note": "Public descriptions of server-ordered OT; verify details before quoting."},
+    {"title": "Shapiro et al., 'A comprehensive study of CRDTs' (2011); Yjs / Automerge documentation", "note": "CRDT alternative and metadata overhead discussion."},
+    {"title": "Martin Kleppmann, 'How to do distributed locking' (fencing tokens)", "note": "Basis for lease + fencing token failover design."}
+  ],
+  "reviewStatus": "draft"
+}

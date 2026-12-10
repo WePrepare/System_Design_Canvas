@@ -1,0 +1,14 @@
+{
+  "name": "system-design-canvas",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/core", "apps/api", "apps/web"],
+  "scripts": {
+    "dev": "npm run dev --workspace @sdc/api & npm run dev --workspace @sdc/web",
+    "build": "npm run build --workspace @sdc/web",
+    "start": "npm run build && npm run start --workspace @sdc/api",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "validate": "python3 tools/validate.py"
+  }
+}
