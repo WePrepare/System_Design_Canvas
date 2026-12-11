@@ -204,3 +204,29 @@ describe("drawing elements and arrow options", () => {
     expect((await node({ color: "pink" })).status).toBe(422);
   });
 });
+
+describe("a candidate cannot grade their own interview", () => {
+  it("refuses evaluate and review in interview mode only", async () => {
+    const { call } = setup();
+    const sid = (await call("POST", "/api/agent/sessions", { problemId: "pastebin" }, auth)).data.session.id;
+    expect((await call("POST", `/api/sessions/${sid}/evaluate`)).status).toBe(403);
+    expect((await call("GET", `/api/sessions/${sid}/review`)).status).toBe(403);
+
+    const practice = (await call("POST", "/api/sessions", { problemId: "pastebin" })).data.id;
+    expect((await call("POST", `/api/sessions/${practice}/evaluate`)).status).toBe(200);
+    expect((await call("GET", `/api/sessions/${practice}/review`)).status).toBe(200);
+  });
+
+  it("grades what was said without changing the saved design", async () => {
+    const { call } = setup();
+    const p = bank.byId.get("pastebin")!;
+    const sid = (await call("POST", "/api/agent/sessions", { problemId: p.id }, auth)).data.session.id;
+    const said = p.rubric.flatMap((r) => (r.check.kind === "llm" ? r.check.expectedPoints : [])).join(". ");
+
+    const quiet = (await call("GET", `/api/agent/sessions/${sid}/score`, undefined, auth)).data;
+    const spoken = (await call("POST", `/api/agent/sessions/${sid}/score`, { transcript: said }, auth)).data;
+    expect(spoken.design.total).toBeGreaterThan(quiet.design.total);
+    expect((await call("GET", `/api/sessions/${sid}`)).data.design.sections.notes).toBe("");
+    expect((await call("POST", `/api/agent/sessions/${sid}/score`, { transcript: said })).status).toBe(401);
+  });
+});

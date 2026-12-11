@@ -139,6 +139,17 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
     if (embed && save === "saved" && session) window.parent.postMessage({ source: "sdc", type: "design-saved", sessionId: session.id, nodes: design.nodes.length, edges: design.edges.length }, "*");
   }, [embed, save]);
 
+  // A host page about to read the design asks for pending edits to be saved first.
+  useEffect(() => {
+    if (!embed) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window.parent || e.data?.source !== "sdc-host" || e.data.type !== "flush") return;
+      void flushSave().finally(() => window.parent.postMessage({ source: "sdc", type: "flushed", requestId: e.data.requestId }, "*"));
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [embed, flushSave]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !(e.target as HTMLElement)?.closest("input, textarea")) clearSelection();
@@ -176,8 +187,8 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
     ...(interviewing ? ([["interview", "Interview"]] as Array<[Tab, string]>) : []),
     ["brief", "Brief"],
     ["write", "Write-up"],
-    ["score", "Score"],
-    ["review", "Reference"],
+    // In an interview the interviewer grades; the candidate gets no score or reference here.
+    ...(session.mode === "interview" ? [] : ([["score", "Score"], ["review", "Reference"]] as Array<[Tab, string]>)),
   ];
 
   const saveText =
@@ -210,7 +221,7 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
         <button type="button" className="themebtn" onClick={cycleTheme} title="Cycle theme">
           Theme: {theme}
         </button>
-        {!readOnly && (
+        {!readOnly && session.mode !== "interview" && (
           <button type="button" className="btn" onClick={() => void evaluate()} disabled={evaluating}>
             {evaluating ? "Grading…" : "Evaluate"}
           </button>

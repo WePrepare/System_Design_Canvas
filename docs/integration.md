@@ -45,12 +45,16 @@ The canvas posts messages to `window.parent`:
 
 All messages carry `source: "sdc"`. Check `event.origin` on your side.
 
+Before reading the design, a host can post `{source: "sdc-host", type: "flush", requestId}` into the iframe. The canvas saves pending edits and replies `{source: "sdc", type: "flushed", requestId}`.
+
+In `interview` mode the candidate cannot evaluate their own design or open the reference (`/evaluate` and `/review` answer 403); the Score and Reference tabs are hidden. Grade with the agent API.
+
 ## Session lifecycle
 
 1. `POST /api/sessions` with `{ problemId, mode: "interview", candidateId }`. Modes: `practice` (hints allowed), `timed` (countdown, no hints), `interview` (no hints; the panel drives).
 2. The candidate works. Every design save is diffed server-side into readable events (`node_added`, `edge_added`, `replicas_changed`, `section_edited`, ...).
 3. The panel reads and reacts (below).
-4. Final score: `GET /api/agent/sessions/:id/score` (not persisted) or the candidate's own `POST /api/sessions/:id/evaluate` (persisted).
+4. Final score: `GET /api/agent/sessions/:id/score` (not persisted). To count what the candidate said aloud, `POST` the same path with `{ "transcript": "..." }`.
 
 ## Asking the candidate questions during the interview
 

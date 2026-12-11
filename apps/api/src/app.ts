@@ -34,6 +34,7 @@ export interface AppOptions {
 }
 
 export const MAX_EVALUATIONS_PER_SESSION = 30;
+const MAX_GRADED_NOTES = 20_000;
 const MODES: SessionMode[] = ["practice", "timed", "interview"];
 
 class HttpError extends Error {
@@ -80,6 +81,11 @@ export function createApp(opts: AppOptions) {
     const s = store.getSession(id);
     if (!s) throw new HttpError(404, "session not found");
     return { s, p: problemOr404(s.problemId) };
+  };
+  /** An interview is graded by the interviewer: a candidate who could grade it themselves would then
+   *  unlock the reference answer while still being asked about it. */
+  const refuseInInterview = (s: SessionRow) => {
+    if (s.mode === "interview") throw new HttpError(403, "your interviewer grades this session; scoring and the reference are not available here");
   };
   const json = async (c: Context): Promise<unknown> => {
     try {
@@ -274,6 +280,7 @@ export function createApp(opts: AppOptions) {
 
   app.post("/api/sessions/:id/evaluate", async (c) => {
     const { s, p } = sessionOr404(c.req.param("id"));
+    refuseInInterview(s);
     if (s.evaluationCount >= MAX_EVALUATIONS_PER_SESSION) {
       throw new HttpError(429, `evaluation limit (${MAX_EVALUATIONS_PER_SESSION}) reached for this session`);
     }
@@ -285,6 +292,7 @@ export function createApp(opts: AppOptions) {
 
   app.get("/api/sessions/:id/review", (c) => {
     const { s, p } = sessionOr404(c.req.param("id"));
+    refuseInInterview(s);
     if (!s.evaluation) throw new HttpError(403, "evaluate your design first; the reference answer unlocks after your first submission");
     store.addEvent(s.id, "reference_opened", {});
     return c.json({ ...reviewView(p), referenceDesign: referenceAsDesign(p) });
@@ -424,8 +432,7 @@ export function createApp(opts: AppOptions) {
     return c.json({ ok: true });
   });
 
-  app.get("/api/agent/sessions/:id/score", async (c) => {
-    const { s, p } = sessionOr404(c.req.param("id"));
+  async function scoreReport(s: SessionRow, p: Problem) {
     const ev = await runEvaluation(s, p);
     const latest = new Map<number, number>();
     for (const e of store.listEvents(s.id, 0, 5000, "followup_scored")) {
@@ -433,10 +440,27 @@ export function createApp(opts: AppOptions) {
       latest.set(pl.index, pl.score);
     }
     const scores = [...latest.values()];
-    return c.json({
+    return {
       design: ev,
       followUps: { scored: scores.length, average: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null },
-    });
+    };
+  }
+
+  app.get("/api/agent/sessions/:id/score", async (c) => {
+    const { s, p } = sessionOr404(c.req.param("id"));
+    return c.json(await scoreReport(s, p));
+  });
+
+  // The same grade, counting what the candidate said aloud. The transcript joins the written notes for
+  // this one grading; the saved design is not touched.
+  app.post("/api/agent/sessions/:id/score", async (c) => {
+    const { s, p } = sessionOr404(c.req.param("id"));
+    const b = (await json(c)) as { transcript?: unknown };
+    const said = typeof b.transcript === "string" ? b.transcript.trim() : "";
+    if (!said) return c.json(await scoreReport(s, p));
+    const notes = [s.design.sections.notes?.trim(), `Said during the interview:\n${said}`].filter(Boolean).join("\n\n");
+    const design = { ...s.design, sections: { ...s.design.sections, notes: notes.slice(0, MAX_GRADED_NOTES) } };
+    return c.json(await scoreReport({ ...s, design }, p));
   });
 
   /* ---------- static web app ---------- */
