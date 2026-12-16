@@ -1,9 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ReactFlowProvider, useReactFlow, useViewport } from "@xyflow/react";
 import { api } from "./api";
 import { Canvas } from "./Canvas";
 import { Inspector } from "./Inspector";
 import { Palette } from "./Palette";
+import { OutlineEditor } from "./Outline";
+import { DrillPanel, NudgeBanner, PhaseIndicator } from "./Phase";
 import { BriefPanel, InterviewPanel, ReviewPanel, ScorePanel, WritePanel } from "./Panels";
 import { useStore, type Tab } from "./store";
 import { Glyph, Sep, ToolButton } from "./toolbar-parts";
@@ -102,6 +104,12 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
   const expired = useRef(false);
   const paneRef = useRef<HTMLDivElement>(null);
   const seenQuestions = useRef(0);
+  // canvas or outline (the structured text mode, EC-8.10); remembered between visits
+  const [view, setViewState] = useState<"canvas" | "outline">(() => (localStorage.getItem("sdc-view") === "outline" ? "outline" : "canvas"));
+  const setView = (v: "canvas" | "outline") => {
+    localStorage.setItem("sdc-view", v);
+    setViewState(v);
+  };
 
   useEffect(() => {
     paneRef.current?.scrollTo({ top: 0 });
@@ -173,6 +181,7 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
   const unanswered = questions.filter((q) => q.answers.length === 0).length;
 
   const tabs: Array<[Tab, string]> = [
+    ...(session.drillOf ? ([["drill", "Drill"]] as Array<[Tab, string]>) : []),
     ...(interviewing ? ([["interview", "Interview"]] as Array<[Tab, string]>) : []),
     ["brief", "Brief"],
     ["write", "Write-up"],
@@ -181,7 +190,7 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
   ];
 
   const saveText =
-    save === "saving" ? "Saving…" : save === "dirty" ? "Unsaved changes" : save === "error" ? `Save failed: ${saveError}` : readOnly ? "Read only" : "Saved";
+    save === "offline" ? "Offline: changes kept on this device" : save === "saving" ? "Saving…" : save === "dirty" ? "Unsaved changes" : save === "error" ? `Save failed: ${saveError}` : readOnly ? "Read only" : "Saved";
 
   return (
     <div className={`workspace${embed ? " embed" : ""}`}>
@@ -196,6 +205,7 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
           <span className="chip">L{problem.difficulty}</span>
           <span className="chip">{session.mode}</span>
         </div>
+        <PhaseIndicator phase={session.phase} readOnly={readOnly || timeUp} onAdvance={useStore.getState().advancePhase} />
         <span className={`timer${timeUp ? " up" : ""}`} title={session.mode === "timed" ? "Time remaining" : "Time elapsed"}>
           {session.mode === "timed" ? (timeUp ? "Time's up" : fmtClock(remaining)) : fmtClock(elapsed)}
         </span>
@@ -207,6 +217,14 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
             </button>
           )}
         </span>
+        <div className="viewswitch" role="group" aria-label="Design view">
+          <button type="button" aria-pressed={view === "canvas"} onClick={() => setView("canvas")}>
+            Canvas
+          </button>
+          <button type="button" aria-pressed={view === "outline"} onClick={() => setView("outline")}>
+            Outline
+          </button>
+        </div>
         <button type="button" className="themebtn" onClick={cycleTheme} title="Cycle theme">
           Theme: {theme}
         </button>
@@ -216,15 +234,22 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
           </button>
         )}
       </header>
+      {!readOnly && <NudgeBanner />}
 
       <ReactFlowProvider>
-        <main className={`wmain${lock ? " nopalette" : ""}`}>
-          {!lock && <Palette level={problem.difficulty} disabled={lock} />}
-          <section className="stage">
-            <CanvasToolbar />
-            <Canvas design={shown} readOnly={lock} />
-            <Inspector readOnly={lock} />
-          </section>
+        <main className={`wmain${lock || view === "outline" ? " nopalette" : ""}`}>
+          {!lock && view === "canvas" && <Palette level={problem.difficulty} disabled={lock} />}
+          {view === "outline" ? (
+            <section className="stage outlinestage">
+              <OutlineEditor design={shown} readOnly={lock} level={problem.difficulty} />
+            </section>
+          ) : (
+            <section className="stage">
+              <CanvasToolbar />
+              <Canvas design={shown} readOnly={lock} />
+              <Inspector readOnly={lock} />
+            </section>
+          )}
           <aside className="box side">
             <div className="tabs" role="tablist">
               {tabs.map(([k, label]) => (
@@ -239,6 +264,7 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
               ))}
             </div>
             <div className="pane" ref={paneRef}>
+              {tab === "drill" && session.drillOf && <DrillPanel />}
               {tab === "interview" && <InterviewPanel />}
               {tab === "brief" && <BriefPanel />}
               {tab === "write" && <WritePanel readOnly={readOnly} />}

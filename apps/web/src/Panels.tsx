@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DesignReportView } from "./Phase";
 import { evalFormula, type SectionKey } from "@sdc/core";
 import { api } from "./api";
 import { useStore } from "./store";
@@ -324,6 +325,7 @@ export function ScorePanel() {
               );
             })}
           </div>
+          <DesignReportView />
           <button type="button" className="btn ghost" onClick={() => setTab("review")}>
             See the reference answer
           </button>
