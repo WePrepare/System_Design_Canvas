@@ -282,3 +282,50 @@ details { margin-top: 4px; } summary { cursor: pointer; font-size: 12.5px; }
   .pane { max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- phases, findings, drill ---- */
+.phasebar { position: relative; display: flex; align-items: center; gap: 8px; }
+.phasebar ol { display: flex; flex-direction: row; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.pdot { display: flex; align-items: center; gap: 5px; background: none; border: 0; padding: 4px 7px; border-radius: 5px; color: var(--muted); font-size: 12px; }
+.pdot i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--line); background: transparent; }
+.pdot.done i { background: var(--accent); border-color: var(--accent); }
+.pdot.now { color: var(--ink); font-weight: 600; background: var(--panel2); }
+.pdot.now i { border-color: var(--accent); background: var(--panel); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.phasebar .pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 280px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.findings li { display: flex; gap: 10px; align-items: flex-start; padding-top: 8px; border-top: 1px solid var(--line); }
+.findings li .chip { margin-top: 3px; }
+.report { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 2px solid var(--line); }
+.gap { padding: 10px 12px; border-left: 3px solid var(--warn); background: var(--panel2); border-radius: 0 6px 6px 0; }
+.phasepick .tbtn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.note { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 1100px) { .pdot span { display: none; } .pdot.now span { display: inline; } }
+
+.nudges { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px 0; }
+.nudge { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; font-size: 13px; background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; }
+.nudge b { white-space: nowrap; }
+.nudge span { flex: 1; }
+.nudge.escalation { border-left-color: var(--warn); }
+.addressed h4 { margin: 10px 0 4px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.viewswitch { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.viewswitch button { padding: 4px 10px; font-size: 12px; background: var(--panel2); color: var(--muted); border: 0; cursor: pointer; }
+.viewswitch button[aria-pressed="true"] { background: var(--accent); color: var(--bg, #000); font-weight: 600; }
+.viewswitch button:focus-visible, .outline :is(input, select, button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.outlinestage { overflow: auto; padding: 14px 16px; }
+.outline { display: flex; flex-direction: column; gap: 10px; max-width: 980px; }
+.outline h3 { margin: 10px 0 0; font-size: 14px; }
+.ol-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ol-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; padding: 8px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+.ol-f { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); min-width: 140px; }
+.ol-f.ol-n { min-width: 64px; width: 72px; }
+.ol-f.ol-wide { flex: 1; min-width: 180px; }
+.ol-f input, .ol-f select { font-size: 13px; padding: 5px 7px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; }
+.ol-f input::placeholder { color: var(--muted); }
+.ol-f input:disabled, .ol-f select:disabled { opacity: .75; }
+.ol-add { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.ol-sentence { font-size: 13px; font-weight: 600; min-width: 220px; }
+.ol-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.ol-read pre { white-space: pre-wrap; font-size: 12px; background: var(--panel2); padding: 10px; border-radius: 6px; }
+.btn.danger { background: transparent; color: var(--bad); border: 1px solid var(--bad); }

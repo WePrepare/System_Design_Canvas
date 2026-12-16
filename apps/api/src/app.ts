@@ -6,9 +6,29 @@ import { cors } from "hono/cors";
 import { serveStatic } from "@hono/node-server/serve-static";
 import {
   DesignSchema,
+  PHASES,
+  PHASE_INFO,
+  EARLY_FINISH_MS,
+  followUpProbe,
+  phraseProbe,
+  type ProbeContext,
+  type TextWriter,
+  ESTIMATE_NUDGE_MS,
+  classifyAddressed,
   designToText,
+  escalationFor,
   evaluate,
+  evaluateRules,
+  failureTargets,
+  findingKey,
   interviewerView,
+  phaseIndex,
+  parseQuantities,
+  planProbes,
+  problemTextOf,
+  type FindingLogEntry,
+  type DesignFinding,
+  type Phase,
   referenceAsDesign,
   reviewView,
   studentView,
@@ -20,17 +40,22 @@ import {
 import { LEVEL_NAMES, type Bank } from "./bank";
 import type { SessionMode, SessionRow, Store } from "./db";
 import { diffDesign } from "./diff";
+import { SyncHub } from "./sync";
 
 export interface AppOptions {
   bank: Bank;
   store: Store;
   grader: LlmGrader;
+  /** Puts probes in natural words and follows up on replies. Null or absent: rule wording only. */
+  probeWriter?: TextWriter | null;
   interviewerToken: string;
   /** Absolute path to the built web app (apps/web/dist). Served if it exists. */
   webDist?: string | null;
   corsOrigins?: string[];
   /** Public base URL used when minting candidate/interviewer links (default: the request's origin). */
   publicUrl?: string;
+  /** Clock for round timings (milliseconds). Tests replace it. */
+  now?: () => number;
 }
 
 export const MAX_EVALUATIONS_PER_SESSION = 30;
@@ -50,6 +75,7 @@ const digest = (s: string) => createHash("sha256").update(s).digest();
 export function createApp(opts: AppOptions) {
   const { bank, store, grader } = opts;
   const app = new Hono();
+  const nowMs = () => (opts.now ? opts.now() : Date.now());
 
   if (opts.corsOrigins?.length) {
     app.use("/api/*", cors({ origin: opts.corsOrigins, allowHeaders: ["Content-Type", "Authorization"], allowMethods: ["GET", "POST", "PUT", "OPTIONS"] }));
@@ -109,6 +135,121 @@ export function createApp(opts: AppOptions) {
     }
   }
 
+  /* ---------- phases (spec FR-8.4): derived from the event log, so no schema change ---------- */
+
+  function phaseTimeline(s: SessionRow): Array<{ phase: Phase; enteredAt: string }> {
+    const tl: Array<{ phase: Phase; enteredAt: string }> = [{ phase: "clarify", enteredAt: s.createdAt }];
+    for (const ev of store.listEvents(s.id, 0, 5000, "phase_changed")) {
+      const ph = (ev.payload as { phase?: string }).phase as Phase;
+      if (PHASES.includes(ph)) tl.push({ phase: ph, enteredAt: ev.ts });
+    }
+    return tl;
+  }
+  const currentPhase = (s: SessionRow): Phase => phaseTimeline(s).at(-1)!.phase;
+
+  /** Set when this session was started from another one's design to practise only the failures phase. */
+  function drillOf(s: SessionRow): string | null {
+    const ev = store.listEvents(s.id, 0, 5, "drill_started")[0];
+    return ev ? ((ev.payload as { of?: string }).of ?? null) : null;
+  }
+
+  /* ---------- round mechanics: nudges, scale event, escalation, proactive tracking ---------- */
+
+  const hasNudge = (s: SessionRow, kind: string) => store.listEvents(s.id, 0, 5000, "nudge").some((e) => (e.payload as { kind?: string }).kind === kind);
+  const addNudge = (s: SessionRow, kind: string, text: string) => {
+    if (!hasNudge(s, kind)) store.addEvent(s.id, "nudge", { kind, text });
+  };
+  const nudgesOf = (s: SessionRow) =>
+    store.listEvents(s.id, 0, 5000, "nudge").map((e) => ({ id: e.id, ts: e.ts, kind: (e.payload as { kind: string }).kind, text: (e.payload as { text: string }).text }));
+
+  /** What the round says on entering a phase (spec 6.3). The estimate phase waits on a timer instead, see ensureNudges. */
+  function onPhaseEntered(s: SessionRow, p: Problem, phase: Phase) {
+    if (drillOf(s)) return;
+    const fresh = store.getSession(s.id)!;
+    if (phase === "scale") addNudge(fresh, "scale_event", "Scale event: traffic just grew tenfold. Which part of your design breaks first, and what do you change?");
+    if (phase === "failures") {
+      const names = failureTargets(fresh.design, 2).map((n) => n.label || n.type.replace(/_/g, " "));
+      if (names.length) addNudge(fresh, "failure_targets", `Failures: say what happens when each of these dies: ${names.join(" and ")}.`);
+    }
+  }
+
+  /** Time-based nudges. Called when the student's session is read, so it needs no scheduler. */
+  function ensureNudges(s: SessionRow) {
+    if (drillOf(s)) return;
+    const tl = phaseTimeline(s);
+    const cur = tl.at(-1)!;
+    if (cur.phase === "estimate" && nowMs() - Date.parse(cur.enteredAt) >= ESTIMATE_NUDGE_MS && parseQuantities(s.design.sections.estimation).length === 0) {
+      addNudge(s, "estimate_quantities", "You are in the estimate phase and no numbers are written yet. Roughly how many requests per second, and how much storage? Put the arithmetic in the Write-up tab.");
+    }
+  }
+
+  /** Log findings as they appear and disappear, so "fixed before being asked" can be told from "fixed when asked" (EC-8.12). */
+  function trackFindings(s: SessionRow, p: Problem, next: Design) {
+    if (drillOf(s)) return;
+    const real = (d: Design) => d.nodes.some((n) => n.type !== "text" && n.type !== "note" && n.type !== "frame");
+    if (!real(next)) return;
+    const text = problemTextOf(p);
+    const key = (f: { ruleId: string; nodeIds: string[] }) => findingKey(f);
+    const before = new Map(evaluateRules(s.design, { phase: "failures", problemText: text }).map((f) => [key(f), f]));
+    const after = new Map(evaluateRules(next, { phase: "failures", problemText: text }).map((f) => [key(f), f]));
+    const at = currentPhase(s);
+    const payload = (k: string, f: DesignFinding) => ({ key: k, ruleId: f.ruleId, statement: f.statement, phaseRequired: f.phaseRequired, phaseAt: at });
+    // before the first component there is nothing to compare against: the empty board is not "open findings"
+    const hadReal = real(s.design);
+    for (const [k, f] of after) if (!before.has(k) || !hadReal) store.addEvent(s.id, "finding_opened", payload(k, f));
+    if (hadReal) for (const [k, f] of before) if (!after.has(k)) store.addEvent(s.id, "finding_closed", payload(k, f));
+  }
+
+  /* ---------- LLM probe phrasing and follow-up (FR-8.7) ---------- */
+
+  const MAX_FOLLOWUPS_PER_SESSION = 6;
+  const WRITER_TIMEOUT_MS = 8000;
+  const writer: TextWriter | null = opts.probeWriter
+    ? {
+        name: opts.probeWriter.name,
+        write: (sys, user) =>
+          Promise.race([
+            opts.probeWriter!.write(sys, user),
+            new Promise<string>((_, rej) => setTimeout(() => rej(new Error(`no reply in ${WRITER_TIMEOUT_MS / 1000}s`)), WRITER_TIMEOUT_MS).unref?.()),
+          ]),
+      }
+    : null;
+  const warnWriter = (e: Error) => console.warn(`[probe] ${opts.probeWriter?.name} failed, used rule wording: ${e.message}`);
+
+  function probeContext(s: SessionRow, p: Problem, f: { statement: string; probe: string; nodeIds: string[] }): ProbeContext {
+    const label = (id: string) => s.design.nodes.find((n) => n.id === id)?.label || id;
+    return {
+      problemTitle: p.title,
+      problemSummary: p.statement.prompt,
+      statement: f.statement,
+      ruleProbe: f.probe,
+      components: f.nodeIds.map(label),
+      designText: designToText(s.design, bank.label),
+    };
+  }
+
+  /** The probe a question came from, if it came from one: the rule finding is rebuilt from the design as it is now. */
+  function probeOfQuestion(s: SessionRow, qid: number) {
+    return store.listEvents(s.id, 0, 5000, "probe_asked").find((e) => (e.payload as { questionId?: number }).questionId === qid);
+  }
+
+  function addressedFor(s: SessionRow) {
+    const log: FindingLogEntry[] = [];
+    for (const e of store.listEvents(s.id, 0, 5000)) {
+      const ts = Date.parse(e.ts);
+      const pl = e.payload as Record<string, never>;
+      if (e.type === "finding_opened") log.push({ kind: "opened", ts, ...(pl as object) } as FindingLogEntry);
+      else if (e.type === "finding_closed") log.push({ kind: "closed", ts, ...(pl as object) } as FindingLogEntry);
+      else if (e.type === "probe_asked") log.push({ kind: "probed", ruleId: String((pl as { ruleId?: string }).ruleId), ts });
+    }
+    return classifyAddressed(log);
+  }
+
+  function findingsFor(s: SessionRow, p: Problem, phase: Phase) {
+    const findings = evaluateRules(s.design, { phase, problemText: problemTextOf(p) });
+    return { findings, plan: planProbes(findings, s.design.nodes.length) };
+  }
+
   function publicSession(s: SessionRow, p: Problem) {
     const revealed = new Set<number>();
     for (const ev of store.listEvents(s.id, 0, 5000, "clarify_revealed")) revealed.add((ev.payload as { index: number }).index);
@@ -132,6 +273,10 @@ export function createApp(opts: AppOptions) {
       questions: store.listQuestions(s.id).map((q) => ({ id: q.id, ts: q.ts, text: q.text, nodeId: q.nodeId, answers: q.answers })),
       clues: revealedClues(s, p),
       limits: { maxEvaluations: MAX_EVALUATIONS_PER_SESSION },
+      phase: currentPhase(s),
+      phaseTimeline: phaseTimeline(s),
+      drillOf: drillOf(s),
+      nudges: nudgesOf(s),
     };
   }
 
@@ -201,21 +346,47 @@ export function createApp(opts: AppOptions) {
 
   app.get("/api/sessions/:id", (c) => {
     const { s, p } = sessionOr404(c.req.param("id"));
+    ensureNudges(s);
     return c.json(publicSession(s, p));
   });
 
+  /** The one way a design is saved, whether it came over REST or from the live-sync document. */
+  function saveDesignFor(s: SessionRow, p: Problem, design: Design): number {
+    checkDesign(design, p);
+    const events = diffDesign(s.design, design, bank.label);
+    trackFindings(s, p, design);
+    store.saveDesign(s.id, design);
+    for (const e of events) store.addEvent(s.id, e.type, e.payload);
+    return events.length;
+  }
+
+  /** Live sync (FR-8.11). The hub is attached to the HTTP server by server.ts. */
+  const hub = new SyncHub(
+    {
+      load: (id) => {
+        const s = store.getSession(id);
+        return s ? { design: s.design, state: store.loadYState(id) } : null;
+      },
+      persist: (id, design) => {
+        const s = store.getSession(id)!;
+        saveDesignFor(s, problemOr404(s.problemId), design);
+      },
+      saveState: (id, state) => store.saveYState(id, state),
+    },
+    { allowedOrigins: opts.corsOrigins, log: (m) => console.warn(m) },
+  );
+
   app.put("/api/sessions/:id/design", async (c) => {
     const { s, p } = sessionOr404(c.req.param("id"));
+    hub.flush(s.id);
     const parsed = DesignSchema.safeParse(await json(c));
     if (!parsed.success) {
       const i = parsed.error.issues[0];
       throw new HttpError(422, `invalid design: ${i.path.join(".") || "<root>"} ${i.message}`);
     }
-    checkDesign(parsed.data, p);
-    const events = diffDesign(s.design, parsed.data, bank.label);
-    store.saveDesign(s.id, parsed.data);
-    for (const e of events) store.addEvent(s.id, e.type, e.payload);
-    return c.json({ ok: true, updatedAt: new Date().toISOString(), changes: events.length });
+    const changes = saveDesignFor(store.getSession(s.id)!, p, parsed.data);
+    hub.applyRest(s.id, parsed.data);
+    return c.json({ ok: true, updatedAt: new Date().toISOString(), changes });
   });
 
   const CLIENT_EVENTS = new Set(["tab_changed", "focus_lost", "focus_gained", "timer_expired", "reference_opened"]);
@@ -260,7 +431,7 @@ export function createApp(opts: AppOptions) {
   });
 
   app.post("/api/sessions/:id/questions/:qid/answers", async (c) => {
-    const { s } = sessionOr404(c.req.param("id"));
+    const { s, p } = sessionOr404(c.req.param("id"));
     const q = store.getQuestion(s.id, Number(c.req.param("qid")));
     if (!q) throw new HttpError(404, "question not found");
     const b = (await json(c)) as { text?: string };
@@ -269,16 +440,38 @@ export function createApp(opts: AppOptions) {
     if (q.answers.length >= 20) throw new HttpError(429, "too many answers to this question");
     const a = store.addAnswer(s.id, q.id, text);
     store.addEvent(s.id, "answer_submitted", { questionId: q.id, chars: text.length });
-    return c.json(a, 201);
+
+    // One follow-up at most per probe, a few per session: the model reads the reply and either stops or digs in.
+    let followUp: ReturnType<typeof store.addQuestion> | null = null;
+    const origin = writer ? probeOfQuestion(s, q.id) : undefined;
+    if (writer && origin) {
+      const op = origin.payload as { ruleId: string; nodeIds: string[]; depth?: number };
+      const used = store.listEvents(s.id, 0, 5000, "probe_followup").length;
+      if ((op.depth ?? 0) === 0 && q.answers.length === 0 && used < MAX_FOLLOWUPS_PER_SESSION) {
+        const finding = findingsFor(s, p, "failures").findings.find((f) => f.ruleId === op.ruleId);
+        const ctx = probeContext(s, p, finding ?? { statement: `A question about ${op.ruleId.replace(/_/g, " ")}`, probe: q.text, nodeIds: op.nodeIds });
+        const next = await followUpProbe(writer, ctx, { question: q.text, answer: text }, warnWriter);
+        if (next) {
+          followUp = store.addQuestion(s.id, next, null, q.nodeId);
+          store.addEvent(s.id, "probe_asked", { ruleId: op.ruleId, nodeIds: op.nodeIds, questionId: followUp.id, llm: true, depth: 1 });
+          store.addEvent(s.id, "probe_followup", { fromQuestionId: q.id, questionId: followUp.id });
+        }
+      }
+    }
+    return c.json({ ...a, followUp }, 201);
   });
 
   app.post("/api/sessions/:id/evaluate", async (c) => {
+    hub.flush(c.req.param("id"));
     const { s, p } = sessionOr404(c.req.param("id"));
     if (s.evaluationCount >= MAX_EVALUATIONS_PER_SESSION) {
       throw new HttpError(429, `evaluation limit (${MAX_EVALUATIONS_PER_SESSION}) reached for this session`);
     }
+    const firstTime = s.evaluationCount === 0;
     const ev = await runEvaluation(s, p);
     store.saveEvaluation(s.id, ev);
+    // EC-8.8: finished within eight minutes, so the round adds a requirement instead of ending
+    if (firstTime && !drillOf(s) && nowMs() - Date.parse(s.createdAt) < EARLY_FINISH_MS) addNudge(s, "escalation", escalationFor(p.id));
     store.addEvent(s.id, "evaluated", { total: ev.total, mode: ev.llm.mode });
     return c.json(ev);
   });
@@ -288,6 +481,88 @@ export function createApp(opts: AppOptions) {
     if (!s.evaluation) throw new HttpError(403, "evaluate your design first; the reference answer unlocks after your first submission");
     store.addEvent(s.id, "reference_opened", {});
     return c.json({ ...reviewView(p), referenceDesign: referenceAsDesign(p) });
+  });
+
+  /**
+   * "Your design, reviewed" (spec 2.5). Judges the finished design, so every phase's rules are in play.
+   * Separate from /review: reading it does not count as opening the reference answer.
+   */
+  app.get("/api/sessions/:id/report", (c) => {
+    const { s, p } = sessionOr404(c.req.param("id"));
+    if (!s.evaluation) throw new HttpError(403, "evaluate your design first");
+    const { findings, plan } = findingsFor(s, p, "failures");
+    const real = s.design.nodes.filter((n) => n.type !== "text" && n.type !== "note" && n.type !== "frame");
+    return c.json({
+      findings: plan.probes,
+      alsoNoticed: plan.secondary,
+      total: findings.length,
+      // EC-8.1: designing out loud is fine. Noted, never penalised.
+      usedCanvas: real.length > 0,
+      canDrill: real.length >= 2,
+      // EC-8.12: fixing something before anyone asked is the senior behaviour, so say so
+      addressed: addressedFor(s).filter((a) => a.status !== "open"),
+    });
+  });
+
+  /** The design as it stood at the end of each phase. */
+  app.get("/api/sessions/:id/snapshots", (c) => {
+    const { s } = sessionOr404(c.req.param("id"));
+    return c.json(store.listSnapshots(s.id).map((x) => ({ ...x, nodes: x.design.nodes.length })));
+  });
+
+  app.get("/api/sessions/:id/phase", (c) => {
+    const { s } = sessionOr404(c.req.param("id"));
+    return c.json({ phase: currentPhase(s), timeline: phaseTimeline(s), info: PHASE_INFO });
+  });
+
+  /** A student may move forward, never back: the phases are a process, not a menu (spec 6.3). */
+  app.post("/api/sessions/:id/phase", async (c) => {
+    const { s } = sessionOr404(c.req.param("id"));
+    const b = (await json(c)) as { phase?: string };
+    const next = String(b.phase) as Phase;
+    if (!PHASES.includes(next)) throw new HttpError(400, `phase must be one of ${PHASES.join(", ")}`);
+    const now = currentPhase(s);
+    if (phaseIndex(next) <= phaseIndex(now)) throw new HttpError(409, `already in the ${now} phase; phases only move forward`);
+    hub.flush(s.id);
+    if (!drillOf(s)) store.addSnapshot(s.id, now, store.getSession(s.id)!.design);
+    store.addEvent(s.id, "phase_changed", { phase: next, from: now });
+    onPhaseEntered(s, problemOr404(s.problemId), next);
+    return c.json({ phase: next, timeline: phaseTimeline(store.getSession(s.id)!) });
+  });
+
+  /** The student's own design, to keep (spec FR-8.13). PNG is drawn in the browser from the same data. */
+  app.get("/api/sessions/:id/export", (c) => {
+    const { s, p } = sessionOr404(c.req.param("id"));
+    c.header("Content-Disposition", `attachment; filename="${p.id}-design.json"`);
+    return c.json({ problem: { id: p.id, title: p.title }, exportedAt: new Date().toISOString(), phases: phaseTimeline(s), design: s.design });
+  });
+
+  /**
+   * Failure-mode drill (spec FR-8.12): the same design, replayed with only the failures phase.
+   * Starts a fresh practice session so the original round and its score are untouched.
+   */
+  app.post("/api/sessions/:id/drill", (c) => {
+    const { s, p } = sessionOr404(c.req.param("id"));
+    if (s.design.nodes.filter((n) => n.type !== "text" && n.type !== "note" && n.type !== "frame").length < 2) {
+      throw new HttpError(409, "draw at least two components before running a failure drill");
+    }
+    const d = store.createSession(randomUUID(), p.id, "practice", s.candidateId);
+    store.saveDesign(d.id, s.design);
+    store.addEvent(d.id, "drill_started", { of: s.id });
+    store.addEvent(d.id, "phase_changed", { phase: "failures", from: "clarify" });
+    return c.json(publicSession(store.getSession(d.id)!, p), 201);
+  });
+
+  /** What a drill asks: the components most exposed to failure, each with one question. */
+  app.get("/api/sessions/:id/drill", (c) => {
+    const { s } = sessionOr404(c.req.param("id"));
+    if (!drillOf(s)) throw new HttpError(404, "this session is not a failure drill");
+    const { findings } = findingsFor(s, bank.byId.get(s.problemId)!, "failures");
+    const targets = failureTargets(s.design, 2).map((n) => {
+      const f = findings.find((x) => x.nodeIds.includes(n.id) && x.ruleId === "spof");
+      return { nodeId: n.id, label: n.label || n.type, question: f?.probe ?? `Suppose ${n.label || n.type} dies right now. What do users see, and how do you recover?` };
+    });
+    return c.json({ of: drillOf(s), targets });
   });
 
   /* ---------- interviewer / agent API (bearer token) ---------- */
@@ -323,6 +598,51 @@ export function createApp(opts: AppOptions) {
   app.get("/api/agent/sessions/:id/design/text", (c) => {
     const { s } = sessionOr404(c.req.param("id"));
     return c.text(designToText(s.design, bank.label));
+  });
+
+  /** Rule output for the current phase (spec 6.5). `?phase=` previews a later phase. */
+  app.get("/api/agent/sessions/:id/findings", (c) => {
+    const { s, p } = sessionOr404(c.req.param("id"));
+    const asked = c.req.query("phase");
+    if (asked && !PHASES.includes(asked as Phase)) throw new HttpError(400, `phase must be one of ${PHASES.join(", ")}`);
+    const phase = (asked as Phase | undefined) ?? currentPhase(s);
+    const { findings, plan } = findingsFor(s, p, phase);
+    const askedBefore = new Set(store.listQuestions(s.id).map((q) => q.text));
+    return c.json({
+      phase,
+      total: findings.length,
+      probes: plan.probes.map((f) => ({ ...f, alreadyAsked: askedBefore.has(f.probe) })),
+      secondary: plan.secondary,
+      truncated: plan.truncated,
+      failureTargets: phase === "failures" ? failureTargets(s.design, 2).map((n) => ({ nodeId: n.id, label: n.label })) : [],
+    });
+  });
+
+  /** Ask the student a rule-generated probe. The wording is fixed by the rule, so it is always specific and correct. */
+  app.post("/api/agent/sessions/:id/probe", async (c) => {
+    const { s, p } = sessionOr404(c.req.param("id"));
+    const b = (await json(c)) as { ruleId?: string; nodeId?: string };
+    const { findings } = findingsFor(s, p, currentPhase(s));
+    const f = findings.find((x) => x.ruleId === b.ruleId && (!b.nodeId || x.nodeIds.includes(b.nodeId)));
+    if (!f) throw new HttpError(404, "no such finding at the current phase");
+    const phrased = await phraseProbe(writer, probeContext(s, p, f), warnWriter);
+    const q = store.addQuestion(s.id, phrased.text, null, f.nodeIds[0] ?? null);
+    store.addEvent(s.id, "probe_asked", { ruleId: f.ruleId, nodeIds: f.nodeIds, questionId: q.id, llm: phrased.llm, depth: 0 });
+    return c.json({ question: q, finding: f as DesignFinding, phrasedBy: phrased.llm ? writer?.name ?? "llm" : "rule" }, 201);
+  });
+
+  app.post("/api/agent/sessions/:id/phase", async (c) => {
+    const { s } = sessionOr404(c.req.param("id"));
+    const b = (await json(c)) as { phase?: string };
+    const next = String(b.phase) as Phase;
+    if (!PHASES.includes(next)) throw new HttpError(400, `phase must be one of ${PHASES.join(", ")}`);
+    const now = currentPhase(s);
+    if (next === now) throw new HttpError(409, `already in the ${now} phase`);
+    hub.flush(s.id);
+    if (!drillOf(s)) store.addSnapshot(s.id, now, store.getSession(s.id)!.design);
+    store.addEvent(s.id, "phase_changed", { phase: next, from: now, by: "interviewer" });
+    onPhaseEntered(s, problemOr404(s.problemId), next);
+    return c.json({ phase: next, timeline: phaseTimeline(store.getSession(s.id)!) });
   });
 
   app.get("/api/agent/sessions/:id/events", (c) => {
@@ -453,7 +773,7 @@ export function createApp(opts: AppOptions) {
     );
   }
 
-  return app;
+  return Object.assign(app, { hub });
 }
 
 /** Tool definitions an LLM interviewer agent can be given; each maps to one endpoint above. */
@@ -498,6 +818,28 @@ export const AGENT_TOOLS = [
       },
       required: ["sessionId", "text"],
     },
+  },
+  {
+    name: "get_findings",
+    description:
+      "Deterministic design findings for the round's current phase (or ?phase=): at most one per component, most severe first, each with a ready-to-ask probe. Rules cannot fire before their phase.",
+    method: "GET",
+    path: "/api/agent/sessions/{sessionId}/findings?phase={phase}",
+    input_schema: { type: "object", properties: { sessionId: { type: "string" }, phase: { type: "string", enum: ["clarify", "estimate", "design", "scale", "failures"] } }, required: ["sessionId"] },
+  },
+  {
+    name: "ask_probe",
+    description: "Push one finding's probe to the candidate as a question, pinned to its component. Use get_findings first.",
+    method: "POST",
+    path: "/api/agent/sessions/{sessionId}/probe",
+    input_schema: { type: "object", properties: { sessionId: { type: "string" }, ruleId: { type: "string" }, nodeId: { type: "string" } }, required: ["sessionId", "ruleId"] },
+  },
+  {
+    name: "set_phase",
+    description: "Move the round to a phase: clarify, estimate, design, scale or failures.",
+    method: "POST",
+    path: "/api/agent/sessions/{sessionId}/phase",
+    input_schema: { type: "object", properties: { sessionId: { type: "string" }, phase: { type: "string", enum: ["clarify", "estimate", "design", "scale", "failures"] } }, required: ["sessionId", "phase"] },
   },
   {
     name: "next_followup",

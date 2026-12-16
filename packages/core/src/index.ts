@@ -5,6 +5,10 @@ export * from "./views";
 export * from "./layout";
 export * from "./guides";
 export * from "./grader";
+export * from "./quantities";
+export * from "./rules";
+export * from "./probes";
+export * from "./ydesign";
 
 /** Convert a reference solution into a Design (so it can be loaded onto the canvas or graded). */
 import type { Design, Problem } from "./schema";

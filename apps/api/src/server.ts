@@ -6,6 +6,7 @@ import { createApp } from "./app";
 import { loadBank } from "./bank";
 import { Store } from "./db";
 import { chooseGrader, type GraderChoice } from "./graders";
+import { chooseWriter } from "./writers";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = resolve(here, "../../..");
@@ -40,17 +41,19 @@ if (!interviewerToken) {
 const bank = loadBank(resolve(repoRoot, "packages/problems"));
 const store = new Store(dbPath);
 const grader = chooseGrader(choice);
+const writer = chooseWriter();
 const app = createApp({
   bank,
   store,
   grader,
+  probeWriter: writer,
   interviewerToken,
   webDist: process.env.WEB_DIST || resolve(repoRoot, "apps/web/dist"),
   publicUrl: process.env.PUBLIC_URL || undefined,
   corsOrigins: process.env.CORS_ORIGIN?.split(",").map((s) => s.trim()).filter(Boolean),
 });
 
-serve({ fetch: app.fetch, port, hostname: process.env.HOST || "127.0.0.1" }, (info) => {
+const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST || "127.0.0.1" }, (info) => {
   console.log(`System Design Canvas API listening on http://${info.address}:${info.port}`);
   console.log(`  config          : ${envNote}`);
   console.log(`  problems loaded : ${bank.problems.length}`);
@@ -58,6 +61,15 @@ serve({ fetch: app.fetch, port, hostname: process.env.HOST || "127.0.0.1" }, (in
     `  grader          : ${grader.name ?? grader.mode}` +
       (grader.mode === "heuristic" ? " (set OPENAI_API_KEY or ANTHROPIC_API_KEY for rubric-based LLM grading)" : ""),
   );
+  console.log(`  probe wording   : ${writer?.name ?? "rule wording (no API key, or PROBE_LLM=off)"}`);
   console.log(`  interviewer key : ${interviewerToken}${tokenNote}`);
+  console.log(`  live sync       : ws://${info.address}:${info.port}/sync/<session id>`);
   console.log(`  database        : ${dbPath}`);
 });
+app.hub.attach(server as unknown as import("node:http").Server);
+for (const sig of ["SIGINT", "SIGTERM"] as const) {
+  process.on(sig, () => {
+    app.hub.closeAll();
+    process.exit(0);
+  });
+}

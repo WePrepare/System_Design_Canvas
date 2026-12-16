@@ -53,6 +53,48 @@ export interface SessionPublic {
   questions: Question[];
   clues: Record<string, string[]>;
   limits: { maxEvaluations: number };
+  phase: Phase;
+  phaseTimeline: Array<{ phase: Phase; enteredAt: string }>;
+  /** Prompts the round has raised on its own: no numbers yet, the scale event, the early-finish requirement. */
+  nudges: Nudge[];
+  /** Set when this session is a failure drill started from another session's design. */
+  drillOf: string | null;
+}
+export interface Nudge {
+  id: number;
+  ts: string;
+  kind: "estimate_quantities" | "scale_event" | "failure_targets" | "escalation" | string;
+  text: string;
+}
+export type Phase = "clarify" | "estimate" | "design" | "scale" | "failures";
+export interface Finding {
+  ruleId: string;
+  severity: "blocker" | "significant" | "minor" | "observation";
+  nodeIds: string[];
+  statement: string;
+  probe: string;
+  phaseRequired: Phase;
+}
+export interface DesignReport {
+  findings: Finding[];
+  alsoNoticed: Finding[];
+  total: number;
+  usedCanvas: boolean;
+  canDrill: boolean;
+  /** Gaps the student closed, and whether that was before or after being asked. */
+  addressed: Array<{ key: string; ruleId: string; statement: string; status: "proactive" | "prompted" | "self-corrected" }>;
+}
+export interface DrillInfo {
+  of: string;
+  targets: Array<{ nodeId: string; label: string; question: string }>;
+}
+export interface AgentFindings {
+  phase: Phase;
+  total: number;
+  probes: Array<Finding & { alreadyAsked: boolean }>;
+  secondary: Finding[];
+  truncated: boolean;
+  failureTargets: Array<{ nodeId: string; label: string }>;
 }
 export interface Review {
   summary: string;
@@ -98,6 +140,15 @@ export const api = {
   clue: (id: string, key: string) =>
     request<{ key: string; number: number; total: number; clue: string; free: boolean }>("POST", `/api/sessions/${id}/clue`, { key }),
   answer: (id: string, questionId: number, text: string) => request<Answer>("POST", `/api/sessions/${id}/questions/${questionId}/answers`, { text }),
+  report: (id: string) => request<DesignReport>("GET", `/api/sessions/${id}/report`),
+  setPhase: (id: string, phase: Phase) => request<{ phase: Phase }>("POST", `/api/sessions/${id}/phase`, { phase }),
+  drill: (id: string) => request<SessionPublic>("POST", `/api/sessions/${id}/drill`),
+  drillInfo: (id: string) => request<DrillInfo>("GET", `/api/sessions/${id}/drill`),
+  exportJson: async (id: string) => {
+    const res = await fetch(`/api/sessions/${id}/export`);
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    return res.blob();
+  },
   event: (id: string, type: string, payload?: unknown) => request("POST", `/api/sessions/${id}/events`, { type, payload }).catch(() => {}),
 };
 
@@ -176,6 +227,9 @@ export const agent = {
     agentRequest("POST", `/api/agent/sessions/${id}/annotations`, body),
   scoreFollowUp: (id: string, index: number, score: number, notes?: string) =>
     agentRequest("POST", `/api/agent/sessions/${id}/followups/${index}/score`, { score, notes }),
+  findings: (id: string, phase?: Phase) => agentRequest<AgentFindings>("GET", `/api/agent/sessions/${id}/findings${phase ? `?phase=${phase}` : ""}`),
+  probe: (id: string, ruleId: string, nodeId?: string) => agentRequest("POST", `/api/agent/sessions/${id}/probe`, { ruleId, nodeId }),
+  setPhase: (id: string, phase: Phase) => agentRequest<{ phase: Phase }>("POST", `/api/agent/sessions/${id}/phase`, { phase }),
   score: (id: string) =>
     agentRequest<{ design: Evaluation; followUps: { scored: number; average: number | null } }>("GET", `/api/agent/sessions/${id}/score`),
 };

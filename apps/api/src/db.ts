@@ -109,6 +109,19 @@ export class Store {
         text TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_answers_session ON answers(session_id, id);
+      CREATE TABLE IF NOT EXISTS ydocs (
+        session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+        state BLOB NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS snapshots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+        ts TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        design_json TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_snapshots_session ON snapshots(session_id, id);
     `);
   }
 
@@ -157,6 +170,30 @@ export class Store {
     this.db
       .prepare("UPDATE sessions SET design_json = ?, updated_at = ? WHERE id = ?")
       .run(JSON.stringify(design), new Date().toISOString(), id);
+  }
+
+  /** The live-sync document of a session, so its edit history survives a restart. */
+  loadYState(id: string): Uint8Array | null {
+    const r = this.db.prepare("SELECT state FROM ydocs WHERE session_id = ?").get(id) as { state: Uint8Array } | undefined;
+    return r ? new Uint8Array(r.state) : null;
+  }
+  saveYState(id: string, state: Uint8Array) {
+    this.db
+      .prepare("INSERT INTO ydocs (session_id, state, updated_at) VALUES (?,?,?) ON CONFLICT(session_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at")
+      .run(id, state, new Date().toISOString());
+  }
+
+  /** The design as it stood when a phase ended. */
+  addSnapshot(id: string, phase: string, design: Design) {
+    this.db.prepare("INSERT INTO snapshots (session_id, ts, phase, design_json) VALUES (?,?,?,?)").run(id, new Date().toISOString(), phase, JSON.stringify(design));
+  }
+  listSnapshots(id: string): Array<{ id: number; ts: string; phase: string; design: Design }> {
+    return (this.db.prepare("SELECT * FROM snapshots WHERE session_id = ? ORDER BY id").all(id) as Array<Record<string, unknown>>).map((r) => ({
+      id: r.id as number,
+      ts: r.ts as string,
+      phase: r.phase as string,
+      design: JSON.parse(r.design_json as string) as Design,
+    }));
   }
 
   incrementHints(id: string): number {

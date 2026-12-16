@@ -3,6 +3,7 @@ import { ReactFlowProvider } from "@xyflow/react";
 import type { ProblemSummary } from "@sdc/core";
 import { agent, api, getToken, setToken, type AgentEvent, type AgentSession, type AgentSessionRow, type InterviewProblem, type InterviewerQuestion } from "./api";
 import { Canvas } from "./Canvas";
+import { FindingsPane, PhaseIndicator } from "./Phase";
 import { useStore } from "./store";
 import { fmtClock, useNow, useTheme } from "./util";
 
@@ -205,7 +206,7 @@ const humanize = (e: AgentEvent): string | null => {
   }
 };
 
-type ConsoleTab = "ask" | "answers" | "candidate" | "score" | "reference";
+type ConsoleTab = "ask" | "findings" | "answers" | "candidate" | "score" | "reference";
 
 export function InterviewerConsole({ id }: { id: string }) {
   const gate = useGate();
@@ -274,6 +275,7 @@ export function InterviewerConsole({ id }: { id: string }) {
           <span className="chip">L{session.problem.difficulty}</span>
           <span className="chip">{session.candidateId ?? "candidate"}</span>
         </div>
+        <PhaseIndicator phase={session.phase} readOnly />
         <span className="timer" title="Time since the session started">{fmtClock((now - Date.parse(session.createdAt)) / 1000)}</span>
         <span className={`savestate ${stale ? "error" : "saved"}`}>{stale ? "Connection lost, retrying…" : "Live"}</span>
         <button type="button" className="btn ghost" onClick={() => void copy(candidateUrl)}>Copy candidate link</button>
@@ -292,7 +294,7 @@ export function InterviewerConsole({ id }: { id: string }) {
           </section>
           <aside className="box side">
             <div className="tabs" role="tablist">
-              {([["ask", "Ask"], ["answers", "Answers"], ["candidate", "Candidate"], ["score", "Score"], ["reference", "Reference"]] as Array<[ConsoleTab, string]>).map(([k, label]) => (
+              {([["ask", "Ask"], ["findings", "Findings"], ["answers", "Answers"], ["candidate", "Candidate"], ["score", "Score"], ["reference", "Reference"]] as Array<[ConsoleTab, string]>).map(([k, label]) => (
                 <button key={k} type="button" role="tab" className="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                   {label}
                   {k === "answers" && waiting > 0 && <span className="badge amber" title="Waiting for the candidate">{waiting}</span>}
@@ -301,6 +303,7 @@ export function InterviewerConsole({ id }: { id: string }) {
             </div>
             <div className="pane">
               {tab === "ask" && <AskPane id={id} session={session} problem={problem} questions={questions} onDone={() => void tick()} />}
+              {tab === "findings" && <FindingsPane id={id} phase={session.phase} onDone={() => void tick()} />}
               {tab === "answers" && <AnswersPane id={id} questions={questions} problem={problem} />}
               {tab === "candidate" && <CandidatePane session={session} events={events} now={now} />}
               {tab === "score" && <ScorePane id={id} />}

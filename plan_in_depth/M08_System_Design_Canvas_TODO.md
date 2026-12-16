@@ -1,14 +1,14 @@
 # M08 — TODO · System Design Canvas & Diagram Understanding
 
-> **Completion: 0%** — 0 of 15 functional requirements met. **No repository.** The spec is written and, for several modules, reviewed; nothing is built. The requirement count is the spec's own, so this is a measure of scope ahead rather than of progress behind.
+> **Completion: 67%** — 8 of 15 functional requirements met, 4 partly met, 3 not started. The app is built (canvas, 30 problems, grader, interviewer console, phases, rule engine, drill, export); the **spec's Python/Yjs/vision architecture is not**: the app is a standalone Node + React build that follows the spec's *behaviour* where it can.
 >
-> _Method: `(met + ½ × partial) ÷ total`, counted from the spec, 2026-08-28. One measure applied the same way to all nineteen modules so they compare; it counts requirements, not screens or gates._
+> _Method: `(met + ½ × partial) ÷ total`, counted against the spec and the code, 2026-12-17 (was 0% on 2026-08-28, before any code existed). One measure applied the same way to all nineteen modules so they compare; it counts requirements, not screens or gates._
 
 Task list for taking **M8 — System Design Canvas & Diagram Understanding** to 100% of [M08_System_Design_Canvas.md](M08_System_Design_Canvas.md).
 
-> **This is the branch that holds the plan.** The `todo` branch carries the
-> spec and this list and nothing else, so the module's own history stays
-> about its code. Sync it here when something lands.
+> **Plan and app live together now.** The app was merged into this branch
+> (`Merge initial-setup`), so this list sits beside the code it describes.
+> Update it in the same change that moves a requirement.
 
 > **Read this first when starting a session on M08.** It is the running state of
 > the module: what is done, what is next, and what is deliberately deferred.
@@ -47,38 +47,45 @@ _Nothing scouted for this module yet._
 
 | | |
 |---|---|
-| Status | **Not started.** No code exists — no backend, no frontend, no tests. |
-| Spec | Written, and the source of every row below. |
-| Scope | 15 functional requirements (11 of them P0), 7 acceptance metrics (2 release-blocking), 12 edge cases. |
+| Status | **Built and tested, partly to spec.** `npm test`: 56 core + 48 API tests pass; `npm run validate`: 30/30 problems valid. |
+| Repo | `System_Design_Canvas` (this folder's parent). See its README for run and test commands. |
+| Shape | TypeScript: Hono API on Node's SQLite, React + React Flow UI, a pure `packages/core`, Yjs over a WebSocket. Not the spec's FastAPI/Pydantic stack. |
+| Biggest gaps | The vision (photo) path, a human check of the eval lists, a real-model run of the probe wording, a screen-reader pass on outline mode. |
 
-Everything below is ⬜ because nothing is built. That is the honest state and
-it is worth writing down rather than leaving three sections saying
-_To fill in._ — the point of this list is that the next session can start from
-it instead of re-reading a six-hundred-line spec.
+### 2026-12-17: phases, rules, arithmetic, drill, export
+
+Added to the app, each with tests (all in `packages/core` unless noted):
+
+- `rules.ts`: the five phases, 38 deterministic rules (18, then 20 more the same day), `evaluateRules` (phase-gated, AC-8.2 tested over every phase on a design that breaks everything), `planProbes` (one finding per component, EC-8.11; top 3 only at 60+ nodes, EC-8.2), `failureTargets`.
+- `quantities.ts`: quantity parser (sizes, rates, counts, per-period) and arithmetic checker. A wrong sum only ever becomes a probe; anything it cannot read returns "unknown", never "wrong".
+- API (`apps/api`): `GET/POST /api/sessions/:id/phase`, `GET /report`, `GET /export`, `POST/GET /drill`; interviewer: `GET /findings`, `POST /probe`, `POST /phase`, three new agent tools. Phase is derived from the event log, so no schema change.
+- UI: phase bar with a one-line explainer per phase and a forward-only "Next" button; "Your design, reviewed" in the Score tab; Save as JSON/PNG; failure-drill tab; interviewer Findings tab with an "Ask this" button per probe.
+
+Reading `/report` does not log `reference_opened`: the report is not the reference answer.
 
 ---
 
 ## 2. Functional requirements
 
-Spec §4, verbatim. This is the authoritative list.
+Spec §4. Legend: ✅ met · 🟡 partly · ⬜ not started.
 
-| FR | | Priority |
-|---|---|---|
-| FR-8.1 | ⬜ Canvas with a typed palette (16 node kinds), directed labelled edges | P0 |
-| FR-8.2 | ⬜ Structured notes panel with quantity/unit parsing | P0 |
-| FR-8.3 | ⬜ Serialise to `DiagramGraph` with a full edit timeline | P0 |
-| FR-8.4 | ⬜ Five-phase structure, softly enforced by the interviewer | P0 |
-| FR-8.5 | ⬜ Deterministic graph rules generating probe targets | P0 |
-| FR-8.6 | ⬜ Phase-gated rule evaluation (no premature firing) | P0 |
-| FR-8.7 | ⬜ LLM probing over trade-offs, grounded in the graph | P0 |
-| FR-8.8 | ⬜ Photo/whiteboard upload → vision parse → **mandatory confirmation** | P1 |
-| FR-8.9 | ⬜ Capacity arithmetic verification from the notes panel | P1 |
-| FR-8.10 | ⬜ Score articulation over artefact; evidence cites node IDs + transcript spans | P0 |
-| FR-8.11 | ⬜ Canvas state synced via CRDT, autosaved, disconnect-safe | P0 |
-| FR-8.12 | ⬜ Failure-mode drill: replay phase 5 on a saved design | P1 |
-| FR-8.13 | ⬜ Export the design as PNG/JSON for the student to keep | P2 |
-| FR-8.14 | ⬜ Canvas interaction latency < 200 ms sync | P0 |
-| FR-8.15 | ⬜ Excluded at plan time on small screens | P0 |
+| FR | | Priority | Where it stands |
+|---|---|---|---|
+| FR-8.1 | ✅ | P0 | Typed palette (26 kinds, not 16) with directed, labelled, styled arrows. Annotations (text, note, frame) are not graded. |
+| FR-8.2 | 🟡 | P0 | Written sections (requirements, estimation, api, data model, trade-offs, notes) and a calculator; quantities and arithmetic are parsed from the estimation text. No per-note kinds (assumption/estimate/…) and no `DesignNote` records. |
+| FR-8.3 | 🟡 | P0 | The design saves as JSON with a full event timeline (`diff.ts`). It is not the spec's `DiagramGraph` (no `order_index`, no parsed label annotations). |
+| FR-8.4 | ✅ | P0 | Five phases, visible, explained, forward-only for students, settable by the interviewer. Nudges: 90 s with no numbers in Estimate, the scale event on entering Scale, the two weakest components named on entering Failures. All dismissible banners; tested with an injected clock. |
+| FR-8.5 | ✅ | P0 | 38 rules, each with a firing and a quiet test case (`rules-catalog.test.ts`). |
+| FR-8.6 | ✅ | P0 | Every rule is gated; `afterPhase` for "nothing by the end of X". |
+| FR-8.7 | 🟡 | P0 | The rules choose the probe; a model (Anthropic or OpenAI, same keys as grading) puts it in natural words and, after a first reply, asks one follow-up or stops. Guardrails: one short question, no advice, no reference solution sent, student text fenced as data, 8 s timeout, 6 follow-ups a session, fallback to rule wording. **Tested only against a scripted fake model; never run against a real one.** |
+| FR-8.8 | ⬜ | P1 | No photo upload or vision parse. |
+| FR-8.9 | ✅ | P1 | Parsed from the estimation section; produces the `arithmetic_wrong` probe. |
+| FR-8.10 | 🟡 | P0 | Rubric grading weights written reasoning (LLM or keyword). Findings cite node ids; scores do not cite transcript spans. |
+| FR-8.11 | ✅ | P0 | Yjs document per session over a WebSocket (`/sync/<id>`, standard y-protocols, so y-websocket's client works), kept in IndexedDB in the browser. The server validates the document, saves it through the same path as the REST route, rolls back an illegal one, and snapshots the design when each phase ends (`GET /api/sessions/:id/snapshots`). If the socket cannot open within 4 s the page falls back to the old HTTP autosave. Read-only viewers receive live edits. |
+| FR-8.12 | ✅ | P1 | `POST /drill` copies the design into a new practice session at the failures phase. |
+| FR-8.13 | ✅ | P2 | JSON from the server, PNG drawn in the browser. |
+| FR-8.14 | ⬜ | P0 | Not measured. Sync is REST, not a socket. |
+| FR-8.15 | ⬜ | P0 | No small-screen exclusion. |
 
 ---
 
@@ -86,83 +93,74 @@ Spec §4, verbatim. This is the authoritative list.
 
 Spec §13. A **[GATE]** is release-blocking; the rest are tracked.
 
-| AC | | Target |
-|---|---|---|
-| AC-8.1 **[GATE]** | ⬜ Vision parses are never scored without confirmation | 100% |
-| AC-8.2 **[GATE]** | ⬜ No rule fires before its phase | unit tested |
-| AC-8.3 | ⬜ Rule-derived probes precision vs human reviewer | ≥ 0.80 |
-| AC-8.4 | ⬜ Canvas sync latency | ≤ 200 ms p95 |
-| AC-8.5 | ⬜ Vision node/edge F1 | ≥ 0.75 (and confirmation covers the rest) |
-| AC-8.6 | ⬜ Students who state ≥1 explicit trade-off | tracked; the coaching KPI |
-| AC-8.7 | ⬜ Round completion rate | ≥ 75% |
+| AC | | Target | Note |
+|---|---|---|---|
+| AC-8.1 **[GATE]** | ⬜ | Vision parses are never scored without confirmation | There is no vision path. Must be built with the confirmation step, not after it. |
+| AC-8.2 **[GATE]** | ✅ | No rule fires before its phase | `rules.test.ts` checks every phase against a design that breaks every rule; `phases.test.ts` checks it over HTTP. |
+| AC-8.3 | 🟡 | Rule probe precision ≥ 0.80 vs a human | 15 designs in `packages/core/eval`: precision 0.93, recall 1.00 against lists **written by an AI**. Becomes ✅ when a human reviewer has checked or replaced every list. |
+| AC-8.4 | 🟡 | Sync latency ≤ 200 ms p95 | Asserted in `sync.test.ts`: client to server to second client, localhost, p50 2.5 ms, p95 4.1 ms over 60 edits. That bounds the server's cost, not a real network. Rule evaluation on 60 nodes is separately asserted under 40 ms. |
+| AC-8.5 | ⬜ | Vision F1 ≥ 0.75 | No vision path. |
+| AC-8.6 | ⬜ | Students who state ≥ 1 trade-off | Not tracked. |
+| AC-8.7 | ⬜ | Completion rate ≥ 75% | Not tracked. |
 
 ---
 
 ## 4. Edge cases
 
-Spec §12. Listed in full, because several are one afternoon each and are the
-difference between a demo and a product.
+Spec §12.
 
-| EC | | Expected behaviour |
-|---|---|---|
-| EC-8.1 | ⬜ Empty canvas at time limit | Score on the verbal design; note "didn't use the canvas" as an observation, not a penalty (some people design out loud) |
-| EC-8.2 | ⬜ 60-node diagram | Rules still run; interviewer probes the 3 highest-severity findings only |
-| EC-8.3 | ⬜ Student draws something nonsensical | No judgement in the round; the report explains the specific issue |
-| EC-8.4 | ⬜ Vision parse confidence < 0.5 | Strong confirmation prompt; if unconfirmed, canvas path only |
-| EC-8.5 | ⬜ Student uses labels for everything ("box1", "box2") | Probe: "what is box1?" — labels drive most rules |
-| EC-8.6 | ⬜ Arithmetic in notes is wrong | Probe, never penalise directly; the *response* to the probe is what's scored |
-| EC-8.7 | ⬜ Disconnect mid-design | Yjs local state + server snapshot; restore on reconnect |
-| EC-8.8 | ⬜ Student finishes in 8 minutes | Interviewer escalates: adds a requirement ("now support analytics") |
-| EC-8.9 | ⬜ Student asks for the "right answer" | Post-round only; the report includes one reference architecture with trade-offs |
-| EC-8.10 | ⬜ Structured text mode used | Identical scoring path; graph derived from the outline |
-| EC-8.11 | ⬜ Two rules fire on the same node | Highest severity wins; the other appears in the report |
-| EC-8.12 | ⬜ Student addresses a finding before being asked | Marked `addressed_proactively`, scored higher |
+| EC | | Expected behaviour | Note |
+|---|---|---|---|
+| EC-8.1 | ✅ | Empty canvas: noted, not penalised | `/report` returns `usedCanvas: false`; the Score tab says so. |
+| EC-8.2 | ✅ | 60 nodes: probe the top 3 | `planProbes`. |
+| EC-8.3 | 🟡 | Nonsense drawing: no judgement mid-round | The report states the specific issue; nothing is judged mid-round. No dedicated nonsense detector. |
+| EC-8.4 | ⬜ | Low-confidence vision parse | No vision path. |
+| EC-8.5 | ✅ | "box1" labels | `unlabelled_components` asks "what is box1?". |
+| EC-8.6 | ✅ | Wrong arithmetic is a probe | `arithmetic_wrong`, severity minor, never scored. The response to the probe is not scored yet. |
+| EC-8.7 | ✅ | Disconnect mid-design | Edits made offline are kept in the browser and merge on reconnect; shown as "Offline: changes kept on this device". Tested in code (an offline edit plus a REST save in the meantime merge) and by hand: stopped the server, edited, reopened the tab, the edit returned and reached the server and a second tab. |
+| EC-8.8 | ✅ | Finishes in 8 minutes: escalate | The first evaluation inside eight minutes adds one generic new requirement as a banner. |
+| EC-8.9 | ✅ | "Right answer" only post-round | The reference unlocks after the first evaluation. |
+| EC-8.10 | 🟡 | Structured text mode | Outline view (Canvas / Outline switch in the header, remembered): components and connections as labelled forms, same store actions so undo, autosave, findings and scoring still work, focus moves to a new component's name, changes are announced. Checked by hand in a browser only; no automated test and no screen-reader pass. |
+| EC-8.11 | ✅ | Two rules on one node: highest wins | `planProbes`; the loser is "Also noticed". |
+| EC-8.12 | ✅ | Addressed proactively is marked | Findings opening and closing are logged as the student edits. The report lists each closed gap as fixed before anyone asked, after a question, or on their own in time. |
 
 ---
 
 ## 5. Data model
 
-Spec §5 declares 6 types. None exist.
+The spec's six Pydantic types do not exist as such. The app's equivalents live in `packages/core/src/schema.ts` and `rules.ts`:
 
-| Type | | |
+| Spec type | | Equivalent |
 |---|---|---|
-| `DiagramNode` | ⬜ | Not written |
-| `NodeAnnotations` | ⬜ | Not written |
-| `DiagramEdge` | ⬜ | Not written |
-| `DesignNote` | ⬜ | Not written |
-| `DiagramGraph` | ⬜ | Not written |
-| `DesignFinding` | ⬜ | Not written |
+| `DiagramNode` | 🟡 | `DesignNode` (id, type, label, replicas, notes, position). No `parsed` annotations, `created_at_ms` or `order_index`. |
+| `NodeAnnotations` | ⬜ | Only `replicas` is a field; technology, sharding key and consistency are read from label text by the rules. |
+| `DiagramEdge` | ✅ | `DesignEdge` (label, async, arrow, line, route). |
+| `DesignNote` | ⬜ | Sections of free text; quantities are parsed on demand (`Quantity`). |
+| `DiagramGraph` | 🟡 | `Design`, plus the event log and `phaseTimeline`. No `source` or vision fields. |
+| `DesignFinding` | ✅ | `DesignFinding` in `rules.ts` (without the `addressed` flag: addressed findings simply stop firing). |
 
 ---
 
-## 6. Deferred — inter-module
+## 6. What is left, in the order the spec's build plan would take it
 
-Not gaps in this module. Each needs a module that is not built or not wired
-yet, and each is listed so it is not mistaken for an oversight.
+1. **Human review of the eval** (AC-8.3): someone who has interviewed for system design reads each of the 15 designs and edits its `expected` list. Disputed false positives to rule on: `nosql_tradeoff` (good-chat, mediocre-feed), `no_read_write_ratio` (good-chat, mediocre-feed, mediocre-video), `consistency_unstated` (mediocre-url), `lb_no_health_checks` (mediocre-tickets), `no_load_balancer` (bad-payments). Then grow the set toward the spec's 25 real photos/designs.
+2. **Phase mechanics, remaining**: the nudges are advisory banners; nothing yet scores proactive versus prompted into the grade, and the scale event is a prompt, not a simulation of traffic growth. The escalation text is generic (three stock requirements), not tailored to the problem.
+3. **Outline mode, remaining**: a real screen-reader pass (NVDA/VoiceOver), an automated e2e for it, and the web app has no unit-test setup at all.
+4. **LLM probe wording, remaining**: run it once with a real key and read what comes back (the guardrails are tuned by reasoning, not by data), decide whether follow-ups should wait for the interviewer in interview mode, and show "phrased by" in the console.
+5. **Sync, remaining**: concurrent edits to the *same* component are last-writer-wins (different components and the same write-up text merge); no presence cursors; the sync socket trusts the session id the way the REST routes do; no snapshot viewer in the UI (API only); the 200 ms figure needs a measurement over a real network.
+6. **Vision path** (FR-8.8): upload, parse, *mandatory* confirmation (AC-8.1 is a gate), then the same path as the canvas.
+7. **Small-screen exclusion** (FR-8.15) and a latency measurement (FR-8.14).
 
-The spec names **M12, M13, M17, M19**. Until those are wired, anything
-depending on them is blocked rather than unstarted, and the distinction
-matters: one is work waiting to be done and the other is work that cannot
-begin.
+Items 5 and 6 are the two that are not extensions of what exists.
+
+### What the first eval run found (2026-12-17)
+
+Precision started at 0.85 and rose to 0.93 after fixing real defects the eval exposed: the arithmetic checker flagged correct sums (double conversion; a per-day total compared with a per-second rate), the sync-hop rule counted load balancers and gateways, `no_id_strategy` keyed on the word "ticket", rate-limit and auth rules could not see a client wired straight to a database, a bare "retry" satisfied the external-dependency rule, and per-day storage did not count toward growth. Several rules also missed everyday wording ("standby", "celebrities", "mostly reads", "running it twice is harmless"). Expectation lists were not edited after seeing results.
+
+## 7. Deferred — inter-module
+
+Not gaps in this module. The spec names **M12, M13, M17, M19**. This repo runs standalone, so anything that needs them (communication scoring from M12/M17, the M13 rubric hand-off, the M19 plan entry) is blocked rather than unstarted.
 
 ---
 
-## 7. First moves
-
-When work begins, the order that has worked on M01 and M02:
-
-1. **The manifest and the ports.** `module.json` with `depends_on` declaring
-   every upstream as OPTIONAL, each with an `on_missing` sentence a student
-   can act on. Rule 2: a missing dependency narrows scope, never quality, and
-   never silently.
-2. **Identity before endpoints.** Router-level `enforce_access` on
-   `ai_core.identity`, so no route can be written without it. A per-route
-   check is the one somebody omits on the sixteenth endpoint, and the
-   sixteenth endpoint is the one that leaks.
-3. **The P0 that carries the module's name**, not the easiest one.
-4. **Contract gates from the first commit** — every route has a client, every
-   hook has a screen, every response field is declared on the frontend. M01
-   shipped ten routes nobody could reach before these existed.
-5. **A golden corpus before the third extraction fix**, not after. On M02 it
-   found four real bugs within an hour of existing.
-
+> The old "First moves" list (manifest, router-level identity, contract gates) assumed the platform's Python backend. It does not apply to this standalone build; it applies when the module is wired into the platform.

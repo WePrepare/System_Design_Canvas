@@ -1,9 +1,10 @@
+import { startSync, type SyncHandle } from "./sync";
 import { create } from "zustand";
 import { emptyDesign, isAnnotation, type Design, type DesignEdge, type DesignNode, type Evaluation, type SectionKey, type StudentProblemView } from "@sdc/core";
-import { api, type Annotation, type Meta, type Question, type Review, type SessionPublic } from "./api";
+import { api, type Annotation, type Meta, type Phase, type Question, type Review, type SessionPublic } from "./api";
 
-export type Tab = "brief" | "write" | "score" | "review" | "interview";
-export type SaveState = "idle" | "dirty" | "saving" | "saved" | "error";
+export type Tab = "brief" | "write" | "score" | "review" | "interview" | "drill";
+export type SaveState = "idle" | "dirty" | "saving" | "saved" | "error" | "offline";
 export type AlignMode = "left" | "center" | "right" | "top" | "middle" | "bottom";
 export type ReorderMode = "front" | "back" | "forward" | "backward";
 
@@ -43,6 +44,9 @@ interface State {
   evalError: string | null;
   review: Review | null;
   viewReference: boolean;
+  /** Nudge ids the student has dismissed this visit. */
+  dismissedNudges: number[];
+  dismissNudge(id: number): void;
   annotations: Annotation[];
   questions: Question[];
   readOnly: boolean;
@@ -87,6 +91,7 @@ interface State {
   flushSave(): Promise<void>;
   evaluate(): Promise<void>;
   loadReview(): Promise<void>;
+  advancePhase(phase: Phase): Promise<void>;
   toggleReference(on?: boolean): void;
   toggleLabels(): void;
   refreshLive(): Promise<void>;
@@ -101,6 +106,8 @@ const sameList = (a: string[], b: string[]) => a.length === b.length && a.every(
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let gesture: Snap | null = null; // design as it was when a drag/resize began
+let sync: SyncHandle | null = null;
+let savedTimer: ReturnType<typeof setTimeout> | undefined;
 let lastKey = "";
 let lastAt = 0;
 let clipboard: Snap | null = null;
@@ -109,6 +116,16 @@ let pasteCount = 0;
 export const useStore = create<State>((set, get) => {
   const writable = () => !get().readOnly && !get().viewReference;
   const scheduleSave = () => {
+    // live sync: write straight into the shared document; the page stays correct offline and catches up later
+    if (sync) {
+      sync.push(get().design);
+      if (sync.status() === "live") {
+        set({ save: "dirty" });
+        clearTimeout(savedTimer);
+        savedTimer = setTimeout(() => set((st) => (st.save === "dirty" ? { save: "saved" } : {})), 150);
+      } else set({ save: "offline" });
+      return;
+    }
     set({ save: "dirty" });
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void get().flushSave(), 700);
@@ -188,6 +205,7 @@ export const useStore = create<State>((set, get) => {
     evalError: null,
     review: null,
     viewReference: false,
+    dismissedNudges: [],
     annotations: [],
     questions: [],
     readOnly: false,
@@ -213,7 +231,17 @@ export const useStore = create<State>((set, get) => {
           annotations: session.annotations,
           questions: session.questions,
           readOnly,
-          tab: session.mode === "interview" ? "interview" : "brief",
+          tab: session.drillOf ? "drill" : session.mode === "interview" ? "interview" : "brief",
+        });
+        sync?.stop();
+        sync = startSync(id, readOnly, {
+          onDesign: (d) => set((st) => (st.session?.id === id ? { design: { ...emptyDesign(), ...d } } : {})),
+          onStatus: (st) => set((cur) => (readOnly ? {} : st === "offline" ? { save: "offline" } : st === "live" && cur.save === "offline" ? { save: "saved" } : {})),
+          // the socket never opened (a proxy that blocks it, say): plain HTTP saves, as before live sync existed
+          onGiveUp: () => {
+            sync = null;
+            if (!readOnly && get().save === "offline") set({ save: "idle" });
+          },
         });
       } catch (e) {
         set({ loadError: (e as Error).message });
@@ -222,6 +250,9 @@ export const useStore = create<State>((set, get) => {
 
     closeSession() {
       clearTimeout(saveTimer);
+      clearTimeout(savedTimer);
+      sync?.stop();
+      sync = null;
       set({ session: null, problem: null, design: emptyDesign(), evaluation: null, review: null, viewReference: false, selNodes: [], selEdges: [], editing: null, past: [], future: [] });
     },
 
@@ -458,6 +489,7 @@ export const useStore = create<State>((set, get) => {
 
     async flushSave() {
       const { session, design, readOnly } = get();
+      if (sync) return; // live sync saves as you go
       if (!session || readOnly || get().save === "idle" || get().save === "saved") return;
       clearTimeout(saveTimer);
       set({ save: "saving", saveError: null });
@@ -475,6 +507,7 @@ export const useStore = create<State>((set, get) => {
       set({ evaluating: true, evalError: null });
       try {
         await get().flushSave();
+        if (sync) await sync.settle();
         if (get().save === "error") throw new Error(`could not save your design: ${get().saveError}`);
         const ev = await api.evaluate(session.id);
         set({ evaluation: ev, tab: "score" });
@@ -492,6 +525,16 @@ export const useStore = create<State>((set, get) => {
       set({ review: await api.review(session.id) });
     },
 
+    async advancePhase(phase) {
+      const { session } = get();
+      if (!session) return;
+      await api.setPhase(session.id, phase);
+      const fresh = await api.session(session.id);
+      set((s) => (s.session ? { session: { ...s.session, phase: fresh.phase, phaseTimeline: fresh.phaseTimeline, nudges: fresh.nudges } } : {}));
+    },
+
+    dismissNudge: (id) => set((s) => ({ dismissedNudges: [...s.dismissedNudges, id] })),
+
     toggleReference(on) {
       set((s) => ({ viewReference: on ?? !s.viewReference, selNodes: [], selEdges: [], editing: null }));
     },
@@ -508,6 +551,11 @@ export const useStore = create<State>((set, get) => {
           if (s.annotations.length !== fresh.annotations.length) patch.annotations = fresh.annotations;
           const sig = (qs: Question[]) => qs.map((q) => `${q.id}:${q.answers.length}`).join(",");
           if (sig(s.questions) !== sig(fresh.questions)) patch.questions = fresh.questions;
+          // the interviewer can move the round on; keep the indicator in step
+          const nudgeSig = (n: Array<{ id: number }> = []) => n.map((x) => x.id).join(",");
+          if (s.session && (s.session.phase !== fresh.phase || nudgeSig(s.session.nudges) !== nudgeSig(fresh.nudges))) {
+            patch.session = { ...s.session, phase: fresh.phase, phaseTimeline: fresh.phaseTimeline, nudges: fresh.nudges };
+          }
           return patch;
         });
       } catch {
