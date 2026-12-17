@@ -175,3 +175,54 @@ centre, and the Internet Archive. Everything marked **LISTED** falls here.
 4. **Decide on Prime Video**: recover the primary article or drop it.
 5. **Read the SRE book chapters** needed for S5E08 and the full Maglev and
    BeyondCorp papers.
+
+---
+
+## Pass of 2026-12-17 (drafting all episodes)
+
+Every episode now has a draft v0 in [Episodes/](Episodes/README.md). While drafting, each verified source was
+re-opened and every number used was checked against it. Backlog sources were opened by an **automated fetch**, not
+by a person in a normal browser, so promotion rule (1) still needs a person.
+
+### Corrections to this register
+
+1. **S1E01 Zomato:** the post *does* say order volume "peaked at the moment when we hit the **3 million orders** mark".
+   The earlier caution ("do not use 3 million") was wrong. The 2 million figure is a different number: orders from
+   restaurants customers were trying for the first time. Both may be used, separately.
+2. **S3E01 Twemcache:** the "five eviction strategies" are five `-M` settings, one of which is **no eviction**. Default
+   is random (2).
+3. **S5E05 Hotstar:** the slides were rendered and read as images. The "Why we don't use auto scaling" slide lists:
+   insufficient capacity errors; single instance type per ASG; step size of ASG; retries and exponential backoff;
+   game of (availability) zones. Also read: "Race against time" (1M+ growth per minute; ~minute boot; 90 s reaction;
+   push notifications; fully baked AMIs), the scaling strategy, the load-test regions, chaos ingredients and panic mode.
+4. **S2E02 Maglev:** the full paper is now READ (not only the abstract): since 2008; almost all incoming user traffic;
+   ECMP; N+1; consistent hashing plus connection tracking; 10 Gbps line rate; ~350 ns per packet.
+5. **Dates captured:** Discord "Billions" 13 Jan 2017 (S2E05, S4E09); Dropbox Magic Pocket 6 May 2016 (S3E02);
+   Discord "Trillions" 6 Mar 2023 (S4E07); Figma multiplayer 16 Oct 2019 (S6E03); Slack real-time messaging
+   11 Apr 2023 (S3E08); Zerodha 22 Apr 2021 (S1E07). Stripe's two posts showed no date in the fetched page: confirm.
+
+### Backlog sources opened on 2026-12-17
+
+| ID | Source opened | Status | Notes |
+|---|---|---|---|
+| S1E04 | Instagram Engineering, "What Powers Instagram", 2 Dec 2011 (Medium copy) | FETCHED | 14M+ users; 3 engineers; 100+ instances; >25 stateless app servers; Gearman ~200 workers; feed fan-out in Gearman |
+| S2E03 | Instagram (above) + Netflix "Eureka at a glance" wiki | FETCHED | New anchor. Stateless app servers; sessions in Redis; Eureka heartbeats every 30 s, removal in ~90 s. The old "non-sticky" snippet was never traced: don't use |
+| S2E04 | Cloudflare "What is a reverse proxy?" + "How we built Pingora" (2022) | FETCHED | New anchor. 1 trillion+ req/day; a third as many new connections; 87.1% → 99.92% reuse; 434 years/day; ~70% CPU / ~67% memory saved |
+| S3E04 | Kreps, Narkhede, Rao, "Kafka", NetDB 2011 (copy of the paper) | FETCHED | New anchor ("The Log" still 404). Pull model; offsets; ~7-day retention; consumer groups; at-least-once; order per partition |
+| S3E06 | Netflix, "Announcing Zuul", 12 Jun 2013 | FETCHED | Snippet figures confirmed: 1,000+ device types; 50,000+ req/s at peak |
+| S3E07 | Busch et al., "Earlybird", ICDE 2012 (copy of the paper) | FETCHED | 250M+ tweets/day; 2B+ queries/day; 50 ms; searchable within 10 s; 12 segments of ~8.4M tweets |
+| S3E10 | Netflix, "Rapid Event Notification System", 18 Feb 2022 | FETCHED | New anchor (Swiggy/Razorpay: 404). 220M+ members; ~150k events/s |
+| S4E06 | Silberstein et al., "Feeding Frenzy", SIGMOD 2010 (author's copy) | FETCHED | New anchor (Twitter talk is video only). Per-pair push/pull by update rate vs view rate |
+| S5E08 | SRE book ch. 4 and ch. 6 | FETCHED | SLI/SLO/SLA; four golden signals; Chubby planned outages. Tracing not covered |
+| S5E11 | Ward and Beyer, "BeyondCorp", ;login: Dec 2014 (full paper) | FETCHED | Device inventory and certificates; SSO; unprivileged network; access proxy; per-request access engine |
+| S5E12, S7E05 | Airbnb, "Avoiding double payments…", 16 Apr 2019 | FETCHED | Orpheus library; Pre-RPC/RPC/Post-RPC; leases; retryable vs non-retryable. **UPI still SECONDARY: not used** |
+| S6E05 | Netflix, "Scaling Event Sourcing for Netflix Downloads", Eps 1 (11 Sep 2017) and 2 (18 Sep 2017) | FETCHED | Commands/events/aggregates. **Cassandra is not named in Eps 1–2** (the old snippet said it was) |
+| S6E06 | Netflix, "Active-Active for Multi-Regional Resiliency" | FETCHED | Date: the repost shows 12 Feb 2013, but the text mentions Zuul's June 2013 open-sourcing, so it is late 2013 (fits the original URL's 2013/12) |
+| S6E08 | Shopify, "Deconstructing the Monolith", 21 Feb 2019 + Envoy docs | FETCHED | Modular monolith; >1,000 developers; ~6,000 classes. Prime Video still on hold |
+| S6E09 | Kreps, "Questioning the Lambda Architecture", O'Reilly Radar, 2 Jul 2014 | FETCHED | Was a GAP. Lambda vs "Kappa"; LinkedIn keeps more than a petabyte of Kafka storage online |
+
+**FETCHED** = the full text was opened by an automated fetch on 2026-12-17 and the claims above were checked against
+it. A person must still open each in a normal browser and change the status to READ before promotion.
+
+Still not opened: Swiggy Kabootar, Razorpay notifications, "The Log" (LinkedIn URL), Twitter's search blog post and
+"Timelines at Scale" talk, the NPCI circular, Prime Video's article.

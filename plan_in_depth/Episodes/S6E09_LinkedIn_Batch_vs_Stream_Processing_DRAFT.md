@@ -126,6 +126,7 @@ reprocesses by replaying a retained log into a new output, then switching.
 
 - [ ] A person re-reads the essay and records: Lambda definition; what's good (immutable input, reprocessing); what's
       bad (two codebases, ops burden, abstraction limits); rejected claims (lossy streams, CAP); Kappa steps; 30-day
-      example; Kafka/Samza at LinkedIn; offsets; HDFS mirroring; "more than a petabyte" (confirm the exact sentence).
+      example; Kafka/Samza at LinkedIn; offsets; HDFS mirroring; "LinkedIn keeps more than a petabyte of Kafka storage online"
+      (sentence confirmed in the fetched text on 2026-12-17).
 - [ ] Record S6E09's new anchor in the Sources file (it was a GAP).
 - [ ] Move S6E09 from the Backlog into Season 6.

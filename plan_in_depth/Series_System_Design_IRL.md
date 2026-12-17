@@ -16,6 +16,10 @@
 > Episodes still waiting on a source are in the **Backlog** (section 5) and will
 > be added later, one at a time, once their source is read.
 
+> **2026-12-17:** every episode, including the 18 in the Backlog, now has a draft v0 in
+> [Episodes/](Episodes/README.md). The Backlog drafts are **proposed for promotion**, not promoted: their sources were
+> opened by an automated fetch and need a person's read (§5's rule). Several use a new anchor; see the Episodes README.
+
 ---
 
 ## 1. What the series is, and is not
