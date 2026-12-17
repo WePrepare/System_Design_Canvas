@@ -54,6 +54,14 @@ export interface AnnotationRow {
 
 type Raw = Record<string, unknown>;
 
+export interface VisionDraftRow {
+  id: number;
+  sessionId: string;
+  ts: string;
+  status: "pending" | "confirmed" | "discarded";
+  draft: { design: Design; confidence: number; issues: string[]; uncertainNodeIds: string[] };
+}
+
 export class Store {
   readonly db: DatabaseSync;
 
@@ -122,6 +130,15 @@ export class Store {
         design_json TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_snapshots_session ON snapshots(session_id, id);
+      CREATE TABLE IF NOT EXISTS vision_drafts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+        ts TEXT NOT NULL,
+        status TEXT NOT NULL,
+        confidence REAL NOT NULL,
+        draft_json TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_vision_session ON vision_drafts(session_id, id);
     `);
   }
 
@@ -194,6 +211,29 @@ export class Store {
       phase: r.phase as string,
       design: JSON.parse(r.design_json as string) as Design,
     }));
+  }
+
+  /** A design read from a photo. It stays here, apart from the session's design, until the student confirms it. */
+  addVisionDraft(sessionId: string, draft: VisionDraftRow["draft"]): VisionDraftRow {
+    const ts = new Date().toISOString();
+    const r = this.db
+      .prepare("INSERT INTO vision_drafts (session_id, ts, status, confidence, draft_json) VALUES (?,?,?,?,?)")
+      .run(sessionId, ts, "pending", draft.confidence, JSON.stringify(draft));
+    return { id: Number(r.lastInsertRowid), sessionId, ts, status: "pending", draft };
+  }
+  getVisionDraft(sessionId: string, id: number): VisionDraftRow | null {
+    const r = this.db.prepare("SELECT * FROM vision_drafts WHERE session_id = ? AND id = ?").get(sessionId, id) as Record<string, unknown> | undefined;
+    return r ? { id: r.id as number, sessionId, ts: r.ts as string, status: r.status as VisionDraftRow["status"], draft: JSON.parse(r.draft_json as string) } : null;
+  }
+  countVisionDrafts(sessionId: string): number {
+    return (this.db.prepare("SELECT COUNT(*) AS n FROM vision_drafts WHERE session_id = ?").get(sessionId) as { n: number }).n;
+  }
+  setVisionStatus(id: number, status: "confirmed" | "discarded") {
+    this.db.prepare("UPDATE vision_drafts SET status = ? WHERE id = ?").run(status, id);
+  }
+  /** Pending drafts that nothing has confirmed. Used to tell the student, never to score. */
+  pendingVisionDrafts(sessionId: string): number {
+    return (this.db.prepare("SELECT COUNT(*) AS n FROM vision_drafts WHERE session_id = ? AND status = 'pending'").get(sessionId) as { n: number }).n;
   }
 
   incrementHints(id: string): number {

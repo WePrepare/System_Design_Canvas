@@ -9,6 +9,10 @@ import {
   PHASES,
   PHASE_INFO,
   EARLY_FINISH_MS,
+  buildVisionPrompt,
+  confirmationLevel,
+  designF1,
+  parseVisionResponse,
   followUpProbe,
   phraseProbe,
   type ProbeContext,
@@ -41,6 +45,7 @@ import { LEVEL_NAMES, type Bank } from "./bank";
 import type { SessionMode, SessionRow, Store } from "./db";
 import { diffDesign } from "./diff";
 import { SyncHub } from "./sync";
+import { sniffImage, type VisionReader } from "./vision";
 
 export interface AppOptions {
   bank: Bank;
@@ -48,6 +53,8 @@ export interface AppOptions {
   grader: LlmGrader;
   /** Puts probes in natural words and follows up on replies. Null or absent: rule wording only. */
   probeWriter?: TextWriter | null;
+  /** Reads photos of diagrams into drafts. Null or absent: the photo path says so and the canvas stays the way in. */
+  visionReader?: VisionReader | null;
   interviewerToken: string;
   /** Absolute path to the built web app (apps/web/dist). Served if it exists. */
   webDist?: string | null;
@@ -63,7 +70,7 @@ const MODES: SessionMode[] = ["practice", "timed", "interview"];
 
 class HttpError extends Error {
   constructor(
-    public status: 400 | 401 | 403 | 404 | 409 | 422 | 429,
+    public status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 502 | 503,
     message: string,
   ) {
     super(message);
@@ -502,6 +509,110 @@ export function createApp(opts: AppOptions) {
       // EC-8.12: fixing something before anyone asked is the senior behaviour, so say so
       addressed: addressedFor(s).filter((a) => a.status !== "open"),
     });
+  });
+
+  /* ---------- photo to design (FR-8.8). The draft is kept apart from the session's design: only confirm writes it. ---------- */
+
+  const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+  const MAX_PHOTOS_PER_SESSION = 5;
+  const VISION_TIMEOUT_MS = 60_000;
+
+  const paletteFor = () => bank.components.filter((c) => c.category !== "annotation" || c.type === "note");
+  const draftView = (d: NonNullable<ReturnType<typeof store.getVisionDraft>>) => ({
+    draftId: d.id,
+    status: d.status,
+    design: d.draft.design,
+    confidence: d.draft.confidence,
+    confirmation: confirmationLevel(d.draft.confidence),
+    issues: d.draft.issues,
+    uncertainNodeIds: d.draft.uncertainNodeIds,
+  });
+
+  app.get("/api/meta/vision", (c) => c.json({ available: !!opts.visionReader, maxBytes: MAX_PHOTO_BYTES }));
+
+  app.post("/api/sessions/:id/vision", async (c) => {
+    const { s, p } = sessionOr404(c.req.param("id"));
+    if (!opts.visionReader) throw new HttpError(503, "Reading photos is not set up on this server. Draw the design on the canvas instead.");
+    if (Number(c.req.header("content-length") ?? 0) > MAX_PHOTO_BYTES * 1.5) throw new HttpError(413, "that photo is too large (5 MB at most)");
+    if (store.countVisionDrafts(s.id) >= MAX_PHOTOS_PER_SESSION) throw new HttpError(429, `photo limit (${MAX_PHOTOS_PER_SESSION}) reached for this session`);
+    const b = (await json(c)) as { image?: string };
+    const b64 = String(b.image ?? "").replace(/^data:[^;]+;base64,/, "");
+    if (!b64 || !/^[A-Za-z0-9+/=\s]+$/.test(b64)) throw new HttpError(400, "image must be base64 data");
+    const bytes = Buffer.from(b64, "base64");
+    if (bytes.length > MAX_PHOTO_BYTES) throw new HttpError(413, "that photo is too large (5 MB at most)");
+    const mediaType = sniffImage(bytes);
+    if (!mediaType) throw new HttpError(400, "that is not a PNG, JPEG or WebP image");
+
+    let raw: string;
+    try {
+      raw = await Promise.race([
+        opts.visionReader.read({ mediaType, base64: bytes.toString("base64") }, buildVisionPrompt(paletteFor(), p.title)),
+        new Promise<string>((_, rej) => setTimeout(() => rej(new Error("no reply in time")), VISION_TIMEOUT_MS).unref?.()),
+      ]);
+    } catch (e) {
+      console.warn(`[vision] ${opts.visionReader.name} failed: ${(e as Error).message}`);
+      throw new HttpError(502, "Couldn't read the photo. Draw it on the canvas instead.");
+    }
+    let parsed;
+    try {
+      parsed = parseVisionResponse(raw, paletteFor(), p.difficulty);
+    } catch (e) {
+      console.warn(`[vision] unusable reply: ${(e as Error).message}`);
+      throw new HttpError(502, "Couldn't read the photo. Draw it on the canvas instead.");
+    }
+    const row = store.addVisionDraft(s.id, parsed);
+    store.addEvent(s.id, "vision_uploaded", { draftId: row.id, confidence: parsed.confidence, nodes: parsed.design.nodes.length, edges: parsed.design.edges.length });
+    return c.json(draftView(row), 201);
+  });
+
+  app.get("/api/sessions/:id/vision/:draftId", (c) => {
+    const { s } = sessionOr404(c.req.param("id"));
+    const d = store.getVisionDraft(s.id, Number(c.req.param("draftId")));
+    if (!d) throw new HttpError(404, "draft not found");
+    return c.json(draftView(d));
+  });
+
+  /** The only way a photo becomes a design: the student sends back the graph they checked and corrected (AC-8.1). */
+  app.post("/api/sessions/:id/vision/:draftId/confirm", async (c) => {
+    hub.flush(c.req.param("id"));
+    const { s, p } = sessionOr404(c.req.param("id"));
+    const d = store.getVisionDraft(s.id, Number(c.req.param("draftId")));
+    if (!d) throw new HttpError(404, "draft not found");
+    if (d.status !== "pending") throw new HttpError(409, `this draft was already ${d.status}`);
+    const b = (await json(c)) as { design?: unknown };
+    if (!b.design) throw new HttpError(400, "send the design you checked: { design }");
+    const parsed = DesignSchema.safeParse(b.design);
+    if (!parsed.success) {
+      const i = parsed.error.issues[0];
+      throw new HttpError(422, `invalid design: ${i.path.join(".") || "<root>"} ${i.message}`);
+    }
+    if (!parsed.data.nodes.some((n) => n.type !== "text" && n.type !== "note" && n.type !== "frame")) throw new HttpError(422, "add at least one component before confirming");
+    // keep the write-up they already have; a photo replaces the drawing only
+    const next: Design = { ...parsed.data, sections: s.design.sections };
+    saveDesignFor(s, p, next);
+    hub.applyRest(s.id, next);
+    store.setVisionStatus(d.id, "confirmed");
+    const fix = designF1(d.draft.design, next);
+    store.addEvent(s.id, "vision_confirmed", {
+      draftId: d.id,
+      confidence: d.draft.confidence,
+      draftNodes: d.draft.design.nodes.length,
+      finalNodes: next.nodes.length,
+      // how much the student had to change: the closer to 1, the better the reader did
+      agreementWithDraft: Number(fix.overall.toFixed(3)),
+    });
+    return c.json({ ok: true, agreementWithDraft: fix.overall });
+  });
+
+  app.post("/api/sessions/:id/vision/:draftId/discard", (c) => {
+    const { s } = sessionOr404(c.req.param("id"));
+    const d = store.getVisionDraft(s.id, Number(c.req.param("draftId")));
+    if (!d) throw new HttpError(404, "draft not found");
+    if (d.status === "pending") {
+      store.setVisionStatus(d.id, "discarded");
+      store.addEvent(s.id, "vision_discarded", { draftId: d.id });
+    }
+    return c.json({ ok: true });
   });
 
   /** The design as it stood at the end of each phase. */

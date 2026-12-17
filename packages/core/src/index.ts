@@ -9,6 +9,7 @@ export * from "./quantities";
 export * from "./rules";
 export * from "./probes";
 export * from "./ydesign";
+export * from "./vision";
 
 /** Convert a reference solution into a Design (so it can be loaded onto the canvas or graded). */
 import type { Design, Problem } from "./schema";

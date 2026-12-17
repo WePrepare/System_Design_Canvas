@@ -1,6 +1,6 @@
 # M08 — TODO · System Design Canvas & Diagram Understanding
 
-> **Completion: 67%** — 8 of 15 functional requirements met, 4 partly met, 3 not started. The app is built (canvas, 30 problems, grader, interviewer console, phases, rule engine, drill, export); the **spec's Python/Yjs/vision architecture is not**: the app is a standalone Node + React build that follows the spec's *behaviour* where it can.
+> **Completion: 70%** — 8 of 15 functional requirements met, 5 partly met, 2 not started. The app is built (canvas, 30 problems, grader, interviewer console, phases, rule engine, drill, export); the **spec's Python/Yjs/vision architecture is not**: the app is a standalone Node + React build that follows the spec's *behaviour* where it can.
 >
 > _Method: `(met + ½ × partial) ÷ total`, counted against the spec and the code, 2026-12-17 (was 0% on 2026-08-28, before any code existed). One measure applied the same way to all nineteen modules so they compare; it counts requirements, not screens or gates._
 
@@ -50,7 +50,7 @@ _Nothing scouted for this module yet._
 | Status | **Built and tested, partly to spec.** `npm test`: 56 core + 48 API tests pass; `npm run validate`: 30/30 problems valid. |
 | Repo | `System_Design_Canvas` (this folder's parent). See its README for run and test commands. |
 | Shape | TypeScript: Hono API on Node's SQLite, React + React Flow UI, a pure `packages/core`, Yjs over a WebSocket. Not the spec's FastAPI/Pydantic stack. |
-| Biggest gaps | The vision (photo) path, a human check of the eval lists, a real-model run of the probe wording, a screen-reader pass on outline mode. |
+| Biggest gaps | A real-model run of the photo reader and of the probe wording, a human check of the eval lists, a screen-reader pass on outline mode, small-screen exclusion. |
 
 ### 2026-12-17: phases, rules, arithmetic, drill, export
 
@@ -78,7 +78,7 @@ Spec §4. Legend: ✅ met · 🟡 partly · ⬜ not started.
 | FR-8.5 | ✅ | P0 | 38 rules, each with a firing and a quiet test case (`rules-catalog.test.ts`). |
 | FR-8.6 | ✅ | P0 | Every rule is gated; `afterPhase` for "nothing by the end of X". |
 | FR-8.7 | 🟡 | P0 | The rules choose the probe; a model (Anthropic or OpenAI, same keys as grading) puts it in natural words and, after a first reply, asks one follow-up or stops. Guardrails: one short question, no advice, no reference solution sent, student text fenced as data, 8 s timeout, 6 follow-ups a session, fallback to rule wording. **Tested only against a scripted fake model; never run against a real one.** |
-| FR-8.8 | ⬜ | P1 | No photo upload or vision parse. |
+| FR-8.8 | 🟡 | P1 | "From a photo" in the header: the image is scaled and contrast-stretched in the browser, read by a vision model (Anthropic or OpenAI, same keys) into a **draft** kept apart from the session's design, drawn on our canvas next to editable forms, with guesses flagged and unreadable parts listed. Only **Confirm** writes it. No key, a failure, or a bad reply says "draw it on the canvas". The photo is not stored. **Never run against a real model, only a scripted reader.** No deskew. |
 | FR-8.9 | ✅ | P1 | Parsed from the estimation section; produces the `arithmetic_wrong` probe. |
 | FR-8.10 | 🟡 | P0 | Rubric grading weights written reasoning (LLM or keyword). Findings cite node ids; scores do not cite transcript spans. |
 | FR-8.11 | ✅ | P0 | Yjs document per session over a WebSocket (`/sync/<id>`, standard y-protocols, so y-websocket's client works), kept in IndexedDB in the browser. The server validates the document, saves it through the same path as the REST route, rolls back an illegal one, and snapshots the design when each phase ends (`GET /api/sessions/:id/snapshots`). If the socket cannot open within 4 s the page falls back to the old HTTP autosave. Read-only viewers receive live edits. |
@@ -95,11 +95,11 @@ Spec §13. A **[GATE]** is release-blocking; the rest are tracked.
 
 | AC | | Target | Note |
 |---|---|---|---|
-| AC-8.1 **[GATE]** | ⬜ | Vision parses are never scored without confirmation | There is no vision path. Must be built with the confirmation step, not after it. |
+| AC-8.1 **[GATE]** | ✅ | Vision parses are never scored without confirmation | A draft lives in its own table; only `POST .../confirm` (with the graph the student checked, validated like any save) writes the design. Tested: with a pending draft, grading, the report, the export and the interviewer's design text contain nothing from it. Photo text that addresses the model is only transcribed into a note. |
 | AC-8.2 **[GATE]** | ✅ | No rule fires before its phase | `rules.test.ts` checks every phase against a design that breaks every rule; `phases.test.ts` checks it over HTTP. |
 | AC-8.3 | 🟡 | Rule probe precision ≥ 0.80 vs a human | 15 designs in `packages/core/eval`: precision 0.93, recall 1.00 against lists **written by an AI**. Becomes ✅ when a human reviewer has checked or replaced every list. |
 | AC-8.4 | 🟡 | Sync latency ≤ 200 ms p95 | Asserted in `sync.test.ts`: client to server to second client, localhost, p50 2.5 ms, p95 4.1 ms over 60 edits. That bounds the server's cost, not a real network. Rule evaluation on 60 nodes is separately asserted under 40 ms. |
-| AC-8.5 | ⬜ | Vision F1 ≥ 0.75 | No vision path. |
+| AC-8.5 | ⬜ | Vision F1 ≥ 0.75 | Not measured: needs 25 real photos and a key. `npm run check-vision -w @sdc/api -- <folder>` scores a folder of photos against `name.json` truths (node and edge F1) and exits 1 below 0.75. The F1 function itself is tested. |
 | AC-8.6 | ⬜ | Students who state ≥ 1 trade-off | Not tracked. |
 | AC-8.7 | ⬜ | Completion rate ≥ 75% | Not tracked. |
 
@@ -114,7 +114,7 @@ Spec §12.
 | EC-8.1 | ✅ | Empty canvas: noted, not penalised | `/report` returns `usedCanvas: false`; the Score tab says so. |
 | EC-8.2 | ✅ | 60 nodes: probe the top 3 | `planProbes`. |
 | EC-8.3 | 🟡 | Nonsense drawing: no judgement mid-round | The report states the specific issue; nothing is judged mid-round. No dedicated nonsense detector. |
-| EC-8.4 | ⬜ | Low-confidence vision parse | No vision path. |
+| EC-8.4 | ✅ | Low-confidence vision parse | Below 0.7 the confirm screen says it is not confident and to check carefully; below 0.5 it says to check everything or discard, and that nothing is used unless confirmed. Many guessed boxes cap the confidence at 0.6. Unconfirmed means canvas only. |
 | EC-8.5 | ✅ | "box1" labels | `unlabelled_components` asks "what is box1?". |
 | EC-8.6 | ✅ | Wrong arithmetic is a probe | `arithmetic_wrong`, severity minor, never scored. The response to the probe is not scored yet. |
 | EC-8.7 | ✅ | Disconnect mid-design | Edits made offline are kept in the browser and merge on reconnect; shown as "Offline: changes kept on this device". Tested in code (an offline edit plus a REST save in the meantime merge) and by hand: stopped the server, edited, reopened the tab, the edit returned and reached the server and a second tab. |
@@ -148,7 +148,7 @@ The spec's six Pydantic types do not exist as such. The app's equivalents live i
 3. **Outline mode, remaining**: a real screen-reader pass (NVDA/VoiceOver), an automated e2e for it, and the web app has no unit-test setup at all.
 4. **LLM probe wording, remaining**: run it once with a real key and read what comes back (the guardrails are tuned by reasoning, not by data), decide whether follow-ups should wait for the interviewer in interview mode, and show "phrased by" in the console.
 5. **Sync, remaining**: concurrent edits to the *same* component are last-writer-wins (different components and the same write-up text merge); no presence cursors; the sync socket trusts the session id the way the REST routes do; no snapshot viewer in the UI (API only); the 200 ms figure needs a measurement over a real network.
-6. **Vision path** (FR-8.8): upload, parse, *mandatory* confirmation (AC-8.1 is a gate), then the same path as the canvas.
+6. **Vision, remaining**: run it on real photos with a key (AC-8.5 needs 25 of them with ground truth), tune the prompt and synonyms from what it gets wrong, and decide whether to add deskew. Confirmed designs log `agreementWithDraft`, which is a free signal on reader quality once students use it.
 7. **Small-screen exclusion** (FR-8.15) and a latency measurement (FR-8.14).
 
 Items 5 and 6 are the two that are not extensions of what exists.

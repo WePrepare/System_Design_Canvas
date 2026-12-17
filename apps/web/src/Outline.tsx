@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { designToText, isAnnotation, type Design } from "@sdc/core";
+import { designToText, isAnnotation, type Design, type DesignEdge, type DesignNode } from "@sdc/core";
 import { useStore } from "./store";
 
 const short = (label: string) => label.replace(/\s*\(.*?\)\s*/g, " ").trim();
@@ -9,14 +9,20 @@ const short = (label: string) => label.replace(/\s*\(.*?\)\s*/g, " ").trim();
  * screen-reader users, and anyone who thinks better in lists (spec EC-8.10). It edits the same
  * `Design` through the same store actions, so undo, autosave, findings and scoring all still work.
  */
-export function OutlineEditor({ design, readOnly, level }: { design: Design; readOnly: boolean; level: number }) {
+/** The edits the forms make. By default they go to the store; the photo review passes its own, on a draft. */
+export interface OutlineActions {
+  addNode(type: string, label: string): string | null;
+  updateNode(id: string, patch: Partial<DesignNode>): void;
+  removeNodes(ids: string[]): void;
+  addEdge(from: string, to: string): void;
+  updateEdges(ids: string[], patch: Partial<DesignEdge>): void;
+  removeEdges(ids: string[]): void;
+}
+
+export function OutlineEditor({ design, readOnly, level, edit, flagged = [] }: { design: Design; readOnly: boolean; level: number; edit?: OutlineActions; flagged?: string[] }) {
   const meta = useStore((s) => s.meta)!;
-  const addNode = useStore((s) => s.addNode);
-  const updateNode = useStore((s) => s.updateNode);
-  const removeNodes = useStore((s) => s.removeNodes);
-  const addEdge = useStore((s) => s.addEdge);
-  const updateEdges = useStore((s) => s.updateEdges);
-  const removeEdges = useStore((s) => s.removeEdges);
+  const st = useStore();
+  const { addNode, updateNode, removeNodes, addEdge, updateEdges, removeEdges }: OutlineActions = edit ?? st;
 
   const comps = design.nodes.filter((n) => !isAnnotation(n.type));
   const hidden = design.nodes.length - comps.length;
@@ -57,7 +63,7 @@ export function OutlineEditor({ design, readOnly, level }: { design: Design; rea
   return (
     <section className="outline" aria-label="Design outline">
       <p className="muted small">
-        The same design as the canvas, as a list. Changes here appear on the canvas and the other way round. {readOnly && "Read only."}
+        {edit ? "Fix anything that was read wrongly: names, types, arrows." : "The same design as the canvas, as a list. Changes here appear on the canvas and the other way round."} {readOnly && "Read only."}
       </p>
       <div className="sr-only" role="status" aria-live="polite">
         {say}
@@ -67,7 +73,8 @@ export function OutlineEditor({ design, readOnly, level }: { design: Design; rea
       {comps.length === 0 && <p className="muted small">None yet. Pick a type below and add one.</p>}
       <ul className="ol-list" aria-labelledby="ol-comps">
         {comps.map((n) => (
-          <li key={n.id} className="ol-row">
+          <li key={n.id} className={`ol-row${flagged.includes(n.id) ? " flagged" : ""}`}>
+            {flagged.includes(n.id) && <span className="chip part ol-flag">Check this one</span>}
             <label className="ol-f">
               <span>Name</span>
               <input id={`ol-label-${n.id}`} value={n.label} disabled={readOnly} maxLength={80} onChange={(e) => updateNode(n.id, { label: e.target.value })} />

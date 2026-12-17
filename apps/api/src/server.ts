@@ -7,6 +7,7 @@ import { loadBank } from "./bank";
 import { Store } from "./db";
 import { chooseGrader, type GraderChoice } from "./graders";
 import { chooseWriter } from "./writers";
+import { chooseVision } from "./vision";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = resolve(here, "../../..");
@@ -42,11 +43,13 @@ const bank = loadBank(resolve(repoRoot, "packages/problems"));
 const store = new Store(dbPath);
 const grader = chooseGrader(choice);
 const writer = chooseWriter();
+const vision = chooseVision();
 const app = createApp({
   bank,
   store,
   grader,
   probeWriter: writer,
+  visionReader: vision,
   interviewerToken,
   webDist: process.env.WEB_DIST || resolve(repoRoot, "apps/web/dist"),
   publicUrl: process.env.PUBLIC_URL || undefined,
@@ -62,6 +65,7 @@ const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST || "12
       (grader.mode === "heuristic" ? " (set OPENAI_API_KEY or ANTHROPIC_API_KEY for rubric-based LLM grading)" : ""),
   );
   console.log(`  probe wording   : ${writer?.name ?? "rule wording (no API key, or PROBE_LLM=off)"}`);
+  console.log(`  photo reading   : ${vision?.name ?? "off (no API key, or VISION=off)"}`);
   console.log(`  interviewer key : ${interviewerToken}${tokenNote}`);
   console.log(`  live sync       : ws://${info.address}:${info.port}/sync/<session id>`);
   console.log(`  database        : ${dbPath}`);
