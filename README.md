@@ -53,6 +53,10 @@ Design **findings** come from 38 deterministic rules over the drawn graph and th
 
 **From a photo** in the header takes a picture of a whiteboard or page. It is made smaller and sharper on your device, read once by a vision model, and not stored. You then see what was read, drawn on the canvas next to editable forms, with guesses marked and anything unreadable listed. **Nothing from the photo is used, graded or reported until you press Confirm**; discard it and your own drawing is untouched. If the reader is unsure the screen asks you to check more carefully, and with no API key or on any failure it says to draw on the canvas instead. `VISION=off` disables it; `VISION_MODEL` picks the model. `npm run check-vision -w @sdc/api -- <folder>` measures accuracy on a folder of photos with `name.json` ground truths.
 
+### Small screens and latency
+
+Practice needs room for the canvas and panels, so under 900 px wide the start dialog and session links ask for a larger screen (the interviewer's embedded and read-only views are exempt). To measure live-sync latency end to end, `npm run check-latency -w @sdc/api -- [url]` times a change from one client to a second and exits 1 above 200 ms p95; with no URL it measures only a local server.
+
 ### Live sync and offline
 
 The design is a Yjs document shared over a WebSocket at `/sync/<session id>` and kept in the browser's IndexedDB. Two tabs or devices on one session see each other's changes at once; an interviewer's read-only view is live too. Edits to different components, and typing in different parts of the write-up, merge; two people changing the *same* component at once resolve last-writer-wins. If the connection drops the header says "Offline: changes kept on this device" and everything merges when it returns, even after a closed tab. The server checks the design the same way as a normal save and puts the last good one back if it is illegal. The design at the end of each phase is kept: `GET /api/sessions/:id/snapshots`. If the socket cannot open (some proxies block it), the page saves over HTTP as before. In development the Vite proxy forwards `/sync`.
