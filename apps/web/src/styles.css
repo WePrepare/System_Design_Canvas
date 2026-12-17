@@ -329,3 +329,18 @@ details { margin-top: 4px; } summary { cursor: pointer; font-size: 12.5px; }
 .ol-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .ol-read pre { white-space: pre-wrap; font-size: 12px; background: var(--panel2); padding: 10px; border-radius: 6px; }
 .btn.danger { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+
+.modal.photo { width: min(1100px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+.modal .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.photo-ask.part { border-left-color: var(--warn); }
+.photo-ask.miss { border-left-color: var(--bad); font-weight: 600; }
+.photo-issues { margin: 0; padding-left: 18px; color: var(--muted); }
+.photo-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 320px; }
+.photo-canvas { position: relative; height: 380px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.photo-canvas .canvas { flex: 1; min-height: 0; border: 0; border-radius: 0; }
+.photo-canvas .canvas > .react-flow { height: 100%; }
+.photo-canvas .react-flow__minimap { display: none; }
+.photo-forms { max-height: 380px; overflow: auto; }
+.ol-row.flagged { border-color: var(--warn); }
+.ol-flag { align-self: flex-start; }
+@media (max-width: 800px) { .photo-body { grid-template-columns: 1fr; } }

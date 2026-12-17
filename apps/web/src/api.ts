@@ -75,6 +75,15 @@ export interface Finding {
   probe: string;
   phaseRequired: Phase;
 }
+export interface VisionDraftView {
+  draftId: number;
+  status: "pending" | "confirmed" | "discarded";
+  design: Design;
+  confidence: number;
+  confirmation: "normal" | "check" | "strong";
+  issues: string[];
+  uncertainNodeIds: string[];
+}
 export interface DesignReport {
   findings: Finding[];
   alsoNoticed: Finding[];
@@ -140,6 +149,10 @@ export const api = {
   clue: (id: string, key: string) =>
     request<{ key: string; number: number; total: number; clue: string; free: boolean }>("POST", `/api/sessions/${id}/clue`, { key }),
   answer: (id: string, questionId: number, text: string) => request<Answer>("POST", `/api/sessions/${id}/questions/${questionId}/answers`, { text }),
+  visionAvailable: () => request<{ available: boolean }>("GET", "/api/meta/vision"),
+  readPhoto: (id: string, image: string) => request<VisionDraftView>("POST", `/api/sessions/${id}/vision`, { image }),
+  confirmPhoto: (id: string, draftId: number, design: Design) => request<{ ok: true; agreementWithDraft: number }>("POST", `/api/sessions/${id}/vision/${draftId}/confirm`, { design }),
+  discardPhoto: (id: string, draftId: number) => request<{ ok: true }>("POST", `/api/sessions/${id}/vision/${draftId}/discard`),
   report: (id: string) => request<DesignReport>("GET", `/api/sessions/${id}/report`),
   setPhase: (id: string, phase: Phase) => request<{ phase: Phase }>("POST", `/api/sessions/${id}/phase`, { phase }),
   drill: (id: string) => request<SessionPublic>("POST", `/api/sessions/${id}/drill`),

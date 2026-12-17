@@ -89,6 +89,8 @@ interface State {
   redo(): void;
 
   flushSave(): Promise<void>;
+  /** Take the design the server holds (after a photo was confirmed there). */
+  refreshDesign(): Promise<void>;
   evaluate(): Promise<void>;
   loadReview(): Promise<void>;
   advancePhase(phase: Phase): Promise<void>;
@@ -485,6 +487,13 @@ export const useStore = create<State>((set, get) => {
       set((s) => ({ future: s.future.slice(0, -1), past: [...s.past, snap(design)] }));
       lastKey = "";
       applySnap(next);
+    },
+
+    async refreshDesign() {
+      const { session } = get();
+      if (!session) return;
+      const fresh = await api.session(session.id);
+      set((s) => (s.session?.id === session.id ? { design: { ...emptyDesign(), ...fresh.design, sections: { ...emptyDesign().sections, ...fresh.design.sections } }, selNodes: [], selEdges: [] } : {}));
     },
 
     async flushSave() {

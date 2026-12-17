@@ -7,6 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "check-grader": "tsx src/check-grader.ts",
+    "check-vision": "tsx src/check-vision.ts",
     "test": "vitest run",
     "typecheck": "tsc -p . --noEmit"
   },
