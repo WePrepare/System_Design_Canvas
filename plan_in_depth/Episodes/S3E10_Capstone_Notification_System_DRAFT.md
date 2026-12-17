@@ -143,12 +143,12 @@ de-duplicate, scale up fast, and isolate each delivery platform.
 - Swiggy Bytes, "Kabootar — Swiggy's Communication Platform", 31 May 2017 (contributed by Siddhant Srivastava).
   Original: https://bytes.swiggy.com/kabootar-swiggys-communication-platform-e5a43cc25629 (no longer opens).
   Archived copy read on 2026-12-18:
-  https://web.archive.org/web/20230426183530/https://bytes.swiggy.com/kabootar-swiggys-communication-platform-e5a43cc25629
+  https://web.archive.org/web/20230426183530/https://bytes.swiggy.com/kabootar-swiggys-communication-platform-e5a43cc25629?gi=88405f384d1a
 - Anand Prakash, "How Razorpay's Notification Service Handles Increasing Load", Razorpay Engineering,
   16 May 2022. Original:
   https://engineering.razorpay.com/how-razorpays-notification-service-handles-increasing-load-f787623a490f
   (no longer opens). Archived copy read on 2026-12-18:
-  https://web.archive.org/web/20220517125154/https://engineering.razorpay.com/how-razorpays-notification-service-handles-increasing-load-f787623a490f
+  https://web.archive.org/web/20220517125154/https://engineering.razorpay.com/how-razorpays-notification-service-handles-increasing-load-f787623a490f?gi=388948a4b98d
 - **As of:** 18 Feb 2022 (Netflix), 16 May 2022 (Razorpay), 31 May 2017 (Swiggy).
 - The brief, its numbers and model answers are **[ours]**.
 - Simplified, based on public sources.

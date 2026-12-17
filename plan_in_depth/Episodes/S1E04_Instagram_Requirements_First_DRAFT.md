@@ -73,7 +73,7 @@ Each choice in the post, and the need behind it:
 - **Disk too slow for random reads →** EBS "doesn't support enough disk seeks per second, so having all of our
   working set in memory is extremely important".
 - **Uploads must feel instant →** sharing to Twitter/Facebook and notifying subscribers go into a **task queue**
-  (Gearman, about 200 workers) "so that media uploads can finish quickly". **Feed fan-out** also runs there "so
+  (Gearman, about 200 workers) so "media uploads can finish quickly". **Feed fan-out** also runs there "so
   posting is as responsive for a new user as it is for a user with many followers" (S4E06).
 - **Photos must not be lost →** stored in Amazon S3, served through CloudFront; databases in master-replica
   pairs with frequent EBS snapshots.

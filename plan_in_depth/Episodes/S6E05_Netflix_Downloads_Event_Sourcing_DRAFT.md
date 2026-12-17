@@ -78,8 +78,8 @@ As Episode 2 describes the flow:
 5. The **Repository Service** saves the events to the **Event Store**, an abstraction over the backing database.
 
 For downloads, events follow the licence lifecycle: acquired, played, paused, renewed, released (when content is
-deleted, the licence is "securely closed"). The posts say this design let them "handle the changes in business
-requirements" and get "a brand new service out and serving millions of users around the world in a relatively
+deleted, the licence is "securely closed"). The posts say this design let them "rapidly innovate and react to
+changing requirements" and get "a brand new service out and serving millions of users around the world in a relatively
 short time". Episode 2 says the next post covers **data versioning and snapshotting**. *[Not read here; don't
 describe them beyond naming them.]*
 

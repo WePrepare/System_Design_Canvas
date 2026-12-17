@@ -88,9 +88,9 @@ manner". The rules it set (OC 215, 26 Apr 2025):
 - **Wait before asking:** the first status check comes "after **90 seconds** from the initiation/authentication of
   the original transaction"; once UPI's new timers apply (OC 214), "after **45 to 60 seconds**".
 - **Ask a few times, not forever:** "**maximum of 3** check transaction status APIs, preferably within **2 hours**".
-- **Some answers are final:** on any error in its Annexure 1 (for example "Connection timeout", "HTTP Status
-  code: 429", or a "Transaction Success/Failure confirmation from NPCI"), banks "shall consider the transaction
-  failed" and stop checking.
+- **Some answers are final:** on an error listed in its Annexure 1 (for example "Connection timeout" or "HTTP
+  Status code: 429"), banks "shall consider the transaction failed" and "shall not initiate further check
+  transaction status API". Once NPCI has confirmed success or failure, there's nothing left to check either.
 - **No bulk replays:** "no batch processing (by processing file and converting to online request at high TPS)" of
   non-financial APIs. NPCI "may also consider implementing rate limiters".
 
@@ -129,7 +129,8 @@ network call; lease the key against double clicks; retry only retryable errors w
 1. Why is Orpheus a library and not a separate service? *(Answer: low latency, and a separate service would face the
    same reliability problems it was meant to solve.)*
 2. What does Orpheus forbid during the RPC phase? *(Answer: database interactions.)*
-3. Which is retryable: HTTP 503 or "refund of a refund"? *(Answer: 503.)*
+3. Which is retryable: an HTTP 503, or an attempt to refund a refund? *(Answer: the 503; "you can't refund a
+   refund" is a non-retryable 4XX.)*
 4. Under NPCI's April 2025 rules, how many status checks may a bank make for one UPI transaction? *(Answer: at
    most 3, preferably within 2 hours of the transaction.)*
 
