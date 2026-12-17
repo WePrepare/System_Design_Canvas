@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start System Design Canvas (API + web UI) on one port.
-#   ./start.sh                      -> http://127.0.0.1:8787
+#   ./start.sh                      -> http://127.0.0.1:8108
 #   PORT=9000 ./start.sh            -> custom port
 #   ANTHROPIC_API_KEY=... ./start.sh  -> rubric-based Claude grading (otherwise keyword grading)
 #   INTERVIEWER_TOKEN=... ./start.sh  -> stable key for the interviewer/agent API

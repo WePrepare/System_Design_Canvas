@@ -344,3 +344,11 @@ details { margin-top: 4px; } summary { cursor: pointer; font-size: 12.5px; }
 .ol-row.flagged { border-color: var(--warn); }
 .ol-flag { align-self: flex-start; }
 @media (max-width: 800px) { .photo-body { grid-template-columns: 1fr; } }
+
+.history .hist-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; }
+.hist-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 440px; overflow: auto; }
+.hist-step { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.hist-step[aria-current="step"] { border-color: var(--accent); background: var(--panel2); }
+.hist-changes h3 { margin: 10px 0 4px; font-size: 14px; }
+.hist-changes ul { margin: 0; padding-left: 18px; }
+@media (max-width: 800px) { .history .hist-body { grid-template-columns: 1fr; } }
