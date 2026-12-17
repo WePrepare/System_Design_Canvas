@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ProblemSummary } from "@sdc/core";
 import { api, type Meta } from "./api";
-import { useTheme } from "./util";
+import { SMALL_SCREEN_PX, useSmallScreen, useTheme } from "./util";
 
 interface Recent {
   id: string;
@@ -31,6 +31,7 @@ export function Home() {
   const [level, setLevel] = useState(0);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<ProblemSummary | null>(null);
+  const small = useSmallScreen();
   const [mode, setMode] = useState<"practice" | "timed">("practice");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -130,7 +131,12 @@ export function Home() {
           <div className="modal box" role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
             <div className="eyebrow">Level {picked.difficulty}</div>
             <h2>{picked.title}</h2>
-            <fieldset>
+            {small && (
+              <p className="note photo-ask part" role="alert">
+                Design practice needs a larger screen, at least {SMALL_SCREEN_PX}px wide, to fit the canvas and the panels. Open this on a laptop or desktop, or rotate and widen the window. You can still browse problems here.
+              </p>
+            )}
+            <fieldset disabled={small}>
               <legend>How do you want to practice?</legend>
               <label className="radio">
                 <input type="radio" checked={mode === "practice"} onChange={() => setMode("practice")} />
@@ -146,7 +152,7 @@ export function Home() {
               </label>
             </fieldset>
             <div className="row">
-              <button type="button" className="btn" onClick={() => void start()} disabled={busy}>
+              <button type="button" className="btn" onClick={() => void start()} disabled={busy || small}>
                 {busy ? "Starting…" : "Start"}
               </button>
               <button type="button" className="btn ghost" onClick={() => setPicked(null)} disabled={busy}>

@@ -8,6 +8,7 @@
     "start": "tsx src/server.ts",
     "check-grader": "tsx src/check-grader.ts",
     "check-vision": "tsx src/check-vision.ts",
+    "check-latency": "tsx src/check-latency.ts",
     "test": "vitest run",
     "typecheck": "tsc -p . --noEmit"
   },

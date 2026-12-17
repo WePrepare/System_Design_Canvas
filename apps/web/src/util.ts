@@ -72,3 +72,21 @@ export function useNow(intervalMs = 1000): number {
   }, [intervalMs]);
   return now;
 }
+
+/** Below this width the canvas has no room for the palette, the drawing and the panels together. */
+export const SMALL_SCREEN_PX = 900;
+
+/** True on a small screen (FR-8.15). Follows the window live, so rotating or widening unblocks. */
+export function useSmallScreen(): boolean {
+  const q = `(max-width: ${SMALL_SCREEN_PX - 1}px)`;
+  const [small, setSmall] = useState(() => typeof matchMedia === "function" && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const m = matchMedia(q);
+    const on = () => setSmall(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, [q]);
+  return small;
+}
