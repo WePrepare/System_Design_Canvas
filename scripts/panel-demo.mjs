@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Plays the part of the future agentic interview panel against a running server, using only the HTTP API.
 //   INTERVIEWER_TOKEN=dev-interviewer node scripts/panel-demo.mjs [problemId]
-const BASE = process.env.BASE_URL ?? "http://127.0.0.1:8787";
+const BASE = process.env.BASE_URL ?? "http://127.0.0.1:8108";
 const TOKEN = process.env.INTERVIEWER_TOKEN;
 if (!TOKEN) throw new Error("set INTERVIEWER_TOKEN to the key printed at server start");
 const problemId = process.argv[2] ?? "news-feed";

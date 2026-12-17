@@ -5,6 +5,7 @@ import { Canvas } from "./Canvas";
 import { Inspector } from "./Inspector";
 import { Palette } from "./Palette";
 import { OutlineEditor } from "./Outline";
+import { HistoryDialog } from "./History";
 import { PhotoDialog } from "./Vision";
 import { DrillPanel, NudgeBanner, PhaseIndicator } from "./Phase";
 import { BriefPanel, InterviewPanel, ReviewPanel, ScorePanel, WritePanel } from "./Panels";
@@ -107,6 +108,7 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
   const seenQuestions = useRef(0);
   // canvas or outline (the structured text mode, EC-8.10); remembered between visits
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [view, setViewState] = useState<"canvas" | "outline">(() => (localStorage.getItem("sdc-view") === "outline" ? "outline" : "canvas"));
   const setView = (v: "canvas" | "outline") => {
     localStorage.setItem("sdc-view", v);
@@ -124,6 +126,9 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
   }, [id, readOnlyParam, openSession, closeSession]);
 
   const interviewing = session?.mode === "interview" || questions.length > 0;
+  // A host's interview (M06 embeds an interview-mode session): the round is the host's, so no photo
+  // upload, no history and no self-grading, which would show the review and its reference answer.
+  const hosted = embed && session?.mode === "interview";
   useEffect(() => {
     const t = setInterval(() => void refreshLive(), interviewing ? 2500 : 5000);
     const onHide = () => void flushSave();
@@ -227,21 +232,27 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
             Outline
           </button>
         </div>
-        {!readOnly && (
+        {!readOnly && !hosted && (
           <button type="button" className="themebtn" onClick={() => setPhotoOpen(true)} title="Start from a photo of a whiteboard or page">
             From a photo
+          </button>
+        )}
+        {!hosted && (
+          <button type="button" className="themebtn" onClick={() => setHistoryOpen(true)} title="See the design at the end of each phase">
+            History
           </button>
         )}
         <button type="button" className="themebtn" onClick={cycleTheme} title="Cycle theme">
           Theme: {theme}
         </button>
-        {!readOnly && (
+        {!readOnly && !hosted && (
           <button type="button" className="btn" onClick={() => void evaluate()} disabled={evaluating}>
             {evaluating ? "Grading…" : "Evaluate"}
           </button>
         )}
       </header>
       {!readOnly && <NudgeBanner />}
+      {historyOpen && session && <HistoryDialog id={id} current={design} startedAt={session.createdAt} onClose={() => setHistoryOpen(false)} />}
       {photoOpen && (
         <ReactFlowProvider>
           <PhotoDialog onClose={() => setPhotoOpen(false)} />

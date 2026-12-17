@@ -1,6 +1,6 @@
 # M08 — TODO · System Design Canvas & Diagram Understanding
 
-> **Completion: 75%** — 9 of 15 functional requirements met, 6 partly met, 0 not started. The app is built (canvas, 30 problems, grader, interviewer console, phases, rule engine, drill, export); the **spec's Python/Yjs/vision architecture is not**: the app is a standalone Node + React build that follows the spec's *behaviour* where it can.
+> **Completion: 77%** — 9 of 15 functional requirements met, 6 partly met, 0 not started. The app is built (canvas, 30 problems, grader, interviewer console, phases, rule engine, drill, export); the **spec's Python/Yjs/vision architecture is not**: the app is a standalone Node + React build that follows the spec's *behaviour* where it can.
 >
 > _Method: `(met + ½ × partial) ÷ total`, counted against the spec and the code, 2026-12-17 (was 0% on 2026-08-28, before any code existed). One measure applied the same way to all nineteen modules so they compare; it counts requirements, not screens or gates._
 
@@ -147,7 +147,8 @@ The spec's six Pydantic types do not exist as such. The app's equivalents live i
 2. **Phase mechanics, remaining**: the nudges are advisory banners; nothing yet scores proactive versus prompted into the grade, and the scale event is a prompt, not a simulation of traffic growth. The escalation text is generic (three stock requirements), not tailored to the problem.
 3. **Outline mode, remaining**: a real screen-reader pass (NVDA/VoiceOver), an automated e2e for it, and the web app has no unit-test setup at all.
 4. **LLM probe wording, remaining**: run it once with a real key and read what comes back (the guardrails are tuned by reasoning, not by data), decide whether follow-ups should wait for the interviewer in interview mode, and show "phrased by" in the console.
-5. **Sync, remaining**: concurrent edits to the *same* component are last-writer-wins (different components and the same write-up text merge); no presence cursors; the sync socket trusts the session id the way the REST routes do; no snapshot viewer in the UI (API only); the 200 ms figure needs a measurement over a real network.
+5. **Sync, remaining**: concurrent edits to the *same* component are last-writer-wins (different components and the same write-up text merge); no presence cursors; the sync socket trusts the session id the way the REST routes do; the 200 ms figure needs a measurement over a real network.
+8. **Mock interview integration (M06), remaining**: M06 scores design rounds as unscored until M13 has a system-design rubric (then set `INTERVIEW_RUBRIC_ROUND_TYPE`); M08's own evaluation (`handoff?score=1`) is not yet written into M06's report; the problem level is a fixed default (`M08_DESIGN_LEVEL`, 2) rather than the candidate's; M02 must price a `design` round for one to appear in a plan. The coding side of M06 has the same gap (its engine never serves a coding question yet).
 6. **Vision, remaining**: run it on real photos with a key (AC-8.5 needs 25 of them with ground truth), tune the prompt and synonyms from what it gets wrong, and decide whether to add deskew. Confirmed designs log `agreementWithDraft`, which is a free signal on reader quality once students use it.
 7. **Latency, remaining**: run `check-latency` against a real deployment from a remote machine (AC-8.4 and FR-8.14 are only measured on localhost).
 

@@ -20,12 +20,16 @@ import {
   ESTIMATE_NUDGE_MS,
   classifyAddressed,
   designToText,
+  isAnnotation,
   escalationFor,
   evaluate,
   evaluateRules,
   failureTargets,
   findingKey,
   interviewerView,
+  interviewItemOf,
+  compareDesigns,
+  describeChange,
   phaseIndex,
   parseQuantities,
   planProbes,
@@ -56,6 +60,8 @@ export interface AppOptions {
   /** Reads photos of diagrams into drafts. Null or absent: the photo path says so and the canvas stays the way in. */
   visionReader?: VisionReader | null;
   interviewerToken: string;
+  /** The rubric round type M06 should score a design round under, once its scorer has one. Absent: recorded, not scored. */
+  interviewRubricRoundType?: string | null;
   /** Absolute path to the built web app (apps/web/dist). Served if it exists. */
   webDist?: string | null;
   corsOrigins?: string[];
@@ -687,6 +693,11 @@ export function createApp(opts: AppOptions) {
 
   app.get("/api/agent/problems/:id", (c) => c.json(interviewerView(problemOr404(c.req.param("id")))));
 
+  /** The problem as the Mock Interview Engine's own question shape (M06 `Item`), so M06 needs no knowledge of ours. */
+  app.get("/api/agent/problems/:id/interview-item", (c) =>
+    c.json(interviewItemOf(problemOr404(c.req.param("id")), { rubricRoundType: opts.interviewRubricRoundType ?? null })),
+  );
+
   app.get("/api/agent/sessions", (c) =>
     c.json(
       store.listSessions(200).map((s) => ({
@@ -704,6 +715,36 @@ export function createApp(opts: AppOptions) {
   app.get("/api/agent/sessions/:id", (c) => {
     const { s, p } = sessionOr404(c.req.param("id"));
     return c.json({ ...publicSession(s, p), problem: { id: p.id, title: p.title, difficulty: p.difficulty } });
+  });
+
+  /**
+   * Everything the Mock Interview Engine needs from a finished or running design round, in one call: the
+   * design as text, the write-up, how it grew phase by phase, and (with `?score=1`) the evaluation. Scoring
+   * may call the grader, so it is opt-in.
+   */
+  app.get("/api/agent/sessions/:id/handoff", async (c) => {
+    hub.flush(c.req.param("id"));
+    const { s, p } = sessionOr404(c.req.param("id"));
+    const snaps = store.listSnapshots(s.id);
+    let prev: Design | null = null;
+    const evolution = snaps.map((x) => {
+      const changes = describeChange(compareDesigns(prev, x.design));
+      prev = x.design;
+      return { phase: x.phase, at: x.ts, components: x.design.nodes.filter((n) => !isAnnotation(n.type)).length, changes };
+    });
+    const body: Record<string, unknown> = {
+      sessionId: s.id,
+      problemId: p.id,
+      phase: currentPhase(s),
+      components: s.design.nodes.filter((n) => !isAnnotation(n.type)).length,
+      arrows: s.design.edges.length,
+      designText: designToText(s.design, bank.label),
+      sections: s.design.sections,
+      evolution,
+      sinceLastPhase: describeChange(compareDesigns(prev, s.design)),
+    };
+    if (c.req.query("score") === "1") body.evaluation = await runEvaluation(s, p);
+    return c.json(body);
   });
 
   app.get("/api/agent/sessions/:id/design/text", (c) => {

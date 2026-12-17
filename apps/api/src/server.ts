@@ -26,7 +26,8 @@ try {
 }
 
 // A blank value in .env (for example `OPENAI_BASE_URL=`) means "use the default", so use || not ??.
-const port = Number(process.env.PORT || 8787);
+// 8108 is M08's reserved API port in the platform registry (PORTS.txt); PORT overrides.
+const port = Number(process.env.PORT || 8108);
 const dbPath = process.env.DB_PATH || resolve(here, "../data/canvas.db");
 const choice = (process.env.GRADER || "auto") as GraderChoice;
 
@@ -50,6 +51,7 @@ const app = createApp({
   grader,
   probeWriter: writer,
   visionReader: vision,
+  interviewRubricRoundType: process.env.INTERVIEW_RUBRIC_ROUND_TYPE || null,
   interviewerToken,
   webDist: process.env.WEB_DIST || resolve(repoRoot, "apps/web/dist"),
   publicUrl: process.env.PUBLIC_URL || undefined,

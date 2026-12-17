@@ -45,6 +45,8 @@ The canvas posts messages to `window.parent`:
 
 All messages carry `source: "sdc"`. Check `event.origin` on your side.
 
+In an embedded **interview-mode** session the header drops the photo upload, History and Evaluate buttons: the round belongs to the host, and a candidate pressing Evaluate would see the review and its reference answer mid-interview. Practice and timed embeds keep them.
+
 ## Session lifecycle
 
 1. `POST /api/sessions` with `{ problemId, mode: "interview", candidateId }`. Modes: `practice` (hints allowed), `timed` (countdown, no hints), `interview` (no hints; the panel drives).
@@ -106,3 +108,19 @@ Hints cost 2 points each (capped at 6). Evaluations are capped at 30 per session
 - WebSocket or SSE push for questions, answers and annotations (everything polls every 2.5 to 5 seconds).
 - An MCP server wrapper for the agent tools (they are plain HTTP today).
 - Calibration answers (strong / medium / weak) per problem for tuning the Claude grader.
+
+
+## The Mock Interview Engine (M06)
+
+M06 asks system-design questions on this canvas the way it asks coding questions on M07's: the panel asks a problem, the canvas opens beside it and stays for the follow-ups, and the student's answer carries the design as text. M06 talks to this service with the endpoints above plus two made for it. Reserved ports: this API **8108**, M06 8106 (`PORT` overrides).
+
+| Endpoint (interviewer key) | What M06 uses it for |
+|---|---|
+| `GET /api/problems?level=N` (open) | The bank to choose from. M06 picks one deterministically from its session id, skipping problems already used in that interview. |
+| `GET /api/agent/problems/:id/interview-item` | The problem as M06's own question shape (`Item`): the prompt, one follow-up per rung from the problem's own tiers with what a good answer contains, the rubric as key points, hints, reference answer, time budget. `rubric_round_type` is null (M06 records the turn without scoring it) until `INTERVIEW_RUBRIC_ROUND_TYPE` names a type M13 can score. |
+| `POST /api/agent/sessions` | Opens the room: `{problemId, candidateId, mode:"interview"}` returns `embedUrl`. Set `PUBLIC_URL` so the link is one the student's browser can reach. |
+| `GET /api/agent/sessions/:id/handoff[?score=1]` | The design as text, the write-up, how it grew phase by phase (`evolution`), what changed since the last phase, and with `score=1` the evaluation. Scoring may call the grader, so it is opt-in. |
+
+M06 holds the interviewer key (`M08_INTERVIEWER_TOKEN` on its side) and never sends it to a browser: the student's browser asks M06 for `/v1/interviews/{id}/design`, and M06 asks this service. A design round is kept in M06's plan only while M08 answers its health check; if M08 goes down mid-interview that round is skipped with a sentence and the interview continues.
+
+Not done: M06 does not score the design round yet (no rubric type exists for it in M13), and M08's own evaluation is available through `handoff?score=1` but is not written into M06's report.

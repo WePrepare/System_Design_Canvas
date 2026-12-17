@@ -3,6 +3,7 @@ import { ReactFlowProvider } from "@xyflow/react";
 import type { ProblemSummary } from "@sdc/core";
 import { agent, api, getToken, setToken, type AgentEvent, type AgentSession, type AgentSessionRow, type InterviewProblem, type InterviewerQuestion } from "./api";
 import { Canvas } from "./Canvas";
+import { HistoryDialog } from "./History";
 import { FindingsPane, PhaseIndicator } from "./Phase";
 import { useStore } from "./store";
 import { fmtClock, useNow, useTheme } from "./util";
@@ -217,6 +218,7 @@ export function InterviewerConsole({ id }: { id: string }) {
   const [tab, setTab] = useState<ConsoleTab>("ask");
   const [err, setErr] = useState<string | null>(null);
   const [lastOk, setLastOk] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const lastEvent = useRef(0);
   const now = useNow();
   const [theme, cycleTheme] = useTheme();
@@ -279,8 +281,10 @@ export function InterviewerConsole({ id }: { id: string }) {
         <span className="timer" title="Time since the session started">{fmtClock((now - Date.parse(session.createdAt)) / 1000)}</span>
         <span className={`savestate ${stale ? "error" : "saved"}`}>{stale ? "Connection lost, retrying…" : "Live"}</span>
         <button type="button" className="btn ghost" onClick={() => void copy(candidateUrl)}>Copy candidate link</button>
+        <button type="button" className="themebtn" onClick={() => setHistoryOpen(true)} title="The design at the end of each phase">History</button>
         <button type="button" className="themebtn" onClick={cycleTheme}>Theme: {theme}</button>
       </header>
+      {historyOpen && <HistoryDialog id={id} current={session.design} startedAt={session.createdAt} onClose={() => setHistoryOpen(false)} />}
 
       <ReactFlowProvider>
         <main className="wmain nopalette">

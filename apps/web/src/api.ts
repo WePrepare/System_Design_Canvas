@@ -75,6 +75,13 @@ export interface Finding {
   probe: string;
   phaseRequired: Phase;
 }
+export interface SnapshotView {
+  id: number;
+  ts: string;
+  phase: string;
+  design: Design;
+  nodes: number;
+}
 export interface VisionDraftView {
   draftId: number;
   status: "pending" | "confirmed" | "discarded";
@@ -149,6 +156,7 @@ export const api = {
   clue: (id: string, key: string) =>
     request<{ key: string; number: number; total: number; clue: string; free: boolean }>("POST", `/api/sessions/${id}/clue`, { key }),
   answer: (id: string, questionId: number, text: string) => request<Answer>("POST", `/api/sessions/${id}/questions/${questionId}/answers`, { text }),
+  snapshots: (id: string) => request<SnapshotView[]>("GET", `/api/sessions/${id}/snapshots`),
   visionAvailable: () => request<{ available: boolean }>("GET", "/api/meta/vision"),
   readPhoto: (id: string, image: string) => request<VisionDraftView>("POST", `/api/sessions/${id}/vision`, { image }),
   confirmPhoto: (id: string, draftId: number, design: Design) => request<{ ok: true; agreementWithDraft: number }>("POST", `/api/sessions/${id}/vision/${draftId}/confirm`, { design }),
