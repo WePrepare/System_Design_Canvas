@@ -4,10 +4,9 @@
 **Season 5, Study link:** P6 Reliability and operations.
 **Concept:** idempotency and idempotency keys: making retries safe for operations that must happen once.
 **Concept ID:** `idempotency`.
-**Anchor:** Stripe, "Designing robust and predictable APIs with idempotency", Stripe Blog (READ, Sources
-file row S5E04; re-opened 2026-12-17). **The publication date did not appear in the fetched page; confirm
-it before publishing.** UPI status-check rules are **SECONDARY** in the Sources file and are **not** used
-here. Anything marked **[ours]** is our own explanation.
+**Anchor:** Brandur Leach, "Designing robust and predictable APIs with idempotency", Stripe Blog, **22 Feb
+2017** (READ, Sources file row S5E04; re-opened 2026-12-17; author and date from the page's own metadata).
+UPI status-check rules are covered in S5E12, from NPCI's circulars. Anything marked **[ours]** is our own explanation.
 **Review by:** 17 Jun 2027.
 
 > Writing notes are in `[brackets]`. Delete them before publishing. The Stripe post's example request
@@ -118,9 +117,9 @@ whose results the server remembers.
 
 ## 10. Sources and "as of"
 
-- Stripe, "Designing robust and predictable APIs with idempotency", Stripe Blog.
-  https://stripe.com/blog/idempotency **Date: confirm on the page.**
-- **As of:** the post's date.
+- Brandur Leach, "Designing robust and predictable APIs with idempotency", Stripe Blog, 22 Feb 2017.
+  https://stripe.com/blog/idempotency
+- **As of:** 22 Feb 2017.
 - The token analogy and section 7's first two points are **[ours]**.
 - Simplified, based on public sources.
 
@@ -128,7 +127,7 @@ whose results the server remembers.
 
 ## Checklist
 
-- [ ] Publication date confirmed and filled in.
+- [ ] Publication date seen on the page (metadata: 22 Feb 2017).
 - [ ] Every claim re-traced to the post (three failure points; definition; PUT/DELETE; double-charge quote;
       key behaviour in the three cases; POST endpoints and header; charged only once; 2ⁿ backoff; jitter
       and thundering herd; Ruby library; three principles).
