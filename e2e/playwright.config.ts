@@ -8,8 +8,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: process.env.BASE_URL ?? "http://127.0.0.1:8790",
+    channel: process.env.PLAYWRIGHT_CHANNEL,
     viewport: { width: 1440, height: 900 },
-    launchOptions: { args: ["--no-sandbox"] },
+    launchOptions: process.env.PLAYWRIGHT_CHANNEL ? {} : { args: ["--no-sandbox"] },
     screenshot: "off",
   },
 });
