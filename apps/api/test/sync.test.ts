@@ -77,8 +77,8 @@ describe("live sync (FR-8.11)", () => {
     await Promise.all([a.synced(), b.synced()]);
     applyDesign(a.doc, design([node("c", "client", "Client"), node("lb", "load_balancer", "LB")], [{ id: "e", from: "c", to: "lb" }]));
     await until(() => readDesign(b.doc).nodes.length === 2);
-    // saved through the same path as REST: the REST read sees it, and the event log has the diff
-    await new Promise((r) => setTimeout(r, 500));
+    // A read after the other client receives the edit must include it even
+    // while the hub's persistence timer is pending.
     const s = (await rest("GET", `/api/sessions/${id}`)).data;
     expect(s.design.nodes.map((n: any) => n.id)).toEqual(["c", "lb"]);
     const ev = (await rest("GET", `/api/agent/sessions/${id}/events`, undefined, auth)).data;

@@ -358,6 +358,7 @@ export function createApp(opts: AppOptions) {
   });
 
   app.get("/api/sessions/:id", (c) => {
+    hub.flush(c.req.param("id"));
     const { s, p } = sessionOr404(c.req.param("id"));
     ensureNudges(s);
     return c.json(publicSession(s, p));
