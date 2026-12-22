@@ -1,0 +1,22 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook1", "text": "Ask a friend: what's 47 times 23? They work it out.", "say": "Ask a friend: what's forty-seven times twenty-three? They work it out.", "pause": 0.3},
+    {"id": "hook2", "text": "Ask again, and they just say 1,081. They remembered.", "say": "Ask again, and they just say one thousand and eighty-one. They remembered.", "pause": 0.4},
+    {"id": "ask", "text": "Interviewer: the same post, requested again and again. How do you serve it?", "pause": 0.3},
+    {"id": "you", "text": "You say: just read it from the database.", "pause": 0.3},
+    {"id": "slip", "text": "Sounds right. Here's where the round slips away.", "pause": 0.4},
+    {"id": "stat", "text": "Facebook, as of 2013: over a billion requests a second, and trillions of items.", "say": "Facebook, as of twenty thirteen: over a billion requests a second, and trillions of items.", "pause": 0.3},
+    {"id": "break", "text": "Most reads repeat something read a moment ago, so the database becomes the bottleneck.", "pause": 0.4},
+    {"id": "name", "text": "So keep a notebook beside it. This is called a look-aside cache.", "pause": 0.35},
+    {"id": "read", "text": "Read: check the cache. On a miss, read the database, then fill the cache.", "pause": 0.3},
+    {"id": "write", "text": "Write: update the database, then delete the key. Delete, not update: deleting twice is harmless.", "pause": 0.4},
+    {"id": "herd", "text": "Delete a hot key, and thousands of requests miss at once and hit the database. A thundering herd.", "pause": 0.4},
+    {"id": "lease", "text": "Facebook's fix: leases. On a miss, one client gets a token to refill the key.", "pause": 0.3},
+    {"id": "wait", "text": "By default, one token per key every ten seconds. Everyone else waits briefly, then retries.", "pause": 0.35},
+    {"id": "result", "text": "Peak database queries on those keys: 17,000 a second, down to 1,300.", "say": "Peak database queries on those keys: seventeen thousand a second, down to thirteen hundred.", "pause": 0.4},
+    {"id": "cost", "text": "The cost: some requests wait, and some apps accept slightly stale data.", "pause": 0.4},
+    {"id": "tips", "text": "In your interview: look-aside, fill on miss, delete on write, and name the herd.", "pause": 0.4},
+    {"id": "twist", "text": "Twist: two servers race, and the slower one writes old data last. What stops it? Tell me in the comments."}
+  ]
+}
