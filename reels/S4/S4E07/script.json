@@ -1,0 +1,22 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook1", "text": "A server with hundreds of thousands of people. Someone pings everyone.", "pause": 0.3},
+    {"id": "hook2", "text": "In the next minute, a huge crowd opens the same channel.", "pause": 0.4},
+    {"id": "ask", "text": "The interviewer asks: how do you serve those messages?", "pause": 0.3},
+    {"id": "you", "text": "You say: partition by channel, and read straight from the database.", "pause": 0.3},
+    {"id": "slip", "text": "Sounds right. Here's where the round slips away.", "pause": 0.4},
+    {"id": "stat", "text": "Discord stores trillions of messages. Its Cassandra nodes grew from 12 to 177.", "say": "Discord stores trillions of messages. Its Cassandra nodes grew from twelve to a hundred and seventy-seven.", "pause": 0.4},
+    {"id": "part", "text": "A channel's recent messages share one partition, copied to three nodes.", "pause": 0.3},
+    {"id": "hot", "text": "In Cassandra, reads cost more than writes. One busy channel becomes a hot partition.", "pause": 0.4},
+    {"id": "quorum", "text": "Queries wait for a quorum of those nodes, so other channels on them slow down too.", "pause": 0.45},
+    {"id": "name", "text": "So don't ask the database twice. This is called request coalescing.", "pause": 0.35},
+    {"id": "svc", "text": "Discord added data services in Rust, between the API and the database.", "say": "Discord added data services in Rust, between the A P I and the database.", "pause": 0.3},
+    {"id": "once", "text": "Many users, same row, same moment? One database query, shared by all.", "pause": 0.35},
+    {"id": "route", "text": "Routing by channel ID sends one channel to one instance, so the sharing works.", "say": "Routing by channel I D sends one channel to one instance, so the sharing works.", "pause": 0.4},
+    {"id": "scylla", "text": "They also moved to ScyllaDB. 177 nodes became 72, and p99 reads of old messages fell to 15 milliseconds.", "say": "They also moved to Silla D B. A hundred and seventy-seven nodes became seventy-two, and P ninety-nine reads of old messages fell to fifteen milliseconds.", "pause": 0.45},
+    {"id": "cost", "text": "The cost: one more layer to run, and a huge migration with no downtime.", "pause": 0.5},
+    {"id": "tips", "text": "In your interview: name the hot key and its neighbours. Then coalesce, route by key, and cache.", "pause": 0.4},
+    {"id": "twist", "text": "Your turn: a thousand people each open a different old message in that channel. Will coalescing still help? Tell me in the comments."}
+  ]
+}
