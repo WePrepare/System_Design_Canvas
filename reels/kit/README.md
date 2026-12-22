@@ -97,6 +97,10 @@ asked straight to the viewer, then "Tell me in the comments." Don't give its ans
   (`python -c "from faster_whisper import WhisperModel as W; m=W('small',compute_type='int8'); print(' '.join(s.text for s in m.transcribe('out/S1Eyy.mp4',language='en')[0]))"`)
   and compare it with the script.
 - `video --half` is optional when the machine is shared; stills of every beat matter more.
+- A counter that rolls between two values shows false sums when paused (S1E05 showed "147,000,000 ÷ 150 ≈
+  1,728,257" on its way to 980,000). Under an equation or OUR ARITHMETIC tag, show the result as it is said.
+- A "Next episode" card names the next episode a student can actually watch: skip backlog episodes (not yet
+  in the series) and use the next one's draft title.
 
 ## Rules from the series (plan_in_depth/Series_System_Design_IRL.md §3): not optional
 
