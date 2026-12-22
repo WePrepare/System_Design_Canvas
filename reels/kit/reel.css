@@ -39,7 +39,7 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 /* head-up display: series mark, code, progress */
 .hud { position: absolute; left: 70px; right: 70px; top: 76px; display: flex; align-items: center;
   font-family: var(--mono); font-size: 25px; letter-spacing: .14em; color: #8f9bb0; }
-.hud .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--cyan); margin-right: 16px; box-shadow: 0 0 14px var(--cyan); }
+.hud .hud-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--cyan); margin-right: 16px; box-shadow: 0 0 14px var(--cyan); }
 .hud .ep { margin-left: auto; color: var(--ink); letter-spacing: .1em; }
 .hud .bar { position: absolute; left: 0; right: 0; top: 52px; height: 4px; border-radius: 2px; background: #1a2435; overflow: hidden; }
 .hud .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }

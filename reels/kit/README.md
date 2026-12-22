@@ -70,6 +70,26 @@ Take their structure and energy, never their content or look:
 8. **Something moves every moment** (typing, counting, a dot travelling, a bar filling), and the picture
    changes every 2–4 seconds. One idea per shot. A viewer must get it with the sound off.
 
+**The narration voice** (from transcribing them): second person, like a senior explaining it to a junior,
+never a lecture. "The interviewer asks… You say: just turn on autoscaling. Sounds right. Here's where the round
+slips away." Open on a relatable moment (the reference: "10 AM, Tatkal opens, you search five times before you
+book"). About 2.7–3 spoken words a second, short sentences. End on a twist question that tests the concept,
+asked straight to the viewer, then "Tell me in the comments." Don't give its answer.
+
+## Lessons from the first wave (S1E01, S2E07, S5E05)
+
+- Give episode-only classes a prefix (e.g. `s4-dot`), so they can't restyle the kit's header, captions or cards.
+- Never let a counter sit at 0 (or "~0") before the voice reaches it: start it with its line, or hide it till then.
+- If Whisper drops or mangles a word in `--check`, reword the line (e.g. "A cache took" was heard as "ook";
+  "answered" fixed it). Don't rely on `say` respellings for real words.
+- A tag that implies a fact the draft doesn't state (a "same week" label) is a claim: remove it.
+- Labels covered by moving dots, strike-throughs that miss wrapped text, and footers longer than two lines were
+  the common layout faults. Check for them in stills.
+- After the final render, run Whisper on the mp4 with no hint
+  (`python -c "from faster_whisper import WhisperModel as W; m=W('small',compute_type='int8'); print(' '.join(s.text for s in m.transcribe('out/SxEyy.mp4',language='en')[0]))"`)
+  and compare it with the script.
+- `video --half` is optional when the machine is shared; stills of every beat matter more.
+
 ## Rules from the series (plan_in_depth/Series_System_Design_IRL.md §3): not optional
 
 - **Every number on screen or in the voice comes from the draft's source-backed claims.** Our own arithmetic is

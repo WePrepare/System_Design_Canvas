@@ -114,7 +114,7 @@
     stage.prepend(bg);
     const hud = document.createElement("header");
     hud.className = "hud";
-    hud.innerHTML = `<span class="dot"></span>SYSTEM DESIGN IRL<span class="ep">${E.code || ""}</span><div class="bar"><i></i></div>`;
+    hud.innerHTML = `<span class="hud-dot"></span>SYSTEM DESIGN IRL<span class="ep">${E.code || ""}</span><div class="bar"><i></i></div>`;
     stage.appendChild(hud);
     const cap = document.createElement("div");
     cap.className = "cap";
