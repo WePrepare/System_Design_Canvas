@@ -1,0 +1,687 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S5E05 · When 25 million fans tap at once</title>
+<link rel="stylesheet" href="../kit/reel.css">
+<style>
+.scene > * { position: absolute; }
+.k-sm { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+.pill { font-family: var(--mono); font-size: 22px; display: inline-block; letter-spacing: .1em; padding: 8px 18px; border-radius: 999px;
+  border: 2px solid currentColor; text-transform: uppercase; white-space: nowrap; background: rgba(4,7,13,.6); }
+.stampx { font-weight: 900; font-size: 84px; letter-spacing: .01em; color: var(--red); border: 7px solid var(--red);
+  border-radius: 22px; padding: 4px 34px 8px; background: rgba(40,6,12,.62); text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 0 44px rgba(255,77,94,.35); opacity: 0; }
+.strk { position: absolute; left: -6px; top: 54%; height: 6px; width: 0; background: var(--red); border-radius: 3px;
+  box-shadow: 0 0 10px rgba(255,77,94,.7); }
+
+/* hook: our own phone drawing (no real app or logo) */
+.phone { left: 220px; top: 190px; width: 500px; height: 760px; border-radius: 62px; border: 3px solid #2c3d58;
+  background: linear-gradient(180deg, #0b1424, #060b15); box-shadow: 0 30px 90px rgba(0,0,0,.55); overflow: hidden; transform-origin: 50% 50%; }
+.phone .notch { position: absolute; left: 50%; top: 18px; width: 118px; height: 28px; margin-left: -59px; border-radius: 14px; background: #03060b; }
+.phone .play { position: absolute; left: 50%; top: 400px; width: 150px; height: 150px; margin-left: -75px; border-radius: 50%;
+  border: 3px solid rgba(63,210,255,.5); display: grid; place-items: center; }
+.phone .live { position: absolute; left: 50%; top: 610px; transform: translateX(-50%); color: var(--red); }
+.notif { position: absolute; left: 18px; right: 18px; top: 74px; background: rgba(23,36,58,.97); border: 2px solid #34496b;
+  border-radius: 26px; padding: 18px 22px 20px; }
+.notif .app { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 20px; letter-spacing: .12em; color: #8f9bb0; }
+.notif .app i { width: 34px; height: 34px; border-radius: 9px; background: var(--cyan); display: grid; place-items: center; }
+.notif .app b { margin-left: auto; font-weight: 500; }
+.notif .tt { font-size: 42px; font-weight: 800; margin-top: 12px; }
+.notif .bb { font-size: 36px; color: #c6cfdc; margin-top: 2px; }
+.ripple { position: absolute; left: 320px; top: 160px; width: 140px; height: 140px; border-radius: 50%; border: 4px solid var(--cyan); opacity: 0; }
+#crowd { left: 0; top: 480px; width: 940px; height: 470px; }
+.pd { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: #16233a; }
+.pd.c { background: var(--cyan); box-shadow: 0 0 12px rgba(63,210,255,.55); }
+.pd.a { background: var(--amber); box-shadow: 0 0 12px rgba(255,176,32,.55); }
+.mbar { height: 10px; border-radius: 5px; background: #1a2435; overflow: hidden; position: relative; }
+.mbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+/* interview */
+.bubble.you { right: 0; }
+.nd { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  background: #0d1626; border: 2px solid #26354d; border-radius: 22px; font-size: 30px; font-weight: 750; line-height: 1.12; }
+.nd small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 6px; }
+.nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+.nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+.nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+.srv { position: absolute; width: 54px; height: 54px; border-radius: 12px; border: 2px solid #2f4466; background: #0e1a2c; }
+.srv.on { border-color: var(--cyan); background: rgba(63,210,255,.14); box-shadow: 0 0 14px rgba(63,210,255,.35); }
+.srv.boot { border-color: var(--amber); background: rgba(255,176,32,.12); }
+
+/* charts */
+.chart { background: linear-gradient(180deg, rgba(14,22,38,.94), rgba(8,13,24,.94)); border: 2px solid var(--line); border-radius: 28px; }
+.chart svg { position: absolute; left: 28px; top: 24px; overflow: visible; }
+.chart text { font-family: "JB Mono", monospace; }
+.ax { stroke: #22304a; stroke-width: 2; }
+.lbl-m { font-size: 19px; fill: #6b7890; letter-spacing: .08em; }
+
+/* lists */
+.row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 24px; background: #0b1424; border: 2px solid #1b2638;
+  border-radius: 24px; padding: 22px 28px; font-size: 38px; font-weight: 750; line-height: 1.15; color: #56637a; }
+.row .ck { width: 50px; height: 50px; border-radius: 50%; border: 3px solid #2a3a55; flex: none; display: grid; place-items: center; }
+.row .ck svg { opacity: 0; }
+.row .sub { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: .08em; color: var(--dim); font-weight: 500; margin-top: 6px; }
+.row.on { color: var(--ink); border-color: rgba(61,220,132,.7); box-shadow: 0 0 30px rgba(61,220,132,.16); }
+.row.on .ck { border-color: var(--green); background: rgba(61,220,132,.15); }
+.row.on .ck svg { opacity: 1; }
+.row.x.on { border-color: rgba(255,77,94,.6); box-shadow: 0 0 26px rgba(255,77,94,.14); }
+.row.x.on .ck { border-color: var(--red); background: rgba(255,77,94,.14); }
+.row.cy.on { border-color: rgba(63,210,255,.7); box-shadow: 0 0 30px rgba(63,210,255,.16); }
+.row.cy.on .ck { border-color: var(--cyan); background: rgba(63,210,255,.14); }
+.quote { font-size: 40px; font-weight: 700; line-height: 1.2; color: #dfe7f2; }
+.quote em { font-style: normal; color: var(--dim); font-weight: 500; }
+
+/* game day */
+.svc { position: absolute; top: 670px; width: 260px; height: 260px; background: #0d1626; border: 2px solid #26354d; border-radius: 22px; }
+.svc .nm { position: absolute; left: 0; right: 0; top: 22px; text-align: center; font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: #8f9bb0; }
+.svc .st { position: absolute; left: 10px; right: 10px; top: 86px; text-align: center; font-family: var(--mono); font-size: 27px; line-height: 1.25; letter-spacing: .06em; color: var(--green); font-weight: 600; }
+.svc .bar { position: absolute; left: 30px; right: 30px; top: 200px; height: 24px; border-radius: 12px; background: #172338; overflow: hidden; }
+.svc .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--cyan); }
+.svc.bad { border-color: var(--red); box-shadow: 0 0 34px rgba(255,77,94,.4); }
+.svc.bad .st { color: var(--red); }
+.svc.bad .bar i { background: var(--red); }
+.reg { position: absolute; top: 190px; width: 214px; height: 76px; display: grid; place-items: center; background: #0d1626;
+  border: 2px solid rgba(169,139,255,.6); border-radius: 18px; font-family: var(--mono); font-size: 26px; color: #d9d0ff; box-shadow: 0 0 20px rgba(169,139,255,.18); }
+#rcTags .pill { font-size: 27px; padding: 10px 22px; }
+.pkt.v { background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+.pkt.r { background: var(--red); box-shadow: 0 0 14px var(--red); }
+</style>
+<script src="voice.js"></script><script src="../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · HOOK: match night, a push, a million press play -->
+<section class="scene" id="sHook">
+  <div class="kicker" id="hkK" style="left:0;top:0">Match night · India needs runs</div>
+  <div class="phone" id="phone">
+    <div class="notch"></div>
+    <div class="play"><i id="plPulse" style="position:absolute;inset:-3px;border-radius:50%;border:3px solid #3fd2ff"></i><svg width="60" height="66" viewBox="0 0 60 66"><path d="M6 4 L56 33 L6 62 Z" fill="#3fd2ff"/></svg></div>
+    <div class="pill live">● Live</div>
+    <div class="notif" id="notif">
+      <div class="app"><i><svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1 L13 8 L1 15 Z" fill="#061019"/></svg></i>STREAMING APP<b>now</b></div>
+      <div class="tt">India batting</div>
+      <div class="bb">Tune in now</div>
+    </div>
+    <div class="ripple" id="ripple"></div>
+  </div>
+  <div id="hkCount" style="left:330px;top:70px;width:610px">
+    <div class="stat"><div class="num c-cyan" id="hkNum" style="font-size:106px">+0</div>
+      <div class="lbl">more people press play</div></div>
+    <div style="display:flex;align-items:center;gap:18px;margin-top:26px"><span class="k-sm" id="hkMin" style="width:140px">MINUTE 1</span>
+      <div class="mbar" style="flex:1"><i id="hkBar"></i></div></div>
+  </div>
+  <div id="crowd"></div>
+</section>
+
+<!-- 2 · THE INTERVIEW -->
+<section class="scene" id="sAsk">
+  <div class="bubble them" id="bThem" style="left:0;top:0;width:820px"><span class="who">INTERVIEWER</span><span id="qT"></span></div>
+  <div class="bubble you" id="bYou" style="top:300px;width:700px"><span class="who">YOU</span><span id="yT" style="position:relative"></span></div>
+  <div class="pill c-green" id="okTag" style="right:0;top:466px;font-size:28px;padding:10px 24px"><span style="position:relative">Sounds right <span class="strk" id="okStrike"></span></span></div>
+  <div id="naive" style="left:0;top:580px;width:940px;height:380px">
+    <svg class="links" width="940" height="380"><path id="nvPath" d="M125 70 L815 70"/></svg>
+    <div id="nvPk"></div>
+    <div class="nd" style="left:0;top:15px;width:250px;height:110px">Internet / CDN</div>
+    <div class="nd" style="left:345px;top:15px;width:250px;height:110px">Load balancer</div>
+    <div class="nd hot" id="nvAsg" style="left:690px;top:15px;width:250px;height:110px">Auto scaling<small>GROUP</small></div>
+    <div id="nvSrv" style="position:absolute;left:690px;top:160px;width:250px;height:60px"></div>
+    <div class="k-sm" style="left:560px;top:240px;width:380px;text-align:right;position:absolute;font-size:25px;color:#9aa6ba">CPU UP → ADD SERVERS</div>
+  </div>
+  <div class="stampx" id="lateStamp" style="left:150px;top:960px">Too slow?</div>
+</section>
+
+<!-- 3 · THE REAL STAT -->
+<section class="scene" id="sStat">
+  <div class="kicker" id="stK" style="left:0;top:0">Hotstar · 2019 World Cup</div>
+  <div class="h2" id="stMatch" style="left:0;top:52px">India v New Zealand</div>
+  <div class="stat" id="stBig" style="left:0;top:150px"><div class="num c-cyan" style="font-size:168px"><span id="stNum">0.0</span><small>M</small></div>
+    <div class="lbl">people watching at once</div></div>
+  <div class="chart" id="stChart" style="left:0;top:430px;width:940px;height:620px">
+    <svg width="880" height="560" viewBox="0 0 880 560">
+      <defs>
+        <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fd2ff" stop-opacity=".35"/><stop offset="1" stop-color="#3fd2ff" stop-opacity="0"/></linearGradient>
+        <clipPath id="clip1"><rect id="clip1r" x="0" y="-60" width="0" height="640"/></clipPath>
+      </defs>
+      <line class="ax" x1="20" y1="470" x2="870" y2="470"/>
+      <line x1="20" y1="172" x2="870" y2="172" stroke="#ffb020" stroke-width="2.5" stroke-dasharray="10 10" opacity=".75" id="iplLine"/>
+      <text x="22" y="158" class="lbl-m" style="fill:#ffb020" id="iplTxt">IPL 2019 FINAL · 18.6M</text>
+      <g clip-path="url(#clip1)">
+        <path d="M30,469 C90,450 150,330 200,275 C222,252 238,248 250,248 C270,248 300,300 340,469 Z" fill="url(#gC)"/>
+        <path d="M450,469 C480,380 520,232 560,214 C575,210 585,211 600,211 C650,212 700,160 760,100 C790,72 805,66 820,65 C835,65 848,70 860,78 L860,469 Z" fill="url(#gC)"/>
+        <path d="M30,469 C90,450 150,330 200,275 C222,252 238,248 250,248 C270,248 300,300 340,469" stroke="#3fd2ff" stroke-width="5" fill="none"/>
+        <path d="M450,469 C480,380 520,232 560,214 C575,210 585,211 600,211 C650,212 700,160 760,100 C790,72 805,66 820,65 C835,65 848,70 860,78" stroke="#3fd2ff" stroke-width="5" fill="none"/>
+      </g>
+      <g id="pt1"><circle cx="250" cy="248" r="10" fill="#3fd2ff"/><text x="236" y="226" text-anchor="end" style="font-size:34px;font-weight:700;fill:#eef3fa">13.9M</text>
+        <text x="226" y="388" text-anchor="middle" class="lbl-m" style="fill:#b4c3d8">NZ BATTING</text></g>
+      <g id="pt2"><circle cx="595" cy="211" r="10" fill="#3fd2ff"/><text x="606" y="254" style="font-size:34px;font-weight:700;fill:#eef3fa">16.2M</text></g>
+      <g id="pt3"><circle cx="820" cy="65" r="13" fill="#3fd2ff" style="filter:drop-shadow(0 0 10px #3fd2ff)"/><text x="796" y="40" text-anchor="end" style="font-size:38px;font-weight:800;fill:#3fd2ff">25.3M · INDIA BATTING</text></g>
+      <text x="185" y="510" text-anchor="middle" class="lbl-m">DAY 1</text>
+      <text x="655" y="510" text-anchor="middle" class="lbl-m">DAY 2</text>
+      <line class="ax" x1="395" y1="440" x2="395" y2="500" stroke-dasharray="4 6"/>
+    </svg>
+    <div class="k-sm" style="position:absolute;right:30px;bottom:22px;font-size:18px">REDRAWN FROM THEIR SLIDE · SIMPLIFIED</div>
+  </div>
+</section>
+
+<!-- 4 · RACE AGAINST TIME (their slide) -->
+<section class="scene" id="sRace">
+  <div class="kicker amber" id="rcK" style="left:0;top:0">Their slide: “Race against time”</div>
+  <div class="card" id="rcL" style="left:0;top:70px;width:455px;height:560px">
+    <div class="k-sm">VIEWERS</div>
+    <div class="stat" style="margin-top:14px"><div class="num c-cyan" style="font-size:118px">1M+</div><div class="lbl">more every minute</div></div>
+    <div id="rcBars" style="position:absolute;left:38px;right:38px;bottom:34px;height:150px"></div>
+  </div>
+  <div class="card" id="rcR" style="left:485px;top:70px;width:455px;height:560px">
+    <div class="k-sm">A NEW SERVER</div>
+    <div class="stat" style="margin-top:14px"><div class="num c-amber" style="font-size:118px">~1<small>min</small></div><div class="lbl">to boot up</div></div>
+    <div style="position:absolute;left:38px;right:38px;bottom:40px">
+      <div class="k-sm" id="rcBootTxt" style="margin-bottom:14px;color:var(--amber)">BOOTING…</div>
+      <div class="mbar" style="height:22px;border-radius:11px"><i id="rcBoot" style="background:var(--amber);box-shadow:0 0 12px var(--amber)"></i></div>
+    </div>
+  </div>
+  <div class="k-sm" id="rcTl" style="left:0;top:690px">THE SLIDE’S BULLETS, AS WRITTEN</div>
+  <div id="rcTags" style="left:0;top:740px;width:940px;display:flex;flex-wrap:wrap;gap:20px 18px;font-size:28px">
+    <span class="pill c-cyan">1M+ growth rate per minute</span>
+    <span class="pill c-amber">~minute application boot-up time</span>
+    <span class="pill c-amber">90 seconds reaction time</span>
+    <span class="pill c-red">push notifications</span>
+  </div>
+</section>
+
+<!-- 5 · WHERE IT BREAKS (our reading) -->
+<section class="scene" id="sBreak">
+  <div class="kicker problem" id="bkK" style="left:0;top:0">Wait-and-see scaling</div>
+  <div class="pill c-amber" id="bkOurs" style="right:0;top:-6px">Our reading of the slides</div>
+  <div class="chart" id="bkChart" style="left:0;top:70px;width:940px;height:740px">
+    <svg width="880" height="680" viewBox="0 0 880 680" id="bkSvg"></svg>
+  </div>
+  <div id="bkLeg" style="left:0;top:850px;width:940px;display:flex;gap:40px;align-items:center;font-size:32px;font-weight:700;white-space:nowrap">
+    <span><i style="display:inline-block;width:44px;height:7px;border-radius:4px;background:#ff4d5e;vertical-align:middle;margin-right:14px"></i>viewers</span>
+    <span><i style="display:inline-block;width:44px;height:7px;border-radius:4px;background:#8fa3c0;vertical-align:middle;margin-right:14px"></i>servers ready</span>
+    <span class="pill c-amber" id="bkBoot" style="margin-left:auto">each new one: ~1 min boot</span>
+  </div>
+  <div class="stampx" id="bkStamp" style="left:250px;top:960px">Too late</div>
+</section>
+
+<!-- 6 · THEIR SLIDE: WHY WE DON'T USE AUTO SCALING -->
+<section class="scene" id="sSlide">
+  <div class="bubble you" id="slYou" style="top:0;width:640px;font-size:38px;padding:22px 30px"><span class="who">YOU</span><span style="position:relative">Just turn on autoscaling.<span class="strk" id="slStrike"></span></span></div>
+  <div class="card bad" id="slCard" style="left:0;top:220px;width:940px;height:900px">
+    <div class="kicker problem">Hotstar’s own slide · re:Invent 2019</div>
+    <div class="h2" style="margin-top:20px">“Why we don’t use auto scaling”</div>
+  </div>
+  <div id="slRows" style="left:38px;top:450px;width:864px;height:640px"></div>
+</section>
+
+<!-- 7 · THE CONCEPT, NAMED -->
+<section class="scene" id="sName">
+  <div class="card good" id="nmCard" style="left:0;top:0;width:940px;height:330px">
+    <div class="kicker fix">This is called</div>
+    <div class="h1 c-green" style="font-size:118px;margin-top:10px">Pre-scaling</div>
+    <div class="body" style="margin-top:12px">Servers <b style="color:#eef3fa">before</b> the crowd, not after.</div>
+  </div>
+  <div class="chart" id="nmChart" style="left:0;top:370px;width:940px;height:690px">
+    <svg width="880" height="630" viewBox="0 0 880 680" id="nmSvg" style="height:630px"></svg>
+  </div>
+  <div id="nmLeg" style="left:0;top:1092px;width:940px;display:flex;gap:40px;align-items:center;font-size:32px;font-weight:700;white-space:nowrap"><span><i style="display:inline-block;width:44px;height:7px;border-radius:4px;background:#ff4d5e;vertical-align:middle;margin-right:14px"></i>viewers</span><span><i style="display:inline-block;width:44px;height:7px;border-radius:4px;background:#3ddc84;vertical-align:middle;margin-right:14px"></i>servers ready first</span><span class="pill c-green" id="nmTag" style="margin-left:auto">Sketch · not real data</span></div>
+</section>
+
+<!-- 8 · HOW HOTSTAR DID IT -->
+<section class="scene" id="sHow">
+  <div class="kicker fix" id="hwK" style="left:0;top:0">How Hotstar did it · their slide</div>
+  <div class="h2" id="hwH" style="left:0;top:52px">“Battle-tested scaling strategy”</div>
+  <div class="row" id="hw1" style="top:170px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Pre-warm infra before match time</span></div>
+  <div class="row" id="hw2" style="top:330px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Scale up based on request count or platform concurrency</span></div>
+  <div class="row" id="hw3" style="top:530px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Proactive automated scale up based on concurrency</span></div>
+  <div class="row" id="hw4" style="top:730px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>EC2 Spot Fleet: diversified instance types</span></div>
+  <div id="hwSig" style="left:0;top:910px;width:940px;height:230px">
+    <div class="k-sm" style="position:absolute;left:0;top:0">SIGNAL: PEOPLE WATCHING</div>
+    <div class="mbar" style="position:absolute;left:0;top:50px;width:380px;height:22px;border-radius:11px"><i id="hwSigBar" style="background:var(--green);box-shadow:0 0 12px var(--green)"></i></div>
+    <div style="position:absolute;left:400px;top:34px;font-size:44px;color:var(--green)">→</div>
+    <div id="hwSrv" style="position:absolute;left:470px;top:24px;width:470px;height:140px"></div>
+    <div class="k-sm" style="position:absolute;left:470px;top:180px">SERVERS, ADDED AHEAD</div>
+  </div>
+</section>
+
+<!-- 9 · GAME DAY -->
+<section class="scene" id="sGame">
+  <div class="kicker fix" id="gmK" style="left:0;top:0">Game day · their slide</div>
+  <div class="quote" id="gmQ" style="left:0;top:46px">“Face the real game before actual game.”</div>
+  <div class="k-sm" id="gmL" style="left:0;top:140px">LOAD GENERATORS · 4 AWS REGIONS</div>
+  <svg class="links" id="gmLinks" width="940" height="1180">
+    <path id="gl0" d="M107 266 C107 340 470 330 470 400"/>
+    <path id="gl1" d="M349 266 C349 340 470 330 470 400"/>
+    <path id="gl2" d="M591 266 C591 340 470 330 470 400"/>
+    <path id="gl3" d="M833 266 C833 340 470 330 470 400"/>
+    <path id="gl4" d="M470 492 C470 560 170 600 170 670"/>
+    <path id="gl5" d="M470 492 C470 580 470 600 470 670"/>
+    <path id="gl6" d="M470 492 C470 560 770 600 770 670"/>
+  </svg>
+  <div class="reg" style="left:0">us-east-1</div><div class="reg" style="left:242px">us-west-1</div>
+  <div class="reg" style="left:484px">eu-west-1</div><div class="reg" style="left:726px">eu-west-2</div>
+  <div class="nd" style="left:290px;top:400px;width:360px;height:92px">Internet / CDN</div>
+  <div id="gmPlat" style="left:0;top:600px;width:940px;height:380px;border:2px dashed #26354d;border-radius:28px"></div>
+  <div class="k-sm" style="left:28px;top:944px">THE PLATFORM</div>
+  <div class="svc" id="sv0" style="left:40px"><div class="nm">SERVICE A</div><div class="st">holding</div><div class="bar"><i></i></div></div>
+  <div class="svc" id="sv1" style="left:340px"><div class="nm">SERVICE B</div><div class="st">holding</div><div class="bar"><i></i></div></div>
+  <div class="svc" id="sv2" style="left:640px"><div class="nm">SERVICE C</div><div class="st">holding</div><div class="bar"><i></i></div></div>
+  <div id="gmPk" style="left:0;top:0"></div>
+  <div class="k-sm" id="gmCl" style="left:0;top:1004px">THEIR “INGREDIENTS OF ACTUAL CHAOS”</div>
+  <div id="gmTags" style="left:0;top:1046px;width:940px;display:flex;flex-wrap:wrap;gap:14px">
+    <span class="pill c-red">push notification</span><span class="pill c-red">tsunami traffic</span>
+    <span class="pill c-amber">delayed scale-up</span><span class="pill c-amber">network failures (CDN)</span>
+  </div>
+</section>
+
+<!-- 10 · THE COST -->
+<section class="scene" id="sCost">
+  <div class="kicker amber" id="csK" style="left:0;top:0">The cost</div>
+  <div class="card" id="csIdle" style="left:0;top:60px;width:940px;height:500px">
+    <div class="k-sm">BEFORE MATCH TIME · NO VIEWERS YET</div>
+    <div id="csSrv" style="position:absolute;left:38px;top:92px;width:864px;height:320px"></div>
+    <div style="position:absolute;left:38px;bottom:30px;display:flex;gap:16px;align-items:center">
+      <span class="pill c-amber" id="csPaid">idle, still paid for</span><span class="k-sm">OUR READING</span></div>
+  </div>
+  <div class="chart" id="csChart" style="left:0;top:595px;width:940px;height:395px">
+    <svg width="880" height="350" viewBox="0 0 880 350" id="csSvg">
+      <defs><clipPath id="clipC"><rect id="clipCr" x="0" y="-40" width="0" height="420"/></clipPath>
+        <clipPath id="clipAbove"><rect x="0" y="-40" width="900" height="200"/></clipPath></defs>
+      <line class="ax" x1="20" y1="320" x2="870" y2="320"/>
+      <line x1="20" y1="160" x2="870" y2="160" stroke="#ffb020" stroke-width="3" stroke-dasharray="12 10"/>
+      <text x="24" y="146" class="lbl-m" style="fill:#ffb020">FORECAST CAPACITY</text>
+      <g clip-path="url(#clipC)">
+        <path id="csFill" d="" fill="rgba(255,77,94,.28)" clip-path="url(#clipAbove)"/>
+        <path id="csLine" d="" stroke="#ff4d5e" stroke-width="5" fill="none"/>
+      </g>
+      <text x="860" y="300" text-anchor="end" class="lbl-m">THE SPIKE BEATS THE FORECAST</text>
+    </svg>
+  </div>
+  <div id="csDeg" style="left:0;top:1016px;width:940px">
+    <span class="pill c-green" style="font-size:30px;padding:12px 26px">Degrade gracefully</span>
+    <div class="quote" style="margin-top:22px;font-size:36px">“It’s okay to degrade gracefully” <em style="font-family:var(--mono);font-size:22px;letter-spacing:.08em">· THEIR CLOSING SLIDE</em></div>
+  </div>
+</section>
+
+<!-- 11 · IN YOUR INTERVIEW -->
+<section class="scene" id="sIyi">
+  <div class="kicker" id="iyK" style="left:0;top:0">In your interview</div>
+  <div class="row cy" id="iy1" style="top:70px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3fd2ff" stroke-width="4" fill="none"/></svg></span><span>Pre-scale for the event<span class="sub">BASED ON FORECASTS</span></span></div>
+  <div class="row cy" id="iy2" style="top:250px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3fd2ff" stroke-width="4" fill="none"/></svg></span><span>Scale on users, not just CPU<span class="sub">CONCURRENT USERS · REQUESTS</span></span></div>
+  <div class="row cy" id="iy3" style="top:430px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3fd2ff" stroke-width="4" fill="none"/></svg></span><span>Load test past the peak<span class="sub">FIND THE FIRST BOTTLENECK</span></span></div>
+  <div class="card" id="iyRecap" style="left:0;top:660px;width:940px">
+    <div class="k-sm">RECAP</div>
+    <div class="body" style="margin-top:12px;color:#dfe7f2">When traffic grows faster than servers boot, reactive autoscaling is too late. <b class="c-green">Pre-warm, scale on concurrency, rehearse the spike.</b></div>
+  </div>
+</section>
+
+<!-- 12 · YOUR TURN -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber" id="tnK" style="left:0;top:0">Your turn</div>
+  <div class="card" id="tnCard" style="left:0;top:60px;width:940px;height:600px;border-color:rgba(255,176,32,.7)">
+    <div class="pill c-amber" style="position:absolute;right:30px;top:30px;font-size:19px">Our arithmetic · practice question</div>
+    <div id="tn1" style="margin-top:70px;font-size:46px;font-weight:800">+1,000,000 <span class="muted" style="font-size:32px;font-weight:650">viewers / minute</span></div>
+    <div id="tn2" style="margin-top:18px;font-size:46px;font-weight:800">~1 min <span class="muted" style="font-size:32px;font-weight:650">to boot a server</span></div>
+    <div id="tn3" style="margin-top:18px;font-size:46px;font-weight:800">10,000 <span class="muted" style="font-size:32px;font-weight:650">viewers per server</span></div>
+    <div id="tn4" style="margin-top:34px">
+      <div class="mono" style="font-size:28px;color:#9aa6ba">servers already booting when the surge starts?</div>
+      <div class="c-amber" id="tnQ" style="font-size:120px;font-weight:800;line-height:1.1;transform-origin:0 50%;display:inline-block">≈ ?</div>
+    </div>
+  </div>
+  <div class="pill" id="tnPill" style="left:0;top:700px;background:var(--cyan);color:#061019;border-color:var(--cyan);font-size:26px;padding:12px 26px">Tell me in the comments</div>
+  <div class="card" id="tnSrc" style="left:0;top:790px;width:940px;padding:26px 32px">
+    <div class="k-sm" style="color:var(--cyan)">SOURCES · AS OF 2019</div>
+    <div style="font-size:26px;line-height:1.35;margin-top:10px;font-weight:600">G. Kamboj (Hotstar), “Scaling hotstar.com for 25 million concurrent viewers”, AWS re:Invent 2019 (CMY302), slides.</div>
+    <div style="font-size:22px;line-height:1.35;margin-top:8px;color:var(--dim)">Charts redrawn and simplified. The lag sketch and the practice question are our own.</div>
+  </div>
+  <div id="tnNext" style="left:0;top:1070px">
+    <div class="k-sm">NEXT EPISODE · S5E06</div>
+    <div style="font-size:38px;font-weight:800;margin-top:8px">Fail gracefully, not completely</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const E_ = R.ease;
+const SVGNS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+function pop(el, t, a, dur = 0.4) {
+  const p = R.ramp(t, a, a + dur, E_.back);
+  el.style.opacity = R.clamp(R.ramp(t, a, a + dur * 0.6));
+  el.style.transform = `scale(${0.7 + 0.3 * p})`;
+  return p;
+}
+function stamp(el, t, a, rot = -6) {
+  const p = R.ramp(t, a, a + 0.28, E_.out);
+  el.style.opacity = p;
+  el.style.transform = `rotate(${rot}deg) scale(${1.9 - 0.9 * p})`;
+  return p;
+}
+const strike = (el, t, a, dur = 0.35) => { el.style.width = 100 * R.ramp(t, a, a + dur) + "%"; };
+const on = (el, v) => el.classList.toggle("on", !!v);
+
+/* ---------- build: crowd dots, servers, list rows, lag charts ---------- */
+const dots = [];
+(function crowd() {
+  const box = $("#crowd");
+  const cells = [];
+  for (let i = 0; i < 200; i++) {
+    const c = i % 20, r = Math.floor(i / 20);
+    const dist = Math.hypot(c / 19, r / 9 * 0.7) / 1.22;
+    cells.push({ i, c, r, score: dist * 0.75 + R.rand(i + 7) * 0.25 });
+  }
+  cells.sort((a, b) => a.score - b.score);
+  cells.forEach((cell, rank) => {
+    const el = document.createElement("div");
+    el.className = "pd";
+    el.style.left = cell.c * 47 + 10 + "px";
+    el.style.top = cell.r * 47 + 10 + "px";
+    box.appendChild(el);
+    dots.push({ el, m: rank < 100 ? 1 : 2, k: rank % 100 });
+  });
+})();
+function servers(box, n, cols, size, gap) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("div");
+    el.className = "srv";
+    el.style.width = el.style.height = size + "px";
+    el.style.left = (i % cols) * (size + gap) + "px";
+    el.style.top = Math.floor(i / cols) * (size + gap) + "px";
+    box.appendChild(el);
+    out.push(el);
+  }
+  return out;
+}
+const nvSrv = servers($("#nvSrv"), 4, 4, 54, 11);
+const hwSrv = servers($("#hwSrv"), 12, 6, 62, 16);
+const csSrv = servers($("#csSrv"), 32, 8, 92, 16);
+csSrv.forEach((el) => { el.style.height = "60px"; });
+csSrv.forEach((el, i) => { el.style.top = Math.floor(i / 8) * 80 + "px"; });
+
+const SL_ROWS = ["Insufficient capacity errors", "Single instance type per auto scaling group (ASG)", "Step size of ASG",
+  "Retries and exponential backoff", "Game of (availability) zones"];
+const slRows = SL_ROWS.map((txt, i) => {
+  const el = document.createElement("div");
+  el.className = "row x";
+  el.style.top = i * 128 + "px";
+  el.style.padding = "18px 26px";
+  el.style.fontSize = "34px";
+  el.innerHTML = `<span class="ck"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 3 L17 17 M17 3 L3 17" stroke="#ff4d5e" stroke-width="4"/></svg></span><span>${txt}</span>`;
+  $("#slRows").appendChild(el);
+  return el;
+});
+
+/* the lag sketch: viewers (D) vs servers ready (C). Not real data. */
+const X = (m) => 60 + m * 156;          // minutes 0..5 -> px
+const Y = (v) => 600 - v * 68;          // arbitrary units -> px
+const D = (m) => 0.3 + 0.95 * m + (m > 2.5 ? 2.5 * E_.out(R.clamp((m - 2.5) / 0.45)) : 0);
+const stepf = (x) => Math.floor(x / 0.5) * 0.5;
+const C_late = (m) => (m < 1 ? 0.6 : Math.max(0.6, D(stepf(m - 1))));
+const C_pre = (m) => { let mx = 0; for (let k = 0; k <= 10; k++) mx = Math.max(mx, D(Math.min(5.2, stepf(m) + 0.5 + k * 0.1))); return mx + 0.35; };
+function pathOf(f, a = 0, b = 5, dt = 0.01) { let d = ""; for (let m = a; m <= b + 1e-9; m += dt) d += (d ? " L" : "M") + X(m).toFixed(1) + "," + Y(f(m)).toFixed(1); return d; }
+function bandOf(top, bot) { let d = ""; const pts = []; for (let m = 0; m <= 5.0001; m += 0.01) pts.push([X(m), Y(Math.max(top(m), bot(m)))]);
+  for (let m = 5; m >= -0.0001; m -= 0.01) pts.push([X(m), Y(bot(m))]); return "M" + pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" L") + " Z"; }
+function lagChart(svg, id, C, good) {
+  const g = {};
+  svgEl("line", { class: "ax", x1: 40, y1: 600, x2: 860, y2: 600 }, svg);
+  for (let m = 0; m <= 5; m++) svgEl("text", { x: X(m), y: 636, "text-anchor": "middle", class: "lbl-m" }, svg).textContent = m === 5 ? "5 MIN" : String(m);
+  const defs = svgEl("defs", {}, svg);
+  const cp = svgEl("clipPath", { id: id + "clip" }, defs);
+  g.clip = svgEl("rect", { x: 0, y: -100, width: 0, height: 800 }, cp);
+  const grp = svgEl("g", { "clip-path": `url(#${id}clip)` }, svg);
+  if (good) svgEl("path", { d: bandOf(C, D), fill: "rgba(61,220,132,.16)" }, grp);   // headroom: servers above viewers
+  else svgEl("path", { d: bandOf(D, C), fill: "rgba(255,77,94,.22)" }, grp);        // viewers above servers
+  svgEl("path", { d: pathOf(C), stroke: good ? "#3ddc84" : "#8fa3c0", "stroke-width": 6, fill: "none", "stroke-linejoin": "round" }, grp);
+  svgEl("path", { d: pathOf(D), stroke: "#ff4d5e", "stroke-width": 6, fill: "none" }, grp);
+  g.head = svgEl("line", { x1: 0, y1: 40, x2: 0, y2: 600, stroke: "#eef3fa", "stroke-width": 2, opacity: 0.35 }, svg);
+  g.dot = svgEl("circle", { r: 11, fill: "#ff4d5e", style: "filter:drop-shadow(0 0 8px #ff4d5e)" }, svg);
+  // the push marker
+  g.push = svgEl("g", { opacity: 0 }, svg);
+  svgEl("line", { x1: X(2.5), y1: 60, x2: X(2.5), y2: 548, stroke: "#ffb020", "stroke-width": 3, "stroke-dasharray": "8 8" }, g.push);
+  svgEl("rect", { x: X(2.5) - 60, y: 548, width: 120, height: 44, rx: 22, fill: "#2a1d05", stroke: "#ffb020", "stroke-width": 2.5 }, g.push);
+  svgEl("text", { x: X(2.5), y: 578, "text-anchor": "middle", style: "font-size:22px;fill:#ffb020;letter-spacing:.1em" }, g.push).textContent = "PUSH";
+  return g;
+}
+const bk = lagChart($("#bkSvg"), "bk", C_late, false);
+// "~1 min behind": the same level reached a minute apart
+bk.gap = svgEl("g", { opacity: 0 }, $("#bkSvg"));
+{ const lv = 1.25, y = Y(lv), x1 = X(1.0), x2 = X(2.0);
+  svgEl("line", { x1, y1: y, x2, y2: y, stroke: "#eef3fa", "stroke-width": 3 }, bk.gap);
+  svgEl("path", { d: `M${x1 + 14},${y - 9} L${x1},${y} L${x1 + 14},${y + 9} M${x2 - 14},${y - 9} L${x2},${y} L${x2 - 14},${y + 9}`, stroke: "#eef3fa", "stroke-width": 3, fill: "none" }, bk.gap);
+  svgEl("line", { x1: (x1 + x2) / 2, y1: y - 10, x2: (x1 + x2) / 2, y2: y - 96, stroke: "#eef3fa", "stroke-width": 2, opacity: 0.6 }, bk.gap);
+  svgEl("text", { x: (x1 + x2) / 2, y: y - 110, "text-anchor": "middle", style: "font-size:30px;font-weight:700;fill:#eef3fa" }, bk.gap).textContent = "~1 MIN BEHIND"; }
+bk.wave = svgEl("text", { x: X(2.42), y: Y(4.6), "text-anchor": "end", style: "font-size:28px;font-weight:700;fill:#ff4d5e;letter-spacing:.06em", opacity: 0 }, $("#bkSvg"));
+bk.wave.textContent = "THE WAVE";
+const nm = lagChart($("#nmSvg"), "nm", C_pre, true);
+function drawLag(g, m) {
+  g.clip.setAttribute("width", X(m) + 4);
+  g.head.setAttribute("x1", X(m)); g.head.setAttribute("x2", X(m));
+  g.dot.setAttribute("cx", X(m)); g.dot.setAttribute("cy", Y(D(m)));
+}
+
+/* cost chart: forecast line vs a spike that beats it */
+{ const pts = [];
+  for (let x = 20; x <= 860; x += 6) { const u = (x - 20) / 840; const y = 300 - 120 * u - 200 * Math.pow(Math.max(0, u - 0.55) / 0.45, 1.6) * (u > 0.55 ? 1 : 0); pts.push([x, Math.max(36, y)]); }
+  const d = "M" + pts.map((p) => p[0] + "," + p[1].toFixed(1)).join(" L");
+  $("#csLine").setAttribute("d", d);
+  $("#csFill").setAttribute("d", d + " L860,160 L20,160 Z"); }
+
+/* packets on the naive diagram and game day */
+function makePk(box, n, cls) { const out = []; for (let i = 0; i < n; i++) { const el = document.createElement("div"); el.className = "pkt " + (cls || ""); box.appendChild(el); out.push(el); } return out; }
+const nvPk = makePk($("#nvPk"), 4);
+const gmPaths = [0, 1, 2, 3, 4, 5, 6].map((i) => $("#gl" + i));
+const gmPk = gmPaths.map((p, i) => makePk($("#gmPk"), 4, i < 4 ? "v" : ""));
+
+/* ---------- the episode ---------- */
+window.EPISODE = {
+  code: "S5E05",
+  asof: "2019",
+  source: "G. Kamboj (Hotstar), \u201cScaling hotstar.com for 25 million concurrent viewers\u201d, AWS re:Invent 2019 (CMY302), slides.",
+  poster: R.t("stat2") - 0.45,
+  moods: [["ask", "amber"], ["you", "neutral"], ["turn", "problem"], ["stat1", "neutral"], ["stat2", "amber"],
+          ["break1", "problem"], ["name", "fix"], ["cost", "amber"], ["iyi", "fix"], ["turn1", "amber"]],
+};
+
+// 1 · hook
+R.scene("#sHook", { from: 0, to: "ask", update(t) {
+  const push = R.w("hook1", "push"), tune = R.w("hook1", "tune"), h2 = R.t("hook2");
+  R.enter($("#hkK"), t, 0.15);
+  const ph = $("#phone");
+  const pin = R.ramp(t, 0, 0.6);
+  const sh = R.ramp(t, h2 - 0.15, h2 + 0.45, E_.inOut);
+  ph.style.opacity = pin;
+  ph.style.transform = `translate(${-345 * sh}px, ${(1 - pin) * 40 - 370 * sh}px) scale(${1 - 0.66 * sh})`;
+  const np = R.ramp(t, push - 0.1, push + 0.45, E_.back);
+  $("#notif").style.transform = `translateY(${(1 - np) * -190}px)`;
+  $("#notif").style.opacity = R.clamp(np * 1.5);
+  const rp = R.ramp(t, tune, tune + 0.8, E_.out);
+  $("#ripple").style.opacity = rp > 0 && rp < 1 ? 1 - rp : 0;
+  $("#ripple").style.transform = `scale(${0.3 + 1.7 * rp})`;
+  const pc = ((t * 0.8) % 1);
+  $("#plPulse").style.transform = `scale(${1 + 0.45 * pc})`;
+  $("#plPulse").style.opacity = 0.7 * (1 - pc);
+  R.enter($("#hkCount"), t, h2 + 0.05);
+  R.enter($("#crowd"), t, h2 + 0.1, 0.4, 20);
+  const more = R.w("hook2", "Then");
+  const p1 = R.ramp(t, h2 + 0.2, R.w("hook2", "play") + 0.25, E_.inOut);
+  const p2 = R.ramp(t, more, R.t("hook2", "end") + 0.25, E_.inOut);
+  $("#hkNum").textContent = "+" + R.fmt(Math.round((p1 + p2) * 100) * 10000);
+  $("#hkMin").textContent = t >= more ? "MINUTE 2" : "MINUTE 1";
+  $("#hkBar").style.width = 100 * (t >= more ? p2 : p1) + "%";
+  $("#hkBar").style.background = t >= more ? "var(--amber)" : "var(--cyan)";
+  for (const d of dots) {
+    const lit = d.m === 1 ? p1 * 100 > d.k : p2 * 100 > d.k;
+    d.el.className = "pd" + (lit ? (d.m === 1 ? " c" : " a") : "");
+  }
+}});
+
+// 2 · the interview
+const Q = "A million new viewers a minute. How do you handle that spike?";
+R.scene("#sAsk", { from: "ask", to: "stat1", update(t) {
+  const a = R.t("ask"), y = R.t("you"), snd = R.w("you", "Sounds"), tu = R.t("turn");
+  R.enter($("#bThem"), t, a - 0.05);
+  R.type($("#qT"), Q, R.ramp(t, a + 0.1, R.t("ask", "end"), E_.lin));
+  R.enter($("#bYou"), t, y);
+  R.type($("#yT"), "Just turn on autoscaling.", R.ramp(t, R.w("you", "just"), snd - 0.05, E_.lin));
+  pop($("#okTag"), t, snd);
+  $("#okTag").classList.toggle("c-green", t < tu);
+  $("#okTag").classList.toggle("c-red", t >= tu);
+  strike($("#okStrike"), t, tu + 0.1);
+  R.enter($("#naive"), t, snd - 0.2, 0.45);
+  const path = $("#nvPath");
+  nvPk.forEach((el, i) => { const pt = R.along(path, ((t - a) * 0.55 + i / 4) % 1); el.style.left = pt.x + "px"; el.style.top = pt.y + "px"; el.style.opacity = R.ramp(t, snd, snd + 0.4); });
+  // servers: three running, a fourth added by the scaler... still booting
+  nvSrv.forEach((el, i) => { el.className = "srv" + (i < 3 ? " on" : t >= snd + 0.6 ? " boot" : ""); el.style.opacity = i < 3 ? 1 : R.ramp(t, snd + 0.6, snd + 0.9) * (0.55 + 0.45 * Math.abs(Math.sin(t * 5))); });
+  $("#nvAsg").className = "nd " + (t >= tu ? "bad" : "hot");
+  stamp($("#lateStamp"), t, R.w("turn", "slips"));
+}});
+
+// 3 · the real stat
+function peak(p) {
+  if (p < 0.285) return 13.9 * E_.out(p / 0.285);
+  if (p < 0.6) return 13.9;
+  if (p < 0.675) return R.lerp(13.9, 16.2, (p - 0.6) / 0.075);
+  if (p < 0.93) return R.lerp(16.2, 25.3, E_.inOut((p - 0.675) / 0.255));
+  return 25.3;
+}
+R.scene("#sStat", { from: "stat1", to: "stat2", update(t) {
+  const a = R.t("stat1"), n = R.w("stat1", "25.3");
+  R.enter($("#stK"), t, a);
+  R.enter($("#stMatch"), t, R.w("stat1", "India") - 0.2);
+  R.enter($("#stBig"), t, a + 0.15);
+  R.enter($("#stChart"), t, a + 0.1);
+  const p = R.ramp(t, a + 0.35, n + 0.35, E_.lin);
+  $("#clip1r").setAttribute("width", 20 + 860 * p);
+  $("#stNum").textContent = peak(p).toFixed(1);
+  $("#pt1").style.opacity = R.ramp(t, a + 0.35 + 0.285 * (n - a), a + 0.6 + 0.285 * (n - a));
+  $("#pt2").style.opacity = p >= 0.66 ? 1 : 0;
+  $("#pt3").style.opacity = R.ramp(t, n + 0.2, n + 0.5);
+  const ipl = R.ramp(t, R.w("stat1", "people"), R.w("stat1", "people") + 0.4);
+  $("#iplLine").style.opacity = 0.75 * ipl; $("#iplTxt").style.opacity = ipl;
+}});
+
+// 4 · race against time
+const rcBars = [...Array(6)].map((_, i) => { const el = document.createElement("div");
+  el.style.cssText = `position:absolute;bottom:0;left:${i * 64}px;width:46px;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#3fd2ff,rgba(63,210,255,.25))`;
+  $("#rcBars").appendChild(el); return el; });
+R.scene("#sRace", { from: "stat2", to: "break1", update(t) {
+  const a = R.t("stat2"), nw = R.w("stat2", "new"), bt = R.w("stat2", "boot");
+  R.enter($("#rcK"), t, a);
+  R.enter($("#rcL"), t, a + 0.05);
+  R.enter($("#rcR"), t, nw - 0.25);
+  rcBars.forEach((el, i) => { const g = R.ramp(t, a + 0.3 + i * 0.28, a + 0.7 + i * 0.28); el.style.height = 150 * (0.22 + 0.78 * i / 5) * g + "px"; });
+  const bp = R.ramp(t, nw, R.t("break1") + 0.2, E_.lin);
+  $("#rcBoot").style.width = 100 * bp + "%";
+  $("#rcBootTxt").textContent = "BOOTING… " + Math.round(bp * 60) + " s";
+  R.enter($("#rcTl"), t, R.w("stat2", "about") - 0.1);
+  [...$("#rcTags").children].forEach((el, i) => R.enter(el, t, R.w("stat2", "about") + i * 0.3, 0.35, 18));
+}});
+
+// 5 · where it breaks
+R.scene("#sBreak", { from: "break1", to: "slide", update(t) {
+  const a = R.t("break1"), ae = R.t("break1", "end"), b = R.t("break2"), be = R.t("break2", "end");
+  R.enter($("#bkK"), t, a);
+  pop($("#bkOurs"), t, a + 0.3);
+  R.enter($("#bkChart"), t, a);
+  R.enter($("#bkLeg"), t, a + 0.4);
+  const m = t < b ? 2.5 * R.ramp(t, a + 0.2, ae, E_.lin) : 2.5 + 2.5 * R.ramp(t, b, be + 0.2, E_.lin);
+  drawLag(bk, m);
+  bk.gap.setAttribute("opacity", R.ramp(t, R.w("break1", "minute") - 0.2, R.w("break1", "minute") + 0.2));
+  bk.push.setAttribute("opacity", R.ramp(t, R.w("break2", "push") - 0.2, R.w("break2", "push") + 0.1));
+  bk.wave.setAttribute("opacity", R.ramp(t, R.w("break2", "wave"), R.w("break2", "wave") + 0.3));
+  pop($("#bkBoot"), t, R.w("break1", "scaler"));
+  stamp($("#bkStamp"), t, R.w("break2", "reacts") + 0.1);
+}});
+
+// 6 · their slide
+R.scene("#sSlide", { from: "slide", to: "name", update(t) {
+  const a = R.t("slide"), tt = R.w("slide", "titled");
+  R.enter($("#slYou"), t, a - 0.1);
+  strike($("#slStrike"), t, a + 0.25, 0.4);
+  R.enter($("#slCard"), t, a + 0.1);
+  slRows.forEach((el, i) => { const s = tt + 0.15 + i * 0.42; R.enter(el, t, s, 0.3, 20); on(el, t >= s + 0.15); });
+}});
+
+// 7 · named
+R.scene("#sName", { from: "name", to: "how1", update(t) {
+  const a = R.t("name"), add = R.w("name", "Add");
+  pop($("#nmCard"), t, R.w("name", "called") - 0.05, 0.45);
+  R.enter($("#nmChart"), t, add - 0.5);
+  const m = 5 * R.ramp(t, add - 0.3, R.t("how1") + 0.25, E_.inOut);
+  drawLag(nm, m);
+  nm.push.setAttribute("opacity", m > 2.3 ? 1 : 0);
+  R.enter($("#nmLeg"), t, add - 0.2);
+}});
+
+// 8 · how Hotstar did it
+R.scene("#sHow", { from: "how1", to: "how2", update(t) {
+  const a = R.t("how1"), pw = R.w("how1", "pre-warmed"), cc = R.w("how1", "concurrency"), wa = R.w("how1", "watching");
+  R.enter($("#hwK"), t, a); R.enter($("#hwH"), t, a + 0.1);
+  const marks = [pw, cc - 0.15, cc + 0.45, wa + 0.15];
+  ["#hw1", "#hw2", "#hw3", "#hw4"].forEach((s, i) => { R.enter($(s), t, a + 0.2 + i * 0.12, 0.35, 20); on($(s), t >= marks[i]); });
+  R.enter($("#hwSig"), t, pw - 0.2);
+  const sp = R.ramp(t, cc - 0.1, R.t("how2"), E_.lin);
+  $("#hwSigBar").style.width = 100 * sp + "%";
+  // pre-warmed: half the servers light before any viewers; the rest come on a little ahead of the signal
+  const warm = R.ramp(t, pw, R.w("how1", "time") + 0.2, E_.lin);
+  hwSrv.forEach((el, i) => { const lit = i < 6 ? warm * 6 > i : Math.min(1, sp * 1.3) * 6 > i - 6; el.className = "srv" + (lit ? " on" : ""); });
+}});
+
+// 9 · game day
+R.scene("#sGame", { from: "how2", to: "cost", update(t) {
+  const a = R.t("how2"), ld = R.w("how2", "Load"), ts = R.w("how2", "tsunami"), br = R.w("how2", "breaks");
+  R.enter($("#gmK"), t, a); R.enter($("#gmQ"), t, a + 0.1); R.enter($("#gmL"), t, ld - 0.2);
+  const flow = R.ramp(t, ld, ld + 0.4);
+  const speed = 0.45 + 0.6 * R.ramp(t, ts, ts + 0.6);
+  gmPk.forEach((list, li) => list.forEach((el, i) => {
+    const ph = ((t - a) * speed + i / list.length + li * 0.13) % 1;
+    const pt = R.along(gmPaths[li], ph);
+    el.style.left = pt.x + "px"; el.style.top = pt.y + "px";
+    el.style.opacity = flow * (i < 2 || t >= ts ? 1 : 0);
+    if (li >= 4) el.className = "pkt" + (li === 5 && t >= br ? " r" : "");
+  }));
+  const load = R.ramp(t, ld + 0.3, br, E_.inOut);
+  [0.5, 0.97, 0.62].forEach((mx, i) => {
+    const sv = $("#sv" + i);
+    sv.querySelector(".bar i").style.width = 100 * mx * load + (i === 1 && t >= br ? 3 : 0) + "%";
+    const broke = i === 1 && t >= br;
+    sv.classList.toggle("bad", broke);
+    sv.querySelector(".st").textContent = broke ? "BREAKING POINT" : "holding";
+  });
+  R.enter($("#gmCl"), t, ts - 0.4);
+  [...$("#gmTags").children].forEach((el, i) => pop(el, t, ts - 0.2 + i * 0.22, 0.3));
+}});
+
+// 10 · the cost
+R.scene("#sCost", { from: "cost", to: "iyi", update(t) {
+  const a = R.t("cost"), idle = R.w("cost", "idle"), bt = R.w("cost", "beats"), dg = R.w("cost", "degrade");
+  R.enter($("#csK"), t, a);
+  R.enter($("#csIdle"), t, a + 0.1);
+  csSrv.forEach((el, i) => { el.className = "srv" + (t >= a + 0.3 + i * 0.03 ? " boot" : ""); el.style.opacity = 0.55 + 0.45 * (Math.sin(t * 2.2 + i * 1.7) > 0 ? 1 : 0.4); });
+  pop($("#csPaid"), t, idle - 0.1);
+  R.enter($("#csChart"), t, R.w("cost", "And") - 0.3);
+  $("#clipCr").setAttribute("width", 20 + 860 * R.ramp(t, R.w("cost", "And"), bt + 0.5, E_.lin));
+  R.enter($("#csDeg"), t, dg - 0.1);
+}});
+
+// 11 · in your interview
+R.scene("#sIyi", { from: "iyi", to: "turn1", update(t) {
+  const a = R.t("iyi");
+  R.enter($("#iyK"), t, a);
+  const marks = [R.w("iyi", "pre-scale"), R.w("iyi", "users"), R.w("iyi", "load")];
+  ["#iy1", "#iy2", "#iy3"].forEach((s, i) => { R.enter($(s), t, a + 0.1 + i * 0.1, 0.35, 20); on($(s), t >= marks[i]); });
+  R.enter($("#iyRecap"), t, R.t("iyi", "end") - 0.4);
+}});
+
+// 12 · your turn
+R.scene("#sTurn", { from: "turn1", update(t) {
+  const a = R.t("turn1");
+  R.enter($("#tnK"), t, a); R.enter($("#tnCard"), t, a + 0.05);
+  R.enter($("#tn1"), t, R.w("turn1", "million") - 0.2, 0.35, 16);
+  R.enter($("#tn2"), t, R.w("turn1", "Servers") - 0.1, 0.35, 16);
+  R.enter($("#tn3"), t, R.w("turn1", "ten") - 0.2, 0.35, 16);
+  R.enter($("#tn4"), t, R.t("turn2") - 0.1, 0.35, 16);
+  pop($("#tnPill"), t, R.w("turn2", "Tell") - 0.1);
+  $("#tnQ").style.transform = `scale(${1 + 0.06 * Math.sin(t * 4)})`;
+  R.enter($("#tnSrc"), t, R.w("turn2", "Tell") + 0.3);
+  R.enter($("#tnNext"), t, R.w("turn2", "Tell") + 0.6);
+}});
+</script></body></html>
