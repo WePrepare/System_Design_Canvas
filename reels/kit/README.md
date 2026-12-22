@@ -2,24 +2,29 @@
 
 Every episode in `plan_in_depth/Episodes/` already has a full written draft. A reel is a **60–90 second
 vertical video (1080x1920, 30 fps, English voice-over, word-by-word captions)** of one episode, in the same look
-as the two reels already out (`Platform_Shell/public/media/S1E05.mp4`, `S4E05.mp4`).
+as the reels already landed in `reels/S1/S1E01/`, `reels/S2/S2E07/`, `reels/S5/S5E04/` and `reels/S5/S5E05/`.
 
-One folder per episode: `reels/SxEyy/` holding `script.json`, `index.html`, `voice.wav` + `voice.js` (made by
-the kit), `NOTES.md`, and `out/SxEyy.mp4`, `out/SxEyy_poster.jpg`, `out/sheet.png`.
-`reels/_sample/` is a 12-second working example of every piece.
+**Layout: `reels/S<season>/S<season>E<nn>/`**, e.g. `reels/S1/S1E02/`. One folder per episode holding
+`script.json`, `index.html` (it loads the kit as `../../kit/reel.css` and `../../kit/reel.js`), `voice.wav` +
+`voice.js` (made by the kit), `NOTES.md`, the working renders in `out/` (ignored by git), and, once landed, the
+tracked `S1E02.mp4` + `S1E02_poster.jpg`. `reels/_sample/` is a 12-second working example of every piece
+(one level up, so it loads `../kit/`).
+
+Build in series order: finish a season before starting the next.
 
 ## The pipeline
 
 ```
-python reels/kit/voice.py  reels/SxEyy --check        # script.json -> voice.wav + voice.js; prints what Whisper hears
-python reels/kit/render.py reels/SxEyy stills 3 12.5  # PNGs of chosen moments, to look at
-python reels/kit/render.py reels/SxEyy sheet          # out/sheet.png, one frame every 2.5 s
-python reels/kit/render.py reels/SxEyy video --half   # quick 540x960 check
-python reels/kit/render.py reels/SxEyy video          # the deliverable: out/SxEyy.mp4 (+ poster + sheet)
+python reels/kit/voice.py  reels/S1/S1Eyy --check        # script.json -> voice.wav + voice.js; prints what Whisper hears
+python reels/kit/render.py reels/S1/S1Eyy stills 3 12.5  # PNGs of chosen moments, to look at
+python reels/kit/render.py reels/S1/S1Eyy sheet          # out/sheet.png, one frame every 2.5 s
+python reels/kit/render.py reels/S1/S1Eyy video --half   # quick 540x960 check
+python reels/kit/render.py reels/S1/S1Eyy video          # the deliverable: out/S1Eyy.mp4 (+ poster + sheet)
+python reels/kit/land.py   reels/S1/S1Eyy                # coordinator only, after the checks: S1Eyy.mp4 (~9 MB) + poster, tracked
 ```
 
 Run from the repo root. Needs Python 3.11 (kokoro-onnx, faster-whisper, playwright), Microsoft Edge, ffmpeg.
-Set `PYTHONIOENCODING=utf-8` in Git Bash. A browser preview also works: open `reels/SxEyy/index.html?t=12.5`
+Set `PYTHONIOENCODING=utf-8` in Git Bash. A browser preview also works: open `reels/S1/S1Eyy/index.html?t=12.5`
 or `?play`.
 
 - `reel.css` is the look; `reel.js` is the engine (`renderAt(t)`, header + progress bar, captions, mood glows,
@@ -89,7 +94,7 @@ asked straight to the viewer, then "Tell me in the comments." Don't give its ans
 - Labels covered by moving dots, strike-throughs that miss wrapped text, and footers longer than two lines were
   the common layout faults. Check for them in stills.
 - After the final render, run Whisper on the mp4 with no hint
-  (`python -c "from faster_whisper import WhisperModel as W; m=W('small',compute_type='int8'); print(' '.join(s.text for s in m.transcribe('out/SxEyy.mp4',language='en')[0]))"`)
+  (`python -c "from faster_whisper import WhisperModel as W; m=W('small',compute_type='int8'); print(' '.join(s.text for s in m.transcribe('out/S1Eyy.mp4',language='en')[0]))"`)
   and compare it with the script.
 - `video --half` is optional when the machine is shared; stills of every beat matter more.
 
@@ -119,5 +124,5 @@ asked straight to the viewer, then "Tell me in the comments." Don't give its ans
    the 70 px margins, anything off the scene band, captions covered.
 6. `video --half`, watch the contact sheet; then `video`. Check: duration, captions in step with the voice,
    no blank or frozen stretch longer than ~1.5 s, poster frame reads well on its own (set `EPISODE.poster`).
-7. Measure loudness: `ffmpeg -i out/SxEyy.mp4 -af ebur128 -f null - 2>&1 | tail -12` (aim about -15 LUFS).
+7. Measure loudness: `ffmpeg -i out/S1Eyy.mp4 -af ebur128 -f null - 2>&1 | tail -12` (aim about -15 LUFS).
 8. Record in `NOTES.md`: final duration, every check done, anything unsure.

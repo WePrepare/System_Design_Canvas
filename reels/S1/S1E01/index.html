@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8">
 <title>S1E01 · The journey of one request</title>
-<link rel="stylesheet" href="../kit/reel.css">
-<script src="voice.js"></script><script src="../kit/reel.js"></script>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
 <style>
   .abs { position: absolute; }
   canvas.abs { left: 0; top: 0; }
@@ -62,7 +62,7 @@
   .lbl-m { font-family: var(--mono); font-size: 24px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
   .pipe { position: absolute; border-radius: 45px; border: 3px solid rgba(169,139,255,.8); background: rgba(40,28,80,.35);
     box-shadow: 0 0 30px rgba(169,139,255,.25); }
-  .bar { position: absolute; left: 0; height: 40px; border-radius: 8px; }
+  .s1-bar { position: absolute; left: 0; height: 40px; border-radius: 8px; }
   /* rows (cost, checklist) */
   .row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 30px; padding: 26px 32px; border-radius: 26px;
     background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); }
@@ -107,15 +107,15 @@
 <section class="scene" id="sAsk">
   <div class="bubble them abs" id="bQ" style="left:0;top:0;width:820px;min-height:200px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
   <div class="bubble you abs" id="bY" style="right:0;top:250px;width:820px;min-height:200px"><span class="who">YOU</span><span id="bYt"></span>
-    <div class="strike" id="bS1" style="top:92px"></div><div class="strike" id="bS2" style="top:146px"></div></div>
-  <div class="tag green abs" id="bOk" style="right:0;top:478px">✓ sounds right</div>
+    <div class="strike" id="bS1"></div><div class="strike" id="bS2"></div></div>
   <div class="abs slot" id="bG1" style="left:0;top:660px">?</div><div class="abs slot" id="bG2" style="left:330px;top:660px">?</div><div class="abs slot" id="bG3" style="left:660px;top:660px">?</div>
   <svg class="links" id="bLinks" width="940" height="1180"><line id="bL1" x1="280" y1="720" x2="330" y2="720"/><line id="bL2" x1="610" y1="720" x2="660" y2="720"/><path id="bArc" d="M140 655 C 200 560, 410 560, 470 655 C 530 560, 740 560, 800 655" style="stroke:#3fd2ff;stroke-width:3;stroke-dasharray:10 12;opacity:.5"/></svg>
   <div class="node sm" id="bN1" style="left:0;top:660px;width:280px;height:120px"><span class="ico" data-i="phone"></span><span class="ttl">Phone<span class="sub">CLIENT</span></span></div>
   <div class="node sm" id="bN2" style="left:330px;top:660px;width:280px;height:120px"><span class="ico" data-i="server"></span><span class="ttl">Server<span class="sub">JUST ONE</span></span></div>
   <div class="node sm" id="bN3" style="left:660px;top:660px;width:280px;height:120px"><span class="ico" data-i="db"></span><span class="ttl">Database<span class="sub">JUST ONE</span></span></div>
   <div class="pkt" id="bP"></div>
-  <div class="stamp" id="bStamp" style="left:120px;top:880px">The round slips away</div>
+  <div class="abs" id="bX" style="left:420px;top:670px;width:100px;height:100px"><svg viewBox="0 0 100 100" class="i"><path d="M15 15L85 85M85 15L15 85" stroke="#ff4d5e" stroke-width="14" stroke-linecap="round"/></svg></div>
+  <div class="bubble them abs" id="bF" style="left:0;top:860px;width:820px;min-height:150px;border-color:rgba(255,176,32,.6)"><span class="who">INTERVIEWER · FOLLOW-UP</span><span id="bFt"></span></div>
 </section>
 
 <!-- 3 · the real numbers -->
@@ -139,7 +139,7 @@
   <div class="tag solid-amber abs" style="right:0;top:-8px">our arithmetic</div>
   <div class="card abs" style="left:0;right:0;top:70px;height:440px">
     <div class="mono" id="dL1" style="font-size:36px;color:#c8d3e3">80,920,000 ÷ 8,400</div>
-    <div id="dR1" style="display:flex;align-items:baseline;gap:22px;margin-top:6px"><span style="font-size:118px;font-weight:800;color:var(--amber);letter-spacing:-.03em">≈ <span id="dN1">0</span></span><span style="font-size:32px;color:#b4bfcf;line-height:1.2">requests for<br>every order</span></div>
+    <div id="dR1" style="display:flex;align-items:baseline;gap:22px;margin-top:6px"><span style="font-size:118px;font-weight:800;color:var(--amber);letter-spacing:-.03em">≈ <span id="dN1">0</span></span><span style="font-size:32px;color:#b4bfcf;line-height:1.2">requests<br>per order</span></div>
     <div id="dRow2" style="margin-top:22px;padding-top:22px;border-top:2px solid #1b2638">
       <div class="mono" style="font-size:36px;color:#c8d3e3">80,920,000 ÷ 60 s</div>
       <div style="display:flex;align-items:baseline;gap:18px;margin-top:4px"><span style="font-size:64px;font-weight:800;color:var(--cyan)">≈ <span id="dN2">0</span></span><span style="font-size:32px;color:#b4bfcf">requests every second</span></div>
@@ -169,8 +169,8 @@
 <!-- 6 · the idea -->
 <section class="scene" id="sName">
   <div class="kicker fix abs" style="left:0;top:110px">The idea</div>
-  <div class="h1 abs" id="fH" style="left:0;right:0;top:170px;font-size:92px">A request is<br>a journey.</div>
-  <div class="h2 abs c-green" id="fS" style="left:0;right:0;top:420px">System design plans the route.</div>
+  <div class="h1 abs" id="fH" style="left:0;right:0;top:170px;font-size:92px">Your tap starts<br>a request.</div>
+  <div class="h2 abs c-green" id="fS" style="left:0;right:0;top:420px">System design maps its route.</div>
   <svg class="links abs" id="fSvg" width="940" height="1180" style="left:0;top:0"><path id="fPath" d="M40 820 C 220 640, 330 1000, 470 820 S 720 640, 900 820"/><path id="fDone" d="M40 820 C 220 640, 330 1000, 470 820 S 720 640, 900 820" style="stroke:#3ddc84;stroke-width:6"/></svg>
   <div id="fStations"></div>
   <div class="pkt" id="fP" style="background:#3ddc84;box-shadow:0 0 16px #3ddc84"></div>
@@ -195,8 +195,8 @@
   <div class="abs" id="hStats" style="left:0;right:0;top:500px">
     <div class="stat abs" style="left:0;top:0"><div class="num c-cyan"><span id="hN1">0</span></div><div class="lbl">microservices</div></div>
     <div class="stat abs" id="hS2" style="left:470px;top:0"><div class="num violet">~<span id="hN2">0</span></div><div class="lbl">EC2 instances<br><span class="mono" style="font-size:22px;color:var(--dim);letter-spacing:.06em">RUNNING ~40,000 ECS TASKS</span></div></div>
-    <div class="tag green abs" id="hPre" style="left:0;top:300px">prescaled before the night</div>
   </div>
+  <div class="tag green abs" id="hPre" style="left:0;top:800px">prescaled before the night</div>
   <div class="node hot" id="hCache" style="left:70px;top:330px;width:800px;height:124px;justify-content:flex-start"><span class="ico" data-i="bolt"></span><span class="ttl">Cache<span class="sub">ELASTICACHE · 35 TB IN MEMORY</span></span><span class="mono" style="margin-left:auto;font-size:30px;color:var(--cyan)">~1B GET/min</span></div>
   <div class="node sm" id="hD1" style="left:0;top:560px;width:290px;height:104px"><span class="ico" data-i="db"></span>DynamoDB</div>
   <div class="node sm" id="hD2" style="left:325px;top:560px;width:290px;height:104px"><span class="ico" data-i="db"></span>Aurora RDS</div>
@@ -204,9 +204,9 @@
   <div class="tag amber abs" id="hSel" style="left:325px;top:684px;width:290px;text-align:center;font-size:21px">610k selects/s</div>
   <div class="abs" id="hBars" style="left:0;right:0;top:770px;height:330px">
     <div class="abs lbl-m" style="left:0;top:0;color:var(--ink)">cache reads <span style="color:var(--cyan)">≈ 16.7M / s</span></div>
-    <div class="bar" id="hB1" style="top:42px;background:linear-gradient(90deg,#1aa6d6,#3fd2ff);box-shadow:0 0 20px rgba(63,210,255,.45)"></div>
+    <div class="s1-bar" id="hB1" style="top:42px;background:linear-gradient(90deg,#1aa6d6,#3fd2ff);box-shadow:0 0 20px rgba(63,210,255,.45)"></div>
     <div class="abs lbl-m" style="left:0;top:120px;color:var(--ink)">database selects <span style="color:var(--amber)">610k / s</span></div>
-    <div class="bar" id="hB2" style="top:162px;background:var(--amber);box-shadow:0 0 16px rgba(255,176,32,.5)"></div>
+    <div class="s1-bar" id="hB2" style="top:162px;background:var(--amber);box-shadow:0 0 16px rgba(255,176,32,.5)"></div>
     <div class="tag solid-amber abs" style="left:0;top:240px;font-size:21px">our arithmetic · 1 billion ÷ 60 s</div>
   </div>
   <div class="pipe" id="hPipe" style="left:0;top:780px;width:940px;height:96px"></div>
@@ -216,11 +216,11 @@
 
 <!-- 9 · the price -->
 <section class="scene" id="sCost">
-  <div class="kicker amber abs" style="left:0;top:0">The price</div>
+  <div class="kicker amber abs" style="left:0;top:0">The cost</div>
   <div class="h2 abs" style="left:0;right:0;top:60px">More moving parts to watch.</div>
   <div class="row" id="iR1" style="top:200px"><span class="ri" data-i="alarm"></span><span class="rt"><b>War rooms</b><i>+ KILL-SWITCH REVIEWS</i></span></div>
   <div class="row" id="iR2" style="top:410px"><span class="ri" data-i="chaos"></span><span class="rt"><b>Chaos tests</b><i>+ BENCHMARKS ACROSS 100+ SERVICES</i></span></div>
-  <div class="row" id="iR3" style="top:620px"><span class="ri" data-i="stack"></span><span class="rt"><b>~11,000 instances</b><i>PRESCALED: PAID FOR BEFORE THE CROWD</i></span></div>
+  <div class="row" id="iR3" style="top:620px"><span class="ri" data-i="stack"></span><span class="rt"><b>~11,000 instances</b><i>PRESCALED: PAID FOR BEFORE THE RUSH</i></span></div>
   <div class="body abs" id="iB" style="left:0;right:0;top:880px;font-size:40px">A one-box system needs none of this.<br><span class="c-amber">A 300-service system can't run without it.</span></div>
 </section>
 
@@ -252,19 +252,19 @@
   <div class="h2 abs" style="left:0;right:0;top:64px;color:#c6cfdc;font-size:46px">"Walk me through what happens when a user places an order."</div>
   <div class="row" id="kR1" style="top:300px"><span class="chk" data-i="check"></span><span class="rt"><b>Start at the phone</b><i>END AT THE DATABASE</i></span></div>
   <div class="row" id="kR2" style="top:510px"><span class="chk" data-i="check"></span><span class="rt"><b>Name every stop</b><i>DNS · LB · SERVICE · CACHE · DB · STREAM</i></span></div>
-  <div class="row" id="kR3" style="top:720px"><span class="chk" data-i="check"></span><span class="rt"><b>Say why it's there</b><i>FIND · ENTER · WORK · REMEMBER · STORE · TELL</i></span></div>
+  <div class="row" id="kR3" style="top:720px"><span class="chk" data-i="check"></span><span class="rt"><b>Say why it matters</b><i>FIND · ENTER · PROCESS · CHECK · SAVE · NOTIFY</i></span></div>
 </section>
 
 <!-- 12 · your turn -->
 <section class="scene" id="sTurn">
   <div class="kicker amber abs" style="left:0;top:0">Your turn</div>
   <div class="card abs" style="left:0;right:0;top:64px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
-    <div class="h2" style="font-size:52px">Which stops must finish before <span class="c-green">"Order placed"</span>?</div>
-    <div class="h2" id="lWait" style="font-size:52px;margin-top:14px;color:var(--amber)">Which can wait?</div>
+    <div class="h2" style="font-size:50px">Would you show <span class="c-green">"Order placed"</span> before saving the order?</div>
+    <div class="h2" id="lWait" style="font-size:50px;margin-top:14px;color:var(--amber)">Before telling the restaurant?</div>
   </div>
   <div id="lChips"></div>
-  <div class="tag solid-amber abs" id="lCm" style="left:0;top:910px">comment your answer</div>
-  <div class="abs" id="lNext" style="left:0;right:0;top:1000px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S1E02</div><div style="font-size:40px;font-weight:750;margin-top:8px">How does a name become a machine?</div></div>
+  <div class="tag solid-amber abs" id="lCm" style="left:0;top:950px">comment your answer</div>
+  <div class="abs" id="lNext" style="left:0;right:0;top:1040px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S1E02</div><div style="font-size:40px;font-weight:750;margin-top:8px">How does a name become a machine?</div></div>
 </section>
 
 </main></div>
@@ -364,11 +364,12 @@ R.scene("#sTap", { from: 0, to: T("ask", "start", 0.15), fadeIn: 0.25, update(t)
 } });
 
 // =============== 2 · the interview + naive answer ===============
-const qText = "What happens when you tap Order?";
-const yText = "The app calls a server. It saves to a database.";
+const qText = "You tap Order. What happens next?";
+const yText = "The app calls a server. It saves the order in a database.";
+const fText = "What if that server goes down?";
 R.scene("#sAsk", { from: "ask", to: "peak", update(t) {
   vis($("#bQ"), t, T("ask"), 1e9, 0.3);
-  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", 0.15), W("ask", 8, 0.35), LIN));
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", -0.1), T("ask", "end", -0.1), LIN));
   vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
   R.type($("#bYt"), yText, R.ramp(t, W("you", "the", -0.25), T("you", "end", -0.45), LIN));
   // diagram builds as you say it
@@ -384,25 +385,28 @@ R.scene("#sAsk", { from: "ask", to: "peak", update(t) {
   });
   $("#bArc").style.opacity = 0.5 * R.ramp(t, nB, nB + 0.3);
   const lp = ((t - nB) % 1.5) / 1.5;
-  if (t > nB && t < W("slip", "slips")) {
+  if (t > nB && t < W("slip", "down", -0.05)) {
     let p = R.clamp(lp * 1.2);
     if (t < nC + 0.1) p = Math.min(p, 0.5);
     const pt = R.along($("#bArc"), EIO(p));
     P.style.left = pt.x + "px"; P.style.top = pt.y + "px"; P.style.opacity = lp < 0.9 ? 1 : 0;
   } else P.style.opacity = 0;
-  // sounds right ... then it slips
-  const ok = $("#bOk");
-  vis(ok, t, W("slip", "sounds"), W("slip", "slips", 0.2), 0.25, 0.2, 14);
-  const sl = W("slip", "slips");
-  $("#bS1").style.width = 620 * R.ramp(t, sl - 0.1, sl + 0.25) + "px";
-  $("#bS2").style.width = 560 * R.ramp(t, sl + 0.1, sl + 0.45) + "px";
+  // the follow-up ... and the one server goes down
+  vis($("#bF"), t, T("slip", "start", -0.1), 1e9, 0.3);
+  R.type($("#bFt"), fText, R.ramp(t, W("slip", "what", -0.15), T("slip", "end", -0.2), LIN));
+  const sl = W("slip", "down", -0.05);
+  const bub = $("#bY").getBoundingClientRect();
+  const rs = [...$("#bYt").getClientRects()];
+  [["#bS1", 0, 0], ["#bS2", 1, 0.2]].forEach(([id, k, d]) => {
+    const el = $(id), r = rs[k];
+    if (!r) { el.style.width = 0; return; }
+    el.style.left = (r.left - bub.left) + "px"; el.style.top = (r.top - bub.top + r.height / 2 - 3) + "px";
+    el.style.width = r.width * R.ramp(t, sl + d - 0.1, sl + d + 0.25) + "px";
+  });
   const bad = t > sl;
   $("#bY").style.borderColor = bad ? "rgba(255,77,94,.75)" : "";
   ["#bN2", "#bN3"].forEach((s) => $(s).classList.toggle("bad", bad));
-  const sp = R.ramp(t, sl + 0.05, sl + 0.4, R.ease.back);
-  const st = $("#bStamp");
-  st.style.opacity = R.clamp(sp * 2);
-  st.style.transform = `rotate(-6deg) scale(${1.6 - 0.6 * sp})`;
+  pop($("#bX"), t, sl, 0.3);
 } });
 
 // =============== 3 · the stats ===============
@@ -413,8 +417,8 @@ R.scene("#sStats", { from: "peak", to: "ratio", update(t) {
   R.count($("#cAn"), 0, 8400, R.ramp(t, a0, a + 0.6));
   $("#cAc").setAttribute("stroke-dasharray", `${390 * R.ramp(t, a, a + 1.1)} 400`);
   const b = W("req", "80.92", -0.3);
-  vis($("#cB"), t, T("req", "start", -0.15), 1e9, 0.4);
-  R.count($("#cBn"), 0, 80.92, R.ramp(t, b, b + 1.1), (x) => x.toFixed(2));
+  vis($("#cB"), t, b - 0.2, 1e9, 0.4);
+  R.count($("#cBn"), 0, 80.92, R.ramp(t, b - 0.2, b + 1.1), (x) => x.toFixed(2));
   $("#cBc").setAttribute("stroke-dasharray", `${390 * R.ramp(t, b, b + 1.1)} 400`);
   vis($("#cC"), t, T("req", "end", -0.2), 1e9, 0.4);
   // a hand keeps sweeping the minute
@@ -480,10 +484,10 @@ const E = { phones: [], srv: { x: 470, y: 470 } };
 }
 R.scene("#sOne", { from: "one", to: "name", update(t) {
   const t0 = T("one", "start", -0.3);
-  const down = W("one", 8, -0.05), all = W("one", "all"), every = W("one", 9);
+  const down = W("one", 4, -0.05), all = W("one", "only"), every = W("one", 5);
   const c = ctx("#eCv"); c.clearRect(0, 0, 940, 1180);
   // requests stream in from every phone and pile up at the one server
-  const rate = 34; // dots drawn per second (a picture, not a measurement)
+  const rate = 55; // dots drawn per second (a picture, not a measurement)
   const nNow = Math.floor(Math.max(0, Math.min(t, down) - t0) * rate);
   for (let k = 0; k < nNow + 30; k++) {
     const born = t0 + k / rate; if (born > Math.min(t, down)) break;
@@ -497,7 +501,7 @@ R.scene("#sOne", { from: "one", to: "name", update(t) {
     else { const q = R.ramp(t, born + 0.55, born + 0.8, EO); x = R.lerp(470, px, q); y = R.lerp(455, py, q); }
     const fall = R.ramp(t, down, down + 0.9, R.ease.in);
     y += fall * (300 + 200 * R.rand(k + 3)); const al = 1 - fall;
-    const heat = R.clamp(k / 110);
+    const heat = R.clamp(k / ((down - t0) * rate));
     c.globalAlpha = al;
     c.fillStyle = heat < 0.5 ? "#3fd2ff" : heat < 0.8 ? "#ffb020" : "#ff4d5e";
     c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill();
@@ -523,13 +527,13 @@ R.scene("#sOne", { from: "one", to: "name", update(t) {
   $("#fStations").innerHTML = h;
 }
 R.scene("#sName", { from: "name", to: T("stops", "start", -0.15), update(t) {
-  vis($("#fH"), t, W("name", "request", -0.2), 1e9, 0.4, 0.2, 40);
+  vis($("#fH"), t, T("name", "start", -0.1), 1e9, 0.4, 0.2, 40);
   vis($("#fS"), t, W("name", "system", -0.15), 1e9, 0.4);
   const path = $("#fPath"), done = $("#fDone"), L = path.getTotalLength();
-  const p = R.ramp(t, W("name", "journey", -0.1), T("name", "end", 0.2), EIO);
+  const p = R.ramp(t, W("name", "system", -0.1), T("name", "end", 0.2), EIO);
   done.style.strokeDasharray = `${L * p} ${L}`;
   const pt = R.along(path, p); const P = $("#fP");
-  P.style.left = pt.x + "px"; P.style.top = pt.y + "px"; P.style.opacity = R.ramp(t, W("name", "journey", -0.2), W("name", "journey"));
+  P.style.left = pt.x + "px"; P.style.top = pt.y + "px"; P.style.opacity = R.ramp(t, W("name", "system", -0.3), W("name", "system", -0.1));
   document.querySelectorAll(".fst").forEach((el, k) => {
     const q = R.along(path, k / 6); el.style.left = q.x + "px"; el.style.top = q.y + "px";
     const on = p >= k / 6 - 0.001 && P.style.opacity > 0;
@@ -543,13 +547,13 @@ const G = {
   stops: [
     ["◉", "You tap Order", "YOUR PHONE", "phone"],
     ["1", "Find the address", "DNS", "globe"],
-    ["2", "Get in the door", "LOAD BALANCER", "lb"],
-    ["3", "Do the work", "APP SERVICES", "gear"],
-    ["4", "Remember things fast", "CACHE", "bolt"],
-    ["5", "Store the truth", "DATABASE", "db"],
-    ["6", "Tell the rest later", "EVENT STREAM → RESTAURANT · RIDER · ALERTS", "stream"],
+    ["2", "Get in", "LOAD BALANCER", "lb"],
+    ["3", "Process the request", "APP SERVICES", "gear"],
+    ["4", "Check the cache", "CACHE", "bolt"],
+    ["5", "Save the order", "DATABASE", "db"],
+    ["6", "Notify the restaurant later", "EVENT STREAM → RESTAURANT · RIDER · ALERTS", "stream"],
   ],
-  words: [null, 0, 3, 7, 10, 13, 16],
+  words: [null, 0, 3, 5, 8, 11, 14],
 };
 {
   let h = "";
@@ -583,7 +587,7 @@ R.scene("#sStops", { from: T("stops", "start", -0.15), to: "z1", fadeIn: 0.25, u
 // =============== 8 · how Zomato ran it ===============
 const H = { cols: 30, rows: 10 };
 R.scene("#sZom", { from: "z1", to: "cost", update(t) {
-  const z300 = W("z1", "300+", -0.25), z11 = W("z1", "11,000", -0.2), zAdv = W("z1", "advance", -0.1);
+  const z300 = W("z1", "300+", -0.25), z11 = W("z1", "11,000", -0.2), zAdv = W("z1", "early", -0.1);
   const cA = T("cache", "start", -0.15), most = W("cache", "most", -0.1), kA = T("kafka", "start", -0.15);
   // one server becomes many
   const one = $("#hOne");
@@ -611,7 +615,8 @@ R.scene("#sZom", { from: "z1", to: "cost", update(t) {
   const st = $("#hStats");
   st.style.opacity = R.ramp(t, z300 + 0.1, z300 + 0.4) * (1 - R.ramp(t, cA - 0.1, cA + 0.25));
   vis($("#hS2"), t, z11 - 0.1, 1e9, 0.3);
-  pop($("#hPre"), t, zAdv);
+  const pre = pop($("#hPre"), t, zAdv);
+  $("#hPre").style.opacity = R.clamp(pre * 1.5) * (1 - R.ramp(t, cA - 0.1, cA + 0.25));
   $("#hSvcL").style.opacity = R.ramp(t, cA + 0.4, cA + 0.7);
   // cache in front of three databases
   const cacheIn = W("cache", "cache", -0.2);
@@ -676,12 +681,12 @@ R.scene("#sCost", { from: "cost", to: "later", update(t) {
     const ic = el.querySelector(".ri");
     ic.style.transform = active ? `rotate(${Math.sin(t * 14) * 6}deg)` : "";
   });
-  vis($("#iB"), t, W("cost", "crowd", -0.3), 1e9, 0.4);
+  vis($("#iB"), t, W("cost", "rush", -0.3), 1e9, 0.4);
 } });
 
 // =============== 10 · now vs later ===============
 R.scene("#sLater", { from: "later", to: "intv", update(t) {
-  const t0 = T("later", "start", 0.05), after = W("later", "after", -0.1), ch = W("later", "choice", -0.15);
+  const t0 = T("later", "start", 0.05), after = W("later", "hears", -0.1), ch = W("later", "choice", -0.15);
   vis($("#jPhone"), t, t0, 1e9, 0.35);
   pop($("#jOk"), t, t0 + 0.25, 0.35);
   vis($("#jNow"), t, t0 + 0.3, 1e9, 0.35);
@@ -730,17 +735,20 @@ R.scene("#sIntv", { from: "intv", to: "turn", update(t) {
 {
   let h = "";
   G.stops.slice(1).forEach(([n, b, i], k) => {
-    const y = 390 + k * 84;
+    const y = 430 + k * 84;
     h += `<div class="chipq" id="l${k}" style="left:0;top:${y}px"><span class="n">${n}</span><b>${b}</b><small>${i.split(" →")[0]}</small><span class="q"></span></div>`;
   });
   $("#lChips").innerHTML = h;
 }
 R.scene("#sTurn", { from: "turn", update(t) {
   const t0 = T("turn", "start");
-  vis($("#lWait"), t, W("turn", "and", -0.1), 1e9, 0.3, 0.2, 14);
+  vis($("#lWait"), t, W("turn", 9, -0.1), 1e9, 0.3, 0.2, 14);
+  const hi = [null, null, null, null, W("turn", "saving", -0.1), W("turn", "telling", -0.1)];
   for (let k = 0; k < 6; k++) {
     const el = $("#l" + k);
-    const a = W("turn", "which", 0.1) + k * 0.12;
+    const a = T("turn", "start", 0.4) + k * 0.12;
+    const on = hi[k] !== null && t > hi[k];
+    el.style.borderColor = on ? "var(--amber)" : ""; el.style.boxShadow = on ? "0 0 26px rgba(255,176,32,.35)" : "";
     el.style.opacity = R.ramp(t, a, a + 0.3); el.style.transform = `translateY(${(1 - R.ramp(t, a, a + 0.3)) * 30}px)`;
     const q = el.querySelector(".q");
     const slot = Math.floor((t - a) * 2.2 + k * 0.5);
@@ -757,7 +765,7 @@ window.EPISODE = {
   asof: "31 Dec 2023",
   source: 'Zomato Engineering, "A Tale of Scale: Behind the Scenes at Zomato Tech for NYE 2023", 29 Feb 2024.',
   poster: T("stops", "end", -0.1),
-  moods: [["ask", "amber"], ["you", "neutral"], [["slip", "slips"], "problem"], ["peak", "neutral"], ["one", "problem"],
+  moods: [["ask", "amber"], ["you", "neutral"], [["slip", "down"], "problem"], ["peak", "neutral"], ["one", "problem"],
           ["name", "fix"], ["z1", "neutral"], ["cost", "amber"], ["later", "neutral"], ["intv", "neutral"], ["turn", "amber"]],
 };
 </script></body></html>
