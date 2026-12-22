@@ -1,0 +1,29 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "Design round, first ten minutes. A blank board.", "pause": 0.25},
+    {"id": "v0", "text": "Draw version 0: the smallest system that works, and survives one machine dying.",
+     "say": "Draw version zero: the smallest system that works, and survives one machine dying.", "pause": 0.35},
+    {"id": "ask", "text": "Your interviewer says: build a broker's reports app.", "pause": 0.2},
+    {"id": "brief", "text": "Customers check trades after hours. Every night, a big trade file must load.", "pause": 0.35},
+    {"id": "givens", "text": "Practice numbers: two million customers. One in ten opens a report each evening, five requests each, over four hours.", "pause": 0.2},
+    {"id": "rows", "text": "Plus 20 million trade rows a night, loaded in two hours.",
+     "say": "Plus twenty million trade rows a night, loaded in two hours.", "pause": 0.35},
+    {"id": "est", "text": "Estimate first: a million requests an evening. About 70 a second. Maybe 200 at peak.",
+     "say": "Estimate first: a million requests an evening. About seventy a second. Maybe two hundred at peak.", "pause": 0.25},
+    {"id": "load", "text": "The nightly load: about 2,800 rows a second, while almost nobody reads.",
+     "say": "The nightly load: about two thousand eight hundred rows a second, while almost nobody reads.", "pause": 0.25},
+    {"id": "point", "text": "Reads and writes come at different times, so one primary database can take both.", "pause": 0.35},
+    {"id": "draw", "text": "Now draw one request's journey: DNS, a load balancer, two app servers, so one can fail.", "pause": 0.25},
+    {"id": "db", "text": "REST over HTTPS. A primary takes every write. A replica follows, ready to take over.",
+     "say": "REST over H T T P S. A primary takes every write. A replica follows, ready to take over.", "pause": 0.25},
+    {"id": "night", "text": "A worker loads the nightly file. Snapshots go to object storage.", "pause": 0.35},
+    {"id": "zer", "text": "At Zerodha, the real version 0 ran for years on two machines: a primary and a replica, plus disk snapshots.",
+     "say": "At Zerodha, the real version zero ran for years on two machines: a primary and a replica, plus disk snapshots.", "pause": 0.35},
+    {"id": "break", "text": "Now break it: a bad delete. The replica copies it too.", "pause": 0.25},
+    {"id": "save", "text": "The snapshot saves you, not the replica.", "pause": 0.35},
+    {"id": "intv", "text": "In your interview: estimate first, draw small, and name what fails.", "pause": 0.3},
+    {"id": "turn", "text": "Your primary dies at 9 PM. What happens to reports, and what might you lose? Tell me in the comments.",
+     "say": "Your primary dies at nine P M. What happens to reports, and what might you lose? Tell me in the comments."}
+  ]
+}
