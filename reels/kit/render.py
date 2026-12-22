@@ -131,7 +131,10 @@ if __name__ == "__main__":
     cmd = sys.argv[2]
     if cmd == "stills":
         stills(ep, [float(x) for x in sys.argv[3:]])
-    elif cmd == "sheet":
-        sheet(ep)
     else:
-        video(ep, half="--half" in sys.argv)
+        from heavy import heavy
+        with heavy(f"{cmd} {ep.name}"):
+            if cmd == "sheet":
+                sheet(ep)
+            else:
+                video(ep, half="--half" in sys.argv)

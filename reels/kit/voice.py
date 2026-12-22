@@ -141,4 +141,6 @@ def main(ep_dir, check=False):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], check="--check" in sys.argv)
+    from heavy import heavy
+    with heavy("voice " + Path(sys.argv[1]).name):
+        main(sys.argv[1], check="--check" in sys.argv)

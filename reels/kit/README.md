@@ -34,6 +34,9 @@ or `?play`.
   three million", "ASG" -> "A S G" or say "auto scaling group"). `--check` prints what Whisper hears per line:
   fix every line that comes back wrong.
 - One output file per episode, overwritten every round. Never save v2 copies.
+- `voice.py`, `render.py sheet` and `render.py video` take a machine-wide lock (`kit/heavy.py`), so several agents
+  can work at once without running out of memory: a job prints "waits its turn" and starts when the other ends.
+  `stills` don't take it. Don't start a second heavy job just because one is waiting.
 
 ## The look (fixed for the series)
 
