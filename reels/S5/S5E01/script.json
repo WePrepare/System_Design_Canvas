@@ -1,0 +1,100 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.4,
+ "lines": [
+  {
+   "id": "hook1",
+   "text": "Engineers swap some failing network gear. A link drops.",
+   "pause": 0.3
+  },
+  {
+   "id": "hook2",
+   "text": "Back in 43 seconds. Yet the site stays degraded for over a day.",
+   "say": "Back in forty-three seconds. Yet the site stays degraded for over a day.",
+   "pause": 0.4
+  },
+  {
+   "id": "ask",
+   "text": "The interviewer asks: what if your primary database dies?",
+   "pause": 0.3
+  },
+  {
+   "id": "you",
+   "text": "You say: automate failover. Promote a replica elsewhere, at once. Sounds right.",
+   "pause": 0.25
+  },
+  {
+   "id": "turn",
+   "text": "Here's where the round slips away.",
+   "pause": 0.45
+  },
+  {
+   "id": "stat",
+   "text": "GitHub, 2018. A 43-second cut, then 24 hours and 11 minutes degraded.",
+   "say": "GitHub, twenty eighteen. A forty-three second cut, then twenty-four hours and eleven minutes degraded.",
+   "pause": 0.4
+  },
+  {
+   "id": "vote",
+   "text": "Their failover tool, Orchestrator, lost its leader. The rest formed a quorum, and moved the primaries West.",
+   "pause": 0.35
+  },
+  {
+   "id": "back",
+   "text": "The link returned, and apps wrote to the new West Coast primaries.",
+   "pause": 0.3
+  },
+  {
+   "id": "split",
+   "text": "But some East Coast writes never made it West. Each side had data the other lacked.",
+   "pause": 0.35
+  },
+  {
+   "id": "far",
+   "text": "No safe way back. And East Coast apps now crossed the country for most database calls.",
+   "pause": 0.4
+  },
+  {
+   "id": "name",
+   "text": "Redundancy removes a single point of failure. But a backup is only as good as the switch.",
+   "pause": 0.35
+  },
+  {
+   "id": "cfg",
+   "text": "The tool did exactly as configured. The app just couldn't handle that switch.",
+   "pause": 0.4
+  },
+  {
+   "id": "how1",
+   "text": "GitHub chose data integrity over speed. It paused webhooks and Pages builds, and restored from backups.",
+   "pause": 0.35
+  },
+  {
+   "id": "how2",
+   "text": "Its planned fix: no promoting primaries across regions.",
+   "pause": 0.4
+  },
+  {
+   "id": "cost",
+   "text": "The cost: a day degraded, on purpose. And about 200,000 webhook payloads dropped.",
+   "say": "The cost: a day degraded, on purpose. And about two hundred thousand webhook payloads dropped.",
+   "pause": 0.4
+  },
+  {
+   "id": "iyi",
+   "text": "In your interview: who fails over, and where to? What about writes not yet copied? What can your app tolerate?",
+   "pause": 0.4
+  },
+  {
+   "id": "turn1",
+   "text": "Your turn. Say you block failover across regions. Then the whole East Coast really goes down.",
+   "pause": 0.35
+  },
+  {
+   "id": "turn2",
+   "text": "Now what? Tell me in the comments."
+  }
+ ]
+}
