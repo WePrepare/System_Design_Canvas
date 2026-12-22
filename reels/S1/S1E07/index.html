@@ -1,0 +1,855 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S1E07 · Can one database pair run a stock broker?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  /* episode-only classes carry the s7- prefix so they can't restyle the kit */
+  .s7-abs { position: absolute; }
+  canvas.s7-abs { left: 0; top: 0; }
+  .ico svg, svg.s7-i, .s7-icon svg { width: 100%; height: 100%; }
+  .s7-icon { position: absolute; color: #8f9bb0; }
+  .s7-k { font-family: var(--mono); font-size: 22px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .tag.red { color: var(--red); } .tag.green { color: var(--green); } .tag.amber { color: var(--amber); } .tag.dim { color: #7d8aa0; }
+  .tag.cyan { color: var(--cyan); } .tag.violet { color: var(--violet); }
+  .tag.solid-amber { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.solid-red { color: #1d0508; background: var(--red); border-color: var(--red); }
+  .node .s7-nt { display: flex; flex-direction: column; }
+  .node.sm { font-size: 30px; padding: 16px 20px; gap: 14px; }
+  .node.sm .ico { width: 44px; height: 44px; }
+  .node.s7-dash { border-style: dashed; background: rgba(13,22,38,.5); color: #6d7a90; }
+  .s7-x { position: absolute; width: 84px; height: 84px; opacity: 0; }
+  .s7-strike { position: absolute; left: 30px; height: 6px; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); width: 0; }
+  .s7-stamp { position: absolute; font-weight: 850; font-size: 50px; color: var(--red); border: 5px solid var(--red); border-radius: 16px;
+    padding: 8px 24px; text-transform: uppercase; background: rgba(40,6,12,.8); white-space: nowrap; box-shadow: 0 0 30px rgba(255,77,94,.35); opacity: 0; }
+  .s7-tags { position: absolute; display: flex; flex-wrap: wrap; gap: 16px 16px; }
+  .s7-tags .tag { opacity: 0; background: rgba(4,7,13,.85); }
+
+  /* racks (our own drawing of a machine) */
+  .s7-rack { position: absolute; width: 170px; height: 250px; border: 3px solid #2c3d58; border-radius: 18px;
+    background: linear-gradient(180deg, #111c30, #0a1220); padding: 18px 14px; display: flex; flex-direction: column; gap: 11px; }
+  .s7-slot { height: 32px; border-radius: 8px; background: #0d1626; border: 2px solid #1f2d44; display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+  .s7-slot i { width: 10px; height: 10px; border-radius: 50%; background: #2a3a55; }
+  .s7-slot b { margin-left: auto; width: 48px; height: 6px; border-radius: 3px; background: #22324a; }
+  .s7-rl { position: absolute; left: -20px; right: -20px; top: 268px; text-align: center; font-family: var(--mono); font-size: 22px; letter-spacing: .14em; }
+
+  /* stat bits */
+  .s7-num { font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s7-num small { font-size: .45em; margin-left: 6px; letter-spacing: 0; }
+  .s7-spec { position: absolute; display: flex; align-items: baseline; gap: 12px; }
+  .s7-spec b { font-size: 76px; font-weight: 850; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s7-spec span { font-family: var(--mono); font-size: 24px; letter-spacing: .12em; color: #b4bfcf; }
+
+  /* rows (tune cards, cost reasons, checklist) */
+  .s7-tool { position: absolute; width: 455px; height: 300px; border-radius: 28px; border: 2px solid var(--line); padding: 26px 28px;
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); opacity: 0; }
+  .s7-tool .ti { display: block; width: 58px; height: 58px; color: var(--dim); }
+  .s7-tool .tn { position: absolute; right: 26px; top: 26px; font-family: var(--mono); font-size: 26px; font-weight: 800; color: #3a4558; }
+  .s7-tool b { display: block; font-size: 38px; font-weight: 800; line-height: 1.08; letter-spacing: -.01em; margin-top: 14px; }
+  .s7-tool i { display: block; font-style: normal; font-family: var(--mono); font-size: 19px; letter-spacing: .08em; color: var(--dim); margin-top: 12px; line-height: 1.4; }
+  .s7-tool.on { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s7-tool.on .ti, .s7-tool.on .tn { color: var(--green); }
+  .s7-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 30px; padding: 24px 32px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); }
+  .s7-row .rt b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; line-height: 1.1; }
+  .s7-row .rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 21px; letter-spacing: .1em; color: var(--dim); margin-top: 8px; line-height: 1.4; }
+  .s7-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s7-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center;
+    justify-content: center; font-family: var(--mono); font-size: 28px; font-weight: 800; color: var(--dim); }
+  .s7-row.ok .s7-chk { background: var(--green); border-color: var(--green); color: #061019; }
+  .s7-why { position: absolute; left: 0; right: 0; height: 58px; display: flex; align-items: center; gap: 18px; font-size: 30px; font-weight: 650; opacity: 0; }
+  .s7-why .wi { width: 40px; height: 40px; flex: none; color: var(--amber); }
+  .s7-why em { font-style: normal; color: var(--amber); }
+
+  /* restore card */
+  .s7-bar { position: relative; height: 22px; border-radius: 11px; background: #16233a; overflow: hidden; }
+  .s7-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #c98a10, #ffb020); box-shadow: 0 0 14px rgba(255,176,32,.5); }
+  .s7-blk { position: absolute; top: 0; width: 70px; height: 40px; border-radius: 9px; background: #2f6f8a; }
+
+  /* charts */
+  .s7-chart { position: absolute; border-radius: 28px; border: 2px solid var(--line); background: linear-gradient(180deg, rgba(14,23,38,.94), rgba(9,15,27,.94)); overflow: hidden; }
+  .s7-q { font-size: 50px; font-weight: 750; line-height: 1.2; letter-spacing: -.01em; }
+  .s7-dash { border-style: dashed !important; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · the advice -->
+<section class="scene" id="sHook">
+  <div class="kicker s7-abs" id="aK" style="left:0;top:0">The advice startups get</div>
+  <div class="h1 s7-abs" id="aT1" style="left:0;right:0;top:56px">Plan for <span id="aMil" class="c-cyan">millions</span> of users.</div>
+  <div class="h1 s7-abs" id="aT2" style="left:0;right:0;top:236px;color:var(--amber)">From day one.</div>
+  <canvas id="aCv" class="s7-abs" width="940" height="600" style="top:380px"></canvas>
+  <div class="s7-tags" id="aTags" style="left:0;right:0;top:1010px;justify-content:center">
+    <span class="tag cyan">many servers</span><span class="tag violet">sharded databases</span><span class="tag amber">everything distributed</span>
+  </div>
+</section>
+
+<!-- 2 · the interview, naive answer 1 and where it breaks -->
+<section class="scene" id="sNaive">
+  <div class="bubble them s7-abs" id="bQ" style="left:0;top:0;width:860px;min-height:200px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s7-abs" id="bY" style="right:0;top:240px;width:820px;min-height:150px"><span class="who">YOU</span><span id="bYt"></span>
+    <div class="s7-strike" id="bS1"></div><div class="s7-strike" id="bS2"></div></div>
+  <svg class="links" id="bLinks" width="940" height="1180">
+    <line x1="220" y1="585" x2="360" y2="585"/><line id="bL2" x1="580" y1="585" x2="720" y2="585"/>
+    <line id="bL3" x1="830" y1="645" x2="830" y2="770" style="stroke-dasharray:8 8"/>
+  </svg>
+  <div class="node sm" id="bUsers" style="left:0;top:525px;width:220px;height:120px"><span class="ico" data-i="users"></span><span class="s7-nt">Users<span class="sub" id="bUs">USING IT</span></span></div>
+  <div class="node sm" id="bApp" style="left:360px;top:525px;width:220px;height:120px"><span class="ico" data-i="app"></span><span class="s7-nt">App<span class="sub">SERVICE</span></span></div>
+  <div class="s7-abs" id="bSlot" style="left:720px;top:525px;width:220px;height:120px;border:3px dashed #4a5b76;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:76px;font-weight:850;color:var(--amber)">?</div>
+  <div class="node sm" id="bDb" style="left:720px;top:525px;width:220px;height:120px"><span class="ico" data-i="db"></span><span class="s7-nt">Database<span class="sub" id="bDs">ONE</span></span></div>
+  <div class="node sm" id="bBk" style="left:720px;top:770px;width:220px;height:100px"><span class="ico" data-i="disk"></span><span class="s7-nt">Backup<span class="sub">LAST COPY</span></span></div>
+  <canvas id="bCv" class="s7-abs" width="940" height="1180"></canvas>
+  <div class="s7-x" id="bX" style="left:788px;top:543px"><svg viewBox="0 0 100 100" class="s7-i"><path d="M18 18L82 82M82 18L18 82" stroke="#ff4d5e" stroke-width="14" stroke-linecap="round"/></svg></div>
+  <div class="tag solid-red s7-abs" id="bDown" style="left:0;top:470px;opacity:0">everything waits</div>
+  <div class="card s7-abs" id="bRes" style="left:0;top:910px;width:680px;height:260px;padding:26px 30px">
+    <div class="s7-k" style="color:var(--amber)">Restoring from backup…</div>
+    <div class="s7-bar" style="margin-top:16px"><i id="bResBar"></i></div>
+    <div class="s7-k" id="bLostK" style="margin-top:30px">Writes since the last backup</div>
+    <div class="s7-abs" id="bBlks" style="left:30px;top:178px;width:620px;height:44px"></div>
+  </div>
+  <div class="tag solid-amber s7-abs" id="bOurs" style="left:700px;top:930px;font-size:19px;padding:6px 12px">our reading</div>
+  <div class="tag red s7-abs" id="bLost" style="left:700px;top:1110px;font-size:21px;background:#12060a">may be lost</div>
+</section>
+
+<!-- 3 · naive answer 2: a cluster from day one -->
+<section class="scene" id="sBig">
+  <div class="bubble you s7-abs" id="cY" style="right:0;top:0;width:820px;min-height:150px"><span class="who">YOU · TRY 2</span><span id="cYt"></span>
+    <div class="s7-strike" id="cS1"></div><div class="s7-strike" id="cS2"></div></div>
+  <svg class="links" id="cLinks" width="940" height="1180"><line x1="220" y1="315" x2="360" y2="315"/><path id="cP0" d="M470 375 L470 470"/><g id="cRing"></g></svg>
+  <div class="node sm" id="cUsers" style="left:0;top:260px;width:220px;height:110px"><span class="ico" data-i="users"></span><span class="s7-nt">Users<span class="sub">A FEW, SO FAR</span></span></div>
+  <div class="node sm" id="cApp" style="left:360px;top:260px;width:220px;height:110px"><span class="ico" data-i="app"></span><span class="s7-nt">App<span class="sub">SERVICE</span></span></div>
+  <div id="cNodes"></div>
+  <canvas id="cCv" class="s7-abs" width="940" height="1180"></canvas>
+  <div class="s7-abs" id="cQ" style="left:420px;top:650px;width:100px;text-align:center;font-size:110px;font-weight:850;color:var(--amber);opacity:0">?</div>
+  <div class="s7-tags" id="cTags" style="left:0;right:0;top:1000px">
+    <span class="tag red">more machines to run</span><span class="tag red">harder queries</span><span class="tag red">paying for scale that may never come</span>
+  </div>
+  <div class="tag solid-amber s7-abs" id="cOurs" style="right:0;top:948px;font-size:19px;padding:6px 12px;opacity:0">our reading</div>
+</section>
+
+<!-- 4 · Zerodha did neither: two machines -->
+<section class="scene" id="sZer">
+  <div class="kicker s7-abs" style="left:0;top:0">Zerodha · Console</div>
+  <div class="tag dim s7-abs" style="left:0;top:50px">as publicly described</div>
+  <div class="h2 s7-abs" id="dH" style="left:0;right:0;top:120px">One of India's largest brokers</div>
+  <div class="body s7-abs" id="dB" style="left:0;right:0;top:190px">Console: its reports and history product</div>
+  <div class="card s7-abs" id="dN1" style="left:0;top:285px;width:455px;height:140px;padding:24px 28px">
+    <div class="s7-k">Naive answer 1</div><div style="font-size:32px;font-weight:700;margin-top:10px"><span id="dN1t">One DB + a backup</span></div>
+    <div class="s7-strike" id="dS1" style="left:28px"></div></div>
+  <div class="card s7-abs" id="dN2" style="left:485px;top:285px;width:455px;height:140px;padding:24px 28px">
+    <div class="s7-k">Naive answer 2</div><div style="font-size:32px;font-weight:700;margin-top:10px"><span id="dN2t">A cluster, day one</span></div>
+    <div class="s7-strike" id="dS2" style="left:28px"></div></div>
+  <div class="tag solid-red s7-abs" id="dNei" style="left:360px;top:404px;opacity:0">did neither</div>
+  <div class="card hot s7-abs" id="dC" style="left:0;top:470px;width:940px;height:690px">
+    <div class="s7-k" style="position:absolute;left:38px;top:34px">For years, its reports database ran on</div>
+    <div class="s7-abs s7-num c-cyan" id="dTwo" style="left:30px;top:84px;font-size:300px;text-shadow:0 0 60px rgba(63,210,255,.35)">2</div>
+    <div class="s7-abs" id="dMach" style="left:40px;top:392px;font-size:60px;font-weight:800">machines</div>
+    <div class="s7-rack" id="dR1" style="left:460px;top:96px"><span class="s7-rl c-cyan">PRIMARY</span></div>
+    <div class="s7-rack" id="dR2" style="left:700px;top:96px"><span class="s7-rl c-green">REPLICA</span></div>
+    <div class="s7-spec" id="dSp1" style="left:40px;top:500px"><b id="dCores">32</b><span>CORES</span></div>
+    <div class="s7-spec" id="dSp2" style="left:330px;top:500px"><b id="dRam">64</b><span>GB RAM</span></div>
+    <div class="tag cyan s7-abs" id="dEach" style="left:690px;top:520px">each</div>
+    <div class="s7-k s7-abs" id="dYrs" style="left:40px;top:618px">For the first several years</div>
+  </div>
+</section>
+
+<!-- 5 · this is called: a primary and a replica -->
+<section class="scene" id="sName">
+  <div class="kicker fix s7-abs" id="eK" style="left:0;top:0">This is called</div>
+  <div class="s7-abs" id="eT" style="left:-4px;top:46px;font-size:88px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--green);text-shadow:0 0 50px rgba(61,220,132,.4);white-space:nowrap">Primary + replica</div>
+  <div class="tag solid-amber s7-abs" id="eOurs" style="left:0;top:160px;font-size:19px;padding:6px 12px">the general pattern · our reading</div>
+  <svg class="links" id="eLinks" width="940" height="1180">
+    <path id="eW" d="M470 360 C 470 460, 200 460, 200 560"/>
+    <line id="eC" x1="400" y1="635" x2="540" y2="635"/>
+  </svg>
+  <div class="node" id="eApp" style="left:320px;top:250px;width:300px;height:110px;justify-content:center"><span class="ico" data-i="app"></span><span class="s7-nt">App<span class="sub">WRITES</span></span></div>
+  <div class="node" id="eP" style="left:0;top:560px;width:400px;height:150px"><span class="ico" data-i="db"></span><span class="s7-nt"><span id="ePn">Primary</span><span class="sub" id="ePs">TAKES EVERY WRITE</span></span></div>
+  <div class="node" id="eR" style="left:540px;top:560px;width:400px;height:150px"><span class="ico" data-i="db"></span><span class="s7-nt"><span id="eRn">Replica</span><span class="sub" id="eRs">COPIES EACH ONE</span></span></div>
+  <canvas id="eCv" class="s7-abs" width="940" height="1180"></canvas>
+  <div class="s7-abs mono" id="eCl" style="left:270px;width:400px;top:740px;text-align:center;font-size:21px;letter-spacing:.12em;color:var(--green)">CONTINUOUS COPY →</div>
+  <div class="s7-x" id="eX" style="left:296px;top:593px"></div>
+  <div class="tag green s7-abs" id="eFo" style="left:0;top:740px;opacity:0;background:#06140c;white-space:nowrap">failover · promoted</div>
+  <div class="s7-abs" id="eZ" style="left:0;right:0;top:1000px;display:flex;align-items:center;gap:24px;padding:24px 30px;border:2px solid var(--line);border-radius:24px;background:rgba(10,17,30,.9)">
+    <span class="s7-icon" data-i="camera" style="position:relative;width:62px;height:62px;flex:none;color:var(--cyan)"></span>
+    <span><span class="s7-k" style="color:var(--cyan)">At Zerodha</span><span style="display:block;font-size:31px;font-weight:650;margin-top:6px">Simple failover replicas, and AWS disk snapshots for backups</span></span>
+  </div>
+</section>
+
+<!-- 6 · why it lasted: writes at night -->
+<section class="scene" id="sNight">
+  <div class="kicker s7-abs" style="left:0;top:0">Why two machines lasted</div>
+  <div class="s7-abs s7-num" id="fNum" style="left:-6px;top:62px;font-size:190px;color:var(--violet);text-shadow:0 0 50px rgba(169,139,255,.4)"><span id="fN">99</span><small>%</small></div>
+  <div class="s7-abs" id="fLbl" style="left:440px;top:92px;width:500px"><div style="font-size:46px;font-weight:800;line-height:1.1">of writes happen <span class="c-violet">at night</span></div>
+    <div class="s7-k" style="margin-top:14px;line-height:1.4">End-of-day jobs load the exchanges' data dumps</div></div>
+  <div class="s7-chart" id="fCh" style="left:0;top:330px;width:940px;height:560px">
+    <canvas id="fCv" class="s7-abs" width="940" height="560"></canvas>
+    <span class="s7-icon" data-i="sun" style="left:40px;top:22px;width:34px;height:34px;color:var(--amber)"></span>
+    <div class="s7-k s7-abs" style="left:86px;top:28px;color:#b4bfcf">Trading hours</div>
+    <span class="s7-icon" data-i="moon" style="left:500px;top:22px;width:34px;height:34px;color:var(--violet)"></span>
+    <div class="s7-k s7-abs" style="left:546px;top:28px;color:#b4bfcf">After hours · night</div>
+    <div class="s7-k s7-abs" style="left:40px;top:84px;color:var(--cyan)">Reads</div>
+    <div class="s7-k s7-abs" style="left:40px;top:282px;color:var(--violet)">Writes</div>
+    <div class="tag amber s7-abs" id="fNil" style="left:640px;top:196px;opacity:0;background:#140e04">practically nil</div>
+    <div class="s7-abs mono" style="left:40px;top:500px;font-size:19px;letter-spacing:.1em;color:#556178">OUR SKETCH · SCHEMATIC, NOT ZERODHA'S DATA</div>
+  </div>
+  <div class="s7-abs" id="fS1" style="left:0;right:0;top:930px;font-size:42px;font-weight:750">Heavy writing <span class="c-violet">when nobody is reading.</span></div>
+  <div class="s7-abs" id="fS2" style="left:0;right:0;top:996px;font-size:42px;font-weight:750">Heavy reading <span class="c-cyan">when nothing is written.</span></div>
+</section>
+
+<!-- 7 · make the pair last -->
+<section class="scene" id="sTune">
+  <div class="kicker fix s7-abs" style="left:0;top:0">Make the pair last</div>
+  <div class="tag green s7-abs" style="left:430px;top:-6px;font-size:21px">before adding machines</div>
+  <div class="s7-tool" id="gT1" style="left:0;top:90px"><span class="tn">1</span><span class="ti" data-i="join"></span><b>Fewer joins</b><i>DENORMALISED DATA,<br>MATERIALISED VIEWS,<br>FOREIGN KEYS DROPPED</i></div>
+  <div class="s7-tool" id="gT2" style="left:485px;top:90px"><span class="tn">2</span><span class="ti" data-i="cal"></span><b>Monthly partitions</b><i>MOST REPORTS COVER<br>ABOUT A MONTH. DAILY WAS<br>SLOWER TO QUERY</i></div>
+  <svg class="links" id="gLinks" width="940" height="1180"><line x1="330" y1="510" x2="380" y2="510"/></svg>
+  <div class="node sm" id="gP" style="left:90px;top:450px;width:240px;height:120px"><span class="ico" data-i="db"></span><span class="s7-nt">Primary<span class="sub">32 CORES</span></span></div>
+  <div class="node sm" id="gR" style="left:380px;top:450px;width:240px;height:120px"><span class="ico" data-i="db"></span><span class="s7-nt">Replica<span class="sub">32 CORES</span></span></div>
+  <div class="node sm s7-dash" id="gG" style="left:670px;top:450px;width:240px;height:120px"><span class="ico" data-i="server"></span><span class="s7-nt">+ machine<span class="sub">NOT YET</span></span></div>
+  <div class="s7-x" id="gX" style="left:672px;top:468px"></div>
+  <canvas id="gCv" class="s7-abs" width="940" height="1180"></canvas>
+  <div class="s7-tool" id="gT3" style="left:0;top:630px"><span class="tn">3</span><span class="ti" data-i="broom"></span><b>Nightly cleanup</b><i>VACUUM ANALYZE EVERY NIGHT,<br>AUTO-VACUUM OFF FOR<br>BULK-LOADED TABLES</i></div>
+  <div class="s7-tool" id="gT4" style="left:485px;top:630px"><span class="tn">4</span><span class="ti" data-i="bolt"></span><b>A cache made of Postgres</b><i>EACH REPORT, ITS OWN SMALL<br>TABLE (SQL-JOBBER),<br>REBUILT EVERY NIGHT</i></div>
+  <div class="s7-abs" id="gQ" style="left:0;right:0;top:980px;text-align:center"><div style="font-size:36px;font-weight:650;color:#c6cfdc">“stored and served billions of rows just fine”</div><div class="s7-k" style="margin-top:12px">The post, on the original pair</div></div>
+</section>
+
+<!-- 8 · the cost -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s7-abs" style="left:0;top:0">The cost</div>
+  <div class="h2 s7-abs" id="hH1" style="left:0;right:0;top:50px;font-size:48px">Copied data in many places.</div>
+  <div class="card s7-abs" id="hPar" style="left:0;top:160px;width:340px;height:210px;padding:24px 26px">
+    <div class="s7-k">One value</div>
+    <div class="s7-abs" style="left:26px;top:86px;width:150px;height:40px;border-radius:9px;background:var(--amber);box-shadow:0 0 20px rgba(255,176,32,.45)"></div>
+    <div class="s7-abs" style="left:190px;top:96px;width:110px;height:20px;border-radius:10px;background:#2a3a55"></div>
+    <div class="s7-abs" style="left:26px;top:150px;width:200px;height:20px;border-radius:10px;background:#22324a"></div>
+  </div>
+  <div class="card s7-abs" id="hKid" style="left:420px;top:130px;width:520px;height:330px;padding:22px 26px">
+    <div class="s7-k">Copied into many rows</div>
+  </div>
+  <canvas id="hCv" class="s7-abs" width="940" height="1180"></canvas>
+  <div class="s7-abs mono" id="hL1" style="left:0;top:400px;width:400px;font-size:20px;letter-spacing:.1em;color:#b08a3a;line-height:1.4">FEWER JOINS,<br>SAME VALUE IN MANY ROWS</div>
+  <div class="kicker amber s7-abs" id="hK2" style="left:0;top:520px">A ceiling · what worried them on one primary</div>
+  <div class="s7-chart" id="hCh" style="left:0;top:570px;width:940px;height:360px">
+    <canvas id="hCv2" class="s7-abs" width="940" height="360"></canvas>
+    <div class="s7-abs mono" style="left:40px;top:316px;font-size:19px;letter-spacing:.1em;color:#556178">OUR SKETCH · DATA GROWS, THE PAIR DOESN'T</div>
+  </div>
+  <div class="s7-why" id="hW1" style="top:960px"><span class="wi" data-i="moon"></span>Nightly imports + vacuuming: <em>“unbearably slow”</em></div>
+  <div class="s7-why" id="hW2" style="top:1030px"><span class="wi" data-i="clock"></span>Crash recovery: <em>too long, at this data size</em></div>
+</section>
+
+<!-- 9 · 2020: shards -->
+<section class="scene" id="sShard">
+  <div class="kicker s7-abs" style="left:0;top:0">Zerodha · 2020</div>
+  <div class="tag dim s7-abs" style="left:0;top:50px">to be “future proof”</div>
+  <div id="iCyl"></div>
+  <canvas id="iCv" class="s7-abs" width="940" height="1180"></canvas>
+  <div class="s7-abs mono" id="iLbl" style="left:0;right:0;top:520px;text-align:center;font-size:22px;letter-spacing:.12em;color:#8f9bb0">AS OF APR 2021 · FOUR SHARDS · HUNDREDS OF BILLIONS OF ROWS</div>
+  <div class="card stat s7-abs" id="iA" style="left:0;top:610px;width:293px;height:350px;padding:30px 26px">
+    <div class="s7-num c-cyan" style="font-size:100px">~<span id="iTb">20</span><small>TB</small></div>
+    <div class="lbl" style="font-size:30px">close to 20 TB of data</div></div>
+  <div class="card stat s7-abs" id="iB" style="left:323px;top:610px;width:294px;height:350px;padding:30px 26px">
+    <div class="s7-num c-green" style="font-size:100px">&lt;2<small>h</small></div>
+    <div class="lbl" style="font-size:30px">to shard and come back online</div>
+    <svg class="s7-abs" viewBox="0 0 100 100" style="right:22px;top:24px;width:70px;height:70px"><circle cx="50" cy="50" r="40" fill="none" stroke="#1d2a40" stroke-width="9"/><circle id="iRing" cx="50" cy="50" r="40" fill="none" stroke="#3ddc84" stroke-width="9" stroke-dasharray="0 260" transform="rotate(-90 50 50)"/></svg></div>
+  <div class="card stat s7-abs" id="iC" style="left:647px;top:610px;width:293px;height:350px;padding:30px 26px">
+    <div class="s7-num c-amber" style="font-size:100px">0</div>
+    <div class="lbl" style="font-size:30px">schema changes</div></div>
+</section>
+
+<!-- 10 · even so: could have pushed the pair further -->
+<section class="scene" id="sPush">
+  <div class="kicker s7-abs" style="left:0;top:0">And yet</div>
+  <div class="card s7-abs" id="jQ" style="left:0;right:0;top:60px;padding:40px 44px">
+    <div style="font-size:120px;line-height:.6;color:var(--cyan);font-weight:850;height:56px">“</div>
+    <div style="font-size:56px;font-weight:780;line-height:1.15;letter-spacing:-.01em"><span id="jQt"></span></div>
+    <div class="s7-k" style="margin-top:22px">The post's author, Apr 2021</div>
+  </div>
+  <svg class="links" width="940" height="1180"><line x1="380" y1="560" x2="560" y2="560"/><line id="jA" x1="0" y1="0" x2="0" y2="0"/></svg>
+  <div class="node" id="jP" style="left:0;top:490px;width:380px;height:140px"><span class="ico" data-i="db"></span><span class="s7-nt">Primary<span class="sub">THE PAIR</span></span></div>
+  <div class="node" id="jR" style="left:560px;top:490px;width:380px;height:140px"><span class="ico" data-i="db"></span><span class="s7-nt">Replica<span class="sub">THE PAIR</span></span></div>
+  <canvas id="jCv" class="s7-abs" width="940" height="1180"></canvas>
+  <div class="s7-abs" id="jL" style="left:0;right:0;top:720px">
+    <div class="kicker fix">The lesson</div>
+    <div class="h2" style="margin-top:16px">Tune the pair first.<br><span class="c-green">Know the signals for moving on.</span></div>
+  </div>
+</section>
+
+<!-- 11 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s7-abs" style="left:0;top:0">In your interview</div>
+  <div class="h2 s7-abs" style="left:0;right:0;top:62px;color:#c6cfdc;font-size:48px">"Design the database for a new app."</div>
+  <div class="s7-row" id="lR1" style="top:190px"><span class="s7-chk">1</span><span class="rt"><b>Primary + replica + backups</b><i>SIMPLE · SURVIVES A MACHINE FAILURE</i></span></div>
+  <div class="s7-row" id="lR2" style="top:390px"><span class="s7-chk">2</span><span class="rt"><b>Say what you'd tune first</b><i>INDEXES · PARTITIONS · CACHING</i></span></div>
+  <div class="s7-row" id="lR3" style="top:590px"><span class="s7-chk">3</span><span class="rt"><b>Name the signal to shard</b><i>SLOW NIGHTLY IMPORTS · RECOVERY TIME ·<br>OLD DATA ON EXPENSIVE MACHINES</i></span></div>
+  <div class="s7-abs mono" id="lV" style="left:0;right:0;top:860px;text-align:center;font-size:24px;letter-spacing:.12em;color:#8f9bb0">THIS IS YOUR VERSION 0 · YOU DRAW IT IN S1E08</div>
+</section>
+
+<!-- 12 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s7-abs" style="left:0;top:0">Your turn</div>
+  <div class="card s7-abs" style="left:0;right:0;top:64px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="s7-q">Zerodha's replica held every row. Why still take <span class="c-amber">disk snapshots</span>?</div>
+  </div>
+  <svg class="links" id="mLinks" width="940" height="1180"><line x1="340" y1="480" x2="600" y2="480"/><path d="M770 545 C 770 620, 600 680, 540 700" style="stroke-dasharray:8 8"/></svg>
+  <div class="node sm" id="mP" style="left:0;top:420px;width:340px;height:120px"><span class="ico" data-i="db"></span><span class="s7-nt">Primary<span class="sub">EVERY WRITE</span></span></div>
+  <div class="node sm good" id="mR" style="left:600px;top:420px;width:340px;height:120px"><span class="ico" data-i="db"></span><span class="s7-nt">Replica<span class="sub">EVERY ROW</span></span></div>
+  <canvas id="mCv" class="s7-abs" width="940" height="1180"></canvas>
+  <div class="s7-abs" id="mCam" style="left:400px;top:640px;width:140px;height:140px;border-radius:30px;border:3px solid rgba(255,176,32,.6);background:#0d1626;padding:26px;color:var(--amber)"><span class="s7-icon" data-i="camera" style="position:relative;display:block;width:86px;height:86px;color:var(--amber)"></span></div>
+  <div class="s7-abs mono" id="mCl" style="left:300px;width:340px;top:800px;text-align:center;font-size:22px;letter-spacing:.12em;color:var(--amber)">DISK SNAPSHOT</div>
+  <div class="s7-abs" id="mQm" style="left:580px;top:640px;font-size:120px;font-weight:850;color:var(--amber);line-height:1">?</div>
+  <div class="tag solid-amber s7-abs" id="mCm" style="left:0;top:880px">comment your answer</div>
+  <div class="s7-abs" id="mNext" style="left:0;right:0;top:980px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S1E08 · Capstone</div><div style="font-size:46px;font-weight:750;margin-top:10px">Draw version 0</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d) => `<svg class="s7-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = {
+  users: SV('<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.3c2.3.2 4 1.8 4.5 4.7"/>'),
+  app: SV('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 8.5h18M9.5 12.5l-2.2 2.2 2.2 2.2M14.5 12.5l2.2 2.2-2.2 2.2"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>'),
+  disk: SV('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 14h18"/><circle cx="17" cy="16.6" r=".9"/><path d="M6.5 16.6h5"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  camera: SV('<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9.5A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13.5" r="3.6"/>'),
+  sun: SV('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'),
+  moon: SV('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>'),
+  clock: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
+  join: SV('<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>'),
+  cal: SV('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7.5 13h3M13.5 13h3M7.5 16.5h3"/>'),
+  broom: SV('<path d="M19.5 3.5l-7 7"/><path d="M12.5 10.5c-2.5-.8-5 0-6.5 2l5 5c2-1.5 2.8-4 2-6.5z"/><path d="M6 12.5L3 21l8.5-3"/>'),
+  bolt: SV('<path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/>'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+const XSVG = '<svg viewBox="0 0 100 100" class="s7-i"><path d="M18 18L82 82M82 18L18 82" stroke="#ff4d5e" stroke-width="14" stroke-linecap="round"/></svg>';
+document.querySelectorAll(".s7-x").forEach((el) => { if (!el.innerHTML.trim()) el.innerHTML = XSVG; });
+// racks: five slots with lights
+document.querySelectorAll(".s7-rack").forEach((r) => {
+  r.insertAdjacentHTML("afterbegin", Array.from({ length: 5 }, () => '<div class="s7-slot"><i></i><i></i><b></b></div>').join(""));
+});
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+const place = (el, pt) => { el.style.left = pt.x + "px"; el.style.top = pt.y + "px"; };
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+const ctx = (id) => $(id).getContext("2d");
+const dot = (c, x, y, r, col, blur = 14) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = blur; c.fill(); c.shadowBlur = 0; };
+function strike(bubbleSel, textSel, ids, t, a) {
+  const bub = $(bubbleSel).getBoundingClientRect();
+  const rs = [...$(textSel).getClientRects()];
+  ids.forEach((id, k) => {
+    const el = $(id), r = rs[k];
+    if (!r) { el.style.width = 0; return; }
+    el.style.left = (r.left - bub.left) + "px"; el.style.top = (r.top - bub.top + r.height / 2 - 3) + "px";
+    el.style.width = r.width * R.ramp(t, a + k * 0.2, a + k * 0.2 + 0.3) + "px";
+  });
+}
+/** rack lights blink (seeded) */
+function blink(sel, t, rate = 5, hot = "#3ddc84") {
+  $$(sel + " .s7-slot i").forEach((d, k) => {
+    const on = R.rand(k * 13 + Math.floor(t * rate + R.rand(k) * 3)) > 0.45;
+    d.style.background = on ? hot : "#22324a";
+    d.style.boxShadow = on ? `0 0 8px ${hot}` : "none";
+  });
+}
+/** dots flowing along a straight segment */
+function flow(c, x1, y1, x2, y2, t, n, speed, col, r = 7, alpha = 1) {
+  c.globalAlpha = alpha;
+  for (let k = 0; k < n; k++) {
+    const ph = (t * speed + k / n) % 1;
+    const fade = Math.min(1, ph * 6, (1 - ph) * 6);
+    c.globalAlpha = alpha * fade;
+    dot(c, R.lerp(x1, x2, ph), R.lerp(y1, y2, ph), r, col, 12);
+  }
+  c.globalAlpha = 1;
+}
+
+// =============== 1 · the advice ===============
+const GRID = [];
+for (let r = 0; r < 9; r++) for (let c = 0; c < 12; c++) {
+  const x = 6 + c * 78, y = 4 + r * 64;
+  GRID.push({ x, y, k: r * 12 + c, d: Math.hypot(x + 33 - 470, (y + 22 - 290) * 1.2) + R.rand(r * 12 + c) * 70 });
+}
+GRID.sort((a, b) => a.d - b.d);
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0.1), fadeIn: 0.2, update(t) {
+  vis($("#aK"), t, 0.05, 1e9, 0.3);
+  vis($("#aT1"), t, 0.15, 1e9, 0.4);
+  const m = W("hook", "millions", -0.1), u = W("hook", "users", -0.1), d = W("hook", "day", -0.15);
+  vis($("#aT2"), t, d, 1e9, 0.35);
+  const mil = $("#aMil");
+  mil.style.textShadow = t > m ? `0 0 ${30 + 14 * Math.sin(t * 5)}px rgba(63,210,255,.6)` : "";
+  const c = ctx("#aCv"); c.clearRect(0, 0, 940, 600);
+  const endT = T("hook", "end", 0.3);
+  GRID.forEach((g, i) => {
+    const tk = i === 0 ? 0.35 : m + (endT - m) * Math.pow(i / GRID.length, 0.7);
+    const p = R.ramp(t, tk, tk + 0.22, R.ease.back);
+    if (p <= 0) return;
+    c.save(); c.globalAlpha = R.clamp(p * 1.4);
+    const big = i === 0 ? 2.4 - 1.4 * R.ramp(t, m - 0.1, m + 0.4, EIO) : 1;
+    c.translate(g.x + 33, g.y + 22); c.scale((0.5 + 0.5 * p) * big, (0.5 + 0.5 * p) * big);
+    rr(c, -33, -22, 66, 44, 8); c.fillStyle = "#0d1626"; c.fill();
+    c.lineWidth = 2; c.strokeStyle = i === 0 ? "#3fd2ff" : "#26354d"; c.stroke();
+    for (let j = 0; j < 2; j++) {
+      const on = R.rand(g.k * 7 + j + Math.floor(t * 4 + R.rand(g.k) * 4)) > 0.4;
+      c.beginPath(); c.arc(-20 + j * 12, 0, 4, 0, 7); c.fillStyle = on ? (j ? "#3fd2ff" : "#3ddc84") : "#22324a"; c.fill();
+    }
+    c.fillStyle = "#22324a"; rr(c, 2, -3, 22, 6, 3); c.fill();
+    c.restore();
+  });
+  $$("#aTags .tag").forEach((el, i) => pop(el, t, [m + 0.2, u + 0.1, d + 0.2][i], 0.3));
+} });
+
+// =============== 2 · naive answer 1 and where it breaks ===============
+const qText = "Design the database for a new app. Where do you start?";
+const yText = "One database. If it dies, restore from a backup.";
+$("#bBlks").innerHTML = '<div class="s7-abs" style="left:0;top:-6px;width:6px;height:56px;border-radius:3px;background:var(--cyan)"></div>' +
+  Array.from({ length: 6 }, (_, k) => `<div class="s7-blk" id="bB${k}" style="left:${24 + k * 84}px"></div>`).join("");
+R.scene("#sNaive", { from: "ask", to: T("big", "start", 0.05), update(t) {
+  vis($("#bQ"), t, T("ask"), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", -0.05), T("ask", "end", 0.3), LIN));
+  const s0 = T("ask", "start", 0.35);
+  vis($("#bUsers"), t, s0, 1e9, 0.35); vis($("#bApp"), t, s0 + 0.12, 1e9, 0.35);
+  $("#bLinks").style.opacity = R.ramp(t, s0 + 0.2, s0 + 0.5);
+  const dbw = W("you", "database", -0.1);
+  const slot = $("#bSlot");
+  slot.style.opacity = R.ramp(t, s0 + 0.25, s0 + 0.55) * (1 - R.ramp(t, dbw - 0.1, dbw + 0.1));
+  slot.style.transform = `scale(${1 + 0.05 * Math.sin(t * 6)})`;
+  slot.style.borderColor = `rgba(255,176,32,${0.4 + 0.3 * (0.5 + 0.5 * Math.sin(t * 6))})`;
+  pop($("#bDb"), t, dbw, 0.35);
+  $("#bL2").style.opacity = R.ramp(t, dbw, dbw + 0.3);
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "one", -0.25), T("you", "end", -0.2), LIN));
+  const bk = W("you", "backup", -0.3);
+  pop($("#bBk"), t, bk, 0.35);
+  $("#bL3").style.opacity = R.ramp(t, bk, bk + 0.3);
+  // the failure
+  const die = W("dies", "dies", -0.05), wait = W("dies", "waits", -0.2), rest = W("dies", "restore", -0.25),
+        rec = W("dies", "recent", -0.2), lost = W("dies", "lost", -0.1);
+  const down = t > die;
+  $("#bDb").classList.toggle("bad", down);
+  $("#bDs").textContent = down ? "DOWN" : "ONE";
+  if (down) $("#bDb").style.transform += ` translateX(${Math.sin(t * 38) * 3 * (1 - R.ramp(t, die, die + 0.8))}px)`;
+  pop($("#bX"), t, die, 0.3);
+  $("#bApp").classList.toggle("bad", t > wait);
+  $("#bUsers").classList.toggle("bad", t > wait + 0.25);
+  $("#bUs").textContent = t > wait + 0.25 ? "WAITING" : "USING IT";
+  pop($("#bDown"), t, wait, 0.3);
+  // requests: users -> app -> database; after the crash they pile up in front of it
+  const c = ctx("#bCv"); c.clearRect(0, 0, 940, 1180);
+  if (t > s0 + 0.4) {
+    const a = R.ramp(t, s0 + 0.4, s0 + 0.7);
+    flow(c, 226, 585, 354, 585, t - s0, 3, 0.9, "#3fd2ff", 7, a);
+    if (t > dbw + 0.2 && !down) flow(c, 586, 585, 714, 585, t - dbw, 3, 0.9, "#3fd2ff", 7, 1);
+    if (down) {
+      const n = Math.min(16, Math.floor((t - die) * 7));
+      for (let i = 0; i < n; i++) {
+        const col = i % 4, row = Math.floor(i / 4);
+        const p = R.ramp(t, die + i / 7, die + i / 7 + 0.25, EO);
+        dot(c, R.lerp(590, 604 + col * 24, p), 553 + row * 22, 7, "#ff4d5e", 10);
+      }
+    }
+    // restore: the backup slowly copies back up
+    if (t > rest) {
+      c.globalAlpha = R.ramp(t, rest, rest + 0.3);
+      for (let k = 0; k < 3; k++) {
+        const ph = ((t - rest) * 0.35 + k / 3) % 1;
+        dot(c, 830, R.lerp(766, 650, ph), 6, "#ffb020", 10);
+      }
+      c.globalAlpha = 1;
+    }
+  }
+  vis($("#bRes"), t, rest, 1e9, 0.35);
+  pop($("#bOurs"), t, rest + 0.1, 0.3);
+  $("#bResBar").style.width = (100 * 0.32 * R.ramp(t, rest + 0.2, rest + 6, LIN)) + "%";
+  $("#bLostK").style.opacity = R.ramp(t, rec, rec + 0.3);
+  for (let k = 0; k < 6; k++) {
+    const el = $("#bB" + k);
+    el.style.opacity = R.ramp(t, rec + k * 0.08, rec + k * 0.08 + 0.2);
+    const gone = t > lost + k * 0.06;
+    el.style.background = gone ? "transparent" : "#2f6f8a";
+    el.style.border = gone ? "3px dashed #ff4d5e" : "3px solid #2f6f8a";
+  }
+  pop($("#bLost"), t, lost, 0.3);
+  strike("#bY", "#bYt", ["#bS1", "#bS2"], t, lost + 0.1);
+  $("#bY").style.borderColor = t > lost + 0.1 ? "rgba(255,77,94,.75)" : "";
+} });
+
+// =============== 3 · naive answer 2: a cluster from day one ===============
+const RING = Array.from({ length: 6 }, (_, k) => {
+  const a = -Math.PI / 2 + k * Math.PI / 3;
+  return { x: 470 + Math.cos(a) * 300, y: 715 + Math.sin(a) * 200 };
+});
+$("#cNodes").innerHTML = RING.map((p, k) => `<div class="node sm" id="cN${k}" style="left:${p.x - 85}px;top:${p.y - 42}px;width:170px;height:84px;padding:12px 16px;gap:10px;justify-content:center"><span class="ico" data-i="db" style="width:38px;height:38px"></span><span class="s7-nt" style="font-size:26px">DB<span class="sub" id="cNs${k}">NODE</span></span></div>`).join("");
+$$("#cNodes [data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+$("#cRing").innerHTML = RING.map((p, k) => { const q = RING[(k + 1) % 6]; return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" id="cE${k}"/>`; }).join("") +
+  RING.map((p, k) => `<line x1="470" y1="715" x2="${p.x}" y2="${p.y}" style="stroke-dasharray:6 10;opacity:.6"/>`).join("");
+const y2Text = "Then a distributed cluster, from day one.";
+R.scene("#sBig", { from: "big", to: T("zer", "start", 0.05), update(t) {
+  const b0 = T("big", "start");
+  vis($("#cY"), t, b0 - 0.1, 1e9, 0.3);
+  R.type($("#cYt"), y2Text, R.ramp(t, b0 + 0.1, W("big", "one", 0.2), LIN));
+  vis($("#cUsers"), t, b0, 1e9, 0.3); vis($("#cApp"), t, b0 + 0.1, 1e9, 0.3);
+  const dis = W("big", "distributed", -0.1), nev = W("big", "never", -0.1), come = W("big", "come", 0);
+  RING.forEach((p, k) => {
+    pop($("#cN" + k), t, dis + k * 0.12, 0.3);
+    $("#cN" + k).classList.toggle("hot", t > dis + 0.9 && t < nev);
+    $("#cNs" + k).textContent = t > nev + k * 0.05 ? "IDLE" : "NODE";
+    $("#cN" + k).style.opacity = parseFloat($("#cN" + k).style.opacity) * (t > nev + k * 0.05 ? 0.55 : 1);
+  });
+  $("#cLinks").style.opacity = R.ramp(t, dis + 0.3, dis + 0.8);
+  pop($("#cQ"), t, W("big", "cluster", 0), 0.35, `translateY(${Math.sin(t * 3) * 10}px)`);
+  // the nodes chatter among themselves; a single user request now and then
+  const c = ctx("#cCv"); c.clearRect(0, 0, 940, 1180);
+  if (t > dis + 0.8) {
+    for (let k = 0; k < 6; k++) {
+      const p = RING[k], q = RING[(k + 1) % 6];
+      const ph = ((t - dis) * 0.7 + k * 0.17) % 1;
+      dot(c, R.lerp(p.x, q.x, ph), R.lerp(p.y, q.y, ph), 6, t > nev ? "#5d6b82" : "#a98bff", 10);
+    }
+  }
+  if (t > b0 + 0.4) {
+    const ph = ((t - b0) * 0.55) % 1;
+    if (ph < 0.45) dot(c, R.lerp(226, 354, ph / 0.45), 315, 7, "#3fd2ff");
+    else if (ph < 0.8 && t > dis + 0.5) dot(c, 470, R.lerp(380, 470, (ph - 0.45) / 0.35), 7, "#3fd2ff");
+  }
+  $$("#cTags .tag").forEach((el, i) => pop(el, t, nev + i * 0.25, 0.3));
+  pop($("#cOurs"), t, nev, 0.3);
+  strike("#cY", "#cYt", ["#cS1", "#cS2"], t, nev + 0.35);
+  $("#cY").style.borderColor = t > nev + 0.35 ? "rgba(255,77,94,.75)" : "";
+} });
+
+// =============== 4 · Zerodha did neither: two machines ===============
+R.scene("#sZer", { from: "zer", to: T("name", "start", -0.15), fadeOut: 0.25, update(t) {
+  const z0 = T("zer", "start");
+  vis($("#dH"), t, z0 + 0.05, 1e9, 0.35);
+  vis($("#dB"), t, W("zer", "largest", 0), 1e9, 0.35);
+  const did = W("zer", "did", -0.15), nei = W("zer", "neither", 0), yrs = W("zer", "years", -0.25);
+  const two = W("zer", "two", -0.1), mach = W("zer", "machines", -0.05);
+  const dim = 1 - 0.6 * R.ramp(t, yrs, yrs + 0.4);
+  [["#dN1", "#dN1t", "#dS1"], ["#dN2", "#dN2t", "#dS2"]].forEach(([c, tx, s], i) => {
+    vis($(c), t, did + i * 0.1, 1e9, 0.3);
+    $(c).style.opacity = parseFloat($(c).style.opacity) * dim;
+    const card = $(c).getBoundingClientRect(), r = $(tx).getBoundingClientRect();
+    const el = $(s);
+    el.style.left = (r.left - card.left) + "px"; el.style.top = (r.top - card.top + r.height / 2 - 3) + "px";
+    el.style.width = r.width * R.ramp(t, nei + i * 0.15, nei + i * 0.15 + 0.3) + "px";
+    $(c).classList.toggle("bad", t > nei + i * 0.15);
+  });
+  pop($("#dNei"), t, nei + 0.35, 0.3);
+  $("#dNei").style.opacity = parseFloat($("#dNei").style.opacity) * dim;
+  vis($("#dC"), t, yrs, 1e9, 0.4);
+  const tp = pop($("#dTwo"), t, two, 0.4);
+  $("#dTwo").style.transformOrigin = "left center";
+  vis($("#dMach"), t, mach, 1e9, 0.3);
+  const dbw = yrs + 0.3;
+  vis($("#dR1"), t, dbw, 1e9, 0.35, 0.2, 40);
+  vis($("#dR2"), t, dbw + 0.15, 1e9, 0.35, 0.2, 40);
+  blink("#dR1", t, 5, "#3fd2ff"); blink("#dR2", t, 5, "#3ddc84");
+  const sp = two + 0.45;
+  pop($("#dSp1"), t, sp, 0.3); pop($("#dSp2"), t, sp + 0.15, 0.3);
+  $("#dSp1").style.transformOrigin = $("#dSp2").style.transformOrigin = "left center";
+  pop($("#dEach"), t, sp + 0.45, 0.3);
+  vis($("#dYrs"), t, sp + 0.6, 1e9, 0.35);
+} });
+
+// =============== 5 · primary + replica ===============
+let E_X = null;
+R.scene("#sName", { from: T("name", "start", -0.2), to: "night", update(t) {
+  const n0 = T("name", "start", -0.2);
+  vis($("#eK"), t, n0, 1e9, 0.3);
+  const pr = W("name", "primary", -0.15), rp = W("name", "replica", -0.15), cp = W("name", "keeps", -0.1);
+  const tk = W("name", 16, -0.15), fl = W("name", "fails", -0.05);
+  const p = R.ramp(t, pr, pr + 0.4, R.ease.back);
+  const E = $("#eT"); E.style.opacity = R.clamp(p * 1.4); E.style.transform = `scale(${0.8 + 0.2 * p})`; E.style.transformOrigin = "left center";
+  E.style.textShadow = `0 0 ${46 + 16 * Math.sin(t * 3)}px rgba(61,220,132,.42)`;
+  pop($("#eOurs"), t, pr + 0.3, 0.3);
+  pop($("#eApp"), t, n0 + 0.1, 0.3);
+  pop($("#eP"), t, pr, 0.35);
+  pop($("#eR"), t, rp, 0.35);
+  $("#eW").style.opacity = R.ramp(t, pr, pr + 0.3);
+  // failover: the primary fails, drops away; the replica slides into its place
+  const failed = t > tk;
+  const slide = R.ramp(t, tk + 0.35, tk + 1.05, EIO);
+  const drop = R.ramp(t, tk + 0.25, tk + 0.85, EIO);
+  const P = $("#eP"), Rr = $("#eR");
+  P.classList.toggle("hot", t > pr + 0.2 && !failed); P.classList.toggle("bad", failed);
+  P.style.transform += ` translateY(${drop * 220}px)`;
+  P.style.opacity = parseFloat(P.style.opacity) * (1 - 0.45 * drop);
+  $("#ePs").textContent = failed ? "FAILED" : "TAKES EVERY WRITE";
+  Rr.style.left = R.lerp(540, 0, slide) + "px";
+  Rr.classList.toggle("good", t > rp + 0.2);
+  $("#eRn").textContent = slide > 0.5 ? "Primary" : "Replica";
+  $("#eRs").textContent = slide > 0.5 ? "WAS THE REPLICA" : "COPIES EACH ONE";
+  const xp = pop($("#eX"), t, tk, 0.3);
+  $("#eX").style.transform += ` translateY(${drop * 220}px)`;
+  $("#eC").style.opacity = R.ramp(t, rp, rp + 0.3) * (1 - R.ramp(t, tk, tk + 0.2));
+  $("#eCl").style.opacity = R.ramp(t, cp, cp + 0.3) * (1 - R.ramp(t, tk, tk + 0.2));
+  pop($("#eFo"), t, tk + 1.0, 0.3, `translateY(${drop * 0}px)`);
+  $("#eFo").style.left = "590px"; $("#eFo").style.top = "612px";
+  const c = ctx("#eCv"); c.clearRect(0, 0, 940, 1180);
+  // writes from the app into whichever box is primary
+  if (t > pr + 0.2) {
+    const path = $("#eW");
+    const gap = failed && slide < 0.95;
+    for (let k = 0; k < 3; k++) {
+      const ph = ((t - pr) * 0.8 + k / 3) % 1;
+      if (gap && ph > 0.55) continue;
+      const pt = R.along(path, ph);
+      c.globalAlpha = Math.min(1, ph * 6, (1 - ph) * 6);
+      dot(c, pt.x, pt.y, 8, "#3fd2ff");
+    }
+    c.globalAlpha = 1;
+  }
+  // continuous copy, primary -> replica
+  if (t > cp && !failed) flow(c, 404, 635, 536, 635, t - cp, 3, 1.3, "#3ddc84", 7, R.ramp(t, cp, cp + 0.3));
+  vis($("#eZ"), t, W("name", "replica", 0.3), 1e9, 0.4);
+} });
+
+// =============== 6 · why it lasted ===============
+const BARS = Array.from({ length: 40 }, (_, i) => {
+  const night = i >= 20;
+  return { x: 46 + i * 21.4, night,
+    rd: night ? 0.025 + 0.02 * R.rand(i + 9) : 0.42 + 0.5 * R.rand(i + 3),
+    wr: night ? 0.55 + 0.42 * R.rand(i + 40) : 0.025 + 0.015 * R.rand(i + 70) };
+});
+R.scene("#sNight", { from: "night", to: "tune", update(t) {
+  const n0 = T("night", "start"), n99 = W("night", "99%", -0.1), nn = W("night", "night", 0.3), af = W("night", "after", -0.1), pr = W("night", "practically", -0.1);
+  vis($("#fCh"), t, n0 - 0.05, 1e9, 0.35);
+  vis($("#fNum"), t, n99, 1e9, 0.3);
+  R.count($("#fN"), 40, 99, R.ramp(t, n99, n99 + 0.5, EO));
+  vis($("#fLbl"), t, n99 + 0.15, 1e9, 0.35);
+  // a time cursor sweeps the day; bars grow as it passes
+  const cx = t < n99 ? R.lerp(40, 470, R.ramp(t, n0 + 0.1, n99, LIN)) : R.lerp(470, 900, R.ramp(t, n99, nn, LIN));
+  const c = ctx("#fCv"); c.clearRect(0, 0, 940, 560);
+  c.strokeStyle = "#1e2b42"; c.lineWidth = 2; c.setLineDash([8, 8]);
+  c.beginPath(); c.moveTo(470, 20); c.lineTo(470, 470); c.stroke(); c.setLineDash([]);
+  c.beginPath(); c.moveTo(40, 250); c.lineTo(900, 250); c.moveTo(40, 450); c.lineTo(900, 450); c.stroke();
+  BARS.forEach((b, i) => {
+    const g = R.clamp((cx - b.x) / 50);
+    if (g <= 0) return;
+    const wob = 1 + 0.06 * Math.sin(t * 3 + i);
+    const hr = 130 * b.rd * g * (b.night ? 1 : wob), hw = 140 * b.wr * g * (b.night ? wob : 1);
+    rr(c, b.x, 250 - Math.max(hr, 3), 15, Math.max(hr, 3), 3); c.fillStyle = "#3fd2ff"; c.globalAlpha = b.night ? 0.8 : 0.85; c.fill();
+    rr(c, b.x, 450 - Math.max(hw, 3), 15, Math.max(hw, 3), 3); c.fillStyle = "#a98bff"; c.globalAlpha = 0.9; c.fill();
+    c.globalAlpha = 1;
+  });
+  if (t > n0 && t < nn + 0.2) {
+    c.strokeStyle = "#3fd2ff"; c.lineWidth = 3; c.shadowColor = "#3fd2ff"; c.shadowBlur = 14;
+    c.beginPath(); c.moveTo(cx, 60); c.lineTo(cx, 460); c.stroke(); c.shadowBlur = 0;
+  }
+  // after trading hours: reads drop to practically nil
+  if (t > af) {
+    const p = R.ramp(t, af, af + 0.5);
+    c.strokeStyle = `rgba(255,176,32,${0.9 * p})`; c.lineWidth = 4; c.shadowColor = "#ffb020"; c.shadowBlur = 12;
+    c.beginPath(); c.moveTo(478, 246); c.lineTo(R.lerp(478, 900, p), 246); c.stroke(); c.shadowBlur = 0;
+  }
+  pop($("#fNil"), t, pr, 0.3);
+  vis($("#fS1"), t, W("night", "nil", -0.2), 1e9, 0.35);
+  vis($("#fS2"), t, W("night", "nil", 0.2), 1e9, 0.35);
+} });
+
+// =============== 7 · make the pair last ===============
+R.scene("#sTune", { from: "tune", to: "cost", update(t) {
+  const t0 = T("tune", "start");
+  vis($("#gP"), t, t0 - 0.1, 1e9, 0.3); vis($("#gR"), t, t0, 1e9, 0.3);
+  const ad = W("tune", "adding", -0.2), mc = W("tune", "machines", 0);
+  vis($("#gG"), t, ad, 1e9, 0.3);
+  $("#gG").style.opacity = parseFloat($("#gG").style.opacity) * (t > mc + 0.3 ? 0.5 : 1);
+  pop($("#gX"), t, mc + 0.1, 0.3);
+  const ws = [W("tune", "fewer", -0.15), W("tune", "monthly", -0.15), W("tune", "cleanup", -0.45), W("tune", "cache", -0.3)];
+  ["#gT1", "#gT2", "#gT3", "#gT4"].forEach((s, i) => {
+    const el = $(s);
+    const p = R.ramp(t, ws[i], ws[i] + 0.4, EO);
+    el.style.opacity = p;
+    el.style.transform = `translateX(${(1 - p) * (i % 2 ? 90 : -90)}px)`;
+    el.classList.toggle("on", t > ws[i] + 0.1);
+    const ic = el.querySelector(".ti");
+    ic.style.transform = `scale(${1 + 0.12 * Math.max(0, Math.sin(Math.PI * R.ramp(t, ws[i], ws[i] + 0.6, LIN)))})`;
+  });
+  const c = ctx("#gCv"); c.clearRect(0, 0, 940, 1180);
+  flow(c, 334, 510, 376, 510, t - t0, 2, 1.4, "#3ddc84", 6, R.ramp(t, t0, t0 + 0.3));
+  // each lit tool sends a pulse into the pair
+  ws.forEach((w, i) => {
+    if (t < w + 0.2) return;
+    const ph = ((t - w - 0.2) * 0.9) % 1;
+    const sx = i % 2 ? 712 : 227, sy = i < 2 ? 392 : 630, ex = i % 2 ? 500 : 210, ey = i < 2 ? 450 : 570;
+    c.globalAlpha = Math.min(1, ph * 6, (1 - ph) * 6) * 0.9;
+    dot(c, R.lerp(sx, ex, ph), R.lerp(sy, ey, ph), 6, "#3ddc84", 10);
+    c.globalAlpha = 1;
+  });
+  blink("#gP", t);
+  vis($("#gQ"), t, W("tune", "postgres", 0.15), 1e9, 0.4);
+} });
+
+// =============== 8 · the cost ===============
+const KID = Array.from({ length: 6 }, (_, k) => ({ x: 446, y: 186 + k * 44 }));
+R.scene("#sCost", { from: "cost", to: "shard", update(t) {
+  const c0 = T("cost", "start"), cd = W("cost", "copied", -0.15), ce = W("cost", "ceiling", -0.25),
+        imp = W("cost", "imports", -0.4), cr = W("cost", "crash", -0.3);
+  vis($("#hH1"), t, cd, 1e9, 0.35);
+  vis($("#hPar"), t, c0 + 0.05, 1e9, 0.3); vis($("#hKid"), t, c0 + 0.15, 1e9, 0.3);
+  const c = ctx("#hCv"); c.clearRect(0, 0, 940, 1180);
+  const kv = R.ramp(t, c0 + 0.15, c0 + 0.45);
+  KID.forEach((r, k) => {
+    c.globalAlpha = kv;
+    rr(c, r.x, r.y, 120, 18, 9); c.fillStyle = "#22324a"; c.fill();
+    rr(c, r.x + 140, r.y, 90, 18, 9); c.fillStyle = "#2a3a55"; c.fill();
+    const land = cd + 0.1 + k * 0.13 + 0.45;
+    const fly = R.ramp(t, land - 0.45, land, EIO);
+    if (t > land) { rr(c, r.x + 260, r.y - 6, 150, 30, 8); c.fillStyle = "#ffb020"; c.shadowColor = "#ffb020"; c.shadowBlur = 12; c.fill(); c.shadowBlur = 0; }
+    else if (fly > 0) {
+      c.globalAlpha = kv * 0.95;
+      const x = R.lerp(26 + 75, r.x + 260 + 75, fly), y = R.lerp(160 + 106, r.y + 9, fly) + Math.sin(Math.PI * fly) * 24;
+      rr(c, x - 75, y - 15, 150, 30, 8); c.fillStyle = "#ffb020"; c.fill();
+    } else { rr(c, r.x + 260, r.y - 6, 150, 30, 8); c.strokeStyle = "#2a3a55"; c.lineWidth = 2; c.setLineDash([6, 6]); c.stroke(); c.setLineDash([]); }
+    c.globalAlpha = 1;
+  });
+  vis($("#hL1"), t, cd + 0.9, 1e9, 0.35);
+  // the ceiling
+  vis($("#hK2"), t, ce, 1e9, 0.3);
+  vis($("#hCh"), t, ce, 1e9, 0.35);
+  const g = ctx("#hCv2"); g.clearRect(0, 0, 940, 360);
+  const lim = 86;
+  g.strokeStyle = "#ff4d5e"; g.lineWidth = 3; g.setLineDash([14, 10]); g.globalAlpha = 0.8 + 0.2 * Math.sin(t * 4);
+  g.beginPath(); g.moveTo(40, lim); g.lineTo(900, lim); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  g.font = "700 20px 'JB Mono'"; g.fillStyle = "#ff4d5e"; g.fillText("CEILING · ONE PRIMARY", 40, lim - 16);
+  g.strokeStyle = "#2a3a55"; g.lineWidth = 2; g.beginPath(); g.moveTo(40, 290); g.lineTo(900, 290); g.stroke();
+  g.font = "600 18px 'JB Mono'"; g.fillStyle = "#556178"; g.fillText("TIME →", 820, 312);
+  const gp = R.ramp(t, ce + 0.2, T("cost", "end", 0.2), LIN);
+  if (gp > 0) {
+    g.beginPath(); g.moveTo(40, 280);
+    const N = Math.max(2, Math.floor(80 * gp));
+    let lx = 40, ly = 280;
+    for (let i = 1; i <= N; i++) {
+      const u = i / 80; lx = 40 + 860 * u; ly = 280 - 186 * Math.pow(u, 1.6) + Math.sin(u * 40) * 3;
+      g.lineTo(lx, ly);
+    }
+    g.strokeStyle = "#3fd2ff"; g.lineWidth = 5; g.shadowColor = "#3fd2ff"; g.shadowBlur = 14; g.stroke(); g.shadowBlur = 0;
+    g.lineTo(lx, 290); g.lineTo(40, 290); g.closePath(); g.fillStyle = "rgba(63,210,255,.10)"; g.fill();
+    dot(g, lx, ly, 9, ly < lim + 40 ? "#ff4d5e" : "#3fd2ff", 18);
+    g.font = "700 20px 'JB Mono'"; g.fillStyle = "#3fd2ff"; g.fillText("DATA", Math.min(lx + 16, 850), Math.max(ly + 8, lim + 34));
+  }
+  $("#hCh").style.borderColor = t > cr ? "rgba(255,77,94,.6)" : "";
+  [["#hW1", imp], ["#hW2", cr]].forEach(([s, a]) => {
+    const el = $(s); const p = R.ramp(t, a, a + 0.35, EO);
+    el.style.opacity = p; el.style.transform = `translateX(${(1 - p) * 80}px)`;
+  });
+} });
+
+// =============== 9 · 2020: shards ===============
+function cylSVG(w, h, col, label) {
+  const ry = w * 0.16;
+  return `<svg width="${w}" height="${h + 8}" viewBox="0 0 ${w} ${h + 8}" style="overflow:visible">
+    <path d="M4 ${ry + 4} V ${h - ry} A ${w / 2 - 4} ${ry} 0 0 0 ${w - 4} ${h - ry} V ${ry + 4}" fill="#0d1626" stroke="${col}" stroke-width="4"/>
+    <ellipse cx="${w / 2}" cy="${ry + 4}" rx="${w / 2 - 4}" ry="${ry}" fill="#13213a" stroke="${col}" stroke-width="4"/>
+    <path d="M4 ${h * 0.45} A ${w / 2 - 4} ${ry} 0 0 0 ${w - 4} ${h * 0.45}" fill="none" stroke="${col}" stroke-opacity=".45" stroke-width="3"/>
+    <path d="M4 ${h * 0.7} A ${w / 2 - 4} ${ry} 0 0 0 ${w - 4} ${h * 0.7}" fill="none" stroke="${col}" stroke-opacity=".45" stroke-width="3"/>
+    <text x="${w / 2}" y="${h * 0.6}" text-anchor="middle" font-family="JB Mono" font-weight="800" font-size="${w * 0.17}" fill="${col}">${label}</text></svg>`;
+}
+$("#iCyl").innerHTML = `<div class="s7-abs" id="iBig" style="left:320px;top:150px">${cylSVG(300, 320, "#3fd2ff", "ONE")}</div>` +
+  [0, 1, 2, 3].map((k) => `<div class="s7-abs" id="iS${k}" style="left:375px;top:215px">${cylSVG(190, 250, "#3ddc84", k + 1)}</div>`).join("");
+R.scene("#sShard", { from: "shard", to: "push", update(t) {
+  const s0 = T("shard", "start"), sh = W("shard", "shards", -0.25), cl = W("shard", "close", -0.2), tb = W("shard", "terabytes", 0.1),
+        un = W("shard", "under", -0.2), ze = W("shard", "zero", -0.15);
+  const split = R.ramp(t, sh, sh + 0.7, EIO);
+  const big = $("#iBig");
+  big.style.opacity = R.ramp(t, s0 - 0.1, s0 + 0.25) * (1 - R.ramp(t, sh, sh + 0.35));
+  big.style.transform = `scale(${1 + 0.03 * Math.sin(t * 4)})`;
+  [0, 1, 2, 3].forEach((k) => {
+    const el = $("#iS" + k);
+    el.style.opacity = R.ramp(t, sh, sh + 0.25);
+    el.style.left = R.lerp(375, k * 250, split) + "px";
+    el.style.transform = `translateY(${Math.sin(t * 2.2 + k) * 5 * split}px)`;
+  });
+  vis($("#iLbl"), t, sh + 0.6, 1e9, 0.35);
+  // queries flow into each shard once split
+  const c = ctx("#iCv"); c.clearRect(0, 0, 940, 1180);
+  if (split > 0.95) {
+    for (let k = 0; k < 4; k++) {
+      const ph = ((t - sh) * 0.9 + k * 0.23) % 1;
+      c.globalAlpha = Math.min(1, ph * 5, (1 - ph) * 5);
+      dot(c, k * 250 + 95, R.lerp(110, 232, ph), 6, "#3ddc84", 10);
+    }
+    c.globalAlpha = 1;
+  }
+  vis($("#iA"), t, cl, 1e9, 0.35);
+  R.count($("#iTb"), 5, 20, R.ramp(t, cl, tb, EO));
+  vis($("#iB"), t, un, 1e9, 0.35);
+  $("#iRing").setAttribute("stroke-dasharray", `${245 * R.ramp(t, un + 0.1, un + 1.2, EO)} 260`);
+  vis($("#iC"), t, ze, 1e9, 0.35);
+  $("#iC").classList.toggle("good", t > ze + 0.3);
+} });
+
+// =============== 10 · and yet ===============
+const quote = "I feel we could've pushed this setup further.”";
+R.scene("#sPush", { from: "push", to: "intv", update(t) {
+  const p0 = T("push", "start");
+  vis($("#jQ"), t, p0 - 0.1, 1e9, 0.35);
+  R.type($("#jQt"), quote, R.ramp(t, p0 + 0.1, W("push", "further", 0.3), LIN));
+  vis($("#jP"), t, p0 + 0.2, 1e9, 0.3); vis($("#jR"), t, p0 + 0.3, 1e9, 0.3);
+  $("#jP").classList.toggle("hot", t > W("push", "pair", -0.1)); $("#jR").classList.toggle("good", t > W("push", "pair", -0.1));
+  const c = ctx("#jCv"); c.clearRect(0, 0, 940, 1180);
+  flow(c, 386, 560, 554, 560, t - p0, 3, 1.2, "#3ddc84", 7, R.ramp(t, p0 + 0.3, p0 + 0.6));
+  vis($("#jL"), t, W("push", "pushed", -0.1), 1e9, 0.4);
+} });
+
+// =============== 11 · in your interview ===============
+R.scene("#sIntv", { from: "intv", to: "turn", update(t) {
+  const ws = [W("intv", "start", -0.1), W("intv", "tune", -0.3), W("intv", "shard", -0.3)];
+  ["#lR1", "#lR2", "#lR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.1), T("intv", "start", 0.4 + i * 0.1))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    const ck = el.querySelector(".s7-chk");
+    ck.textContent = t > ws[i] ? "✓" : String(i + 1);
+    ck.style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+  vis($("#lV"), t, W("intv", "shard", 0.3), 1e9, 0.4);
+} });
+
+// =============== 12 · your turn ===============
+R.scene("#sTurn", { from: "turn", update(t) {
+  const t0 = T("turn", "start"), sn = W("turn", "snapshots", -0.2);
+  vis($("#mP"), t, t0 + 0.1, 1e9, 0.3); vis($("#mR"), t, t0 + 0.25, 1e9, 0.3);
+  $("#mLinks").style.opacity = R.ramp(t, t0 + 0.2, t0 + 0.5);
+  const c = ctx("#mCv"); c.clearRect(0, 0, 940, 1180);
+  flow(c, 344, 480, 596, 480, t - t0, 4, 1.1, "#3ddc84", 7, R.ramp(t, t0 + 0.3, t0 + 0.6));
+  pop($("#mCam"), t, sn, 0.35);
+  vis($("#mCl"), t, sn + 0.15, 1e9, 0.3);
+  // the camera flashes now and then
+  const ph = ((t - sn) % 2.2) / 2.2;
+  const fl = t > sn + 0.4 ? Math.max(0, 1 - ph * 6) : 0;
+  $("#mCam").style.boxShadow = `0 0 ${30 + 60 * fl}px rgba(255,176,32,${0.2 + 0.6 * fl})`;
+  $("#mCam").style.background = fl > 0.3 ? `rgba(255,176,32,${0.25 * fl})` : "#0d1626";
+  const q = $("#mQm");
+  q.style.opacity = R.ramp(t, sn + 0.3, sn + 0.6);
+  q.style.transform = `translateY(${Math.sin(t * 3.2) * 12}px) rotate(${Math.sin(t * 2.1) * 6}deg)`;
+  pop($("#mCm"), t, W("turn", "tell", -0.1));
+  vis($("#mNext"), t, W("turn", "tell", 0.45), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S1E07",
+  asof: "22 Apr 2021, Console's databases",
+  source: 'Satya Sarangi, "Working with PostgreSQL", Zerodha Tech Blog, 22 Apr 2021.',
+  poster: W("name", 14, -0.3),
+  moods: [["ask", "amber"], ["you", "neutral"], [["dies", "dies", -0.1], "problem"], ["big", "neutral"], [["big", "never", -0.1], "problem"],
+          ["zer", "neutral"], [T("name", "start", -0.35), "fix"], ["night", "neutral"], ["tune", "fix"], ["cost", "amber"],
+          ["shard", "neutral"], ["push", "fix"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

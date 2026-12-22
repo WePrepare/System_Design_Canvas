@@ -1,0 +1,24 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "Startups are told: plan for millions of users from day one.", "pause": 0.3},
+    {"id": "ask", "text": "So your interviewer asks: design the database for a new app.", "pause": 0.25},
+    {"id": "you", "text": "You say: one database. If it dies, restore from a backup.", "pause": 0.25},
+    {"id": "dies", "text": "Then it dies. Everything waits for the restore, and recent writes may be lost.", "pause": 0.35},
+    {"id": "big", "text": "So you go big: a distributed cluster from day one, for scale that may never come.", "pause": 0.35},
+    {"id": "zer", "text": "Zerodha, one of India's largest brokers, did neither. For years, its reports database ran on two machines.",
+     "say": "Zero dah, one of India's largest brokers, did neither. For years, its reports database ran on two machines.", "pause": 0.9},
+    {"id": "name", "text": "A primary takes every write. A replica keeps a copy of each one, and takes over if the primary fails.", "pause": 0.8},
+    {"id": "night", "text": "Why did that last? 99% of writes happen at night. After trading hours, activity drops to practically nil.",
+     "say": "Why did that last? Ninety-nine percent of writes happen at night. After trading hours, activity drops to practically nil.", "pause": 0.3},
+    {"id": "tune", "text": "And they tuned before adding machines: fewer joins, monthly partitions, nightly cleanup, a cache made of Postgres.",
+     "say": "And they tuned before adding machines: fewer joins, monthly partitions, nightly cleanup, a cache made of Postgress.", "pause": 0.3},
+    {"id": "cost", "text": "The cost? Copied data in many places. And a ceiling: they worried about slow nightly imports and long crash recovery.", "pause": 0.3},
+    {"id": "shard", "text": "In 2020 they moved to shards. Splitting close to 20 terabytes took under two hours, with zero schema changes.",
+     "say": "In twenty twenty they moved to shards. Splitting close to twenty terabytes took under two hours, with zero schema changes.", "pause": 0.25},
+    {"id": "push", "text": "Even then, the author felt they could have pushed the pair further.", "pause": 0.9},
+    {"id": "intv", "text": "In your interview: start with a primary, a replica and backups. Say what you would tune first, and what makes you shard.", "pause": 0.3},
+    {"id": "turn", "text": "Zerodha's replica held every row. So why still take disk snapshots? Tell me in the comments.",
+     "say": "Zero dah's replica held every row. So why still take disk snapshots? Tell me in the comments."}
+  ]
+}
