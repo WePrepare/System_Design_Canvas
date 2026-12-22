@@ -73,7 +73,7 @@
     <div class="big-mono" style="margin-top:30px">47 × 23 = <span id="h2a" class="c-green" style="display:inline-block">1,081</span></div>
   </div>
   <div class="abs" id="h2tag" style="top:900px;left:0;right:0;text-align:center">
-    <span class="tag c-green" style="font-size:32px;padding:14px 32px">Remembered, not recomputed</span>
+    <span class="tag c-green" style="font-size:32px;padding:14px 32px">Straight from memory</span>
   </div>
 </section>
 
@@ -90,7 +90,7 @@
   <div class="node sm ctr" id="n2c" style="left:790px;top:680px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>App</div>
   <div class="node db ctr" id="n2d" style="left:470px;top:990px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database<span class="sub">THE TRUTH</span></span></div>
   <div class="pkt" id="p2a"></div><div class="pkt" id="p2b"></div><div class="pkt" id="p2c"></div>
-  <div class="abs" id="t2" style="top:1100px;left:0;right:0;text-align:center"><span class="tag c-amber">Every read → database</span></div>
+  <div class="abs" id="t2" style="top:1100px;left:0;right:0;text-align:center"><span class="tag c-amber" style="font-size:28px;padding:10px 24px">Interviewer: every time?</span></div>
 </section>
 
 <!-- 3. the scale -->
@@ -225,7 +225,7 @@
   </div>
   <div class="card abs" id="c10b" style="top:600px;left:0;right:0;display:flex;gap:40px;align-items:center;padding:56px 44px">
     <div class="val" style="border-color:var(--amber);flex:none;text-align:center;width:140px;padding:14px 0;line-height:1.1">v1<br><span class="c-amber" style="font-size:22px">STALE</span></div>
-    <div><div class="h2" style="font-size:60px">Slightly stale data</div><div class="body" style="font-size:34px;margin-top:12px">values “marked as stale”, for apps that can work with them</div></div>
+    <div><div class="h2" style="font-size:60px">Slightly outdated data</div><div class="body" style="font-size:34px;margin-top:12px">values “marked as stale”, for apps that can work with them</div></div>
   </div>
 </section>
 
@@ -233,9 +233,9 @@
 <section class="scene" id="s11">
   <div class="kicker abs" style="top:0">In your interview</div>
   <div class="abs" style="top:90px;left:0;right:0">
-    <div class="card chk" id="k11a" style="padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Look-aside: fill on miss<small style="font-size:24px">READ CACHE → MISS → READ DB → FILL</small></div></div>
-    <div class="card chk" id="k11b" style="margin-top:40px;padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Delete on write, say why<small style="font-size:24px">UPDATE DB, THEN DELETE THE KEY</small></div></div>
-    <div class="card chk" id="k11c" style="margin-top:40px;padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Name the herd<small style="font-size:24px">AND STALE SETS · LEASES HANDLE BOTH</small></div></div>
+    <div class="card chk" id="k11a" style="padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Cache on a miss<small style="font-size:24px">LOOK-ASIDE: READ CACHE → MISS → READ DB → FILL</small></div></div>
+    <div class="card chk" id="k11b" style="margin-top:40px;padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Delete on an edit, say why<small style="font-size:24px">UPDATE DB, THEN DELETE THE KEY</small></div></div>
+    <div class="card chk" id="k11c" style="margin-top:40px;padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Watch for a herd<small style="font-size:24px">AND STALE SETS · LEASES HANDLE BOTH</small></div></div>
   </div>
 </section>
 
@@ -288,33 +288,33 @@ window.EPISODE = {
   source: "R. Nishtala et al., “Scaling Memcache at Facebook”, NSDI 2013.",
   moods: [["hook1", "neutral"], ["ask", "amber"], ["you", "neutral"], ["slip", "problem"], ["stat", "neutral"], ["break", "problem"], ["name", "fix"],
           ["herd", "problem"], ["lease", "fix"], ["cost", "amber"], ["tips", "neutral"], ["twist", "amber"]],
-  poster: W("herd", 16) + 0.6,
+  poster: W("herd", 18) + 0.6,
 };
 
 // ---------- 1. hook ----------
 R.scene("#s1", { from: 0, to: "ask", update: (t) => {
-  R.type($("h1q"), "47 × 23 = ", rp(t, W("hook1", 3), W("hook1", 6) + 0.3, E.lin), false);
-  const work = rp(t, W("hook1", 6), R.t("hook1", "end") + 0.2, E.inOut);
+  R.type($("h1q"), "47 × 23 = ", rp(t, W("hook1", 0), W("hook1", 3) + 0.3, E.lin), false);
+  const work = rp(t, W("hook1", 3), R.t("hook1", "end") + 0.2, E.inOut);
   $("h1bar").style.width = (work * 100) + "%";
   const done = t >= R.t("hook1", "end") + 0.2;
-  $("h1a").textContent = t < W("hook1", 6) + 0.3 ? "" : done ? "1,081" : "?";
+  $("h1a").textContent = t < W("hook1", 3) + 0.3 ? "" : done ? "1,081" : "?";
   $("h1lab").textContent = done ? "Worked out" : "Working it out…";
   $("h1lab").style.color = done ? "var(--dim)" : "var(--amber)";
   R.enter($("h2c"), t, R.t("hook2"), 0.4);
-  const pa = rp(t, W("hook2", 6), W("hook2", 6) + 0.35, E.back);
-  $("h2a").style.opacity = t >= W("hook2", 6) ? 1 : 0;
+  const pa = rp(t, W("hook2", 2), W("hook2", 2) + 0.35, E.back);
+  $("h2a").style.opacity = t >= W("hook2", 2) ? 1 : 0;
   $("h2a").style.transform = `scale(${L(0.6, 1, pa)})`;
-  $("h2a").style.textShadow = `0 0 ${30 * (1 - rp(t, W("hook2", 6), W("hook2", 6) + 1))}px rgba(61,220,132,.9)`;
-  R.enter($("h2tag"), t, W("hook2", 8), 0.4);
+  $("h2a").style.textShadow = `0 0 ${30 * (1 - rp(t, W("hook2", 2), W("hook2", 2) + 1))}px rgba(61,220,132,.9)`;
+  R.enter($("h2tag"), t, W("hook2", 3), 0.4);
 }});
 
 // ---------- 2. interview ----------
 R.scene("#s2", { from: "ask", to: "stat", update: (t) => {
-  R.type($("q2"), "The same post, requested again and again. How do you serve it?", rp(t, R.t("ask"), R.t("ask", "end"), E.lin));
+  R.type($("q2"), "How do you serve the same post, over and over?", rp(t, R.t("ask"), R.t("ask", "end"), E.lin));
   R.enter($("you2"), t, R.t("you") - 0.1, 0.35);
-  R.type($("a2"), "Just read it from the database.", rp(t, R.t("you"), R.t("you", "end") - 0.1, E.lin));
-  strike($("a2s"), t, W("slip", 6), 0.4);
-  $("you2").style.borderColor = t >= W("slip", 6) ? "var(--red)" : "";
+  R.type($("a2"), "Read it from the database.", rp(t, R.t("you"), R.t("you", "end") - 0.1, E.lin));
+  strike($("a2s"), t, W("slip", 3), 0.4);
+  $("you2").style.borderColor = t >= W("slip", 3) ? "var(--red)" : "";
   const d0 = R.t("you", "end") - 0.2;
   for (const [i, id] of ["n2a", "n2b", "n2c"].entries()) popc($(id), t, d0 + i * 0.08);
   popc($("n2d"), t, d0 + 0.3);
@@ -327,7 +327,7 @@ R.scene("#s2", { from: "ask", to: "stat", update: (t) => {
     at($(id), x, y); $(id).style.opacity = on ? 1 : 0;
   });
   R.enter($("t2"), t, R.t("slip"), 0.4);
-  $("n2d").classList.toggle("bad", t >= W("slip", 6));
+  $("n2d").classList.toggle("bad", t >= W("slip", 3));
 }});
 
 // ---------- 3. scale ----------
@@ -335,10 +335,10 @@ const rain = $("rain3");
 for (let i = 0; i < 34; i++) { const d = document.createElement("div"); d.className = "pkt"; d.style.opacity = 1; rain.appendChild(d); }
 R.scene("#s3", { from: "stat", to: "break", update: (t) => {
   R.enter($("c3a"), t, R.t("stat"), 0.4);
-  R.count($("n3"), 0, 1e9, rp(t, R.t("stat") + 0.1, W("stat", 9), E.out));
-  R.enter($("c3b"), t, W("stat", 11) - 0.15, 0.4);
-  R.enter($("q3"), t, W("stat", 13) + 0.2, 0.5);
-  const dens = rp(t, W("stat", 4), W("stat", 9));
+  R.count($("n3"), 0, 1e9, rp(t, R.t("stat") + 0.1, W("stat", 11), E.out));
+  R.enter($("c3b"), t, W("stat", 14) - 0.15, 0.4);
+  R.enter($("q3"), t, W("stat", 16) + 0.2, 0.5);
+  const dens = rp(t, W("stat", 6), W("stat", 11));
   [...rain.children].forEach((d, i) => {
     const sp = 380 + 420 * R.rand(i + 3), y = 20 + 160 * R.rand(i + 50);
     const x = ((t * sp + 1200 * R.rand(i + 9)) % 1200) - 60;
@@ -357,7 +357,7 @@ for (let i = 0; i < 16; i++) { const d = document.createElement("div"); d.classN
 R.scene("#s4", { from: "break", to: "name", update: (t, local) => {
   $("log4").style.transform = `translateY(${-Math.max(0, local - 0.3) * 78}px)`;
   const srcs = [[110, 640], [350, 640], [590, 640], [830, 640]];
-  const stress = rp(t, R.t("break"), W("break", 13), E.inOut);
+  const stress = rp(t, R.t("break"), W("break", 10), E.inOut);
   [...pk4.children].forEach((d, i) => {
     const s = srcs[i % 4], per = L(1.1, 0.55, stress);
     const ph = ((local * (1 / per) + R.rand(i + 1)) % 1);
@@ -369,25 +369,25 @@ R.scene("#s4", { from: "break", to: "name", update: (t, local) => {
   $("ld4").style.width = (ld * 100) + "%";
   $("ld4").style.background = stress > 0.6 ? "var(--red)" : "var(--amber)";
   $("n4d").classList.toggle("bad", stress > 0.6);
-  const shake = t > W("break", 13) ? Math.sin(t * 60) * 4 : 0;
+  const shake = t > W("break", 10) ? Math.sin(t * 60) * 4 : 0;
   $("n4d").style.transform = `translate(calc(-50% + ${shake}px), -50%)`;
-  R.enter($("bn4"), t, W("break", 13), 0.3, 0);
+  R.enter($("bn4"), t, W("break", 10), 0.3, 0);
 }});
 
 // ---------- 5. concept named ----------
 R.scene("#s5", { from: "name", to: "read", update: (t) => {
-  R.enter($("nb5"), t, W("name", 3) - 0.1, 0.45);
-  R.type($("nb5a"), "the post", rp(t, W("name", 3) + 0.3, W("name", 3) + 0.8, E.lin), false);
-  R.type($("nb5b"), "the profile", rp(t, W("name", 3) + 0.6, W("name", 3) + 1.1, E.lin), false);
-  R.type($("nb5c"), "the post", rp(t, W("name", 3) + 0.9, W("name", 3) + 1.4, E.lin), false);
-  const p = rp(t, W("name", 8) - 0.1, W("name", 8) + 0.35, E.back);
-  $("rv5").style.opacity = cl((t - W("name", 8) + 0.1) / 0.15);
+  R.enter($("nb5"), t, W("name", 4) - 0.1, 0.45);
+  R.type($("nb5a"), "the post", rp(t, W("name", 4) + 0.3, W("name", 4) + 0.8, E.lin), false);
+  R.type($("nb5b"), "the profile", rp(t, W("name", 4) + 0.6, W("name", 4) + 1.1, E.lin), false);
+  R.type($("nb5c"), "the post", rp(t, W("name", 4) + 0.9, W("name", 4) + 1.4, E.lin), false);
+  const p = rp(t, W("name", 5) - 0.1, W("name", 5) + 0.35, E.back);
+  $("rv5").style.opacity = cl((t - W("name", 5) + 0.1) / 0.15);
   $("rv5").style.transform = `scale(${L(0.85, 1, p)})`;
-  R.enter($("sd5"), t, W("name", 11), 0.4);
+  R.enter($("sd5"), t, W("name", 8), 0.4);
   // requests keep flowing: app -> cache mostly, app -> database now and then
   const ph = ((t - R.t("name")) / 1.1) % 1, ph2 = ((t - R.t("name")) / 2.2 + 0.5) % 1;
-  at($("p5a"), L(470, 180, ph), L(495, 645, ph)); $("p5a").style.opacity = t > W("name", 3) ? 1 : 0;
-  at($("p5b"), L(470, 760, ph2), L(495, 750, ph2)); $("p5b").style.opacity = t > W("name", 3) ? 0.8 : 0;
+  at($("p5a"), L(470, 180, ph), L(495, 645, ph)); $("p5a").style.opacity = t > W("name", 4) ? 1 : 0;
+  at($("p5b"), L(470, 760, ph2), L(495, 750, ph2)); $("p5b").style.opacity = t > W("name", 4) ? 0.8 : 0;
 }});
 
 // ---------- 6. read + write ----------
@@ -399,38 +399,38 @@ R.scene("#s6", { from: "read", to: "herd", update: (t) => {
   const dot = $("p6"), tg = $("p6t");
   // the one packet: pick the leg that is active now
   const legs = [
-    [W("read", 1), 0.55, APP, CA, "GET post:42", ""],
-    [W("read", 7), 0.45, APP, DB, "GET post:42", ""],
-    [W("read", 7) + 0.5, 0.45, DB, APP, "v1", "violet"],
-    [W("read", 11), 0.5, APP, CA, "SET v1", "green"],
-    [W("write", 1), 0.55, APP, DB, "UPDATE v2", "amber"],
-    [W("write", 5), 0.5, APP, CA, "DELETE", "red"],
-    [W("write", 11), 0.5, APP, CA, "DELETE again", "red"],
+    [W("read", 0), 0.55, APP, CA, "GET post:42", ""],
+    [W("read", 8), 0.45, APP, DB, "GET post:42", ""],
+    [W("read", 8) + 0.5, 0.45, DB, APP, "v1", "violet"],
+    [W("read", 14), 0.5, APP, CA, "SET v1", "green"],
+    [W("write", 3), 0.55, APP, DB, "UPDATE v2", "amber"],
+    [W("write", 7), 0.5, APP, CA, "DELETE", "red"],
+    [W("write", 13), 0.5, APP, CA, "DELETE again", "red"],
   ];
   let shown = false;
   for (const [a, d, A, B, label, cls] of legs) {
     if (t >= a && t <= a + d) { pkt(dot, tg, A, B, t, a, d); tg.textContent = label; dot.className = "pkt " + cls; shown = true; }
   }
   if (!shown) { dot.style.opacity = 0; tg.style.opacity = 0; }
-  const miss = W("read", 1) + 0.55, filled = W("read", 11) + 0.5, upd = W("write", 1) + 0.55,
-        del = W("write", 5) + 0.5, del2 = W("write", 11) + 0.5;
-  flash($("m6"), t, miss, W("read", 7) + 0.6);
+  const miss = W("read", 0) + 0.55, filled = W("read", 14) + 0.5, upd = W("write", 3) + 0.55,
+        del = W("write", 7) + 0.5, del2 = W("write", 13) + 0.5;
+  flash($("m6"), t, miss, W("read", 8) + 0.6);
   flash($("f6"), t, filled, ws - 0.1);
   flash($("u6"), t, upd, upd + 1.4);
-  flash($("x6"), t, del, W("write", 11));
+  flash($("x6"), t, del, W("write", 13));
   flash($("h6"), t, del2);
   $("r6c").style.opacity = t < filled ? 0 : t < del + 0.6 ? 1 : 1 - 0.6 * rp(t, del + 0.6, del + 1.0);
   strike($("r6s"), t, del, 0.3);
   $("v6d").textContent = t >= upd ? "v2" : "v1";
   $("v6d").style.color = t >= upd ? "var(--amber)" : "";
-  $("n6c").classList.toggle("bad", t >= miss && t < W("read", 7) + 0.6);
+  $("n6c").classList.toggle("bad", t >= miss && t < W("read", 8) + 0.6);
   $("n6c").classList.toggle("good", t >= filled && t < ws);
   // code lines follow the voice
   const on = (id, a, b, cls = "on") => { $(id).classList.toggle(cls, t >= a && t < b); };
-  on("c6b", W("read", 1), W("read", 4));
-  on("c6c", W("read", 4), ws - 0.1);
+  on("c6b", W("read", 0), W("read", 3));
+  on("c6c", W("read", 3), ws - 0.1);
   on("c6e", W("write", 0), 1e9, "onw");
-  R.enter($("q6"), t, W("write", 8) - 0.1, 0.4);
+  R.enter($("q6"), t, W("write", 12) - 0.1, 0.4);
 }});
 
 // ---------- 7 + 8. the herd, then leases ----------
@@ -445,9 +445,9 @@ function crowd(id, n, seed) {
 }
 const herd = crowd("dots7", 40, 11);
 R.scene("#s7", { from: "herd", to: "lease", update: (t) => {
-  const del = W("herd", 0), go = W("herd", 5), hit = W("herd", 12);
-  strike($("r7s"), t, W("herd", 3), 0.35);
-  $("r7").style.opacity = 1 - rp(t, W("herd", 3) + 0.6, W("herd", 3) + 1.0);
+  const del = W("herd", 0), go = W("herd", 6), hit = W("herd", 13);
+  strike($("r7s"), t, W("herd", 5), 0.35);
+  $("r7").style.opacity = 1 - rp(t, W("herd", 5) + 0.6, W("herd", 5) + 1.0);
   herd.forEach((d, i) => {
     const jx = Math.sin(t * 5 + i) * 4, jy = Math.cos(t * 4 + i * 1.7) * 4;
     const cx = 470 + (d.x - 470) * 0.28, cy = 560 + (d.r - 0.5) * 50;
@@ -466,8 +466,8 @@ R.scene("#s7", { from: "herd", to: "lease", update: (t) => {
   const hot = t >= hit + 0.3;
   $("n7d").classList.toggle("bad", hot);
   $("n7d").style.transform = `translate(calc(-50% + ${hot ? Math.sin(t * 55) * 5 : 0}px), -50%)`;
-  const p = rp(t, W("herd", 15), W("herd", 15) + 0.4, E.back);
-  $("st7").style.opacity = cl((t - W("herd", 15)) / 0.15);
+  const p = rp(t, W("herd", 17), W("herd", 17) + 0.4, E.back);
+  $("st7").style.opacity = cl((t - W("herd", 17)) / 0.15);
   $("st7").style.transform = `rotate(-4deg) scale(${L(1.4, 1, p)})`;
 }});
 
@@ -475,7 +475,7 @@ const lease = crowd("dots8", 40, 11);
 const holder = 14;  // one dot in the middle of the crowd gets the lease
 lease[holder].el.classList.add("gold");
 R.scene("#s8", { from: "lease", to: "result", update: (t) => {
-  const tok = W("lease", 10), wt = W("wait", 11), rt = W("wait", 14);
+  const tok = W("lease", 10), wt = W("wait", 10), rt = W("wait", 13);
   lease.forEach((d, i) => {
     const jx = Math.sin(t * 5 + i) * 4, jy = Math.cos(t * 4 + i * 1.7) * 4;
     let x = d.x, y = d.y;
@@ -513,24 +513,27 @@ R.scene("#s8", { from: "lease", to: "result", update: (t) => {
 
 // ---------- 9. before -> after ----------
 R.scene("#s9", { from: "result", to: "cost", update: (t) => {
-  const a = W("result", 6), b = W("result", 11);
+  const a = W("result", 8), b = W("result", 12);
   R.count($("n9a"), 0, 17000, rp(t, a - 0.2, a + 0.7));
   $("b9a").style.width = (100 * rp(t, a - 0.2, a + 0.7)) + "%";
   R.count($("n9b"), 0, 1300, rp(t, b - 0.1, b + 0.5));
+  // never show a counter sitting at 0 before the voice reaches it
+  $("n9a").style.opacity = t >= a - 0.2 ? 1 : 0;
+  $("n9b").style.opacity = t >= b - 0.1 ? 1 : 0;
   $("b9b").style.width = (100 * 1300 / 17000 * rp(t, b - 0.1, b + 0.5)) + "%";
   strike($("s9a"), t, b + 0.4, 0.35);
 }});
 
 // ---------- 10. cost ----------
 R.scene("#s10", { from: "cost", to: "tips", update: (t) => {
-  R.enter($("c10a"), t, W("cost", 2) - 0.15, 0.4);
+  R.enter($("c10a"), t, W("cost", 0) - 0.15, 0.4);
   $("r10").setAttribute("transform", `rotate(${-90 + t * 240} 60 60)`);
-  R.enter($("c10b"), t, W("cost", 9) - 0.15, 0.4);
+  R.enter($("c10b"), t, W("cost", 3) - 0.15, 0.4);
 }});
 
 // ---------- 11. in your interview ----------
 R.scene("#s11", { from: "tips", to: "twist", update: (t) => {
-  const marks = [["k11a", W("tips", 3)], ["k11b", W("tips", 7)], ["k11c", W("tips", 11)]];
+  const marks = [["k11a", W("tips", 3)], ["k11b", W("tips", 7)], ["k11c", W("tips", 12)]];
   marks.forEach(([id, a], i) => {
     R.enter($(id), t, R.t("tips") + 0.1 + i * 0.15, 0.4);
     $(id).classList.toggle("done", t >= a + 0.2);
@@ -540,7 +543,7 @@ R.scene("#s11", { from: "tips", to: "twist", update: (t) => {
 
 // ---------- 12. your turn ----------
 R.scene("#s12", { from: "twist", update: (t) => {
-  const go = W("twist", 3), last = W("twist", 11);
+  const go = W("twist", 2), last = W("twist", 13);
   pkt($("p12a"), $("p12at"), [200, 190], [470, 400], t, go, 0.6);
   pkt($("p12b"), $("p12bt"), [740, 190], [470, 400], t, go, last - go + 0.1);
   const vA = t >= go + 0.6, vB = t >= last + 0.1;
@@ -549,10 +552,10 @@ R.scene("#s12", { from: "twist", update: (t) => {
   $("v12").style.borderColor = vB ? "var(--red)" : vA ? "var(--green)" : "";
   $("n12c").classList.toggle("bad", vB);
   flash($("st12"), t, last + 0.1);
-  const p = rp(t, W("twist", 12) - 0.05, W("twist", 12) + 0.35, E.back);
-  $("q12").style.opacity = cl((t - W("twist", 12) + 0.05) / 0.15);
-  $("q12").style.transform = `scale(${L(0.8, 1, p) * (1 + 0.025 * Math.sin((t - W("twist", 12)) * 4) * cl(t - W("twist", 12) - 0.4))})`;
-  R.enter($("cm12"), t, W("twist", 15), 0.4);
+  const p = rp(t, W("twist", 14) - 0.05, W("twist", 14) + 0.35, E.back);
+  $("q12").style.opacity = cl((t - W("twist", 14) + 0.05) / 0.15);
+  $("q12").style.transform = `scale(${L(0.8, 1, p) * (1 + 0.025 * Math.sin((t - W("twist", 14)) * 4) * cl(t - W("twist", 14) - 0.4))})`;
+  R.enter($("cm12"), t, W("twist", 17), 0.4);
   R.enter($("d12"), t, R.t("twist") + 0.2, 0.4, 0); $("d12").style.transform = "translate(-50%,-50%)";
 }});
 </script></body></html>

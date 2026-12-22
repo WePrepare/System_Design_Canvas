@@ -87,7 +87,7 @@
 <script src="voice.js"></script><script src="../kit/reel.js"></script>
 </head><body><div id="stage"><main id="scenes">
 
-<!-- 1 · HOOK: match night, a push, a million press play -->
+<!-- 1 · HOOK: match night, a push, a million hit play -->
 <section class="scene" id="sHook">
   <div class="kicker" id="hkK" style="left:0;top:0">Match night · India needs runs</div>
   <div class="phone" id="phone">
@@ -103,7 +103,7 @@
   </div>
   <div id="hkCount" style="left:330px;top:70px;width:610px">
     <div class="stat"><div class="num c-cyan" id="hkNum" style="font-size:106px">+0</div>
-      <div class="lbl">more people press play</div></div>
+      <div class="lbl">more people hit play</div></div>
     <div style="display:flex;align-items:center;gap:18px;margin-top:26px"><span class="k-sm" id="hkMin" style="width:140px">MINUTE 1</span>
       <div class="mbar" style="flex:1"><i id="hkBar"></i></div></div>
   </div>
@@ -124,7 +124,7 @@
     <div id="nvSrv" style="position:absolute;left:690px;top:160px;width:250px;height:60px"></div>
     <div class="k-sm" style="left:560px;top:240px;width:380px;text-align:right;position:absolute;font-size:25px;color:#9aa6ba">CPU UP → ADD SERVERS</div>
   </div>
-  <div class="stampx" id="lateStamp" style="left:150px;top:960px">Too slow?</div>
+  <div class="bubble them" id="bFollow" style="left:0;top:935px;width:820px"><span class="who">INTERVIEWER · FOLLOW-UP</span><span id="fT"></span></div>
 </section>
 
 <!-- 3 · THE REAL STAT -->
@@ -215,7 +215,7 @@
   <div class="card good" id="nmCard" style="left:0;top:0;width:940px;height:330px">
     <div class="kicker fix">This is called</div>
     <div class="h1 c-green" style="font-size:118px;margin-top:10px">Pre-scaling</div>
-    <div class="body" style="margin-top:12px">Servers <b style="color:#eef3fa">before</b> the crowd, not after.</div>
+    <div class="body" style="margin-top:12px">Start servers <b style="color:#eef3fa">before</b> the crowd arrives.</div>
   </div>
   <div class="chart" id="nmChart" style="left:0;top:370px;width:940px;height:690px">
     <svg width="880" height="630" viewBox="0 0 880 680" id="nmSvg" style="height:630px"></svg>
@@ -317,14 +317,14 @@
   <div class="card" id="tnCard" style="left:0;top:60px;width:940px;height:600px;border-color:rgba(255,176,32,.7)">
     <div class="pill c-amber" style="position:absolute;right:30px;top:30px;font-size:19px">Our arithmetic · practice question</div>
     <div id="tn1" style="margin-top:70px;font-size:46px;font-weight:800">+1,000,000 <span class="muted" style="font-size:32px;font-weight:650">viewers / minute</span></div>
-    <div id="tn2" style="margin-top:18px;font-size:46px;font-weight:800">~1 min <span class="muted" style="font-size:32px;font-weight:650">to boot a server</span></div>
-    <div id="tn3" style="margin-top:18px;font-size:46px;font-weight:800">10,000 <span class="muted" style="font-size:32px;font-weight:650">viewers per server</span></div>
+    <div id="tn2" style="margin-top:18px;font-size:46px;font-weight:800">10,000 <span class="muted" style="font-size:32px;font-weight:650">viewers per server</span></div>
+    <div id="tn3" style="margin-top:18px;font-size:46px;font-weight:800">~1 min <span class="muted" style="font-size:32px;font-weight:650">to boot a server</span></div>
     <div id="tn4" style="margin-top:34px">
       <div class="mono" style="font-size:28px;color:#9aa6ba">servers already booting when the surge starts?</div>
       <div class="c-amber" id="tnQ" style="font-size:120px;font-weight:800;line-height:1.1;transform-origin:0 50%;display:inline-block">≈ ?</div>
     </div>
   </div>
-  <div class="pill" id="tnPill" style="left:0;top:700px;background:var(--cyan);color:#061019;border-color:var(--cyan);font-size:26px;padding:12px 26px">Tell me in the comments</div>
+  <div class="pill" id="tnPill" style="left:0;top:700px;background:var(--cyan);color:#061019;border-color:var(--cyan);font-size:26px;padding:12px 26px">Show your maths in the comments</div>
   <div class="card" id="tnSrc" style="left:0;top:790px;width:940px;padding:26px 32px">
     <div class="k-sm" style="color:var(--cyan)">SOURCES · AS OF 2019</div>
     <div style="font-size:26px;line-height:1.35;margin-top:10px;font-weight:600">G. Kamboj (Hotstar), “Scaling hotstar.com for 25 million concurrent viewers”, AWS re:Invent 2019 (CMY302), slides.</div>
@@ -498,10 +498,10 @@ R.scene("#sHook", { from: 0, to: "ask", update(t) {
   const pc = ((t * 0.8) % 1);
   $("#plPulse").style.transform = `scale(${1 + 0.45 * pc})`;
   $("#plPulse").style.opacity = 0.7 * (1 - pc);
-  R.enter($("#hkCount"), t, h2 + 0.05);
+  R.enter($("#hkCount"), t, h2 + 0.2);
   R.enter($("#crowd"), t, h2 + 0.1, 0.4, 20);
   const more = R.w("hook2", "Then");
-  const p1 = R.ramp(t, h2 + 0.2, R.w("hook2", "play") + 0.25, E_.inOut);
+  const p1 = R.ramp(t, h2 + 0.15, R.w("hook2", "play") + 0.25, E_.inOut);
   const p2 = R.ramp(t, more, R.t("hook2", "end") + 0.25, E_.inOut);
   $("#hkNum").textContent = "+" + R.fmt(Math.round((p1 + p2) * 100) * 10000);
   $("#hkMin").textContent = t >= more ? "MINUTE 2" : "MINUTE 1";
@@ -516,22 +516,23 @@ R.scene("#sHook", { from: 0, to: "ask", update(t) {
 // 2 · the interview
 const Q = "A million new viewers a minute. How do you handle that spike?";
 R.scene("#sAsk", { from: "ask", to: "stat1", update(t) {
-  const a = R.t("ask"), y = R.t("you"), snd = R.w("you", "Sounds"), tu = R.t("turn");
+  const a = R.t("ask"), y = R.t("you"), snd = R.t("you", "end") - 0.1, tu = R.t("turn"), tn = R.w("you", "Turn");
   R.enter($("#bThem"), t, a - 0.05);
   R.type($("#qT"), Q, R.ramp(t, a + 0.1, R.t("ask", "end"), E_.lin));
   R.enter($("#bYou"), t, y);
-  R.type($("#yT"), "Just turn on autoscaling.", R.ramp(t, R.w("you", "just"), snd - 0.05, E_.lin));
+  R.type($("#yT"), "Easy. Turn on autoscaling.", R.ramp(t, R.w("you", "easy"), snd, E_.lin));
   pop($("#okTag"), t, snd);
   $("#okTag").classList.toggle("c-green", t < tu);
   $("#okTag").classList.toggle("c-red", t >= tu);
   strike($("#okStrike"), t, tu + 0.1);
-  R.enter($("#naive"), t, snd - 0.2, 0.45);
+  R.enter($("#naive"), t, tn - 0.1, 0.45);
   const path = $("#nvPath");
-  nvPk.forEach((el, i) => { const pt = R.along(path, ((t - a) * 0.55 + i / 4) % 1); el.style.left = pt.x + "px"; el.style.top = pt.y + "px"; el.style.opacity = R.ramp(t, snd, snd + 0.4); });
+  nvPk.forEach((el, i) => { const pt = R.along(path, ((t - a) * 0.55 + i / 4) % 1); el.style.left = pt.x + "px"; el.style.top = pt.y + "px"; el.style.opacity = R.ramp(t, tn + 0.2, tn + 0.6); });
   // servers: three running, a fourth added by the scaler... still booting
   nvSrv.forEach((el, i) => { el.className = "srv" + (i < 3 ? " on" : t >= snd + 0.6 ? " boot" : ""); el.style.opacity = i < 3 ? 1 : R.ramp(t, snd + 0.6, snd + 0.9) * (0.55 + 0.45 * Math.abs(Math.sin(t * 5))); });
   $("#nvAsg").className = "nd " + (t >= tu ? "bad" : "hot");
-  stamp($("#lateStamp"), t, R.w("turn", "slips"));
+  R.enter($("#bFollow"), t, tu - 0.05);
+  R.type($("#fT"), "How long till that server is ready?", R.ramp(t, R.w("turn", "how"), R.t("turn", "end"), E_.lin));
 }});
 
 // 3 · the real stat
@@ -546,7 +547,7 @@ R.scene("#sStat", { from: "stat1", to: "stat2", update(t) {
   const a = R.t("stat1"), n = R.w("stat1", "25.3");
   R.enter($("#stK"), t, a);
   R.enter($("#stMatch"), t, R.w("stat1", "India") - 0.2);
-  R.enter($("#stBig"), t, a + 0.15);
+  R.enter($("#stBig"), t, a + 0.5);
   R.enter($("#stChart"), t, a + 0.1);
   const p = R.ramp(t, a + 0.35, n + 0.35, E_.lin);
   $("#clip1r").setAttribute("width", 20 + 860 * p);
@@ -563,7 +564,7 @@ const rcBars = [...Array(6)].map((_, i) => { const el = document.createElement("
   el.style.cssText = `position:absolute;bottom:0;left:${i * 64}px;width:46px;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#3fd2ff,rgba(63,210,255,.25))`;
   $("#rcBars").appendChild(el); return el; });
 R.scene("#sRace", { from: "stat2", to: "break1", update(t) {
-  const a = R.t("stat2"), nw = R.w("stat2", "new"), bt = R.w("stat2", "boot");
+  const a = R.t("stat2"), nw = R.w("stat2", "server");
   R.enter($("#rcK"), t, a);
   R.enter($("#rcL"), t, a + 0.05);
   R.enter($("#rcR"), t, nw - 0.25);
@@ -586,9 +587,9 @@ R.scene("#sBreak", { from: "break1", to: "slide", update(t) {
   drawLag(bk, m);
   bk.gap.setAttribute("opacity", R.ramp(t, R.w("break1", "minute") - 0.2, R.w("break1", "minute") + 0.2));
   bk.push.setAttribute("opacity", R.ramp(t, R.w("break2", "push") - 0.2, R.w("break2", "push") + 0.1));
-  bk.wave.setAttribute("opacity", R.ramp(t, R.w("break2", "wave"), R.w("break2", "wave") + 0.3));
-  pop($("#bkBoot"), t, R.w("break1", "scaler"));
-  stamp($("#bkStamp"), t, R.w("break2", "reacts") + 0.1);
+  bk.wave.setAttribute("opacity", R.ramp(t, R.w("break2", "beat"), R.w("break2", "beat") + 0.3));
+  pop($("#bkBoot"), t, R.w("break1", "demand"));
+  stamp($("#bkStamp"), t, R.w("break2", "autoscaler") + 0.1);
 }});
 
 // 6 · their slide
@@ -602,18 +603,18 @@ R.scene("#sSlide", { from: "slide", to: "name", update(t) {
 
 // 7 · named
 R.scene("#sName", { from: "name", to: "how1", update(t) {
-  const a = R.t("name"), add = R.w("name", "Add");
-  pop($("#nmCard"), t, R.w("name", "called") - 0.05, 0.45);
-  R.enter($("#nmChart"), t, add - 0.5);
-  const m = 5 * R.ramp(t, add - 0.3, R.t("how1") + 0.25, E_.inOut);
+  const a = R.t("name"), th = R.w("name", "That's");
+  pop($("#nmCard"), t, th - 0.05, 0.45);
+  R.enter($("#nmChart"), t, a - 0.1);
+  const m = 5 * R.ramp(t, a + 0.1, th + 0.4, E_.inOut);
   drawLag(nm, m);
   nm.push.setAttribute("opacity", m > 2.3 ? 1 : 0);
-  R.enter($("#nmLeg"), t, add - 0.2);
+  R.enter($("#nmLeg"), t, a + 0.2);
 }});
 
 // 8 · how Hotstar did it
 R.scene("#sHow", { from: "how1", to: "how2", update(t) {
-  const a = R.t("how1"), pw = R.w("how1", "pre-warmed"), cc = R.w("how1", "concurrency"), wa = R.w("how1", "watching");
+  const a = R.t("how1"), pw = R.w("how1", "did"), cc = R.w("how1", "concurrency"), wa = R.w("how1", "watching");
   R.enter($("#hwK"), t, a); R.enter($("#hwH"), t, a + 0.1);
   const marks = [pw, cc - 0.15, cc + 0.45, wa + 0.15];
   ["#hw1", "#hw2", "#hw3", "#hw4"].forEach((s, i) => { R.enter($(s), t, a + 0.2 + i * 0.12, 0.35, 20); on($(s), t >= marks[i]); });
@@ -621,13 +622,13 @@ R.scene("#sHow", { from: "how1", to: "how2", update(t) {
   const sp = R.ramp(t, cc - 0.1, R.t("how2"), E_.lin);
   $("#hwSigBar").style.width = 100 * sp + "%";
   // pre-warmed: half the servers light before any viewers; the rest come on a little ahead of the signal
-  const warm = R.ramp(t, pw, R.w("how1", "time") + 0.2, E_.lin);
+  const warm = R.ramp(t, pw, R.w("how1", "match") + 0.2, E_.lin);
   hwSrv.forEach((el, i) => { const lit = i < 6 ? warm * 6 > i : Math.min(1, sp * 1.3) * 6 > i - 6; el.className = "srv" + (lit ? " on" : ""); });
 }});
 
 // 9 · game day
 R.scene("#sGame", { from: "how2", to: "cost", update(t) {
-  const a = R.t("how2"), ld = R.w("how2", "Load"), ts = R.w("how2", "tsunami"), br = R.w("how2", "breaks");
+  const a = R.t("how2"), ld = R.w("how2", "Load"), ts = R.w("how2", "surge"), br = R.w("how2", "broke");
   R.enter($("#gmK"), t, a); R.enter($("#gmQ"), t, a + 0.1); R.enter($("#gmL"), t, ld - 0.2);
   const flow = R.ramp(t, ld, ld + 0.4);
   const speed = 0.45 + 0.6 * R.ramp(t, ts, ts + 0.6);
@@ -676,12 +677,12 @@ R.scene("#sTurn", { from: "turn1", update(t) {
   const a = R.t("turn1");
   R.enter($("#tnK"), t, a); R.enter($("#tnCard"), t, a + 0.05);
   R.enter($("#tn1"), t, R.w("turn1", "million") - 0.2, 0.35, 16);
-  R.enter($("#tn2"), t, R.w("turn1", "Servers") - 0.1, 0.35, 16);
-  R.enter($("#tn3"), t, R.w("turn1", "ten") - 0.2, 0.35, 16);
+  R.enter($("#tn2"), t, R.w("turn1", "Each") - 0.1, 0.35, 16);
+  R.enter($("#tn3"), t, R.w("turn1", "takes") - 0.1, 0.35, 16);
   R.enter($("#tn4"), t, R.t("turn2") - 0.1, 0.35, 16);
-  pop($("#tnPill"), t, R.w("turn2", "Tell") - 0.1);
+  pop($("#tnPill"), t, R.w("turn2", "Show") - 0.1);
   $("#tnQ").style.transform = `scale(${1 + 0.06 * Math.sin(t * 4)})`;
-  R.enter($("#tnSrc"), t, R.w("turn2", "Tell") + 0.3);
-  R.enter($("#tnNext"), t, R.w("turn2", "Tell") + 0.6);
+  R.enter($("#tnSrc"), t, R.w("turn2", "Show") + 0.3);
+  R.enter($("#tnNext"), t, R.w("turn2", "Show") + 0.6);
 }});
 </script></body></html>

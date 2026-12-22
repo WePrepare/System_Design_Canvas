@@ -1,1453 +1,1435 @@
 window.VOICE = {
- "total": 82.634,
+ "total": 81.997,
  "voice": "af_heart",
  "lines": [
   {
    "id": "hook1",
    "start": 0.4,
-   "end": 4.155,
-   "text": "Ask a friend: what's 47 times 23? They work it out."
+   "end": 3.668,
+   "text": "What's 47 times 23? Your friend works it out."
   },
   {
    "id": "hook2",
-   "start": 4.455,
-   "end": 8.154,
-   "text": "Ask again, and they just say 1,081. They remembered."
+   "start": 3.968,
+   "end": 7.426,
+   "text": "Ask again. 1,081. Straight from memory."
   },
   {
    "id": "ask",
-   "start": 8.554,
-   "end": 12.769,
-   "text": "Interviewer: the same post, requested again and again. How do you serve it?"
+   "start": 7.826,
+   "end": 11.499,
+   "text": "Your interviewer asks: how do you serve the same post, over and over?"
   },
   {
    "id": "you",
-   "start": 13.069,
-   "end": 15.253,
-   "text": "You say: just read it from the database."
+   "start": 11.799,
+   "end": 13.718,
+   "text": "You say: read it from the database."
   },
   {
    "id": "slip",
-   "start": 15.553,
-   "end": 17.994,
-   "text": "Sounds right. Here's where the round slips away."
+   "start": 14.018,
+   "end": 15.732,
+   "text": "Then the follow-up: every time?"
   },
   {
    "id": "stat",
-   "start": 18.394,
-   "end": 23.661,
-   "text": "Facebook, as of 2013: over a billion requests a second, and trillions of items."
+   "start": 16.132,
+   "end": 22.328,
+   "text": "As of 2013, Facebook's cache handled over a billion requests a second, and held trillions of items."
   },
   {
    "id": "break",
-   "start": 23.961,
-   "end": 28.674,
-   "text": "Most reads repeat something read a moment ago, so the database becomes the bottleneck."
+   "start": 22.628,
+   "end": 27.135,
+   "text": "Most reads ask for data you just fetched. The database slows everything down."
   },
   {
    "id": "name",
-   "start": 29.074,
-   "end": 32.631,
-   "text": "So keep a notebook beside it. This is called a look-aside cache."
+   "start": 27.535,
+   "end": 30.188,
+   "text": "Give the app a notebook. That's a look-aside cache."
   },
   {
    "id": "read",
-   "start": 32.981,
-   "end": 36.858,
-   "text": "Read: check the cache. On a miss, read the database, then fill the cache."
+   "start": 30.538,
+   "end": 35.502,
+   "text": "Check it first. No post? That's a miss. Fetch it from the database, and cache a copy."
   },
   {
    "id": "write",
-   "start": 37.158,
-   "end": 42.907,
-   "text": "Write: update the database, then delete the key. Delete, not update: deleting twice is harmless."
+   "start": 35.802,
+   "end": 41.614,
+   "text": "Edit the post? Update the database. Then delete the post's cache key. Deleting twice is harmless."
   },
   {
    "id": "herd",
-   "start": 43.307,
-   "end": 48.88,
-   "text": "Delete a hot key, and thousands of requests miss at once and hit the database. A thundering herd."
+   "start": 42.014,
+   "end": 49.12,
+   "text": "Delete a popular post's cached copy. Thousands of requests miss at once, and hit the database. That's a thundering herd."
   },
   {
    "id": "lease",
-   "start": 49.28,
-   "end": 54.168,
-   "text": "Facebook's fix: leases. On a miss, one client gets a token to refill the key."
+   "start": 49.52,
+   "end": 54.354,
+   "text": "Facebook used leases. On a miss, one client gets a token to cache that post."
   },
   {
    "id": "wait",
-   "start": 54.468,
-   "end": 60.218,
-   "text": "By default, one token per key every ten seconds. Everyone else waits briefly, then retries."
+   "start": 54.654,
+   "end": 59.737,
+   "text": "By default, one token per key every ten seconds. Others wait briefly, and retry."
   },
   {
    "id": "result",
-   "start": 60.568,
-   "end": 65.876,
-   "text": "Peak database queries on those keys: 17,000 a second, down to 1,300."
+   "start": 60.087,
+   "end": 65.356,
+   "text": "On those keys, peak database queries fell from 17,000 a second to 1,300."
   },
   {
    "id": "cost",
-   "start": 66.276,
-   "end": 70.223,
-   "text": "The cost: some requests wait, and some apps accept slightly stale data."
+   "start": 65.756,
+   "end": 69.287,
+   "text": "Some requests wait. Some apps accept slightly outdated data."
   },
   {
    "id": "tips",
-   "start": 70.623,
-   "end": 74.61,
-   "text": "In your interview: look-aside, fill on miss, delete on write, and name the herd."
+   "start": 69.687,
+   "end": 73.498,
+   "text": "In your interview: cache on a miss, delete on an edit, and watch for a herd."
   },
   {
    "id": "twist",
-   "start": 75.01,
-   "end": 81.234,
-   "text": "Twist: two servers race, and the slower one writes old data last. What stops it? Tell me in the comments."
+   "start": 73.898,
+   "end": 80.597,
+   "text": "Two servers race to cache a post. The slower one writes old data last. What stops it? Tell me in the comments."
   }
  ],
  "words": [
   {
-   "w": "Ask",
+   "w": "What's",
    "s": 0.4,
-   "e": 0.6,
-   "line": "hook1"
-  },
-  {
-   "w": "a",
-   "s": 0.6,
-   "e": 0.72,
-   "line": "hook1"
-  },
-  {
-   "w": "friend:",
-   "s": 0.72,
-   "e": 0.94,
-   "line": "hook1"
-  },
-  {
-   "w": "what's",
-   "s": 0.94,
-   "e": 1.5,
+   "e": 0.62,
    "line": "hook1"
   },
   {
    "w": "47",
+   "s": 0.62,
+   "e": 1.0,
+   "line": "hook1"
+  },
+  {
+   "w": "times",
+   "s": 1.0,
+   "e": 1.5,
+   "line": "hook1"
+  },
+  {
+   "w": "23?",
    "s": 1.5,
    "e": 1.94,
    "line": "hook1"
   },
   {
-   "w": "times",
-   "s": 1.94,
-   "e": 2.42,
+   "w": "Your",
+   "s": 2.52,
+   "e": 2.58,
    "line": "hook1"
   },
   {
-   "w": "23?",
-   "s": 2.42,
-   "e": 2.86,
+   "w": "friend",
+   "s": 2.58,
+   "e": 2.84,
    "line": "hook1"
   },
   {
-   "w": "They",
-   "s": 3.34,
-   "e": 3.44,
-   "line": "hook1"
-  },
-  {
-   "w": "work",
-   "s": 3.44,
-   "e": 3.62,
+   "w": "works",
+   "s": 2.84,
+   "e": 3.12,
    "line": "hook1"
   },
   {
    "w": "it",
-   "s": 3.62,
-   "e": 3.76,
+   "s": 3.12,
+   "e": 3.28,
    "line": "hook1"
   },
   {
    "w": "out.",
-   "s": 3.76,
-   "e": 3.92,
+   "s": 3.28,
+   "e": 3.46,
    "line": "hook1"
   },
   {
    "w": "Ask",
-   "s": 4.455,
-   "e": 4.675,
+   "s": 3.968,
+   "e": 4.168,
    "line": "hook2"
   },
   {
-   "w": "again,",
-   "s": 4.675,
-   "e": 4.975,
-   "line": "hook2"
-  },
-  {
-   "w": "and",
-   "s": 5.135,
-   "e": 5.215,
-   "line": "hook2"
-  },
-  {
-   "w": "they",
-   "s": 5.215,
-   "e": 5.315,
-   "line": "hook2"
-  },
-  {
-   "w": "just",
-   "s": 5.315,
-   "e": 5.475,
-   "line": "hook2"
-  },
-  {
-   "w": "say",
-   "s": 5.475,
-   "e": 5.675,
+   "w": "again.",
+   "s": 4.168,
+   "e": 4.468,
    "line": "hook2"
   },
   {
    "w": "1,081.",
-   "s": 5.675,
-   "e": 7.395,
+   "s": 4.468,
+   "e": 6.328,
    "line": "hook2"
   },
   {
-   "w": "They",
-   "s": 7.395,
-   "e": 7.515,
+   "w": "Straight",
+   "s": 6.328,
+   "e": 6.628,
    "line": "hook2"
   },
   {
-   "w": "remembered.",
-   "s": 7.515,
-   "e": 7.835,
+   "w": "from",
+   "s": 6.628,
+   "e": 6.888,
    "line": "hook2"
   },
   {
-   "w": "Interviewer:",
-   "s": 8.554,
-   "e": 9.114,
+   "w": "memory.",
+   "s": 6.888,
+   "e": 7.128,
+   "line": "hook2"
+  },
+  {
+   "w": "Your",
+   "s": 7.826,
+   "e": 7.946,
    "line": "ask"
   },
   {
-   "w": "the",
-   "s": 9.274,
-   "e": 9.374,
+   "w": "interviewer",
+   "s": 7.946,
+   "e": 8.486,
    "line": "ask"
   },
   {
-   "w": "same",
-   "s": 9.374,
-   "e": 9.654,
+   "w": "asks:",
+   "s": 8.486,
+   "e": 8.786,
    "line": "ask"
   },
   {
-   "w": "post,",
-   "s": 9.654,
-   "e": 9.934,
-   "line": "ask"
-  },
-  {
-   "w": "requested",
-   "s": 10.214,
-   "e": 10.534,
-   "line": "ask"
-  },
-  {
-   "w": "again",
-   "s": 10.534,
-   "e": 10.914,
-   "line": "ask"
-  },
-  {
-   "w": "and",
-   "s": 10.914,
-   "e": 11.094,
-   "line": "ask"
-  },
-  {
-   "w": "again.",
-   "s": 11.094,
-   "e": 11.374,
-   "line": "ask"
-  },
-  {
-   "w": "How",
-   "s": 11.854,
-   "e": 11.994,
+   "w": "how",
+   "s": 9.166,
+   "e": 9.326,
    "line": "ask"
   },
   {
    "w": "do",
-   "s": 11.994,
-   "e": 12.094,
+   "s": 9.326,
+   "e": 9.426,
    "line": "ask"
   },
   {
    "w": "you",
-   "s": 12.094,
-   "e": 12.214,
+   "s": 9.426,
+   "e": 9.526,
    "line": "ask"
   },
   {
    "w": "serve",
-   "s": 12.214,
-   "e": 12.454,
+   "s": 9.526,
+   "e": 9.726,
    "line": "ask"
   },
   {
-   "w": "it?",
-   "s": 12.454,
-   "e": 12.634,
+   "w": "the",
+   "s": 9.726,
+   "e": 9.886,
+   "line": "ask"
+  },
+  {
+   "w": "same",
+   "s": 9.886,
+   "e": 10.066,
+   "line": "ask"
+  },
+  {
+   "w": "post,",
+   "s": 10.066,
+   "e": 10.446,
+   "line": "ask"
+  },
+  {
+   "w": "over",
+   "s": 10.626,
+   "e": 10.886,
+   "line": "ask"
+  },
+  {
+   "w": "and",
+   "s": 10.886,
+   "e": 11.066,
+   "line": "ask"
+  },
+  {
+   "w": "over?",
+   "s": 11.066,
+   "e": 11.266,
    "line": "ask"
   },
   {
    "w": "You",
-   "s": 13.069,
-   "e": 13.189,
+   "s": 11.799,
+   "e": 11.899,
    "line": "you"
   },
   {
    "w": "say:",
-   "s": 13.189,
-   "e": 13.449,
-   "line": "you"
-  },
-  {
-   "w": "just",
-   "s": 13.669,
-   "e": 13.889,
+   "s": 11.899,
+   "e": 12.139,
    "line": "you"
   },
   {
    "w": "read",
-   "s": 13.889,
-   "e": 14.149,
+   "s": 12.339,
+   "e": 12.579,
    "line": "you"
   },
   {
    "w": "it",
-   "s": 14.149,
-   "e": 14.269,
+   "s": 12.579,
+   "e": 12.699,
    "line": "you"
   },
   {
    "w": "from",
-   "s": 14.269,
-   "e": 14.409,
+   "s": 12.699,
+   "e": 12.859,
    "line": "you"
   },
   {
    "w": "the",
-   "s": 14.409,
-   "e": 14.529,
+   "s": 12.859,
+   "e": 12.979,
    "line": "you"
   },
   {
    "w": "database.",
-   "s": 14.529,
-   "e": 14.829,
+   "s": 12.979,
+   "e": 13.319,
    "line": "you"
   },
   {
-   "w": "Sounds",
-   "s": 15.553,
-   "e": 15.793,
-   "line": "slip"
-  },
-  {
-   "w": "right.",
-   "s": 15.793,
-   "e": 16.073,
-   "line": "slip"
-  },
-  {
-   "w": "Here's",
-   "s": 16.393,
-   "e": 16.693,
-   "line": "slip"
-  },
-  {
-   "w": "where",
-   "s": 16.693,
-   "e": 16.793,
+   "w": "Then",
+   "s": 14.018,
+   "e": 14.138,
    "line": "slip"
   },
   {
    "w": "the",
-   "s": 16.793,
-   "e": 16.873,
+   "s": 14.138,
+   "e": 14.238,
    "line": "slip"
   },
   {
-   "w": "round",
-   "s": 16.873,
-   "e": 17.113,
+   "w": "follow-up:",
+   "s": 14.238,
+   "e": 14.778,
    "line": "slip"
   },
   {
-   "w": "slips",
-   "s": 17.113,
-   "e": 17.453,
+   "w": "every",
+   "s": 14.778,
+   "e": 15.158,
    "line": "slip"
   },
   {
-   "w": "away.",
-   "s": 17.453,
-   "e": 17.773,
+   "w": "time?",
+   "s": 15.158,
+   "e": 15.458,
    "line": "slip"
   },
   {
-   "w": "Facebook,",
-   "s": 18.394,
-   "e": 18.734,
-   "line": "stat"
-  },
-  {
-   "w": "as",
-   "s": 19.014,
-   "e": 19.134,
+   "w": "As",
+   "s": 16.132,
+   "e": 16.292,
    "line": "stat"
   },
   {
    "w": "of",
-   "s": 19.134,
-   "e": 19.234,
+   "s": 16.292,
+   "e": 16.392,
    "line": "stat"
   },
   {
-   "w": "2013:",
-   "s": 19.234,
-   "e": 19.794,
+   "w": "2013,",
+   "s": 16.392,
+   "e": 16.932,
+   "line": "stat"
+  },
+  {
+   "w": "Facebook's",
+   "s": 17.432,
+   "e": 17.992,
+   "line": "stat"
+  },
+  {
+   "w": "cache",
+   "s": 17.992,
+   "e": 18.272,
+   "line": "stat"
+  },
+  {
+   "w": "handled",
+   "s": 18.272,
+   "e": 18.732,
    "line": "stat"
   },
   {
    "w": "over",
-   "s": 20.414,
-   "e": 20.614,
+   "s": 18.732,
+   "e": 18.952,
    "line": "stat"
   },
   {
    "w": "a",
-   "s": 20.614,
-   "e": 20.794,
+   "s": 18.952,
+   "e": 19.072,
    "line": "stat"
   },
   {
    "w": "billion",
-   "s": 20.794,
-   "e": 21.034,
+   "s": 19.072,
+   "e": 19.312,
    "line": "stat"
   },
   {
    "w": "requests",
-   "s": 21.034,
-   "e": 21.414,
+   "s": 19.312,
+   "e": 19.692,
    "line": "stat"
   },
   {
    "w": "a",
-   "s": 21.414,
-   "e": 21.694,
+   "s": 19.692,
+   "e": 19.952,
    "line": "stat"
   },
   {
    "w": "second,",
-   "s": 21.694,
-   "e": 21.994,
+   "s": 19.952,
+   "e": 20.252,
    "line": "stat"
   },
   {
    "w": "and",
-   "s": 22.334,
-   "e": 22.394,
+   "s": 20.652,
+   "e": 20.832,
+   "line": "stat"
+  },
+  {
+   "w": "held",
+   "s": 20.832,
+   "e": 21.012,
    "line": "stat"
   },
   {
    "w": "trillions",
-   "s": 22.394,
-   "e": 22.854,
+   "s": 21.012,
+   "e": 21.512,
    "line": "stat"
   },
   {
    "w": "of",
-   "s": 22.854,
-   "e": 23.074,
+   "s": 21.512,
+   "e": 21.732,
    "line": "stat"
   },
   {
    "w": "items.",
-   "s": 23.074,
-   "e": 23.394,
+   "s": 21.732,
+   "e": 22.032,
    "line": "stat"
   },
   {
    "w": "Most",
-   "s": 23.961,
-   "e": 24.181,
+   "s": 22.628,
+   "e": 22.828,
    "line": "break"
   },
   {
    "w": "reads",
-   "s": 24.181,
-   "e": 24.541,
+   "s": 22.828,
+   "e": 23.108,
    "line": "break"
   },
   {
-   "w": "repeat",
-   "s": 24.541,
-   "e": 24.921,
+   "w": "ask",
+   "s": 23.108,
+   "e": 23.428,
    "line": "break"
   },
   {
-   "w": "something",
-   "s": 24.921,
-   "e": 25.221,
+   "w": "for",
+   "s": 23.428,
+   "e": 23.608,
    "line": "break"
   },
   {
-   "w": "read",
-   "s": 25.221,
-   "e": 25.581,
+   "w": "data",
+   "s": 23.608,
+   "e": 23.828,
    "line": "break"
   },
   {
-   "w": "a",
-   "s": 25.581,
-   "e": 25.681,
+   "w": "you",
+   "s": 23.828,
+   "e": 24.048,
    "line": "break"
   },
   {
-   "w": "moment",
-   "s": 25.681,
-   "e": 25.881,
+   "w": "just",
+   "s": 24.048,
+   "e": 24.248,
    "line": "break"
   },
   {
-   "w": "ago,",
-   "s": 25.881,
-   "e": 26.181,
+   "w": "fetched.",
+   "s": 24.248,
+   "e": 24.768,
    "line": "break"
   },
   {
-   "w": "so",
-   "s": 26.401,
-   "e": 26.741,
-   "line": "break"
-  },
-  {
-   "w": "the",
-   "s": 26.741,
-   "e": 26.861,
+   "w": "The",
+   "s": 25.128,
+   "e": 25.208,
    "line": "break"
   },
   {
    "w": "database",
-   "s": 26.861,
-   "e": 27.121,
+   "s": 25.208,
+   "e": 25.528,
    "line": "break"
   },
   {
-   "w": "becomes",
-   "s": 27.121,
-   "e": 27.761,
+   "w": "slows",
+   "s": 25.528,
+   "e": 26.048,
    "line": "break"
+  },
+  {
+   "w": "everything",
+   "s": 26.048,
+   "e": 26.548,
+   "line": "break"
+  },
+  {
+   "w": "down.",
+   "s": 26.548,
+   "e": 26.908,
+   "line": "break"
+  },
+  {
+   "w": "Give",
+   "s": 27.535,
+   "e": 27.655,
+   "line": "name"
   },
   {
    "w": "the",
-   "s": 27.761,
-   "e": 28.021,
-   "line": "break"
-  },
-  {
-   "w": "bottleneck.",
-   "s": 28.021,
-   "e": 28.621,
-   "line": "break"
-  },
-  {
-   "w": "So",
-   "s": 29.074,
-   "e": 29.214,
+   "s": 27.655,
+   "e": 27.815,
    "line": "name"
   },
   {
-   "w": "keep",
-   "s": 29.214,
-   "e": 29.374,
+   "w": "app",
+   "s": 27.815,
+   "e": 28.015,
    "line": "name"
   },
   {
    "w": "a",
-   "s": 29.374,
-   "e": 29.494,
+   "s": 28.015,
+   "e": 28.095,
    "line": "name"
   },
   {
-   "w": "notebook",
-   "s": 29.494,
-   "e": 29.754,
+   "w": "notebook.",
+   "s": 28.095,
+   "e": 28.435,
    "line": "name"
   },
   {
-   "w": "beside",
-   "s": 29.754,
-   "e": 30.174,
-   "line": "name"
-  },
-  {
-   "w": "it.",
-   "s": 30.174,
-   "e": 30.414,
-   "line": "name"
-  },
-  {
-   "w": "This",
-   "s": 30.754,
-   "e": 30.954,
-   "line": "name"
-  },
-  {
-   "w": "is",
-   "s": 30.954,
-   "e": 31.094,
-   "line": "name"
-  },
-  {
-   "w": "called",
-   "s": 31.094,
-   "e": 31.334,
+   "w": "That's",
+   "s": 28.815,
+   "e": 29.075,
    "line": "name"
   },
   {
    "w": "a",
-   "s": 31.334,
-   "e": 31.514,
+   "s": 29.075,
+   "e": 29.125,
    "line": "name"
   },
   {
    "w": "look-aside",
-   "s": 31.514,
-   "e": 32.074,
+   "s": 29.095,
+   "e": 29.615,
    "line": "name"
   },
   {
    "w": "cache.",
-   "s": 32.074,
-   "e": 32.314,
+   "s": 29.615,
+   "e": 29.875,
    "line": "name"
   },
   {
-   "w": "Read:",
-   "s": 32.981,
-   "e": 33.201,
+   "w": "Check",
+   "s": 30.538,
+   "e": 30.718,
    "line": "read"
   },
   {
-   "w": "check",
-   "s": 33.421,
-   "e": 33.521,
+   "w": "it",
+   "s": 30.718,
+   "e": 30.858,
    "line": "read"
   },
   {
-   "w": "the",
-   "s": 33.521,
-   "e": 33.681,
+   "w": "first.",
+   "s": 30.858,
+   "e": 31.078,
    "line": "read"
   },
   {
-   "w": "cache.",
-   "s": 33.681,
-   "e": 33.941,
+   "w": "No",
+   "s": 31.598,
+   "e": 31.738,
    "line": "read"
   },
   {
-   "w": "On",
-   "s": 34.501,
-   "e": 34.581,
+   "w": "post?",
+   "s": 31.738,
+   "e": 32.018,
+   "line": "read"
+  },
+  {
+   "w": "That's",
+   "s": 32.398,
+   "e": 32.618,
    "line": "read"
   },
   {
    "w": "a",
-   "s": 34.581,
-   "e": 34.661,
+   "s": 32.618,
+   "e": 32.668,
    "line": "read"
   },
   {
-   "w": "miss,",
-   "s": 34.661,
-   "e": 34.841,
+   "w": "miss.",
+   "s": 32.638,
+   "e": 32.838,
    "line": "read"
   },
   {
-   "w": "read",
-   "s": 35.021,
-   "e": 35.121,
+   "w": "Fetch",
+   "s": 33.278,
+   "e": 33.538,
+   "line": "read"
+  },
+  {
+   "w": "it",
+   "s": 33.538,
+   "e": 33.618,
+   "line": "read"
+  },
+  {
+   "w": "from",
+   "s": 33.618,
+   "e": 33.738,
    "line": "read"
   },
   {
    "w": "the",
-   "s": 35.121,
-   "e": 35.261,
+   "s": 33.738,
+   "e": 33.838,
    "line": "read"
   },
   {
    "w": "database,",
-   "s": 35.261,
-   "e": 35.581,
+   "s": 33.838,
+   "e": 34.258,
    "line": "read"
   },
   {
-   "w": "then",
-   "s": 35.581,
-   "e": 36.001,
+   "w": "and",
+   "s": 34.478,
+   "e": 34.598,
    "line": "read"
   },
   {
-   "w": "fill",
-   "s": 36.001,
-   "e": 36.201,
+   "w": "cache",
+   "s": 34.598,
+   "e": 34.858,
    "line": "read"
   },
   {
-   "w": "the",
-   "s": 36.201,
-   "e": 36.361,
+   "w": "a",
+   "s": 34.858,
+   "e": 34.958,
    "line": "read"
   },
   {
-   "w": "cache.",
-   "s": 36.361,
-   "e": 36.561,
+   "w": "copy.",
+   "s": 34.958,
+   "e": 35.258,
    "line": "read"
   },
   {
-   "w": "Write:",
-   "s": 37.158,
-   "e": 37.438,
-   "line": "write"
-  },
-  {
-   "w": "update",
-   "s": 37.578,
-   "e": 37.818,
+   "w": "Edit",
+   "s": 35.802,
+   "e": 35.942,
    "line": "write"
   },
   {
    "w": "the",
-   "s": 37.818,
-   "e": 38.018,
+   "s": 35.942,
+   "e": 36.122,
    "line": "write"
   },
   {
-   "w": "database,",
-   "s": 38.018,
-   "e": 38.238,
+   "w": "post?",
+   "s": 36.122,
+   "e": 36.362,
    "line": "write"
   },
   {
-   "w": "then",
-   "s": 38.238,
-   "e": 38.818,
+   "w": "Update",
+   "s": 36.702,
+   "e": 36.922,
+   "line": "write"
+  },
+  {
+   "w": "the",
+   "s": 36.922,
+   "e": 37.142,
+   "line": "write"
+  },
+  {
+   "w": "database.",
+   "s": 37.142,
+   "e": 37.522,
+   "line": "write"
+  },
+  {
+   "w": "Then",
+   "s": 37.982,
+   "e": 38.342,
    "line": "write"
   },
   {
    "w": "delete",
-   "s": 38.818,
-   "e": 39.058,
+   "s": 38.342,
+   "e": 38.562,
    "line": "write"
   },
   {
    "w": "the",
-   "s": 39.058,
-   "e": 39.238,
+   "s": 38.562,
+   "e": 38.742,
+   "line": "write"
+  },
+  {
+   "w": "post's",
+   "s": 38.742,
+   "e": 39.142,
+   "line": "write"
+  },
+  {
+   "w": "cache",
+   "s": 39.142,
+   "e": 39.362,
    "line": "write"
   },
   {
    "w": "key.",
-   "s": 39.238,
-   "e": 39.438,
+   "s": 39.362,
+   "e": 39.682,
    "line": "write"
   },
   {
-   "w": "Delete,",
-   "s": 39.818,
-   "e": 40.278,
-   "line": "write"
-  },
-  {
-   "w": "not",
-   "s": 40.458,
-   "e": 40.598,
-   "line": "write"
-  },
-  {
-   "w": "update:",
-   "s": 40.598,
-   "e": 40.958,
-   "line": "write"
-  },
-  {
-   "w": "deleting",
-   "s": 41.298,
-   "e": 41.538,
+   "w": "Deleting",
+   "s": 40.002,
+   "e": 40.342,
    "line": "write"
   },
   {
    "w": "twice",
-   "s": 41.538,
-   "e": 42.078,
+   "s": 40.342,
+   "e": 40.822,
    "line": "write"
   },
   {
    "w": "is",
-   "s": 42.078,
-   "e": 42.198,
+   "s": 40.822,
+   "e": 40.942,
    "line": "write"
   },
   {
    "w": "harmless.",
-   "s": 42.198,
-   "e": 42.498,
+   "s": 40.942,
+   "e": 41.262,
    "line": "write"
   },
   {
    "w": "Delete",
-   "s": 43.307,
-   "e": 43.507,
+   "s": 42.014,
+   "e": 42.254,
    "line": "herd"
   },
   {
    "w": "a",
-   "s": 43.507,
-   "e": 43.687,
+   "s": 42.254,
+   "e": 42.434,
    "line": "herd"
   },
   {
-   "w": "hot",
-   "s": 43.687,
-   "e": 43.887,
+   "w": "popular",
+   "s": 42.434,
+   "e": 42.814,
    "line": "herd"
   },
   {
-   "w": "key,",
-   "s": 43.887,
-   "e": 44.167,
+   "w": "post's",
+   "s": 42.814,
+   "e": 43.374,
    "line": "herd"
   },
   {
-   "w": "and",
-   "s": 44.527,
-   "e": 44.627,
+   "w": "cached",
+   "s": 43.374,
+   "e": 43.754,
    "line": "herd"
   },
   {
-   "w": "thousands",
-   "s": 44.627,
-   "e": 45.107,
+   "w": "copy.",
+   "s": 43.754,
+   "e": 44.094,
+   "line": "herd"
+  },
+  {
+   "w": "Thousands",
+   "s": 44.714,
+   "e": 45.034,
    "line": "herd"
   },
   {
    "w": "of",
-   "s": 45.107,
-   "e": 45.227,
+   "s": 45.034,
+   "e": 45.254,
    "line": "herd"
   },
   {
    "w": "requests",
-   "s": 45.227,
-   "e": 45.547,
+   "s": 45.254,
+   "e": 45.594,
    "line": "herd"
   },
   {
    "w": "miss",
-   "s": 45.547,
-   "e": 45.947,
+   "s": 45.594,
+   "e": 45.914,
    "line": "herd"
   },
   {
    "w": "at",
-   "s": 45.947,
-   "e": 46.067,
+   "s": 45.914,
+   "e": 46.054,
    "line": "herd"
   },
   {
-   "w": "once",
-   "s": 46.067,
-   "e": 46.327,
+   "w": "once,",
+   "s": 46.054,
+   "e": 46.314,
    "line": "herd"
   },
   {
    "w": "and",
-   "s": 46.327,
-   "e": 46.567,
+   "s": 46.554,
+   "e": 46.634,
    "line": "herd"
   },
   {
    "w": "hit",
-   "s": 46.567,
-   "e": 46.727,
+   "s": 46.634,
+   "e": 46.814,
    "line": "herd"
   },
   {
    "w": "the",
-   "s": 46.727,
-   "e": 46.847,
+   "s": 46.814,
+   "e": 46.974,
    "line": "herd"
   },
   {
    "w": "database.",
-   "s": 46.847,
-   "e": 47.227,
+   "s": 46.974,
+   "e": 47.334,
    "line": "herd"
   },
   {
-   "w": "A",
-   "s": 47.947,
-   "e": 48.067,
+   "w": "That's",
+   "s": 47.894,
+   "e": 48.254,
+   "line": "herd"
+  },
+  {
+   "w": "a",
+   "s": 48.254,
+   "e": 48.304,
    "line": "herd"
   },
   {
    "w": "thundering",
-   "s": 48.067,
-   "e": 48.447,
+   "s": 48.294,
+   "e": 48.694,
    "line": "herd"
   },
   {
    "w": "herd.",
-   "s": 48.447,
-   "e": 48.667,
+   "s": 48.694,
+   "e": 48.894,
    "line": "herd"
   },
   {
-   "w": "Facebook's",
-   "s": 49.28,
-   "e": 49.78,
+   "w": "Facebook",
+   "s": 49.52,
+   "e": 49.86,
    "line": "lease"
   },
   {
-   "w": "fix:",
-   "s": 49.78,
-   "e": 49.98,
+   "w": "used",
+   "s": 49.86,
+   "e": 50.22,
    "line": "lease"
   },
   {
    "w": "leases.",
-   "s": 50.28,
-   "e": 50.62,
+   "s": 50.22,
+   "e": 50.58,
    "line": "lease"
   },
   {
    "w": "On",
-   "s": 51.18,
-   "e": 51.36,
+   "s": 51.14,
+   "e": 51.3,
    "line": "lease"
   },
   {
    "w": "a",
-   "s": 51.36,
-   "e": 51.48,
+   "s": 51.3,
+   "e": 51.4,
    "line": "lease"
   },
   {
    "w": "miss,",
-   "s": 51.48,
-   "e": 51.64,
+   "s": 51.4,
+   "e": 51.6,
    "line": "lease"
   },
   {
    "w": "one",
-   "s": 51.88,
-   "e": 52.04,
+   "s": 51.9,
+   "e": 52.08,
    "line": "lease"
   },
   {
    "w": "client",
-   "s": 52.04,
-   "e": 52.38,
+   "s": 52.08,
+   "e": 52.4,
    "line": "lease"
   },
   {
    "w": "gets",
-   "s": 52.38,
-   "e": 52.6,
+   "s": 52.4,
+   "e": 52.62,
    "line": "lease"
   },
   {
    "w": "a",
-   "s": 52.6,
-   "e": 52.74,
+   "s": 52.62,
+   "e": 52.76,
    "line": "lease"
   },
   {
    "w": "token",
-   "s": 52.74,
+   "s": 52.76,
    "e": 53.08,
    "line": "lease"
   },
   {
    "w": "to",
    "s": 53.08,
-   "e": 53.28,
+   "e": 53.26,
    "line": "lease"
   },
   {
-   "w": "refill",
-   "s": 53.28,
-   "e": 53.54,
+   "w": "cache",
+   "s": 53.26,
+   "e": 53.58,
    "line": "lease"
   },
   {
-   "w": "the",
-   "s": 53.54,
-   "e": 53.74,
+   "w": "that",
+   "s": 53.58,
+   "e": 53.8,
    "line": "lease"
   },
   {
-   "w": "key.",
-   "s": 53.74,
-   "e": 53.96,
+   "w": "post.",
+   "s": 53.8,
+   "e": 54.04,
    "line": "lease"
   },
   {
    "w": "By",
-   "s": 54.468,
-   "e": 54.588,
+   "s": 54.654,
+   "e": 54.754,
    "line": "wait"
   },
   {
    "w": "default,",
-   "s": 54.588,
-   "e": 54.908,
+   "s": 54.754,
+   "e": 55.114,
    "line": "wait"
   },
   {
    "w": "one",
-   "s": 55.108,
-   "e": 55.288,
+   "s": 55.354,
+   "e": 55.554,
    "line": "wait"
   },
   {
    "w": "token",
-   "s": 55.288,
-   "e": 55.588,
+   "s": 55.554,
+   "e": 55.834,
    "line": "wait"
   },
   {
    "w": "per",
-   "s": 55.588,
-   "e": 55.808,
+   "s": 55.834,
+   "e": 56.054,
    "line": "wait"
   },
   {
    "w": "key",
-   "s": 55.808,
-   "e": 56.048,
+   "s": 56.054,
+   "e": 56.294,
    "line": "wait"
   },
   {
    "w": "every",
-   "s": 56.048,
-   "e": 56.368,
+   "s": 56.294,
+   "e": 56.574,
    "line": "wait"
   },
   {
    "w": "ten",
-   "s": 56.368,
-   "e": 56.628,
+   "s": 56.574,
+   "e": 56.834,
    "line": "wait"
   },
   {
    "w": "seconds.",
-   "s": 56.628,
-   "e": 57.048,
+   "s": 56.834,
+   "e": 57.274,
    "line": "wait"
   },
   {
-   "w": "Everyone",
-   "s": 57.508,
-   "e": 57.888,
+   "w": "Others",
+   "s": 57.814,
+   "e": 58.034,
    "line": "wait"
   },
   {
-   "w": "else",
-   "s": 57.888,
-   "e": 58.148,
-   "line": "wait"
-  },
-  {
-   "w": "waits",
-   "s": 58.148,
-   "e": 58.408,
+   "w": "wait",
+   "s": 58.034,
+   "e": 58.354,
    "line": "wait"
   },
   {
    "w": "briefly,",
-   "s": 58.408,
-   "e": 58.888,
+   "s": 58.354,
+   "e": 58.734,
    "line": "wait"
   },
   {
-   "w": "then",
-   "s": 59.268,
-   "e": 59.428,
+   "w": "and",
+   "s": 59.054,
+   "e": 59.114,
    "line": "wait"
   },
   {
-   "w": "retries.",
-   "s": 59.428,
-   "e": 59.908,
+   "w": "retry.",
+   "s": 59.114,
+   "e": 59.534,
    "line": "wait"
   },
   {
-   "w": "Peak",
-   "s": 60.568,
-   "e": 60.748,
-   "line": "result"
-  },
-  {
-   "w": "database",
-   "s": 60.748,
-   "e": 61.168,
-   "line": "result"
-  },
-  {
-   "w": "queries",
-   "s": 61.168,
-   "e": 61.648,
-   "line": "result"
-  },
-  {
-   "w": "on",
-   "s": 61.648,
-   "e": 61.928,
+   "w": "On",
+   "s": 60.087,
+   "e": 60.207,
    "line": "result"
   },
   {
    "w": "those",
-   "s": 61.928,
-   "e": 62.108,
+   "s": 60.207,
+   "e": 60.407,
    "line": "result"
   },
   {
-   "w": "keys:",
-   "s": 62.108,
-   "e": 62.368,
+   "w": "keys,",
+   "s": 60.407,
+   "e": 60.707,
+   "line": "result"
+  },
+  {
+   "w": "peak",
+   "s": 61.147,
+   "e": 61.367,
+   "line": "result"
+  },
+  {
+   "w": "database",
+   "s": 61.367,
+   "e": 61.767,
+   "line": "result"
+  },
+  {
+   "w": "queries",
+   "s": 61.767,
+   "e": 62.307,
+   "line": "result"
+  },
+  {
+   "w": "fell",
+   "s": 62.307,
+   "e": 62.587,
+   "line": "result"
+  },
+  {
+   "w": "from",
+   "s": 62.587,
+   "e": 62.787,
    "line": "result"
   },
   {
    "w": "17,000",
-   "s": 62.368,
-   "e": 63.868,
+   "s": 62.787,
+   "e": 63.667,
    "line": "result"
   },
   {
    "w": "a",
-   "s": 63.868,
-   "e": 64.008,
+   "s": 63.667,
+   "e": 63.827,
    "line": "result"
   },
   {
-   "w": "second,",
-   "s": 64.008,
-   "e": 64.328,
-   "line": "result"
-  },
-  {
-   "w": "down",
-   "s": 64.628,
-   "e": 64.828,
+   "w": "second",
+   "s": 63.827,
+   "e": 64.047,
    "line": "result"
   },
   {
    "w": "to",
-   "s": 64.828,
-   "e": 64.988,
+   "s": 64.047,
+   "e": 64.467,
    "line": "result"
   },
   {
    "w": "1,300.",
-   "s": 64.988,
-   "e": 65.876,
+   "s": 64.467,
+   "e": 65.356,
    "line": "result"
   },
   {
-   "w": "The",
-   "s": 66.276,
-   "e": 66.336,
-   "line": "cost"
-  },
-  {
-   "w": "cost:",
-   "s": 66.336,
-   "e": 66.696,
-   "line": "cost"
-  },
-  {
-   "w": "some",
-   "s": 67.016,
-   "e": 67.116,
+   "w": "Some",
+   "s": 65.756,
+   "e": 65.936,
    "line": "cost"
   },
   {
    "w": "requests",
-   "s": 67.116,
-   "e": 67.376,
+   "s": 65.936,
+   "e": 66.236,
    "line": "cost"
   },
   {
-   "w": "wait,",
-   "s": 67.376,
-   "e": 67.656,
+   "w": "wait.",
+   "s": 66.236,
+   "e": 66.576,
    "line": "cost"
   },
   {
-   "w": "and",
-   "s": 67.996,
-   "e": 68.136,
-   "line": "cost"
-  },
-  {
-   "w": "some",
-   "s": 68.136,
-   "e": 68.256,
+   "w": "Some",
+   "s": 67.016,
+   "e": 67.196,
    "line": "cost"
   },
   {
    "w": "apps",
-   "s": 68.256,
-   "e": 68.516,
+   "s": 67.196,
+   "e": 67.476,
    "line": "cost"
   },
   {
    "w": "accept",
-   "s": 68.516,
-   "e": 68.856,
+   "s": 67.476,
+   "e": 67.836,
    "line": "cost"
   },
   {
    "w": "slightly",
-   "s": 68.856,
-   "e": 69.296,
+   "s": 67.836,
+   "e": 68.236,
    "line": "cost"
   },
   {
-   "w": "stale",
-   "s": 69.296,
-   "e": 69.716,
+   "w": "outdated",
+   "s": 68.236,
+   "e": 68.696,
    "line": "cost"
   },
   {
    "w": "data.",
-   "s": 69.716,
-   "e": 69.996,
+   "s": 68.696,
+   "e": 69.036,
    "line": "cost"
   },
   {
    "w": "In",
-   "s": 70.623,
-   "e": 70.723,
+   "s": 69.687,
+   "e": 69.787,
    "line": "tips"
   },
   {
    "w": "your",
-   "s": 70.723,
-   "e": 70.823,
+   "s": 69.787,
+   "e": 69.887,
    "line": "tips"
   },
   {
    "w": "interview:",
-   "s": 70.823,
-   "e": 71.143,
+   "s": 69.887,
+   "e": 70.227,
    "line": "tips"
   },
   {
-   "w": "look-aside,",
-   "s": 71.143,
-   "e": 72.403,
-   "line": "tips"
-  },
-  {
-   "w": "fill",
-   "s": 72.403,
-   "e": 72.503,
+   "w": "cache",
+   "s": 70.587,
+   "e": 70.887,
    "line": "tips"
   },
   {
    "w": "on",
-   "s": 72.503,
-   "e": 72.663,
+   "s": 70.887,
+   "e": 71.047,
+   "line": "tips"
+  },
+  {
+   "w": "a",
+   "s": 71.047,
+   "e": 71.147,
    "line": "tips"
   },
   {
    "w": "miss,",
-   "s": 72.663,
-   "e": 72.823,
+   "s": 71.147,
+   "e": 71.347,
    "line": "tips"
   },
   {
    "w": "delete",
-   "s": 73.063,
-   "e": 73.243,
+   "s": 71.587,
+   "e": 71.747,
    "line": "tips"
   },
   {
    "w": "on",
-   "s": 73.243,
-   "e": 73.483,
+   "s": 71.747,
+   "e": 71.967,
    "line": "tips"
   },
   {
-   "w": "write,",
-   "s": 73.483,
-   "e": 73.683,
+   "w": "an",
+   "s": 71.967,
+   "e": 72.067,
+   "line": "tips"
+  },
+  {
+   "w": "edit,",
+   "s": 72.067,
+   "e": 72.267,
    "line": "tips"
   },
   {
    "w": "and",
-   "s": 73.903,
-   "e": 73.953,
+   "s": 72.507,
+   "e": 72.567,
    "line": "tips"
   },
   {
-   "w": "name",
-   "s": 73.923,
-   "e": 74.103,
+   "w": "watch",
+   "s": 72.567,
+   "e": 72.827,
    "line": "tips"
   },
   {
-   "w": "the",
-   "s": 74.103,
-   "e": 74.243,
+   "w": "for",
+   "s": 72.827,
+   "e": 73.047,
+   "line": "tips"
+  },
+  {
+   "w": "a",
+   "s": 73.047,
+   "e": 73.147,
    "line": "tips"
   },
   {
    "w": "herd.",
-   "s": 74.243,
-   "e": 74.423,
+   "s": 73.147,
+   "e": 73.307,
    "line": "tips"
   },
   {
-   "w": "Twist:",
-   "s": 75.01,
-   "e": 75.19,
-   "line": "twist"
-  },
-  {
-   "w": "two",
-   "s": 75.19,
-   "e": 75.71,
+   "w": "Two",
+   "s": 73.898,
+   "e": 74.058,
    "line": "twist"
   },
   {
    "w": "servers",
-   "s": 75.71,
-   "e": 76.01,
+   "s": 74.058,
+   "e": 74.498,
    "line": "twist"
   },
   {
-   "w": "race,",
-   "s": 76.01,
-   "e": 76.39,
+   "w": "race",
+   "s": 74.498,
+   "e": 74.778,
    "line": "twist"
   },
   {
-   "w": "and",
-   "s": 76.61,
-   "e": 76.71,
+   "w": "to",
+   "s": 74.778,
+   "e": 75.018,
    "line": "twist"
   },
   {
-   "w": "the",
-   "s": 76.71,
-   "e": 76.79,
+   "w": "cache",
+   "s": 75.018,
+   "e": 75.258,
+   "line": "twist"
+  },
+  {
+   "w": "a",
+   "s": 75.258,
+   "e": 75.358,
+   "line": "twist"
+  },
+  {
+   "w": "post.",
+   "s": 75.358,
+   "e": 75.678,
+   "line": "twist"
+  },
+  {
+   "w": "The",
+   "s": 76.058,
+   "e": 76.258,
    "line": "twist"
   },
   {
    "w": "slower",
-   "s": 76.79,
-   "e": 77.09,
+   "s": 76.258,
+   "e": 76.558,
    "line": "twist"
   },
   {
    "w": "one",
-   "s": 77.09,
-   "e": 77.35,
+   "s": 76.558,
+   "e": 76.818,
    "line": "twist"
   },
   {
    "w": "writes",
-   "s": 77.35,
-   "e": 77.61,
+   "s": 76.818,
+   "e": 77.098,
    "line": "twist"
   },
   {
    "w": "old",
-   "s": 77.61,
-   "e": 77.89,
+   "s": 77.098,
+   "e": 77.418,
    "line": "twist"
   },
   {
    "w": "data",
-   "s": 77.89,
-   "e": 78.13,
+   "s": 77.418,
+   "e": 77.658,
    "line": "twist"
   },
   {
    "w": "last.",
-   "s": 78.13,
-   "e": 78.57,
+   "s": 77.658,
+   "e": 78.138,
    "line": "twist"
   },
   {
    "w": "What",
-   "s": 79.07,
-   "e": 79.27,
+   "s": 78.478,
+   "e": 78.638,
    "line": "twist"
   },
   {
    "w": "stops",
-   "s": 79.27,
-   "e": 79.53,
+   "s": 78.638,
+   "e": 78.938,
    "line": "twist"
   },
   {
    "w": "it?",
-   "s": 79.53,
-   "e": 79.85,
+   "s": 78.938,
+   "e": 79.238,
    "line": "twist"
   },
   {
    "w": "Tell",
-   "s": 80.15,
-   "e": 80.33,
+   "s": 79.518,
+   "e": 79.698,
    "line": "twist"
   },
   {
    "w": "me",
-   "s": 80.33,
-   "e": 80.47,
+   "s": 79.698,
+   "e": 79.838,
    "line": "twist"
   },
   {
    "w": "in",
-   "s": 80.47,
-   "e": 80.57,
+   "s": 79.838,
+   "e": 79.938,
    "line": "twist"
   },
   {
    "w": "the",
-   "s": 80.57,
-   "e": 80.63,
+   "s": 79.938,
+   "e": 79.998,
    "line": "twist"
   },
   {
    "w": "comments.",
-   "s": 80.63,
-   "e": 80.89,
+   "s": 79.998,
+   "e": 80.258,
    "line": "twist"
   }
  ]

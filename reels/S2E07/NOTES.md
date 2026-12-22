@@ -108,3 +108,19 @@ is our illustration of the §5 pattern, not the paper's code.
   no number on it on purpose.
 - The twist's answer (a lease token is invalid once the key was deleted, so the stale set is refused)
   is in §6 but not said in the reel, so the comments have something to answer.
+
+## Round 2 (ROUND2.md: ChatGPT review, edited by the coordinator)
+
+- All 17 lines replaced with ROUND2.md's wording, same ids; nothing reworded again. 221 words.
+- `voice.py --check`: every line heard as written (Whisper prints "No post." for "No post?" and splits
+  "follow-up", "1,081", "17,000", "1,300": punctuation/tokenising only).
+- Every `W()` anchor remapped to the new word positions (hook1/2, slip, stat, break, name, read, write,
+  herd, wait, result, cost, tips, twist); poster now on "thundering" + 0.6 s.
+- On-screen text that quoted old lines: interviewer bubble "How do you serve the same post, over and
+  over?"; YOU "Read it from the database."; tag "Interviewer: every time?" (was "Every read → database");
+  hook tag "Straight from memory"; cost card "Slightly outdated data" (the "marked as stale" quote kept,
+  it is the paper's); checklist "Cache on a miss / Delete on an edit, say why / Watch for a herd".
+- Kit lesson applied: the 17,000 and 1,300 counters are hidden until their word (they sat at 0).
+- Claims check: "Facebook's cache handled over a billion requests a second, held trillions of items"
+  (§2); "The database slows everything down" is still §4 [ours] with the OUR EXPLANATION tag; the rest
+  maps to the same sections as round 1.
