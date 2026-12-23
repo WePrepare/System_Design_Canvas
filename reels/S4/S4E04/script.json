@@ -1,0 +1,107 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.2,
+ "lines": [
+  {
+   "id": "hook1",
+   "text": "You hit post. It needs a number no other post will ever have.",
+   "pause": 0.25
+  },
+  {
+   "id": "hook2",
+   "text": "On one database, that's easy: one, two, three.",
+   "pause": 0.2
+  },
+  {
+   "id": "hook3",
+   "text": "But now posts land on many machines at once.",
+   "pause": 0.4
+  },
+  {
+   "id": "ask",
+   "text": "The interviewer asks: who hands out the next number?",
+   "pause": 0.2
+  },
+  {
+   "id": "you",
+   "text": "You say: let the database count. Or random UUIDs.",
+   "say": "You say: let the database count. Or random U U I D's.",
+   "pause": 0.35
+  },
+  {
+   "id": "stat",
+   "text": "Twitter hit this moving from MySQL to Cassandra, which offers no sequential ID generator.",
+   "say": "Twitter hit this moving from My S Q L to Cassandra, which offers no sequential I D generator.",
+   "pause": 0.25
+  },
+  {
+   "id": "needs",
+   "text": "They needed at least 10,000 IDs a second per process. No coordination. Sortable by time. Under 64 bits.",
+   "say": "They needed at least ten thousand I Ds a second per process. No coordination. Sortable by time. Under sixty-four bits.",
+   "pause": 0.35
+  },
+  {
+   "id": "brk1",
+   "text": "One central counter? A bottleneck, and a single point of failure.",
+   "pause": 0.2
+  },
+  {
+   "id": "brk2",
+   "text": "Random UUIDs? 128 bits, and no time order.",
+   "say": "Random U U I Ds? A hundred and twenty-eight bits, and no time order.",
+   "pause": 0.4
+  },
+  {
+   "id": "name",
+   "text": "So build the number from parts. This is Snowflake.",
+   "pause": 0.3
+  },
+  {
+   "id": "bits",
+   "text": "41 bits of time, 10 of machine ID, 12 of sequence.",
+   "say": "Forty-one bits of time, ten of machine I D, twelve of sequence.",
+   "pause": 0.25
+  },
+  {
+   "id": "sizes",
+   "text": "About 69 years, up to 1,024 machines, and 4,096 IDs each before the sequence rolls over.",
+   "say": "About sixty-nine years, up to one thousand and twenty-four machines, and four thousand and ninety-six I Ds each, before the sequence rolls over.",
+   "pause": 0.3
+  },
+  {
+   "id": "two",
+   "text": "Two machines, one millisecond? Their machine bits differ, so no clash.",
+   "pause": 0.25
+  },
+  {
+   "id": "sort",
+   "text": "Time comes first, so the IDs sort roughly by time.",
+   "say": "Time comes first, so the I Ds sort roughly by time.",
+   "pause": 0.4
+  },
+  {
+   "id": "clock",
+   "text": "The catch: if a clock runs backwards, Snowflake refuses to work until time catches up.",
+   "pause": 0.4
+  },
+  {
+   "id": "cost",
+   "text": "The cost? Order is only rough, machine IDs must be handed out, and every ID leaks its creation time.",
+   "say": "The cost? Order is only rough, machine I Ds must be handed out, and every I D leaks its creation time.",
+   "pause": 0.45
+  },
+  {
+   "id": "intv",
+   "text": "In your interview: rule out one counter, compare UUIDs with Snowflake, plan for backwards clocks.",
+   "say": "In your interview: rule out one counter, compare U U I Ds with Snowflake, plan for backwards clocks.",
+   "pause": 0.35
+  },
+  {
+   "id": "turn",
+   "text": "Your turn: two generators get the same machine ID. What happens? Tell me in the comments.",
+   "say": "Your turn: two generators get the same machine I D. What happens? Tell me in the comments."
+  }
+ ]
+}
