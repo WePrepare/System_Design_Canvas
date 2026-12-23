@@ -1,0 +1,911 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S5E08 · How do you know it's working?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s58-a { position: absolute; }
+  .s58-ic { display: block; flex: none; }
+  .s58-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s58-red { color: var(--red); } .tag.s58-green { color: var(--green); } .tag.s58-amber { color: var(--amber); }
+  .tag.s58-dim { color: #7d8aa0; } .tag.s58-cyan { color: var(--cyan); }
+  .tag.s58-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s58-bg { background: rgba(4,7,13,.92); }
+  .s58-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+
+  .s58-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s58-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s58-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s58-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s58-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+
+  .s58-quote { font-size: 36px; font-weight: 650; line-height: 1.3; color: #dfe6f0; }
+  .s58-quote em { font-style: normal; color: var(--amber); }
+  .s58-by { font-family: var(--mono); font-size: 21px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; margin-top: 18px; }
+
+  .s58-badge { position: absolute; width: 52px; height: 52px; border-radius: 50%; color: #061019; font-weight: 900; font-size: 32px;
+    display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .s58-badge svg { width: 30px; height: 30px; }
+  .s58-badge.ok { background: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s58-badge.no { background: var(--red); box-shadow: 0 0 18px rgba(255,77,94,.6); color: #fff; }
+  .s58-badge.q { background: var(--red); box-shadow: 0 0 18px rgba(255,77,94,.6); color: #fff; }
+  .s58-stamp { position: absolute; font-weight: 900; font-size: 60px; letter-spacing: .01em; color: var(--red); border: 6px solid var(--red);
+    border-radius: 18px; padding: 4px 26px 8px; text-transform: uppercase; background: rgba(40,6,12,.85); white-space: nowrap;
+    box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+  .s58-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 16px var(--cyan); opacity: 0; }
+  .s58-dot.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .s58-dot.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  svg.s58-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s58-links path, svg.s58-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+
+  /* hook */
+  .s58-allg { position: absolute; padding: 14px 34px; border-radius: 999px; background: rgba(6,22,14,.92); border: 3px solid var(--green);
+    color: var(--green); font-weight: 850; font-size: 50px; letter-spacing: .02em; box-shadow: 0 0 40px rgba(61,220,132,.45); white-space: nowrap; opacity: 0; }
+  .s58-user { position: absolute; top: 740px; width: 290px; height: 310px; border-radius: 30px; background: #0b1322; border: 3px solid #2c3d58; overflow: hidden; }
+  .s58-user .s58-ubar { position: absolute; left: 0; right: 0; top: 0; height: 54px; background: #0f1a2c; border-bottom: 2px solid #1b2a40;
+    display: flex; align-items: center; gap: 12px; padding: 0 20px; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: var(--dim); }
+  .s58-user .s58-ubar .s58-ic { width: 28px; height: 28px; color: #8fa3c0; }
+  .s58-spin { position: absolute; left: 95px; top: 90px; width: 100px; height: 100px; }
+  .s58-spin circle { fill: none; stroke: var(--red); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 60 240; }
+  .s58-prog { position: absolute; left: 24px; right: 24px; top: 222px; height: 14px; border-radius: 7px; background: #1a2435; overflow: hidden; }
+  .s58-prog i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #ff6b78; border-radius: 7px; }
+  .s58-user .s58-ul { position: absolute; left: 0; right: 0; top: 252px; text-align: center; font-size: 28px; font-weight: 700; color: #c6cfdc; }
+  .s58-user.bad { border-color: rgba(255,77,94,.85); box-shadow: 0 0 30px rgba(255,77,94,.3); }
+
+  /* naive answer cards */
+  .s58-opt { position: absolute; top: 540px; width: 290px; height: 330px; border-radius: 26px; background: #0d1626; border: 2px solid #26354d; }
+  .s58-opt .s58-ol { position: absolute; left: 22px; right: 22px; bottom: 26px; font-family: var(--mono); font-size: 22px; letter-spacing: .08em; line-height: 1.3; color: #b4bfcf; text-transform: uppercase; }
+  .s58-opt .s58-badge { right: -12px; top: -14px; }
+  .s58-opt.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+  .s58-opt.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.3); }
+  .s58-mini { position: absolute; left: 34px; top: 36px; display: grid; grid-template-columns: repeat(6, 30px); gap: 7px; }
+  .s58-mini i { display: block; width: 30px; height: 22px; border-radius: 4px; background: #13263a; border: 1.5px solid rgba(61,220,132,.6); }
+  .s58-bell { position: absolute; left: 85px; top: 30px; width: 120px; height: 120px; color: var(--amber); }
+  .s58-avg { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-family: var(--mono); font-size: 76px; font-weight: 700; color: var(--teal); }
+
+  /* wall spotlight */
+  .s58-ring { position: absolute; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%; border: 4px solid var(--cyan);
+    box-shadow: 0 0 30px rgba(63,210,255,.5), inset 0 0 30px rgba(63,210,255,.25); }
+  .s58-ring b { position: absolute; left: 50%; top: -44px; transform: translateX(-50%); font-family: var(--mono); font-size: 20px; letter-spacing: .12em;
+    color: var(--cyan); white-space: nowrap; font-weight: 500; background: rgba(4,7,13,.85); padding: 2px 10px; border-radius: 8px; }
+
+  /* histogram */
+  .s58-bar { position: absolute; bottom: 0; border-radius: 6px 6px 0 0; background: rgba(63,210,255,.55); }
+  .s58-vl { position: absolute; width: 5px; margin-left: -2.5px; border-radius: 3px; }
+  .s58-vlab { position: absolute; font-family: var(--mono); font-size: 22px; letter-spacing: .08em; white-space: nowrap; text-transform: uppercase; }
+  .s58-wait { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #ff6b78; box-shadow: 0 0 12px rgba(255,77,94,.7); }
+
+  /* paging */
+  .s58-alert { position: absolute; left: 24px; right: 24px; height: 70px; border-radius: 16px; background: #0f1a2c; border: 2px solid #2a3a55;
+    display: flex; align-items: center; gap: 16px; padding: 0 20px; font-size: 28px; font-weight: 700; white-space: nowrap; }
+  .s58-alert .s58-ic { width: 34px; height: 34px; color: var(--amber); }
+  .s58-alert i { margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--dim); font-weight: 500; text-transform: uppercase; }
+  .s58-alert.skim { color: #8f9bb0; } .s58-alert.skim .s58-ic { color: #6b7890; }
+  .s58-alert.ign { color: #4e5b70; text-decoration: line-through; border-color: #1c2638; } .s58-alert.ign .s58-ic { color: #3a4558; }
+  .s58-alert.real { border-color: rgba(255,77,94,.85); }
+  .s58-alert.real .s58-ic { color: var(--red); }
+
+  /* name: promises */
+  .s58-prom { position: absolute; top: 360px; width: 290px; height: 300px; border-radius: 26px; background: #0b1a14; border: 3px solid rgba(61,220,132,.8);
+    box-shadow: 0 0 34px rgba(61,220,132,.28); opacity: 0; }
+  .s58-prom .s58-ic { position: absolute; left: 100px; top: 40px; width: 90px; height: 90px; color: var(--green); }
+  .s58-prom b { position: absolute; left: 0; right: 0; top: 160px; text-align: center; font-size: 36px; font-weight: 800; }
+  .s58-prom small { position: absolute; left: 0; right: 0; top: 218px; text-align: center; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--green); text-transform: uppercase; }
+
+  /* defs */
+  .s58-def { position: absolute; left: 0; right: 0; height: 240px; }
+  .s58-def .s58-abbr { position: absolute; left: 36px; top: 40px; font-family: var(--mono); font-size: 78px; font-weight: 700; letter-spacing: .02em; }
+  .s58-def .s58-dw { position: absolute; left: 36px; top: 142px; font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .s58-def .s58-dt { position: absolute; left: 270px; top: 46px; font-size: 44px; font-weight: 800; white-space: nowrap; }
+  .s58-def .s58-ds { position: absolute; left: 272px; top: 112px; font-size: 26px; color: #9aa7bb; line-height: 1.3; width: 330px; }
+  .s58-def svg { position: absolute; right: 30px; top: 40px; }
+
+  /* dials */
+  .s58-dial { position: absolute; width: 455px; height: 390px; opacity: 0; }
+  .s58-dial svg { position: absolute; left: 47px; top: 40px; }
+  .s58-dial b { position: absolute; left: 0; right: 0; top: 250px; text-align: center; font-size: 42px; font-weight: 800; }
+  .s58-dial small { position: absolute; left: 0; right: 0; top: 312px; text-align: center; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; }
+  .s58-strike { position: absolute; left: -6px; top: 52%; height: 6px; width: 0; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); }
+
+  /* symptoms vs causes */
+  .s58-sc { position: absolute; top: 80px; width: 450px; height: 440px; }
+  .s58-sc .s58-sh { position: absolute; left: 34px; top: 30px; font-family: var(--mono); font-size: 26px; letter-spacing: .14em; text-transform: uppercase; }
+  .s58-sc .s58-sq { position: absolute; left: 34px; top: 80px; font-size: 38px; font-weight: 800; }
+  .s58-sc .s58-sx { position: absolute; left: 34px; right: 30px; top: 170px; font-size: 34px; font-weight: 650; line-height: 1.3; color: #dfe6f0; }
+  .s58-sc .s58-ex { position: absolute; left: 34px; bottom: 30px; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; }
+  .s58-tgt { position: absolute; top: 640px; width: 450px; height: 190px; border-radius: 26px; background: #0d1626; border: 2px solid #26354d;
+    display: flex; align-items: center; gap: 24px; padding: 0 34px; }
+  .s58-tgt .s58-ic { width: 76px; height: 76px; }
+  .s58-tgt b { display: block; font-size: 36px; font-weight: 800; }
+  .s58-tgt i { display: block; font-style: normal; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; margin-top: 8px; }
+  .s58-tgt.good { border-color: var(--green); box-shadow: 0 0 30px rgba(61,220,132,.3); }
+  .s58-tgt.hot { border-color: var(--cyan); box-shadow: 0 0 30px rgba(63,210,255,.3); }
+
+  /* GCE arithmetic */
+  .s58-big { font-size: 160px; font-weight: 850; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s58-eq { position: absolute; left: 36px; font-family: var(--mono); font-size: 30px; color: #c8d3e3; white-space: nowrap; }
+  .s58-eq b { color: var(--teal); font-weight: 700; } .s58-eq .r { color: #ff6b78; font-weight: 700; }
+  .s58-day { position: absolute; height: 56px; border-radius: 6px; background: rgba(61,220,132,.55); }
+  .s58-hr { position: absolute; height: 56px; border-radius: 5px; background: rgba(61,220,132,.45); }
+  .s58-zl { position: absolute; font-family: var(--mono); font-size: 21px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+
+  /* chubby */
+  .s58-nd { position: absolute; display: flex; align-items: center; justify-content: center; gap: 14px; background: #0d1626; border: 2px solid #26354d;
+    border-radius: 20px; font-size: 30px; font-weight: 750; white-space: nowrap; }
+  .s58-nd .s58-ic { width: 40px; height: 40px; color: #8fa3c0; }
+  .s58-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.28); }
+  .s58-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+  .s58-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.4); }
+  .s58-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.3); }
+  .s58-nd.off { opacity: .35; }
+
+  /* rows (cost, checklist) */
+  .s58-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 24px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s58-row .s58-rt b { display: block; font-size: 42px; font-weight: 780; letter-spacing: -.01em; }
+  .s58-row .s58-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 21px; letter-spacing: .07em; color: var(--dim); margin-top: 8px; text-transform: uppercase; }
+  .s58-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s58-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s58-row.ok .s58-chk { background: var(--green); border-color: var(--green); }
+  .s58-chk svg { width: 38px; height: 38px; }
+  .s58-yn { position: absolute; width: 440px; height: 130px; border-radius: 26px; border: 3px solid #2a3a55; background: #0d1626;
+    display: flex; align-items: center; justify-content: center; font-size: 58px; font-weight: 850; color: #4e5b70; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: 400 green graphs, slow users -->
+<section class="scene" id="sHook">
+  <div class="kicker s58-a" id="hK" style="left:0;top:0">Your dashboard</div>
+  <div class="tag s58-green s58-a" id="h400" style="right:0;top:-6px">400 graphs</div>
+  <canvas id="hWall" class="s58-a" width="940" height="560" style="left:0;top:70px"></canvas>
+  <div class="s58-allg" id="hAll" style="left:260px;top:303px">ALL GREEN ✓</div>
+  <div class="kicker problem s58-a" id="hUK" style="left:0;top:680px">What users see</div>
+  <div class="s58-user" id="hU0" style="left:0"><div class="s58-ubar"><span class="s58-ic" data-i="user"></span>USER</div>
+    <svg class="s58-spin" viewBox="0 0 100 100"><circle id="hS0" cx="50" cy="50" r="38"/></svg><div class="s58-prog"><i id="hP0"></i></div><div class="s58-ul">Loading…</div></div>
+  <div class="s58-user" id="hU1" style="left:325px"><div class="s58-ubar"><span class="s58-ic" data-i="user"></span>USER</div>
+    <svg class="s58-spin" viewBox="0 0 100 100"><circle id="hS1" cx="50" cy="50" r="38"/></svg><div class="s58-prog"><i id="hP1"></i></div><div class="s58-ul">Loading…</div></div>
+  <div class="s58-user" id="hU2" style="left:650px"><div class="s58-ubar"><span class="s58-ic" data-i="user"></span>USER</div>
+    <svg class="s58-spin" viewBox="0 0 100 100"><circle id="hS2" cx="50" cy="50" r="38"/></svg><div class="s58-prog"><i id="hP2"></i></div><div class="s58-ul">Loading…</div></div>
+  <div class="tag s58-red s58-a" id="hSlow" style="left:0;top:1086px">users: “the app is slow”</div>
+</section>
+
+<!-- 2 · the interview and the naive answer -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s58-a" id="bQ" style="left:0;top:0;width:820px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s58-a" id="bY" style="right:0;top:196px;width:820px;min-height:262px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <div class="s58-opt" id="bO0" style="left:0"><div class="s58-mini" id="bMini"></div><div class="s58-ol">Graph<br>everything</div><div class="s58-badge" id="bB0">?</div></div>
+  <div class="s58-opt" id="bO1" style="left:325px"><span class="s58-bell s58-ic" id="bBell" data-i="bell"></span><div class="s58-ol">Alert on anything unusual</div><div class="s58-badge" id="bB1">?</div></div>
+  <div class="s58-opt" id="bO2" style="left:650px"><div class="s58-avg">avg</div>
+    <svg class="s58-a" style="left:30px;top:150px" width="230" height="40"><path id="bFlat" d="M0 20 L230 20" stroke="#3ddc84" stroke-width="4" fill="none" stroke-dasharray="14 10"/></svg>
+    <div class="s58-ol">Report the average</div><div class="s58-badge" id="bB2">?</div></div>
+  <div class="tag s58-green s58-a" id="bOk" style="left:0;top:924px">✓ sounds thorough</div>
+  <div class="tag s58-red s58-a" id="bSlip" style="right:0;top:924px">here's where it slips</div>
+</section>
+
+<!-- 3 · slip 1: too many indicators -->
+<section class="scene" id="sMany">
+  <div class="kicker problem s58-a" style="left:0;top:0">Slip 1 · too many indicators</div>
+  <canvas id="mWall" class="s58-a" width="940" height="560" style="left:0;top:70px"></canvas>
+  <div class="s58-ring" id="mRing"><b>YOUR ATTENTION</b></div>
+  <div class="tag s58-red s58-bg s58-a" id="mTag" style="right:0;top:644px">the one that matters ↑</div>
+  <div class="s58-card bad" id="mQ" style="left:0;right:0;top:720px;padding:36px 40px">
+    <div class="s58-quote">“Choosing too many indicators makes it hard to pay the right level of attention to the <em>indicators that matter</em>.”</div>
+    <div class="s58-by">Google SRE book · ch. 4</div>
+  </div>
+</section>
+
+<!-- 4 · slip 2: averages hide the tail -->
+<section class="scene" id="sAvg">
+  <div class="kicker problem s58-a" style="left:0;top:0">Slip 2 · averages hide the tail</div>
+  <div class="s58-card" id="aCard" style="left:0;right:0;top:70px;height:580px">
+    <div class="s58-mk s58-a" style="left:34px;top:26px">requests</div>
+    <div class="tag s58-dim s58-a" style="right:26px;top:20px">our sketch · no real data</div>
+    <div class="s58-a" id="aPlot" style="left:50px;top:110px;width:840px;height:370px"></div>
+    <div class="s58-a" style="left:50px;top:480px;width:840px;height:3px;background:#2a3a55"></div>
+    <div class="s58-mk s58-a" style="right:40px;top:500px">latency →</div>
+  </div>
+  <div class="s58-card bad" id="aQ" style="left:0;right:0;top:700px;padding:34px 40px">
+    <div class="s58-quote">“A simple average can obscure these <em>tail latencies</em>.”</div>
+    <div class="s58-quote" style="font-size:28px;color:#9aa7bb;margin-top:14px">Think of metrics “as distributions rather than averages”.</div>
+    <div class="s58-by">Google SRE book · ch. 4</div>
+  </div>
+</section>
+
+<!-- 5 · slip 3: noisy paging -->
+<section class="scene" id="sPage">
+  <div class="kicker problem s58-a" style="left:0;top:0">Slip 3 · noisy paging</div>
+  <div class="s58-card" id="pCard" style="left:0;right:0;top:70px;height:600px;overflow:hidden">
+    <div id="pRows"></div>
+  </div>
+  <div class="s58-stamp" id="pMiss" style="left:560px;top:330px">Missed</div>
+  <div class="s58-card bad" id="pQ" style="left:0;right:0;top:720px;padding:34px 40px">
+    <div class="s58-quote">“When pages occur too frequently, employees second-guess, <em>skim, or even ignore</em> incoming alerts.”</div>
+    <div class="s58-by">Google SRE book · ch. 6</div>
+  </div>
+</section>
+
+<!-- 6 · the fix named -->
+<section class="scene" id="sName">
+  <div class="kicker fix s58-a" style="left:0;top:0">The fix</div>
+  <div class="h1 s58-a" id="nH1" style="left:0;top:60px">Pick a few promises.</div>
+  <div class="h1 s58-a c-green" id="nH2" style="left:0;top:150px">Measure them well.</div>
+  <canvas id="nWall" class="s58-a" width="940" height="560" style="left:0;top:300px"></canvas>
+  <div class="s58-prom" id="nP0" style="left:0"><span class="s58-ic" data-i="clock"></span><b>Latency</b><small>users feel it</small></div>
+  <div class="s58-prom" id="nP1" style="left:325px"><span class="s58-ic" data-i="alert"></span><b>Error rate</b><small>users feel it</small></div>
+  <div class="s58-prom" id="nP2" style="left:650px"><span class="s58-ic" data-i="power"></span><b>Availability</b><small>users feel it</small></div>
+  <div class="tag s58-dim s58-a" id="nEx" style="left:0;top:700px">examples of indicators · ch. 4</div>
+</section>
+
+<!-- 7 · SLI, SLO, SLA -->
+<section class="scene" id="sDefs">
+  <div class="kicker fix s58-a" style="left:0;top:0">Three words to know</div>
+  <div class="s58-card s58-def" id="dI" style="top:70px">
+    <div class="s58-abbr c-teal">SLI</div><div class="s58-dw">indicator</div>
+    <div class="s58-dt">What you measure</div><div class="s58-ds">e.g. request latency, error rate</div>
+    <svg width="270" height="160"><path id="dIl" stroke="#2fe0c0" stroke-width="5" fill="none" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="s58-card s58-def" id="dO" style="top:340px">
+    <div class="s58-abbr c-green">SLO</div><div class="s58-dw">objective</div>
+    <div class="s58-dt">The target</div><div class="s58-ds">a value the SLI must meet</div>
+    <svg width="270" height="160"><line x1="0" y1="44" x2="270" y2="44" stroke="#3ddc84" stroke-width="3" stroke-dasharray="12 8"/><path id="dOl" stroke="#2fe0c0" stroke-width="5" fill="none" stroke-linejoin="round"/>
+      <text x="270" y="30" text-anchor="end" fill="#3ddc84" font-family="JB Mono" font-size="18" letter-spacing="2">TARGET</text></svg>
+  </div>
+  <div class="s58-card s58-def" id="dA" style="top:610px">
+    <div class="s58-abbr c-amber">SLA</div><div class="s58-dw">agreement</div>
+    <div class="s58-dt">The contract</div><div class="s58-ds">consequences if the SLO is missed</div>
+    <span class="s58-ic s58-a" data-i="doc" style="right:110px;top:50px;width:120px;height:140px;color:#8fa3c0"></span>
+    <div class="s58-badge no" id="dSeal" style="right:86px;top:140px;width:64px;height:64px"></div>
+  </div>
+  <div class="tag s58-amber s58-a" id="dTest" style="left:0;top:888px">the test: no explicit consequence? it's an SLO</div>
+</section>
+
+<!-- 8 · the four golden signals -->
+<section class="scene" id="sGold">
+  <div class="kicker s58-a" style="left:0;top:0">The four golden signals</div>
+  <div class="s58-a" id="gFrom" style="left:0;top:60px;font-size:52px;font-weight:800;color:#5a6780">400 graphs<div class="s58-strike" id="gStrike"></div></div>
+  <div class="s58-a" id="gTo" style="left:340px;top:60px;font-size:52px;font-weight:800;color:var(--green)">→ 4 signals</div>
+  <div class="s58-a mono" id="gQ" style="left:0;top:140px;font-size:22px;letter-spacing:.06em;color:#8f9bb0">“If you can only measure four metrics of your user-facing system, focus on these four.” · ch. 6</div>
+  <div class="s58-card s58-dial" id="gD0" style="left:0;top:220px"><svg width="360" height="200" viewBox="0 0 200 112" id="gS0"></svg><b>Latency</b><small>slow errors count too</small></div>
+  <div class="s58-card s58-dial" id="gD1" style="left:485px;top:220px"><svg width="360" height="200" viewBox="0 0 200 112" id="gS1"></svg><b>Traffic</b><small>demand · requests / s</small></div>
+  <div class="s58-card s58-dial" id="gD2" style="left:0;top:640px"><svg width="360" height="200" viewBox="0 0 200 112" id="gS2"></svg><b>Errors</b><small>500s · wrong content</small></div>
+  <div class="s58-card s58-dial" id="gD3" style="left:485px;top:640px"><svg width="360" height="200" viewBox="0 0 200 112" id="gS3"></svg><b>Saturation</b><small>how “full” it is</small></div>
+</section>
+
+<!-- 9 · symptoms vs causes -->
+<section class="scene" id="sSym">
+  <div class="kicker s58-a" style="left:0;top:0">Symptoms vs causes</div>
+  <div class="tag s58-amber s58-a" style="right:0;top:-6px">our reading of ch. 6</div>
+  <div class="s58-card good s58-sc" id="yS" style="left:0"><div class="s58-sh c-green">Symptom</div><div class="s58-sq">What's broken?</div>
+    <div class="s58-sx">“I'm serving HTTP 500s”</div><div class="s58-ex">users feel this</div></div>
+  <div class="s58-card hot s58-sc" id="yC" style="left:490px"><div class="s58-sh c-cyan">Cause</div><div class="s58-sq">Why?</div>
+    <div class="s58-sx">“Database servers are refusing connections”</div><div class="s58-ex">users don't see this</div></div>
+  <svg class="s58-links" width="940" height="1180"><path id="yL0" d="M225 520 L225 640"/><path id="yL1" d="M715 520 L715 640"/></svg>
+  <div class="s58-tgt good" id="yP" style="left:0"><span class="s58-ic c-green" data-i="bell" id="yBell"></span><div><b>Page a human</b><i>on what users feel</i></div></div>
+  <div class="s58-tgt hot" id="yD" style="left:490px"><span class="s58-ic c-cyan" data-i="search"></span><div><b>Debug with it</b><i>on a dashboard</i></div></div>
+  <div class="s58-dot green" id="yD0"></div><div class="s58-dot" id="yD1"></div>
+</section>
+
+<!-- 10 · Google Compute Engine target + our arithmetic -->
+<section class="scene" id="sGce">
+  <div class="kicker s58-a" style="left:0;top:0">Google Compute Engine · published target</div>
+  <svg class="s58-a" id="cRing" style="left:716px;top:40px" width="190" height="190" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="#1e2b40" stroke-width="10" fill="none"/><circle id="cArc" cx="50" cy="50" r="40" pathLength="100" stroke="#2fe0c0" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 50 50)"/><circle id="cOrb" r="5.5" fill="#eef3fa" style="filter:drop-shadow(0 0 4px #2fe0c0)"/></svg><span class="s58-ic s58-a" data-i="server" style="left:781px;top:105px;width:60px;height:60px;color:#8fa3c0"></span>
+  <div class="s58-big c-teal s58-a" id="cNum" style="left:0;top:60px">99.95%</div>
+  <div class="s58-a" id="cLbl" style="left:0;top:236px;font-size:32px;color:#b4bfcf">available · “three and a half nines” · <span class="mono" style="font-size:22px;letter-spacing:.08em;color:var(--dim)">CITED IN THE BOOK</span></div>
+  <div class="s58-card" id="cCard" style="left:0;right:0;top:320px;height:770px">
+    <div class="tag s58-solid s58-a" style="right:26px;top:24px">our arithmetic</div>
+    <div class="s58-eq" id="cE1" style="top:34px">100% − 99.95% = <b>0.05%</b> down</div>
+    <div class="s58-zl s58-a" id="cZ1" style="left:36px;top:118px">30 days</div>
+    <div class="s58-a" id="cDays" style="left:36px;top:156px;width:868px;height:56px"></div>
+    <svg class="s58-links" width="940" height="770" id="cZsvg"><path id="cZa" d=""/><path id="cZb" d=""/></svg>
+    <div class="s58-zl s58-a" id="cZ2" style="left:36px;top:394px">1 day = 24 hours</div>
+    <div class="s58-a" id="cHrs" style="left:36px;top:328px;width:868px;height:56px"></div>
+    <div class="s58-zl s58-a" id="cZ3" style="left:36px;top:580px">1 hour = 60 minutes</div>
+    <div class="s58-a" id="cMin" style="left:36px;top:500px;width:868px;height:70px;border-radius:10px;background:rgba(61,220,132,.35);overflow:hidden">
+      <div id="cRed" style="position:absolute;left:0;top:0;bottom:0;width:0;background:#ff4d5e;box-shadow:0 0 24px rgba(255,77,94,.7)"></div>
+      <div id="cRedL" style="position:absolute;left:24px;top:14px;font-family:var(--mono);font-size:32px;font-weight:700;color:#fff;opacity:0">21.6 min</div>
+    </div>
+    <div class="s58-eq" id="cE2" style="top:626px">30 × 24 × 60 = <b>43,200 min</b></div>
+    <div class="s58-eq" id="cE3" style="top:680px">43,200 × 0.05% = <span class="r">21.6 min down</span></div>
+  </div>
+</section>
+
+<!-- 11 · the twist: global Chubby -->
+<section class="scene" id="sChub">
+  <div class="kicker amber s58-a" style="left:0;top:0">The twist · Google's global Chubby</div>
+  <div class="s58-card" id="uCard" style="left:0;right:0;top:66px;height:440px">
+    <div class="s58-mk s58-a" style="left:34px;top:24px">availability</div>
+    <div class="tag s58-dim s58-a" style="right:24px;top:18px">our sketch</div>
+    <svg class="s58-a" style="left:0;top:0" width="940" height="440">
+      <path id="uGap" fill="rgba(61,220,132,.12)" stroke="none"/>
+      <line x1="40" y1="300" x2="900" y2="300" stroke="#ffb020" stroke-width="3" stroke-dasharray="14 10"/>
+      <path id="uLine" stroke="#3ddc84" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      <line x1="40" y1="380" x2="900" y2="380" stroke="#2a3a55" stroke-width="3"/><circle id="uDip" r="13" fill="#ff4d5e" style="filter:drop-shadow(0 0 10px #ff4d5e)"/>
+    </svg>
+    <div class="s58-mk s58-a" style="left:40px;top:262px;color:var(--amber)">target (SLO)</div>
+    <div class="s58-mk s58-a" style="right:40px;top:394px">one quarter →</div>
+    <div class="tag s58-green s58-bg s58-a" id="uHigh" style="left:300px;top:150px">far above target</div>
+    <div class="tag s58-green s58-bg s58-a" id="uNo" style="left:330px;top:206px">no real failure ✓</div>
+    <div class="tag s58-red s58-bg s58-a" id="uOut" style="left:40px;top:318px;font-size:20px">“a controlled outage will be synthesized”</div>
+  </div>
+  <svg class="s58-links" width="940" height="1180" id="uSvg">
+    <path id="uL0" d="M100 650 C 100 720, 470 700, 470 770"/>
+    <path id="uL1" d="M345 650 C 345 720, 470 700, 470 770"/>
+    <path id="uL2" d="M595 650 C 595 720, 470 700, 470 770"/>
+    <path id="uL3" d="M840 650 C 840 720, 470 700, 470 770"/>
+  </svg>
+  <div class="s58-nd" id="uT0" style="left:0;top:560px;width:200px;height:90px"><span class="s58-ic" data-i="server"></span>Team A</div>
+  <div class="s58-nd" id="uT1" style="left:245px;top:560px;width:200px;height:90px"><span class="s58-ic" data-i="server"></span>Team B</div>
+  <div class="s58-nd" id="uT2" style="left:495px;top:560px;width:200px;height:90px"><span class="s58-ic" data-i="server"></span>Team C</div>
+  <div class="s58-nd" id="uT3" style="left:740px;top:560px;width:200px;height:90px"><span class="s58-ic" data-i="server"></span>Team D</div>
+  <div class="s58-nd hot" id="uCh" style="left:300px;top:770px;width:340px;height:110px;font-size:36px"><span class="s58-ic" data-i="db"></span>global Chubby</div>
+  <div class="tag s58-amber s58-bg s58-a" id="uAss" style="left:0;right:0;top:906px;text-align:center">teams: “assuming that it would never go down”</div>
+  <div class="tag s58-red s58-bg s58-a" id="uDn" style="left:0;right:0;top:906px;text-align:center">down on purpose · bad dependencies show up early</div>
+  <div class="s58-card good" id="uQ" style="left:0;right:0;top:980px;padding:26px 36px">
+    <div class="s58-quote" style="font-size:31px">SRE makes sure global Chubby “meets, but does not significantly exceed, its service level objective”.</div>
+  </div>
+</section>
+
+<!-- 12 · the cost -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s58-a" style="left:0;top:0">What it costs</div>
+  <div class="s58-card warn" id="kR0" style="left:0;right:0;top:70px;height:420px">
+    <div class="s58-a" style="left:36px;top:30px;font-size:46px;font-weight:800">Too few signals</div>
+    <div class="s58-a" id="kDials" style="left:36px;top:118px;width:868px;height:130px"></div>
+    <div class="s58-a s58-quote" style="left:36px;right:36px;top:270px;font-size:32px">The book: too few “may leave significant behaviors of your system <em>unexamined</em>”.</div>
+  </div>
+  <div class="s58-card warn" id="kR1" style="left:0;right:0;top:530px;height:400px">
+    <div class="s58-a" style="left:36px;top:30px;font-size:46px;font-weight:800">Planned outages</div>
+    <div class="s58-nd" id="kCh" style="left:36px;top:120px;width:330px;height:100px"><span class="s58-ic" data-i="db"></span>global Chubby</div>
+    <svg class="s58-links" width="940" height="400"><path id="kL0" d="M366 170 L 520 170"/></svg>
+    <div class="s58-nd" id="kT" style="left:520px;top:120px;width:260px;height:100px"><span class="s58-ic" data-i="server"></span>a team</div>
+    <div class="s58-a" style="left:36px;top:268px;font-size:32px;color:#c6cfdc;line-height:1.3">Controlled, but still a real disruption.</div>
+  </div>
+  <div class="tag s58-amber s58-a" id="kJ" style="left:0;top:976px">a judgement call</div>
+</section>
+
+<!-- 13 · in your interview -->
+<section class="scene" id="sIyi">
+  <div class="kicker s58-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s58-a" style="left:0;top:56px">“How would you monitor this?”</div>
+  <div class="s58-row" id="iR0" style="top:190px"><div class="s58-chk" data-i="check"></div><div class="s58-rt"><b>A few SLIs users feel</b><i>e.g. p99 latency · error rate</i></div></div>
+  <div class="s58-row" id="iR1" style="top:370px"><div class="s58-chk" data-i="check"></div><div class="s58-rt"><b>An SLO for each</b><i>the target each one must meet</i></div></div>
+  <div class="s58-row" id="iR2" style="top:550px"><div class="s58-chk" data-i="check"></div><div class="s58-rt"><b>Page on symptoms</b><i>causes are for debugging</i></div></div>
+  <div class="s58-row" id="iR3" style="top:730px"><div class="s58-chk" data-i="check"></div><div class="s58-rt"><b>Percentiles, not averages</b><i>for latency</i></div></div>
+  <div class="tag s58-dim s58-a" id="iG" style="left:0;top:930px">+ the four golden signals, for every service</div>
+</section>
+
+<!-- 14 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s58-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s58-solid s58-a" style="right:0;top:-6px">practice question</div>
+  <div class="s58-card good" id="qA" style="left:0;top:80px;width:450px;height:320px">
+    <div class="s58-mk s58-a" style="left:30px;top:28px">average latency</div>
+    <svg class="s58-a" style="left:30px;top:80px" width="390" height="140"><path id="qAl" stroke="#3ddc84" stroke-width="5" fill="none" stroke-linejoin="round"/></svg>
+    <div class="s58-a" id="qFine" style="left:30px;top:240px;font-size:40px;font-weight:800;color:var(--green)">fine ✓</div>
+  </div>
+  <div class="s58-card bad" id="qP" style="left:490px;top:80px;width:450px;height:320px">
+    <div class="s58-mk s58-a" style="left:30px;top:28px">p99 latency</div>
+    <svg class="s58-a" style="left:30px;top:80px" width="390" height="140"><path id="qPl" stroke="#ff4d5e" stroke-width="5" fill="none" stroke-linejoin="round"/></svg>
+    <div class="s58-a" id="qDbl" style="left:30px;top:240px;font-size:40px;font-weight:800;color:var(--red)">doubled</div>
+  </div>
+  <div class="h2 s58-a" id="qH" style="left:0;right:0;top:450px;font-size:64px">Do you <span class="c-amber">page someone</span>?</div>
+  <div class="s58-yn" id="qY" style="left:0;top:600px">YES?</div>
+  <div class="s58-yn" id="qN" style="left:500px;top:600px">NO?</div>
+  <div class="tag s58-solid s58-a" id="qCm" style="left:0;top:780px">tell me in the comments</div>
+  <div class="s58-a" id="qNext" style="left:0;right:0;top:890px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S5E09</div><div style="font-size:44px;font-weight:750;margin-top:10px">Break it on purpose</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  user: SV('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6"/>'),
+  bell: SV('<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/><path d="M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/>'),
+  clock: SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  alert: SV('<path d="M12 3.5l9 16h-18z"/><path d="M12 10v4.5M12 17.2h.01"/>'),
+  power: SV('<path d="M12 3v8"/><path d="M7 6.5a7 7 0 1010 0"/>'),
+  search: SV('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>'),
+  doc: SV('<path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14.5 2.5V7H19"/><path d="M9 11h7M9 14h7M9 17h4"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  cross: SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 'stroke-width="3.2"'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function badge(el, t, a, kind, txt) {
+  if (t < a) { el.style.opacity = 0; return; }
+  el.className = "s58-badge " + kind;
+  if (txt) el.textContent = txt; else el.innerHTML = kind === "ok" ? ICON.check : ICON.cross;
+  pop(el, t, a, 0.3);
+}
+function jolt(t, a, amt = 8, dur = 0.5) { return t > a && t < a + dur ? Math.sin(t * 50) * amt * (1 - (t - a) / dur) : 0; }
+function spark(pathEl, t, w, h, seed, speed = 1, amp = 0.25, base = 0.5, n = 14) {
+  let d = "";
+  for (let k = 0; k <= n; k++) {
+    const x = (k / n) * w;
+    const y = h * (base + amp * (Math.sin(t * speed * 1.7 + k * 0.8 + seed) * 0.6 + Math.sin(t * speed * 0.9 + k * 1.9 + seed * 2) * 0.4));
+    d += (k ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+  }
+  pathEl.setAttribute("d", d);
+}
+
+// ---------- the wall of 400 graphs (canvas) ----------
+const WC = 20, WR = 20, WW = 940, WH = 560, TW = WW / WC, TH = WH / WR;
+function tileXY(i) { return [(i % WC) * TW, Math.floor(i / WC) * TH]; }
+function drawTile(ctx, i, x, y, w, h, t, line, alpha, border, fill = "#0c1626") {
+  if (alpha <= 0.01) return;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+  if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1.5; ctx.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5); }
+  ctx.strokeStyle = line; ctx.lineWidth = 1.6; ctx.beginPath();
+  const ph = R.rand(i) * 6.28, sp = 1.4 + R.rand(i + 7) * 2.4;
+  for (let k = 0; k < 8; k++) {
+    const px = x + 3 + (k * (w - 6)) / 7;
+    const py = y + h * 0.55 + Math.sin(t * sp + ph + k * 0.9) * h * 0.2 + (R.rand(i * 13 + k) - 0.5) * h * 0.18;
+    k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.stroke();
+}
+const RED_TILE = 17 * WC + 18;
+
+// =============== 1 · hook ===============
+R.scene("#sHook", { from: 0, to: T("ask", "start", -0.05), fadeIn: 0.2, update(t) {
+  vis($("#hK"), t, 0.05, 1e9, 0.35);
+  const n400 = W("hook", "400", -0.05);
+  pop($("#h400"), t, n400, 0.3);
+  const a0 = 0.05, a1 = n400 + 0.15, g = W("hook", "green", -0.1);
+  const ctx = $("#hWall").getContext("2d");
+  ctx.clearRect(0, 0, WW, WH);
+  for (let i = 0; i < 400; i++) {
+    const c = i % WC, r = Math.floor(i / WC), d = (r + c) / 38;
+    const ap = R.ramp(t, a0 + d * (a1 - a0 - 0.25), a0 + d * (a1 - a0 - 0.25) + 0.25);
+    const gp = t > g + d * 0.5;
+    const [x, y] = tileXY(i);
+    drawTile(ctx, i, x + 2, y + 2, TW - 4, TH - 4, t, gp ? "rgba(61,220,132,.95)" : "rgba(63,210,255,.7)", ap, gp ? "rgba(61,220,132,.55)" : "#1b2638");
+  }
+  ctx.globalAlpha = 1;
+  const all = $("#hAll");
+  pop(all, t, g + 0.25, 0.35);
+  all.style.transform += ` scale(${1 + 0.03 * Math.sin(t * 5)})`;
+  // users: slow
+  const u = W("hook", "users", -0.15);
+  vis($("#hUK"), t, u - 0.1, 1e9, 0.3, 0.2, 14);
+  for (let k = 0; k < 3; k++) {
+    const el = $("#hU" + k);
+    vis(el, t, u + k * 0.12, 1e9, 0.35, 0.2, 40);
+    $("#hS" + k).style.transformOrigin = "50px 50px";
+    $("#hS" + k).style.transform = `rotate(${t * 300 + k * 70}deg)`;
+    const p = R.ramp(t, u + k * 0.12, u + 1.2 + k * 0.3, EO) * (0.28 + 0.1 * k) + 0.015 * Math.sin(t * 3 + k);
+    $("#hP" + k).style.width = (100 * Math.max(0, p)) + "%";
+    el.classList.toggle("bad", t > W("hook", "slow", -0.1) + k * 0.08);
+  }
+  vis($("#hSlow"), t, W("hook", "slow", -0.05), 1e9, 0.3, 0.2, 14);
+} });
+
+// =============== 2 · the interview and the naive answer ===============
+{ let h = ""; for (let k = 0; k < 24; k++) h += `<i id="bm${k}"></i>`; $("#bMini").innerHTML = h; }
+const qText = "How would you monitor this?";
+const yText = "Graph everything. Alert on anything unusual. Report the average.";
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("many", "start", -0.05), update(t) {
+  vis($("#bQ"), t, T("ask", "start", -0.05), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, W("ask", "how", -0.1), T("ask", "end", -0.1), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "graph", -0.1), T("you", "end", -0.05), LIN));
+  const at = [W("you", "graph", -0.1), W("you", "alert", -0.1), W("you", "report", -0.1)];
+  const sl = W("slip", "slips", -0.1);
+  for (let k = 0; k < 3; k++) {
+    const o = $("#bO" + k);
+    vis(o, t, at[k], 1e9, 0.35, 0.2, 40);
+    o.classList.toggle("hot", t > at[k] && t < sl + k * 0.15);
+    o.classList.toggle("bad", t > sl + k * 0.15);
+    o.style.transform += ` translateX(${jolt(t, sl + k * 0.15, 7)}px)`;
+    badge($("#bB" + k), t, t > sl + k * 0.15 ? sl + k * 0.15 : 1e9, "q", "?");
+  }
+  for (let k = 0; k < 24; k++) {
+    const m = $("#bm" + k);
+    const on = R.ramp(t, at[0] + k * 0.03, at[0] + k * 0.03 + 0.15);
+    m.style.opacity = on * (0.55 + 0.45 * Math.sin(t * 4 + k * 1.3));
+  }
+  const bell = $("#bBell");
+  bell.style.transform = t > at[1] ? `rotate(${Math.sin(t * 22) * 14 * (0.6 + 0.4 * Math.sin(t * 2))}deg)` : "";
+  $("#bFlat").style.strokeDashoffset = -t * 30;
+  vis($("#bOk"), t, W("slip", "sounds", -0.05), 1e9, 0.25, 0.2, 14);
+  $("#bOk").style.opacity = t > sl ? 0.35 : $("#bOk").style.opacity;
+  vis($("#bSlip"), t, sl, 1e9, 0.3, 0.2, 14);
+} });
+
+// =============== 3 · slip 1: too many indicators ===============
+R.scene("#sMany", { from: T("many", "start", -0.05), to: T("avg", "start", -0.05), update(t) {
+  const a = T("many", "start");
+  const rx = 470 + 300 * Math.sin((t - a) * 1.1 + 0.4), ry = 70 + 260 + 150 * Math.sin((t - a) * 1.7 + 2.0);
+  const ring = $("#mRing");
+  place(ring, rx, ry);
+  ring.style.opacity = R.ramp(t, a + 0.1, a + 0.4);
+  const ctx = $("#mWall").getContext("2d");
+  ctx.clearRect(0, 0, WW, WH);
+  const blink = 0.55 + 0.45 * Math.sin(t * 9);
+  for (let i = 0; i < 400; i++) {
+    const [x, y] = tileXY(i);
+    const cx = x + TW / 2, cy = y + TH / 2 + 70;
+    const near = Math.hypot(cx - rx, cy - ry) < 85;
+    if (i === RED_TILE) {
+      drawTile(ctx, i, x + 2, y + 2, TW - 4, TH - 4, t, "rgba(255,107,120,1)", 1, `rgba(255,77,94,${blink})`, "#2a0d14");
+      ctx.globalAlpha = 0.35 + 0.5 * blink; ctx.strokeStyle = "#ff4d5e"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x + TW / 2, y + TH / 2, 30 + 6 * blink, 0, 6.283); ctx.stroke();
+    }
+    else drawTile(ctx, i, x + 2, y + 2, TW - 4, TH - 4, t, "rgba(61,220,132,.9)", near ? 1 : 0.42, near ? "rgba(63,210,255,.7)" : "#1b2638");
+  }
+  ctx.globalAlpha = 1;
+  vis($("#mTag"), t, W("many", "matter", -0.3), 1e9, 0.3, 0.2, 12);
+  vis($("#mQ"), t, W("many", "warns", -0.1), 1e9, 0.4, 0.2, 30);
+} });
+
+// =============== 4 · slip 2: averages hide the tail ===============
+const HB = 28, HX = [], HH = [];
+{
+  const mu = 1.0, sg = 0.55; let s = 0;
+  for (let i = 0; i < HB; i++) { const x = (i + 0.5) * 0.5; const f = Math.exp(-Math.pow(Math.log(x) - mu, 2) / (2 * sg * sg)) / (x * sg * 2.5066); HX.push(x); HH.push(f); s += f; }
+  const mx = Math.max(...HH); for (let i = 0; i < HB; i++) HH[i] /= mx;
+  let h = ""; for (let i = 0; i < HB; i++) h += `<div class="s58-bar" id="ab${i}" style="left:${i * 30 + 2}px;width:26px"></div>`;
+  h += `<div class="s58-vl" id="aMean" style="top:-10px;height:380px;background:var(--cyan);box-shadow:0 0 14px var(--cyan)"></div>`;
+  h += `<div class="s58-vlab c-cyan" id="aMeanL" style="top:-6px">average · looks fine</div>`;
+  h += `<div class="s58-vl" id="aP99" style="top:-10px;height:380px;background:var(--red);box-shadow:0 0 14px var(--red)"></div>`;
+  h += `<div class="s58-vlab c-red" id="aP99L" style="top:150px;text-align:right">p99<br>“a plausible<br>worst-case value”</div>`;
+  h += `<div class="s58-vlab c-red" id="aTailL" style="top:270px">the slow tail →</div>`;
+  for (let k = 0; k < 6; k++) h += `<div class="s58-wait" id="aw${k}"></div>`;
+  $("#aPlot").innerHTML = h;
+}
+// mean and p99 from the drawn bars, so the sketch is self-consistent
+const H_SUM = HH.reduce((a, b) => a + b, 0);
+const H_MEAN = HH.reduce((a, h, i) => a + h * i, 0) / H_SUM;
+let H_P99 = 0; { let c = 0; for (let i = 0; i < HB; i++) { c += HH[i]; if (c / H_SUM >= 0.99) { H_P99 = i; break; } } }
+R.scene("#sAvg", { from: T("avg", "start", -0.05), to: T("page", "start", -0.05), update(t) {
+  const a = T("avg", "start");
+  const tl = W("avg", "tail", -0.15), p9 = W("avg", "99th", -0.1);
+  for (let i = 0; i < HB; i++) {
+    const b = $("#ab" + i);
+    const g = R.ramp(t, a + i * 0.025, a + i * 0.025 + 0.5, EO);
+    b.style.height = Math.max(5, HH[i] * 360 * g) * (1 + 0.03 * Math.sin(t * 4 + i)) + "px";
+    const tail = i > H_MEAN + 3;
+    b.style.background = tail && t > tl + (i - H_MEAN) * 0.03 ? "rgba(255,77,94,.85)" : "rgba(63,210,255,.55)";
+  }
+  const mx = H_MEAN * 30 + 15;
+  $("#aMean").style.left = mx + "px"; $("#aMeanL").style.left = (mx + 16) + "px";
+  vis($("#aMean"), t, W("avg", "average", -0.1), 1e9, 0.3, 0.2, 0);
+  vis($("#aMeanL"), t, W("avg", "average", 0), 1e9, 0.3, 0.2, 10);
+  const px = H_P99 * 30 + 15;
+  $("#aP99").style.left = px + "px"; $("#aP99L").style.left = (px - 290) + "px"; $("#aP99L").style.width = "270px";
+  vis($("#aP99"), t, p9, 1e9, 0.3, 0.2, 0);
+  vis($("#aP99L"), t, p9 + 0.1, 1e9, 0.3, 0.2, 10);
+  $("#aTailL").style.left = (px + 20) + "px";
+  vis($("#aTailL"), t, tl, 1e9, 0.3, 0.2, 10);
+  $("#aTailL").style.opacity = t > p9 ? 0 : $("#aTailL").style.opacity;
+  // a few waiting requests bob in the tail
+  for (let k = 0; k < 6; k++) {
+    const w = $("#aw" + k), i = Math.round(H_MEAN + 5 + k * 2.6);
+    place(w, i * 30 + 15, 370 - Math.max(5, HH[Math.min(i, HB - 1)] * 360) - 22 - 6 * Math.abs(Math.sin(t * 4 + k)));
+    w.style.opacity = R.ramp(t, tl + 0.1 + k * 0.06, tl + 0.3 + k * 0.06);
+  }
+  vis($("#aQ"), t, W("avg", "hides", -0.1), 1e9, 0.4, 0.2, 30);
+} });
+
+// =============== 5 · slip 3: noisy paging ===============
+const PN = 13, REAL = 9;
+const PTXT = ["graph 212 looks unusual", "graph 37 looks unusual", "graph 388 looks unusual", "graph 5 looks unusual", "graph 143 looks unusual",
+  "graph 260 looks unusual", "graph 91 looks unusual", "graph 318 looks unusual", "graph 74 looks unusual", "users: the app is slow", "graph 199 looks unusual",
+  "graph 302 looks unusual", "graph 12 looks unusual"];
+{ let h = ""; for (let k = 0; k < PN; k++) h += `<div class="s58-alert${k === REAL ? " real" : ""}" id="pr${k}"><span class="s58-ic">${ICON.bell}</span>PAGE · ${PTXT[k]}<i id="pi${k}">new</i></div>`; $("#pRows").innerHTML = h; }
+R.scene("#sPage", { from: T("page", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const a = T("page", "start");
+  const real = W("page", "real", -0.1);
+  const step = (real - 0.5 - a) / (REAL + 1);
+  const ap = (k) => a + k * step;
+  for (let k = 0; k < PN; k++) {
+    const el = $("#pr" + k);
+    // newest on top; each new page pushes the rest down
+    let n = 0; for (let j = k + 1; j < PN; j++) n += R.ramp(t, ap(j), ap(j) + 0.22, EO);
+    const yin = R.ramp(t, ap(k), ap(k) + 0.22, EO);
+    el.style.top = (24 + n * 82 - (1 - yin) * 60) + "px";
+    el.style.opacity = yin;
+    const age = t - ap(k);
+    const st = age > 1.3 ? "ign" : age > 0.6 ? "skim" : "";
+    el.className = "s58-alert" + (k === REAL ? " real" : "") + (st ? " " + st : "");
+    $("#pi" + k).textContent = st === "ign" ? "ignored" : st === "skim" ? "skimmed" : "new";
+    if (k === REAL) {
+      if (t > real) { el.className = "s58-alert real ign"; el.style.borderColor = "rgba(255,77,94,.9)"; el.style.boxShadow = "0 0 26px rgba(255,77,94,.4)"; el.style.color = "#ff8a95"; }
+      else { el.style.borderColor = ""; el.style.boxShadow = ""; el.style.color = ""; }
+    }
+  }
+  // the missed one: place the stamp on its row
+  const rr = $("#pr" + REAL);
+  const ry = parseFloat(rr.style.top) + 70;
+  place($("#pMiss"), 600, ry + 20);
+  stamp($("#pMiss"), t, real, -5);
+  vis($("#pQ"), t, W("page", "people", -0.1), 1e9, 0.4, 0.2, 30);
+} });
+
+// =============== 6 · the fix named ===============
+const PROM = [[145, 210], [470, 210], [795, 210]];
+R.scene("#sName", { from: T("name", "start", -0.05), to: T("defs", "start", -0.05), update(t) {
+  const a = T("name", "start");
+  vis($("#nH1"), t, W("name", "pick", -0.15), 1e9, 0.35, 0.2, 24);
+  vis($("#nH2"), t, W("name", "measure", -0.15), 1e9, 0.35, 0.2, 24);
+  const c0 = W("name", "few", -0.1), c1 = W("name", "promises", 0.35);
+  const ctx = $("#nWall").getContext("2d");
+  ctx.clearRect(0, 0, WW, WH);
+  for (let i = 0; i < 400; i++) {
+    const [x0, y0] = tileXY(i);
+    const k = i % 3, d = R.rand(i + 3) * 0.25;
+    const p = R.ramp(t, c0 + d, c1 + d, EIO);
+    const x = R.lerp(x0, PROM[k][0] - TW / 2, p), y = R.lerp(y0, PROM[k][1] - TH / 2, p);
+    const s = 1 - 0.6 * p;
+    drawTile(ctx, i, x + 2, y + 2, (TW - 4) * s, (TH - 4) * s, t, "rgba(61,220,132,.9)", (1 - R.ramp(t, c1 - 0.1 + d, c1 + 0.1 + d)) * R.ramp(t, a - 0.05, a + 0.25), "#1b2638");
+  }
+  ctx.globalAlpha = 1;
+  for (let k = 0; k < 3; k++) {
+    const el = $("#nP" + k);
+    pop(el, t, c1 - 0.05 + k * 0.08, 0.35);
+    el.style.transform += ` translateY(${Math.sin(t * 2 + k) * 4}px)`;
+  }
+  vis($("#nEx"), t, c1 + 0.4, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 7 · SLI, SLO, SLA ===============
+R.scene("#sDefs", { from: T("defs", "start", -0.05), to: T("gold", "start", -0.05), update(t) {
+  const aI = T("defs", "start", -0.05), aO = W("defs", 4, -0.15), aA = W("defs", 7, -0.15);
+  vis($("#dI"), t, aI, 1e9, 0.35, 0.2, 30);
+  vis($("#dO"), t, aO, 1e9, 0.35, 0.2, 30);
+  vis($("#dA"), t, aA, 1e9, 0.35, 0.2, 30);
+  spark($("#dIl"), t, 270, 160, 1, 1.2, 0.22, 0.55);
+  spark($("#dOl"), t, 270, 160, 1, 1.2, 0.18, 0.62);
+  const cq = W("defs", "consequences", -0.1);
+  badge($("#dSeal"), t, cq, "no", "!");
+  $("#dA").classList.toggle("warn", t > cq);
+  vis($("#dTest"), t, cq + 0.3, 1e9, 0.3, 0.2, 12);
+  $("#dI").classList.toggle("hot", t > aI && t < aO);
+  $("#dO").classList.toggle("good", t > aO && t < aA);
+} });
+
+// =============== 8 · the four golden signals ===============
+function dialSvg(i) {
+  return `<path d="M20 100 A80 80 0 0 1 180 100" stroke="#1e2b40" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path id="gA${i}" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" stroke="${["#3fd2ff", "#2fe0c0", "#ff6b78", "#ffb020"][i % 4]}" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="0 100"/>
+    <line id="gN${i}" x1="100" y1="100" x2="100" y2="34" stroke="#eef3fa" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="100" cy="100" r="9" fill="#eef3fa"/>`;
+}
+for (let i = 0; i < 4; i++) $("#gS" + i).innerHTML = dialSvg(i);
+R.scene("#sGold", { from: T("gold", "start", -0.05), to: T("sym", "start", -0.05), update(t) {
+  const a = T("gold", "start");
+  vis($("#gFrom"), t, a - 0.05, 1e9, 0.3, 0.2, 14);
+  const f = W("gold", "four", -0.1);
+  $("#gStrike").style.width = (R.ramp(t, f, f + 0.3) * 102) + "%";
+  pop($("#gTo"), t, f + 0.2, 0.3);
+  vis($("#gQ"), t, f + 0.4, 1e9, 0.3, 0.2, 10);
+  const wd = [W("gold", "latency", -0.15), W("gold", "traffic", -0.15), W("gold", "errors", -0.15), W("gold", "saturation", -0.15)];
+  for (let i = 0; i < 4; i++) {
+    const p = pop($("#gD" + i), t, wd[i], 0.35);
+    const v = R.clamp(0.25 + 0.2 * i % 0.6 + 0.12 * Math.sin(t * (1.3 + i * 0.4) + i * 2) + 0.06 * Math.sin(t * 5.1 + i));
+    const sw = v * R.clamp(p);
+    $("#gA" + i).setAttribute("stroke-dasharray", `${(sw * 100).toFixed(1)} 100`);
+    $("#gN" + i).setAttribute("transform", `rotate(${-90 + 180 * sw} 100 100)`);
+  }
+} });
+
+// =============== 9 · symptoms vs causes ===============
+R.scene("#sSym", { from: T("sym", "start", -0.05), to: T("gce", "start", -0.05), update(t) {
+  const a = T("sym", "start");
+  const sy = W("sym", "symptoms", -0.15), cs = W("sym", "causes", -0.15);
+  vis($("#yS"), t, sy - 0.2, 1e9, 0.35, 0.2, 30);
+  vis($("#yC"), t, cs - 0.2, 1e9, 0.35, 0.2, 30);
+  $("#yL0").style.opacity = R.ramp(t, sy, sy + 0.3); $("#yL1").style.opacity = R.ramp(t, cs, cs + 0.3);
+  vis($("#yP"), t, sy + 0.25, 1e9, 0.35, 0.2, 20);
+  vis($("#yD"), t, cs + 0.25, 1e9, 0.35, 0.2, 20);
+  $("#yBell").style.transform = t > sy + 0.8 ? `rotate(${Math.sin(t * 24) * 14}deg)` : "";
+  const loop = (el, path, t0) => {
+    if (t < t0) { el.style.opacity = 0; return; }
+    const ph = ((t - t0) % 1.1) / 1.1, pt = R.along($(path), R.clamp(ph / 0.7));
+    place(el, pt.x, pt.y); el.style.opacity = ph < 0.7 ? 1 : 1 - R.clamp((ph - 0.7) / 0.15);
+  };
+  loop($("#yD0"), "#yL0", sy + 0.3);
+  loop($("#yD1"), "#yL1", cs + 0.3);
+} });
+
+// =============== 10 · GCE target + our arithmetic ===============
+{
+  let h = ""; for (let d = 0; d < 30; d++) h += `<div class="s58-day" id="cd${d}" style="left:${d * 29}px;width:25px"></div>`; $("#cDays").innerHTML = h;
+  h = ""; for (let d = 0; d < 24; d++) h += `<div class="s58-hr" id="ch${d}" style="left:${d * 36.2}px;width:32px"></div>`; $("#cHrs").innerHTML = h;
+}
+R.scene("#sGce", { from: T("gce", "start", -0.05), to: T("chub1", "start", -0.05), update(t) {
+  const n = W("gce", "99.95", -0.1);
+  const a0 = T("gce", "start");
+  $("#cArc").setAttribute("stroke-dasharray", `${(99.95 * R.ramp(t, a0, n + 0.2, EIO)).toFixed(2)} 100`);
+  const oa = t * 2.4; $("#cOrb").setAttribute("cx", 50 + 40 * Math.cos(oa)); $("#cOrb").setAttribute("cy", 50 + 40 * Math.sin(oa));
+  $("#cOrb").style.opacity = R.ramp(t, n + 0.2, n + 0.5);
+  $("#cRing").style.filter = `drop-shadow(0 0 ${8 + 6 * Math.sin(t * 3)}px rgba(47,224,192,.5))`;
+  pop($("#cNum"), t, n, 0.35); $("#cNum").style.transformOrigin = "0 60%";
+  vis($("#cLbl"), t, n + 0.4, 1e9, 0.3, 0.2, 12);
+  const d30 = W("gce", "30", -0.15), al = W("gce", "that's", -0.1), m = W("gce", "21.6", -0.1);
+  vis($("#cCard"), t, W("gce", "percent", -0.05), 1e9, 0.35, 0.2, 30);
+  vis($("#cE1"), t, W("gce", "percent", 0.25), 1e9, 0.3, 0.2, 10);
+  vis($("#cZ1"), t, d30, 1e9, 0.25, 0.2, 8);
+  for (let d = 0; d < 30; d++) {
+    const el = $("#cd" + d);
+    el.style.opacity = R.ramp(t, d30 + d * 0.012, d30 + d * 0.012 + 0.15);
+    el.style.boxShadow = d === 29 && t > al ? "0 0 0 3px #eef3fa" : "";
+  }
+  // zoom: last day -> 24 hours -> the last hour
+  const z1 = R.ramp(t, al - 0.1, al + 0.3), z2 = R.ramp(t, m - 0.45, m - 0.1);
+  $("#cZa").setAttribute("d", `M${36 + 29 * 29} 212 L 36 328 M${36 + 29 * 29 + 25} 212 L 904 328`);
+  $("#cZb").setAttribute("d", `M${36 + 23 * 36.2} 384 L 36 500 M${36 + 23 * 36.2 + 32} 384 L 904 500`);
+  $("#cZa").style.opacity = z1 * 0.9; $("#cZb").style.opacity = z2 * 0.9;
+  vis($("#cZ2"), t, al - 0.1, 1e9, 0.25, 0.2, 8);
+  for (let d = 0; d < 24; d++) {
+    const el = $("#ch" + d);
+    el.style.opacity = R.ramp(t, al + d * 0.01, al + d * 0.01 + 0.15);
+    el.style.boxShadow = d === 23 && t > m - 0.45 ? "0 0 0 3px #eef3fa" : "";
+  }
+  vis($("#cZ3"), t, m - 0.45, 1e9, 0.25, 0.2, 8);
+  vis($("#cMin"), t, m - 0.45, 1e9, 0.3, 0.2, 8);
+  // the result, shown as it is said (no rolling counter)
+  const rp = R.ramp(t, m, m + 0.45, EO);
+  $("#cRed").style.width = (rp * 36) + "%";
+  $("#cRedL").style.opacity = R.ramp(t, m + 0.2, m + 0.45);
+  vis($("#cE2"), t, d30 + 0.2, 1e9, 0.3, 0.2, 10);
+  vis($("#cE3"), t, m, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 11 · global Chubby ===============
+const UX0 = 40, UX1 = 900, UTOP = 90, UTGT = 300;
+function uLineD(p, dip) {
+  let d = "", g = "";
+  const n = 80;
+  for (let k = 0; k <= n * p; k++) {
+    const x = UX0 + (UX1 - UX0) * (k / n);
+    let y = UTOP + 10 * Math.sin(k * 0.45 + 1) + 6 * Math.sin(k * 1.3);
+    const xd = UX0 + (UX1 - UX0) * 0.88;
+    y += (UTGT - 4 - UTOP) * Math.max(0, 1 - Math.abs(x - xd) / 26) * dip;
+    d += (k ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+  }
+  const xe = UX0 + (UX1 - UX0) * (Math.floor(n * p) / n);
+  g = d ? d + ` L${xe.toFixed(1)} ${UTGT} L${UX0} ${UTGT} Z` : "";
+  return [d, g];
+}
+R.scene("#sChub", { from: T("chub1", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("chub1", "start"), b = T("chub2", "start");
+  const tq = W("chub2", "target", 0.1), out = W("chub2", "controlled", -0.15);
+  const p = R.clamp(0.04 + 0.78 * R.ramp(t, a, b, LIN) + 0.18 * R.ramp(t, b, tq, LIN));
+  const dip = R.ramp(t, out, out + 0.35, EIO) * (1 - R.ramp(t, out + 1.2, out + 1.8, EIO));
+  const [d, g] = uLineD(p, dip);
+  $("#uLine").setAttribute("d", d);
+  $("#uGap").setAttribute("d", g);
+  const xd = UX0 + (UX1 - UX0) * 0.88, ud = $("#uDip");
+  ud.setAttribute("cx", xd); ud.setAttribute("cy", UTOP + (UTGT - 4 - UTOP) * dip); ud.style.opacity = R.ramp(dip, 0.2, 0.5, LIN);
+  vis($("#uHigh"), t, W("chub1", "never", -0.1), 1e9, 0.3, 0.2, 10);
+  vis($("#uNo"), t, W("chub2", "without", -0.05), out, 0.3, 0.2, 10);
+  vis($("#uOut"), t, out + 0.1, 1e9, 0.3, 0.2, 10);
+  // teams build on it
+  const tm = W("chub1", "teams", -0.1);
+  const down = t > out + 0.1 && t < out + 1.6;
+  for (let k = 0; k < 4; k++) {
+    const nd = $("#uT" + k);
+    pop(nd, t, tm + k * 0.18, 0.3);
+    const L = $("#uL" + k);
+    L.style.opacity = R.ramp(t, tm + k * 0.18, tm + k * 0.18 + 0.3);
+    L.style.strokeDasharray = "10 8"; L.style.strokeDashoffset = -t * 30;
+    const hit = k === 1 || k === 3;
+    nd.className = "s58-nd" + (t > out + 0.3 ? (hit ? " bad" : " good") : t > tm + k * 0.18 + 0.3 ? " warn" : "");
+    L.style.stroke = t > out + 0.3 && hit ? "#ff4d5e" : t > tm + k * 0.18 + 0.3 ? "#6b5a2a" : "#2a3a55";
+    nd.style.transform += ` translateX(${t > out + 0.3 && hit ? jolt(t, out + 0.3, 7) : 0}px)`;
+  }
+  const ch = $("#uCh");
+  pop(ch, t, a, 0.3);
+  ch.className = "s58-nd " + (down ? "bad off" : "hot");
+  ch.style.boxShadow = down ? "" : `0 0 ${26 + 14 * Math.sin(t * 3)}px rgba(63,210,255,.35)`;
+  vis($("#uAss"), t, W("chub1", "assuming", -0.1), out, 0.3, 0.2, 10);
+  vis($("#uDn"), t, out + 0.4, 1e9, 0.3, 0.2, 10);
+  vis($("#uQ"), t, b + 0.1, 1e9, 0.4, 0.2, 30);
+} });
+
+// =============== 12 · the cost ===============
+{
+  let h = "";
+  for (let i = 0; i < 2; i++) h += `<svg class="s58-a" style="left:${i * 150}px;top:0" width="130" height="80" viewBox="0 0 200 112">${dialSvg(10 + i).replace(/id="g([AN])1\d"/g, (m0, c) => `id="k${c}${i}"`)}</svg>`;
+  h += `<div class="s58-a" id="kQm" style="left:320px;top:-6px;width:548px;height:96px;border:3px dashed rgba(255,176,32,.6);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:var(--amber)">?</div>`;
+  h += `<div class="s58-mk s58-a" style="left:320px;top:102px;color:var(--amber)">unexamined</div>`;
+  $("#kDials").innerHTML = h;
+}
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("iyi", "start", -0.05), update(t) {
+  const a = T("cost", "start");
+  vis($("#kR0"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  vis($("#kR1"), t, W("cost", "planned", -0.2), 1e9, 0.35, 0.2, 30);
+  for (let i = 0; i < 2; i++) {
+    const v = R.clamp(0.3 + 0.15 * Math.sin(t * (1.4 + i * 0.3) + i * 2));
+    const A = document.getElementById("kA" + i), N = document.getElementById("kN" + i);
+    if (A) A.setAttribute("stroke-dasharray", `${(v * 100).toFixed(1)} 100`);
+    if (N) N.setAttribute("transform", `rotate(${-90 + 180 * v} 100 100)`);
+  }
+  $("#kQm").style.opacity = 0.55 + 0.45 * Math.sin(t * 4);
+  const pl = W("cost", "planned", 0.3);
+  const blink = t > pl && Math.sin((t - pl) * 5) > 0;
+  $("#kCh").className = "s58-nd" + (t > pl ? (blink ? " bad off" : " warn") : "");
+  $("#kT").className = "s58-nd" + (t > pl ? (blink ? " bad" : " warn") : "");
+  $("#kL0").style.stroke = t > pl && blink ? "#ff4d5e" : "#2a3a55";
+  vis($("#kJ"), t, W("cost", "disrupt", -0.1), 1e9, 0.3, 0.2, 12);
+} });
+
+// =============== 13 · in your interview ===============
+R.scene("#sIyi", { from: T("iyi", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  const ws = [W("iyi", "few", -0.2), W("iyi", "slo", -0.2), W("iyi", "page", -0.2), W("iyi", "percentiles", -0.2)];
+  for (let k = 0; k < 4; k++) {
+    const r = $("#iR" + k);
+    vis(r, t, ws[k], 1e9, 0.35, 0.2, 30);
+    r.classList.toggle("ok", t > ws[k] + 0.3);
+  }
+  vis($("#iG"), t, ws[3] + 0.8, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 14 · your turn ===============
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const a = T("turn", "start");
+  vis($("#qA"), t, W("turn", "average", -0.2), 1e9, 0.35);
+  const pp = W("turn", "p99", -0.2), db = W("turn", "doubled", -0.1);
+  vis($("#qP"), t, pp, 1e9, 0.35);
+  spark($("#qAl"), t, 390, 140, 3, 1.0, 0.1, 0.5);
+  // p99: flat, then steps up to double the height above the floor
+  const up = R.ramp(t, db - 0.2, db + 0.4, EO);
+  let d = "";
+  for (let k = 0; k <= 20; k++) {
+    const x = (k / 20) * 390;
+    const lvl = k < 12 ? 0 : up * R.clamp((k - 11) / 3);
+    const y = 130 - (45 + 45 * lvl) + 6 * Math.sin(t * 2.2 + k * 0.9);
+    d += (k ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+  }
+  $("#qPl").setAttribute("d", d);
+  vis($("#qDbl"), t, db, 1e9, 0.3, 0.2, 10);
+  vis($("#qFine"), t, W("turn", "fine", -0.1), 1e9, 0.3, 0.2, 10);
+  vis($("#qH"), t, W("turn", "page", -0.2), 1e9, 0.35);
+  const yn = W("turn", "someone", 0.1);
+  ["#qY", "#qN"].forEach((s, i) => {
+    const el = $(s);
+    vis(el, t, yn + i * 0.12, 1e9, 0.3, 0.2, 20);
+    const on = t > yn + 0.4 && Math.floor((t - yn) * 1.6) % 2 === i;
+    el.style.borderColor = on ? "var(--amber)" : "";
+    el.style.color = on ? "var(--amber)" : "";
+  });
+  vis($("#qCm"), t, W("turn", "tell", -0.1), 1e9, 0.3, 0.2, 14);
+  vis($("#qNext"), t, W("turn", "comments", 0.3), 1e9, 0.4, 0.2, 20);
+} });
+
+window.EPISODE = {
+  code: "S5E08",
+  asof: "2016; read 17 Dec 2026",
+  source: "Google, Site Reliability Engineering, ch. 4 \u201cService Level Objectives\u201d and ch. 6 \u201cMonitoring Distributed Systems\u201d.",
+  poster: T("hook", "end", -0.15),
+  moods: [["hook", "neutral"], [["hook", "slow"], "problem"], ["ask", "amber"], ["you", "neutral"], [["slip", "slips"], "problem"],
+          ["name", "fix"], ["gce", "neutral"], ["chub1", "amber"], ["chub2", "fix"], ["cost", "amber"], ["iyi", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

@@ -1,0 +1,100 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.2,
+ "lines": [
+  {
+   "id": "hook",
+   "text": "Your dashboard: 400 graphs, all green. But users say the app is slow.",
+   "say": "Your dashboard: four hundred graphs, all green. But users say the app is slow.",
+   "pause": 0.3
+  },
+  {
+   "id": "ask",
+   "text": "The interviewer asks: how would you monitor this?",
+   "pause": 0.25
+  },
+  {
+   "id": "you",
+   "text": "You say: graph everything, alert on anything unusual, report the average.",
+   "pause": 0.25
+  },
+  {
+   "id": "slip",
+   "text": "Sounds thorough. Here's where it slips.",
+   "pause": 0.4
+  },
+  {
+   "id": "many",
+   "text": "Google's SRE book warns: too many indicators drown out the ones that matter.",
+   "say": "Google's S R E book warns: too many indicators drown out the ones that matter.",
+   "pause": 0.3
+  },
+  {
+   "id": "avg",
+   "text": "An average hides the slow tail. The 99th percentile shows a plausible worst case.",
+   "say": "An average hides the slow tail. The ninety-ninth percentile shows a plausible worst case.",
+   "pause": 0.3
+  },
+  {
+   "id": "page",
+   "text": "Page too often, and people skim or ignore alerts, even the real one.",
+   "pause": 0.4
+  },
+  {
+   "id": "name",
+   "text": "The fix: pick a few promises, and measure them well.",
+   "pause": 0.3
+  },
+  {
+   "id": "defs",
+   "text": "SLI: what you measure. SLO: the target. SLA: the contract, with consequences.",
+   "say": "S L I: what you measure. S L O: the target. S L A: the contract, with consequences.",
+   "pause": 0.3
+  },
+  {
+   "id": "gold",
+   "text": "Watch four golden signals: latency, traffic, errors, saturation.",
+   "pause": 0.3
+  },
+  {
+   "id": "sym",
+   "text": "Page on symptoms users feel. Keep causes for debugging.",
+   "pause": 0.35
+  },
+  {
+   "id": "gce",
+   "text": "Google Compute Engine's target: 99.95 percent available. Over 30 days, that's 21.6 minutes down.",
+   "say": "Google Compute Engine's target: ninety-nine point nine five percent available. Over thirty days, that's twenty-one point six minutes down.",
+   "pause": 0.4
+  },
+  {
+   "id": "chub1",
+   "text": "Google's global Chubby almost never failed, so teams built on it assuming it never would.",
+   "pause": 0.25
+  },
+  {
+   "id": "chub2",
+   "text": "If a quarter passes without a real failure below target, SRE stages a controlled outage.",
+   "say": "If a quarter passes without a real failure below target, S R E stages a controlled outage.",
+   "pause": 0.4
+  },
+  {
+   "id": "cost",
+   "text": "The cost: too few signals can miss real behavior. And planned outages still disrupt.",
+   "pause": 0.35
+  },
+  {
+   "id": "iyi",
+   "text": "In your interview: a few SLIs, an SLO for each. Page on symptoms. Percentiles, not averages.",
+   "say": "In your interview: a few S L Is, an S L O for each. Page on symptoms. Percentiles, not averages.",
+   "pause": 0.35
+  },
+  {
+   "id": "turn",
+   "text": "Your turn: the average is fine, but p99 doubled. Page someone? Tell me in the comments.",
+   "say": "Your turn: the average is fine, but P ninety-nine doubled. Page someone? Tell me in the comments."
+  }
+ ]
+}
