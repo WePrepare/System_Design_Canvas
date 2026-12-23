@@ -1,0 +1,22 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook", "text": "You download a film for a flight. Its licence has rules: how long, how many devices, how many renewals.", "pause": 0.3},
+    {"id": "hook2", "text": "A month later: why can't I download this again?", "pause": 0.35},
+    {"id": "ask", "text": "The interviewer asks: how do you store licences?", "pause": 0.25},
+    {"id": "you", "text": "You say: one row per licence. Update it when it changes.", "pause": 0.25},
+    {"id": "slip", "text": "Sounds right. Here's where it slips.", "pause": 0.4},
+    {"id": "brk", "text": "The row says three downloads used. How did it get to three? Each update erased the step before.", "pause": 0.4},
+    {"id": "stat", "text": "Netflix went from \u201cwhat would it take?\u201d to launch in nine months, for every member at once.", "say": "Netflix went from, what would it take, to launch in nine months, for every member at once.", "pause": 0.3},
+    {"id": "stat2", "text": "Licensing had to turn stateful, under a maze of studio rules.", "pause": 0.3},
+    {"id": "look", "text": "And they wanted to look back in time, to debug a change.", "pause": 0.4},
+    {"id": "name", "text": "This is called event sourcing. Don't store the state. Store the events that changed it.", "pause": 0.35},
+    {"id": "replay", "text": "Play them in order to rebuild the state. Replay to any point in time to debug it.", "pause": 0.35},
+    {"id": "parts", "text": "A command asks for a change. An event records it, past tense: licence renewed.", "pause": 0.4},
+    {"id": "flow", "text": "Netflix's command handler checks each change is valid for the current state. Only then are events created.", "pause": 0.4},
+    {"id": "cost", "text": "The cost: history only grows, so replays slow down. Snapshots save the state, so you replay only what's newer.", "pause": 0.35},
+    {"id": "cost2", "text": "And events are forever. Changing an old one's meaning needs versioning.", "pause": 0.4},
+    {"id": "intv", "text": "In your interview: append immutable, past-tense events. Validate commands first. Mention snapshots and versioning.", "pause": 0.4},
+    {"id": "turn", "text": "Your turn: a licence was renewed by mistake. Delete the event, or add a new one? Tell me in the comments."}
+  ]
+}

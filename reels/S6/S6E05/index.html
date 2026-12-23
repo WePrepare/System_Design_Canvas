@@ -1,0 +1,860 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S6E05 · Remember every change, not just the latest</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s65-a { position: absolute; }
+  .s65-ic { display: block; flex: none; }
+  .s65-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s65-red { color: var(--red); } .tag.s65-green { color: var(--green); } .tag.s65-amber { color: var(--amber); }
+  .tag.s65-dim { color: #7d8aa0; } .tag.s65-cyan { color: var(--cyan); } .tag.s65-violet { color: var(--violet); }
+  .tag.s65-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s65-bg { background: rgba(4,7,13,.92); }
+  .s65-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+
+  .s65-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s65-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s65-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s65-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s65-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s65-quote { font-size: 34px; font-weight: 650; line-height: 1.3; color: #dfe6f0; }
+  .s65-big { font-size: 150px; font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s65-strike { position: absolute; left: -6px; top: 52%; height: 6px; width: 0; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); }
+
+  /* a plain, generic phone app screen (our own drawing) */
+  .s65-phone { position: absolute; border-radius: 52px; background: #08101d; border: 3px solid #2a3a55; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .s65-notch { position: absolute; left: 50%; top: 16px; width: 110px; height: 26px; margin-left: -55px; border-radius: 14px; background: #04070d; }
+  .s65-poster { position: absolute; left: 26px; right: 26px; top: 64px; height: 290px; border-radius: 22px; overflow: hidden;
+    background: linear-gradient(180deg, #1b2a4a 0%, #2a2456 60%, #3b2350 100%); }
+  .s65-poster svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .s65-skel { position: absolute; left: 26px; height: 24px; border-radius: 12px; background: #1b2638; }
+  .s65-dl { position: absolute; left: 26px; right: 26px; top: 500px; height: 100px; border-radius: 24px; background: #0f1a2c; border: 2px solid #2a3a55;
+    display: flex; align-items: center; gap: 18px; padding: 0 22px; font-size: 32px; font-weight: 750; white-space: nowrap; }
+  .s65-dl.ok { border-color: rgba(61,220,132,.85); box-shadow: 0 0 26px rgba(61,220,132,.25); }
+  .s65-dl.no { border-color: rgba(255,77,94,.9); box-shadow: 0 0 26px rgba(255,77,94,.3); color: #ff8a95; }
+  .s65-ring { width: 58px; height: 58px; flex: none; }
+  .s65-ring circle { fill: none; stroke-width: 6; }
+
+  /* licence rules */
+  .s65-rule { position: absolute; left: 28px; right: 28px; height: 96px; border-radius: 20px; background: #0b1424; border: 2px solid #1e2b40;
+    display: flex; align-items: center; gap: 20px; padding: 0 24px; font-size: 34px; font-weight: 720; white-space: nowrap; }
+  .s65-rule .s65-ic { width: 44px; height: 44px; color: var(--cyan); }
+
+  /* the table row (naive) */
+  .s65-th { position: absolute; font-family: var(--mono); font-size: 22px; letter-spacing: .08em; color: var(--dim); white-space: nowrap; }
+  .s65-td { position: absolute; font-family: var(--mono); font-size: 40px; color: #dfe6f0; white-space: nowrap; }
+  .s65-cell { position: absolute; width: 150px; height: 84px; border-radius: 16px; border: 2px solid #2a3a55; background: #070d18;
+    display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 52px; font-weight: 700; color: #eef3fa; }
+  .s65-chip { position: absolute; height: 60px; border-radius: 16px; background: #0f1a2c; border: 2px solid #2a3a55; display: flex; align-items: center;
+    padding: 0 20px; gap: 12px; font-family: var(--mono); font-size: 24px; color: #dfe6f0; white-space: nowrap; }
+  .s65-chip.cy { border-color: rgba(63,210,255,.8); box-shadow: 0 0 22px rgba(63,210,255,.22); }
+  .s65-chip.gr { border-color: rgba(61,220,132,.85); box-shadow: 0 0 22px rgba(61,220,132,.22); }
+  .s65-chip.rd { border-color: rgba(255,77,94,.85); color: #ff8a95; }
+  .s65-old { position: absolute; font-family: var(--mono); font-size: 52px; font-weight: 700; color: #ff6b78; opacity: 0; }
+  .s65-slot { position: absolute; width: 270px; height: 96px; border-radius: 18px; border: 3px dashed #2a3a55; display: flex; align-items: center;
+    justify-content: center; gap: 12px; font-family: var(--mono); font-size: 24px; color: #7d8aa0; }
+  .s65-slot b { font-size: 44px; color: var(--red); font-weight: 800; }
+
+  /* stats */
+  .s65-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #1e2b40; }
+  .s65-pill { position: absolute; height: 84px; border-radius: 999px; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 30px; letter-spacing: .1em; font-weight: 700; color: #7d8aa0; }
+  .s65-sw { position: absolute; width: 150px; height: 74px; border-radius: 999px; background: #1b2638; border: 2px solid #2a3a55; }
+  .s65-sw i { position: absolute; top: 7px; left: 8px; width: 56px; height: 56px; border-radius: 50%; background: #7d8aa0; }
+  .s65-rc { position: absolute; height: 62px; border-radius: 16px; border: 2px solid rgba(255,77,94,.7); background: #140b12; display: flex; align-items: center;
+    padding: 0 20px; font-family: var(--mono); font-size: 24px; color: #ffb3ba; white-space: nowrap; }
+  svg.s65-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s65-links path, svg.s65-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+
+  /* event log */
+  .s65-ev { position: absolute; height: 90px; border-radius: 18px; background: #0d1626; border: 2px solid #26354d; display: flex; align-items: center; gap: 18px;
+    padding: 0 22px; font-size: 32px; font-weight: 720; white-space: nowrap; }
+  .s65-ev .n { font-family: var(--mono); font-size: 22px; color: var(--dim); width: 40px; flex: none; }
+  .s65-ev .s65-ic { width: 38px; height: 38px; }
+  .s65-ev.on { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.3); background: #0c1f1a; }
+  .s65-ev.cur { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.35); }
+  .s65-ev.bad { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.35); }
+  .s65-ev.ghost { border: 3px dashed #2a3a55; background: transparent; color: #4e5b70; }
+  .s65-ph { position: absolute; width: 0; height: 0; border-top: 16px solid transparent; border-bottom: 16px solid transparent; border-left: 24px solid var(--cyan);
+    filter: drop-shadow(0 0 8px var(--cyan)); }
+  .s65-fld { position: absolute; left: 30px; right: 30px; display: flex; align-items: baseline; justify-content: space-between; font-family: var(--mono); font-size: 22px; color: var(--dim); letter-spacing: .06em; }
+  .s65-fld b { font-size: 34px; color: #eef3fa; font-weight: 700; letter-spacing: 0; }
+
+  /* nodes in the flow */
+  .s65-nd { position: absolute; display: flex; align-items: center; gap: 20px; padding: 0 26px; background: #0d1626; border: 2px solid #26354d; border-radius: 22px;
+    font-size: 34px; font-weight: 760; line-height: 1.1; white-space: nowrap; }
+  .s65-nd small { display: block; font-family: var(--mono); font-size: 19px; letter-spacing: .08em; color: var(--dim); font-weight: 500; margin-top: 6px; text-transform: uppercase; }
+  .s65-nd .s65-ic { width: 48px; height: 48px; color: #8fa3c0; }
+  .s65-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.3); }
+  .s65-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.3); }
+  .s65-badge { position: absolute; width: 56px; height: 56px; border-radius: 50%; color: #061019; display: flex; align-items: center; justify-content: center; opacity: 0;
+    background: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s65-badge svg { width: 34px; height: 34px; }
+
+  /* cost */
+  .s65-row { position: absolute; left: 0; width: 400px; height: 24px; border-radius: 8px; background: #1b2638; }
+  .s65-bar { position: absolute; left: 30px; right: 30px; height: 26px; border-radius: 13px; background: #1b2638; overflow: hidden; }
+  .s65-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 13px; }
+
+  /* checklist */
+  .s65-cr { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 26px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s65-cr .s65-rt b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; }
+  .s65-cr .s65-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 21px; letter-spacing: .07em; color: var(--dim); margin-top: 8px; text-transform: uppercase; }
+  .s65-cr.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s65-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s65-cr.ok .s65-chk { background: var(--green); border-color: var(--green); }
+  .s65-chk svg { width: 38px; height: 38px; }
+  .s65-yn { position: absolute; width: 440px; height: 130px; border-radius: 26px; border: 3px solid #2a3a55; background: #0d1626;
+    display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 850; color: #4e5b70; white-space: nowrap; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: a film for a flight; a licence with rules; a month later, "why?" -->
+<section class="scene" id="sHook">
+  <div class="kicker s65-a" id="hK" style="left:0;top:0">A film for a flight</div>
+  <div class="s65-phone" id="hP" style="left:0;top:70px;width:400px;height:760px">
+    <div class="s65-notch"></div>
+    <div class="s65-poster"><svg viewBox="0 0 348 290" preserveAspectRatio="none">
+      <circle cx="250" cy="96" r="38" fill="#ffb020" opacity=".8"/>
+      <path d="M0 290 L0 210 L80 140 L140 196 L210 120 L348 236 L348 290 Z" fill="#101a33"/>
+      <path d="M0 290 L0 250 L110 200 L190 246 L270 206 L348 260 L348 290 Z" fill="#0a1124"/></svg></div>
+    <div class="s65-skel" style="top:384px;width:250px"></div>
+    <div class="s65-skel" style="top:426px;width:170px;height:20px;background:#141e2f"></div>
+    <div class="s65-dl" id="hDl"><svg class="s65-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" stroke="#1e2b40"/><circle id="hRing" cx="30" cy="30" r="24" stroke="#3fd2ff" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+      <g id="hRingIc"></g></svg><span id="hDlT">Download</span></div>
+    <div class="s65-a" id="hPlane" style="left:26px;top:630px;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:22px;letter-spacing:.1em;color:var(--cyan)">
+      <span class="s65-ic" data-i="plane" style="width:44px;height:44px"></span>READY FOR THE FLIGHT</div>
+  </div>
+  <div class="s65-card" id="hLic" style="left:440px;top:70px;width:500px;height:560px">
+    <div class="s65-a" style="left:30px;top:28px;display:flex;align-items:center;gap:14px"><span class="s65-ic" data-i="key" style="width:40px;height:40px;color:var(--amber)"></span><span class="s65-mk" style="color:var(--amber)">the licence</span></div>
+    <div class="s65-rule" id="hR0" style="top:100px"><span class="s65-ic" data-i="clock"></span>How long it lasts</div>
+    <div class="s65-rule" id="hR1" style="top:216px"><span class="s65-ic" data-i="phone"></span>How many devices</div>
+    <div class="s65-rule" id="hR2" style="top:332px"><span class="s65-ic" data-i="renew"></span>How many renewals</div>
+    <div class="tag s65-amber s65-a" id="hStudio" style="left:28px;top:466px">varies by studio</div>
+  </div>
+  <div class="s65-card" id="hMon" style="left:440px;top:670px;width:500px;height:160px">
+    <div class="s65-a" id="hCal" style="left:30px;top:30px;width:100px;height:100px"></div>
+    <div class="s65-a" style="left:156px;top:38px;font-size:44px;font-weight:800">A month later</div>
+    <div class="s65-a s65-mk" style="left:158px;top:100px;font-size:20px">you want it again</div>
+  </div>
+  <div class="bubble s65-a" id="hQ" style="left:0;top:880px;width:940px;min-height:190px"><span class="who" style="color:var(--cyan)">YOU · TO SUPPORT</span><span id="hQt"></span></div>
+</section>
+
+<!-- 2 · the interview, the naive answer, where it slips -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s65-a" id="bQ" style="left:0;top:0;width:820px;min-height:186px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s65-a" id="bY" style="right:0;top:206px;width:780px;min-height:186px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <div class="tag s65-green s65-a" id="bOk" style="right:0;top:412px">✓ sounds right</div>
+  <div class="tag s65-solid s65-a" id="bOurs" style="left:0;top:412px">our example</div>
+  <div class="s65-card" id="aT" style="left:0;right:0;top:480px;height:260px">
+    <div class="s65-a" style="left:30px;top:24px;display:flex;align-items:center;gap:12px"><span class="s65-ic" data-i="db" style="width:34px;height:34px;color:#8fa3c0"></span><span class="s65-mk">table · licences · one row each</span></div>
+    <div class="s65-th" style="left:40px;top:86px">id</div>
+    <div class="s65-th" style="left:230px;top:86px">downloads_used</div>
+    <div class="s65-th" style="left:640px;top:86px">expires</div>
+    <div class="s65-td" id="aId" style="left:40px;top:150px">L-1</div>
+    <div class="s65-cell" id="aCell" style="left:230px;top:136px"><span id="aVal"></span></div>
+    <div class="s65-td" style="left:640px;top:150px;color:#7d8aa0">…</div>
+  </div>
+  <div class="code s65-a" id="aSql" style="left:0;right:0;top:780px;font-size:30px;padding:24px 30px;line-height:1.5"></div>
+  <div class="s65-chip cy" id="aIns" style="left:420px;top:620px">INSERT</div>
+  <div class="s65-chip cy" id="aU1">UPDATE → 2</div>
+  <div class="s65-chip cy" id="aU2">UPDATE → 3</div>
+  <div class="s65-old" id="aO1">1</div>
+  <div class="s65-old" id="aO2">2</div>
+  <div class="s65-a s65-mk" id="aHl" style="left:0;top:778px">how did it get to 3?</div>
+  <div class="s65-slot" id="aS0" style="left:0;top:820px"><b>?</b></div>
+  <div class="s65-slot" id="aS1" style="left:335px;top:820px"><b>?</b></div>
+  <div class="s65-slot" id="aS2" style="left:670px;top:820px"><b>?</b></div>
+  <div class="tag s65-red s65-bg s65-a" id="aLost" style="left:0;top:936px">overwritten · no history</div>
+  <div class="s65-a" id="aQ" style="left:0;top:1010px;width:940px;font-size:27px;line-height:1.4;color:#9aa7bb">Netflix's post: <span style="color:#dfe6f0">“once the data is mutated you lose valuable context to the cause of the change and what the previous state was”</span></div>
+</section>
+
+<!-- 3 · Netflix: nine months, every member at once; stateful; a maze of rules -->
+<section class="scene" id="sStat">
+  <div class="kicker s65-a" id="tK" style="left:0;top:0">Netflix · downloads</div>
+  <div class="tag s65-dim s65-a" style="right:0;top:-6px">as the posts describe</div>
+  <div class="s65-card hot" id="tA" style="left:0;right:0;top:70px;height:380px">
+    <div class="s65-a s65-big c-cyan" id="tNine" style="left:40px;top:36px">9</div>
+    <div class="s65-a" id="tMo" style="left:150px;top:62px;font-size:60px;font-weight:800">months</div>
+    <div class="s65-a" style="left:152px;top:140px;font-size:28px;color:#9aa7bb;white-space:nowrap">from <span style="color:#dfe6f0">“what would it take?”</span> to launch</div>
+    <div class="s65-bar" style="top:236px"><i id="tBar" style="background:var(--cyan);box-shadow:0 0 14px var(--cyan)"></i></div>
+    <div class="s65-a s65-mk" style="left:30px;top:286px">early 2016</div>
+    <div class="s65-a s65-mk" id="tEnd" style="right:30px;top:286px">late nov 2016 · launch</div>
+  </div>
+  <div class="s65-card" id="tB" style="left:0;right:0;top:490px;height:400px">
+    <div class="s65-a s65-mk" style="left:30px;top:26px">members</div>
+    <div id="tDots"></div>
+    <div class="tag s65-green s65-bg s65-a" id="tOnce" style="left:30px;top:320px">every member · worldwide · at the same time</div>
+  </div>
+  <div class="s65-card bad" id="tC" style="left:0;right:0;top:70px;height:320px">
+    <div class="s65-a s65-mk" style="left:30px;top:26px;color:var(--red)">the licensing service</div>
+    <div class="s65-pill" id="tP0" style="left:30px;top:90px;width:300px">STATELESS</div>
+    <div class="s65-sw" id="tSw" style="left:395px;top:95px"><i id="tKnob"></i></div>
+    <div class="s65-pill" id="tP1" style="left:610px;top:90px;width:270px">STATEFUL</div>
+    <div class="s65-a" id="tCq" style="left:30px;top:210px;width:870px;font-size:28px;line-height:1.4;color:#9aa7bb">needed <span style="color:#dfe6f0">“when all of our existing systems were stateless”</span></div>
+  </div>
+  <div class="s65-card" id="tD" style="left:0;right:0;top:430px;height:560px">
+    <div class="s65-a" style="left:30px;top:26px;font-size:42px;font-weight:800">“a maze of restrictions”</div>
+    <div class="s65-a s65-mk" style="left:32px;top:92px">studio rules</div>
+    <svg class="s65-links" width="940" height="560"><path id="tMz" d="M120 201 L 120 270 L 450 270 L 450 201 L 770 201 L 770 300 L 860 300 L 860 381 L 780 381 L 600 381 L 600 300 L 250 300 L 250 381 L 250 471 L 560 471" style="stroke:#ff4d5e;stroke-width:4;opacity:.7"/></svg>
+    <div class="s65-rc" id="tR0" style="left:40px;top:170px">per device</div>
+    <div class="s65-rc" id="tR1" style="left:370px;top:170px">per member</div>
+    <div class="s65-rc" id="tR2" style="left:680px;top:170px">downloads</div>
+    <div class="s65-rc" id="tR3" style="left:700px;top:350px">renewals</div>
+    <div class="s65-rc" id="tR4" style="left:160px;top:350px">differ by studio</div>
+    <div class="s65-rc" id="tR5" style="left:480px;top:440px">they change</div>
+  </div>
+</section>
+
+<!-- 4 · what they wanted: look back in time -->
+<section class="scene" id="sLook">
+  <div class="kicker problem s65-a" style="left:0;top:0">What they wanted</div>
+  <svg class="s65-a" id="lDial" width="440" height="440" viewBox="0 0 440 440" style="left:250px;top:40px">
+    <circle cx="220" cy="220" r="190" fill="#0b1220" stroke="#26354d" stroke-width="4"/>
+    <g id="lTicks"></g>
+    <path id="lArc" fill="none" stroke="#ff4d5e" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+    <line id="lHand" x1="220" y1="220" x2="220" y2="70" stroke="#eef3fa" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="220" cy="220" r="14" fill="#eef3fa"/>
+  </svg>
+  <div class="s65-a s65-mk" id="lRw" style="left:0;top:500px;width:940px;text-align:center;font-size:24px;color:var(--red)">◀◀ rewind the licence</div>
+  <div class="s65-card bad" id="lQ" style="left:0;right:0;top:570px;height:300px">
+    <div class="s65-a s65-quote" style="left:36px;right:36px;top:34px">“Given the longevity of the data, we wanted the ability to <span id="lHi">look back in time</span> to <span id="lHi2">debug a change in state</span>.”</div>
+    <div class="s65-a s65-mk" style="left:36px;top:232px">— Netflix's post</div>
+  </div>
+  <div class="s65-a" id="lDoc" style="left:0;top:910px;width:940px;display:flex;gap:18px;align-items:center;font-family:var(--mono);font-size:23px;letter-spacing:.06em;color:#9aa7bb;white-space:nowrap">
+    DOCUMENT DATABASE: <span class="tag s65-green">flexible</span><span class="tag s65-red">not traceable</span></div>
+</section>
+
+<!-- 5 · the concept: event sourcing; replay -->
+<section class="scene" id="sName">
+  <div class="kicker fix s65-a" style="left:0;top:0">This is called</div>
+  <div class="s65-a" id="nH" style="left:0;top:44px;font-size:104px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--green);text-shadow:0 0 40px rgba(61,220,132,.35);white-space:nowrap">Event sourcing</div>
+  <div class="s65-a s65-mk" id="nLogL" style="left:44px;top:196px;color:var(--green)">event log · append-only</div>
+  <div id="nLog"></div>
+  <div class="s65-ph" id="nPh"></div>
+  <div class="s65-card" id="nAgg" style="left:600px;top:236px;width:340px;height:420px">
+    <div class="s65-a s65-mk" id="nAggL" style="left:30px;top:26px">stored state</div>
+    <div class="s65-a s65-mk" style="left:30px;top:100px;font-size:20px">downloads used</div>
+    <div class="s65-a" id="nAggN" style="left:30px;top:132px;font-size:120px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums">3</div>
+    <i class="s65-strike" id="nAggS" style="left:20px;top:190px;height:8px"></i>
+    <div class="s65-a s65-mk" style="left:30px;top:282px;font-size:20px">status</div>
+    <div class="s65-a" id="nAggT" style="left:30px;top:316px;font-size:40px;font-weight:800">ACTIVE</div>
+  </div>
+  <div class="tag s65-green s65-bg s65-a" id="nReb" style="left:600px;top:676px;font-size:20px;white-space:nowrap">rebuilt, not stored</div>
+  <div class="tag s65-cyan s65-bg s65-a" id="nAsOf" style="left:600px;top:736px;font-size:20px;white-space:nowrap">as of event #4</div>
+  <div class="tag s65-solid s65-a" id="nOurs" style="right:0;top:-6px">our example</div>
+  <div class="s65-a" id="nQ0" style="left:0;top:930px;width:940px;font-size:27px;line-height:1.4;color:#9aa7bb">Netflix's post: <span style="color:#dfe6f0">“Instead of persisting the data model itself, you persist the events that lead to a change in the data.”</span></div>
+  <div class="s65-a" id="nQ1" style="left:0;top:930px;width:940px;font-size:27px;line-height:1.4;color:#9aa7bb">Events <span style="color:#dfe6f0">“played in order, building up an aggregate view”</span>. Replaying to any point in time: <span style="color:#dfe6f0">“an excellent debugging tool”</span>.</div>
+</section>
+
+<!-- 6 · three parts: command, event, aggregate -->
+<section class="scene" id="sParts">
+  <div class="kicker fix s65-a" style="left:0;top:0">Three parts</div>
+  <div class="tag s65-dim s65-a" style="right:0;top:-6px">as the posts describe</div>
+  <div class="s65-card hot" id="pC" style="left:0;right:0;top:70px;height:250px">
+    <div class="s65-a s65-mk" style="left:32px;top:26px;color:var(--cyan)">command · a request</div>
+    <div class="s65-a" id="pCt" style="left:32px;top:82px;font-size:62px;font-weight:800;white-space:nowrap"></div>
+    <div class="s65-a s65-mk" style="left:32px;top:184px;font-size:20px">asks for a change · checked before it happens</div>
+  </div>
+  <svg class="s65-links" width="940" height="1180"><path id="pL0" d="M470 320 L 470 400" style="stroke-dasharray:10 10"/><path id="pL1" d="M470 680 L 470 760" style="stroke-dasharray:10 10"/></svg>
+  <div class="s65-chip cy" id="pFly" style="font-size:26px">renew licence</div>
+  <div class="s65-card" id="pE" style="left:0;right:0;top:400px;height:280px">
+    <div class="s65-a s65-mk" style="left:32px;top:26px;color:var(--green)">event · a fact</div>
+    <div class="s65-a" id="pEt" style="left:32px;top:84px;font-size:62px;font-weight:800;white-space:nowrap">Licence renew<span id="pEd">ed</span></div>
+    <div class="s65-a" id="pLock" style="right:36px;top:76px;width:84px;height:84px;border-radius:50%;background:#0c1f1a;border:3px solid var(--green);display:flex;align-items:center;justify-content:center"><span class="s65-ic" data-i="lock" style="width:46px;height:46px;color:var(--green)"></span></div>
+    <div class="s65-a s65-mk" id="pEs" style="left:32px;top:190px;font-size:20px">past tense · immutable · never edited</div>
+  </div>
+  <div class="s65-card" id="pA" style="left:0;right:0;top:760px;height:280px">
+    <div class="s65-a s65-mk" style="left:32px;top:26px">aggregate · the current state</div>
+    <div id="pMini"></div>
+    <div class="s65-a" style="left:560px;top:96px;font-size:44px;color:var(--green)">→</div>
+    <div class="s65-a" id="pBox" style="left:630px;top:80px;width:270px;height:120px;border-radius:18px;border:2px solid rgba(61,220,132,.8);background:#0c1f1a;display:flex;flex-direction:column;justify-content:center;padding:0 22px">
+      <span class="mono" style="font-size:18px;letter-spacing:.1em;color:var(--dim)">LICENCE L-1</span><span style="font-size:36px;font-weight:800">renewed</span></div>
+    <div class="s65-a s65-mk" style="left:32px;top:222px;font-size:20px">built from the stream of events</div>
+  </div>
+</section>
+
+<!-- 7 · how Netflix did it: the five-step flow -->
+<section class="scene" id="sFlow">
+  <div class="kicker fix s65-a" style="left:0;top:0">How Netflix did it</div>
+  <div class="tag s65-dim s65-a" style="right:0;top:-6px">as episode 2 describes</div>
+  <svg class="s65-links" width="940" height="1180" id="fSvg">
+    <path id="fL0" d="M200 166 L 200 230"/><path id="fL1" d="M200 336 L 200 400"/><path id="fL2" d="M200 506 L 200 570"/>
+    <path id="fL3" d="M200 676 L 200 740"/><path id="fL4" d="M200 846 L 200 910"/>
+  </svg>
+  <div id="fNodes"></div>
+  <div class="s65-chip cy" id="fCmd" style="font-size:22px;height:52px">renew licence</div>
+  <div class="s65-chip gr" id="fEv" style="font-size:22px;height:52px">licence renewed</div>
+  <div class="s65-badge" id="fOk" data-i="check"></div>
+  <div id="fSlots"></div>
+</section>
+
+<!-- 8 · what it costs: replay grows, snapshots; events are forever, versioning -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s65-a" style="left:0;top:0">What it costs</div>
+  <div class="tag s65-solid s65-a" style="right:0;top:-6px">our explanation</div>
+  <div class="s65-a s65-mk" style="left:0;top:64px">history only grows</div>
+  <div id="cRows"></div>
+  <div class="s65-a" id="cSnap" style="left:0;width:400px;height:40px;border-radius:10px;background:rgba(61,220,132,.16);border:2px solid var(--green);display:flex;align-items:center;gap:10px;padding:0 12px;font-family:var(--mono);font-size:19px;letter-spacing:.1em;color:var(--green)">
+    <span class="s65-ic" data-i="camera" style="width:26px;height:26px"></span>SNAPSHOT · SAVED STATE</div>
+  <div class="s65-ph" id="cPh" style="border-left-color:var(--amber);filter:drop-shadow(0 0 8px var(--amber))"></div>
+  <div class="s65-card" id="cA" style="left:460px;top:100px;width:480px;height:220px">
+    <div class="s65-a" style="left:30px;top:26px;font-size:34px;font-weight:800">Replay from the start</div>
+    <div class="s65-bar" style="top:100px"><i id="cAb" style="background:var(--amber)"></i></div>
+    <div class="tag s65-red s65-bg s65-a" id="cSlow" style="left:30px;top:150px">⏳ slower and slower</div>
+  </div>
+  <div class="s65-card" id="cB" style="left:460px;top:350px;width:480px;height:220px">
+    <div class="s65-a" style="left:30px;top:26px;font-size:34px;font-weight:800">From a snapshot</div>
+    <div class="s65-bar" style="top:100px"><i id="cBb" style="background:var(--green)"></i></div>
+    <div class="tag s65-green s65-bg s65-a" id="cFast" style="left:30px;top:150px">only what's newer</div>
+  </div>
+  <div class="s65-card" id="cV" style="left:460px;top:600px;width:480px;height:330px">
+    <div class="s65-a" style="left:30px;top:26px;font-size:34px;font-weight:800">Events are forever</div>
+    <div class="s65-ev" id="cOld" style="left:30px;top:96px;width:420px;height:80px;font-size:28px"><span class="s65-ic" data-i="lock" style="color:var(--amber);width:32px;height:32px"></span>Licence renewed<span class="mono" id="cVer" style="margin-left:auto;font-size:22px;color:var(--amber)">v1</span></div>
+    <div class="s65-a s65-mk" id="cMean" style="left:30px;top:196px;font-size:20px">its meaning changes?</div>
+    <div class="tag s65-amber s65-bg s65-a" id="cVTag" style="left:30px;top:246px">→ versioning</div>
+  </div>
+  <div class="s65-a s65-mk" id="cNote" style="left:0;top:980px;width:940px;font-size:21px;line-height:1.6;white-space:normal;color:#8f9bb0">Netflix's episode 2: the next post covers snapshotting and data versioning</div>
+</section>
+
+<!-- 9 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s65-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s65-a" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:44px">Audit trail? “Why is it in this state?”</div>
+  <div class="s65-cr" id="iR1" style="top:180px"><span class="s65-chk" data-i="check"></span><span class="s65-rt"><b>Append immutable events</b><i>past tense · append-only · derive the state</i></span></div>
+  <div class="s65-cr" id="iR2" style="top:400px"><span class="s65-chk" data-i="check"></span><span class="s65-rt"><b>Validate commands first</b><i>against the current state</i></span></div>
+  <div class="s65-cr" id="iR3" style="top:620px"><span class="s65-chk" data-i="check"></span><span class="s65-rt"><b>Snapshots + versioning</b><i>fast rebuilds · events that evolve</i></span></div>
+</section>
+
+<!-- 10 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s65-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s65-solid s65-a" style="right:0;top:-6px">practice question</div>
+  <div id="qLog"></div>
+  <div class="tag s65-red s65-bg s65-a" id="qMis" style="left:620px;top:298px">by mistake</div>
+  <div class="h2 s65-a" id="qH" style="left:0;right:0;top:520px;font-size:60px">Delete the event, or <span class="c-amber">add a new one</span>?</div>
+  <div class="s65-yn" id="qY" style="left:0;top:700px">DELETE #3?</div>
+  <div class="s65-yn" id="qN" style="left:500px;top:700px">ADD #4?</div>
+  <div class="tag s65-solid s65-a" id="qCm" style="left:0;top:880px">tell me in the comments</div>
+  <div class="s65-a" id="qNext" style="left:0;right:0;top:980px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S6E07</div><div style="font-size:44px;font-weight:750;margin-top:10px">Consistent across the planet</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  plane: SV('<path d="M21 15.5l-8-4.5V5.5a1.5 1.5 0 00-3 0V11l-8 4.5V17l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-4.5l8 2.5z"/>'),
+  key: SV('<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/>'),
+  clock: SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  phone: SV('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'),
+  renew: SV('<path d="M20 11a8 8 0 00-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0014.5 4.5L20 16M20 20v-4h-4"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>'),
+  lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/>'),
+  camera: SV('<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  down: SV('<path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/>'),
+  play: SV('<path d="M7 5l12 7-12 7z"/>'),
+  close: SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  cog: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'),
+  shield: SV('<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  bolt: SV('<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>'),
+  cal: SV('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function fly(el, t, a, b, x0, y0, x1, y1, arc = 0) {
+  const p = R.ramp(t, a, b, EIO);
+  place(el, R.lerp(x0, x1, p), R.lerp(y0, y1, p) - arc * Math.sin(Math.PI * p));
+  return p;
+}
+function flash(t, a, dur = 0.6) { return t > a && t < a + dur ? 1 - (t - a) / dur : 0; }
+function jolt(t, a, amt = 8, dur = 0.5) { return t > a && t < a + dur ? Math.sin(t * 50) * amt * (1 - (t - a) / dur) : 0; }
+function glowText(el, on, rgb) { el.style.color = on ? `rgb(${rgb})` : ""; el.style.textShadow = on ? `0 0 16px rgba(${rgb},.6)` : ""; }
+
+// =============== 1 · hook ===============
+const RING_L = 2 * Math.PI * 24;
+R.scene("#sHook", { from: 0, to: T("ask", "start", -0.05), fadeIn: 0.25, update(t) {
+  vis($("#hK"), t, 0.05, 1e9, 0.4);
+  vis($("#hP"), t, 0.05, 1e9, 0.45, 0.2, 40);
+  const dl = W("hook", "download", -0.05), fl = W("hook", "flight", -0.05);
+  const p = R.ramp(t, dl, fl + 0.1, EIO);
+  const mo = W("hook2", "month", -0.1), dn = W("hook2", "download", -0.3);
+  const done = t > fl + 0.1;
+  const no = t > dn;
+  $("#hRing").style.strokeDasharray = `${RING_L}`;
+  $("#hRing").style.strokeDashoffset = `${RING_L * (1 - (no ? 1 : p))}`;
+  $("#hRing").style.stroke = no ? "#ff4d5e" : done ? "#3ddc84" : "#3fd2ff";
+  $("#hRingIc").innerHTML = `<g transform="translate(18 18)" style="color:${no ? "#ff4d5e" : done ? "#3ddc84" : "#3fd2ff"}">${(no ? ICON.close : done ? ICON.check : ICON.down).replace("<svg ", '<svg width="24" height="24" ')}</g>`;
+  $("#hDlT").textContent = no ? "Can't download" : done ? "Downloaded" : t > dl ? "Downloading…" : "Download";
+  $("#hDl").className = "s65-dl" + (no ? " no" : done ? " ok" : "");
+  $("#hDl").style.transform = `translateX(${jolt(t, dn + 0.05, 10)}px) scale(${1 + 0.05 * flash(t, fl + 0.1, 0.4)})`;
+  vis($("#hPlane"), t, fl, 1e9, 0.35, 0.2, 14);
+  $("#hPlane").style.opacity *= t > mo ? 0.35 : 1;
+  // the licence and its rules
+  vis($("#hLic"), t, W("hook", "licence", -0.25), 1e9, 0.35, 0.2, 30);
+  pop($("#hR0"), t, W("hook", "long", -0.25));
+  pop($("#hR1"), t, W("hook", "devices", -0.25));
+  pop($("#hR2"), t, W("hook", "renewals", -0.25));
+  pop($("#hStudio"), t, W("hook", "renewals", 0.45));
+  // a month later
+  vis($("#hMon"), t, mo - 0.1, 1e9, 0.35, 0.2, 24);
+  const pages = Math.floor(R.clamp((t - mo) / 0.9) * 6);
+  $("#hCal").innerHTML = `<div style="position:absolute;inset:0;color:var(--amber)">${ICON.cal}</div>` +
+    `<div style="position:absolute;left:22px;right:22px;top:${46 + (t > mo && pages < 6 ? (Math.sin(t * 20) * 4) : 0)}px;height:6px;border-radius:3px;background:var(--amber);opacity:${t > mo ? 0.8 : 0}"></div>`;
+  $("#hCal").style.transform = `rotate(${t > mo && t < mo + 0.9 ? Math.sin(t * 30) * 4 : 0}deg)`;
+  // the question
+  vis($("#hQ"), t, W("hook2", "why", -0.3), 1e9, 0.3, 0.2, 24);
+  R.type($("#hQt"), "Why can't I download this again?", R.ramp(t, W("hook2", "why", -0.1), T("hook2", "end", -0.1), LIN));
+} });
+
+// =============== 2 · interview + the naive row + where it slips ===============
+const qText = "How do you store licences?";
+const yText = "One row per licence. Update it when it changes.";
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("stat", "start", -0.05), update(t) {
+  vis($("#bQ"), t, T("ask", "start", -0.05), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", 0.05), T("ask", "end", -0.1), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "one", -0.1), T("you", "end", -0.1), LIN));
+  // the table appears with the question; the row is inserted on "row"
+  vis($("#aT"), t, W("ask", "store", -0.2), 1e9, 0.35, 0.2, 30);
+  const rw = W("you", "row", -0.1), up = W("you", "update", -0.05), ch = W("you", "changes", -0.1);
+  const ins = $("#aIns");
+  ins.style.opacity = R.ramp(t, rw - 0.2, rw) * (1 - R.ramp(t, rw + 0.35, rw + 0.5));
+  place(ins, R.lerp(560, 410, R.ramp(t, rw - 0.2, rw + 0.2, EO)), 640);
+  let v = t > rw + 0.1 ? "1" : "";
+  // two UPDATEs: each overwrites the cell; the old value falls away
+  const ups = [[$("#aU1"), $("#aO1"), up, "2", "1"], [$("#aU2"), $("#aO2"), ch, "3", "2"]];
+  ups.forEach(([U, O, a, nv, ov]) => {
+    const p = fly(U, t, a - 0.1, a + 0.3, 690, 650, 400, 650, 0);
+    U.style.opacity = R.ramp(t, a - 0.15, a - 0.05) * (1 - R.ramp(t, a + 0.3, a + 0.45));
+    if (t > a + 0.3) v = nv;
+    const f = R.ramp(t, a + 0.3, a + 1.2, R.ease.in);
+    place(O, 280, 618 + f * 130);
+    O.style.opacity = t > a + 0.3 ? (1 - f) * 0.9 : 0;
+    O.style.transform = `rotate(${f * 25}deg)`;
+    void p;
+  });
+  $("#aVal").textContent = v;
+  const hw0 = W("brk", "how", -0.15);
+  vis($("#aSql"), t, up - 0.1, hw0 + 0.1, 0.3, 0.3, 20);
+  const n2 = t > ch + 0.3 ? 3 : 2;
+  const sqlTxt = ["UPDATE licences", `SET downloads_used = ${n2}`, "WHERE id = 'L-1';"];
+  const typed = R.ramp(t, up - 0.05, up + 0.5, LIN);
+  const full = sqlTxt.join("\n"), nT = Math.round(full.length * typed);
+  let shown = full.slice(0, nT);
+  shown = shown.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/^UPDATE/m, '<span class="k">UPDATE</span>').replace(/^SET/m, '<span class="k">SET</span>').replace(/^WHERE/m, '<span class="k">WHERE</span>')
+    .replace(/= (\d)/, '= <span class="n">$1</span>').replace(/'L-1'/, '<span class="s">\'L-1\'</span>');
+  const old = t > ch + 0.3 ? 2 : 1;
+  const cm = t > up + 0.5 ? `\n<span class="c" style="color:${flash(t, ch + 0.3, 0.6) ? "#ff6b78" : "#ff4d5e"}">-- the old ${old} is gone</span>` : "";
+  $("#aSql").innerHTML = shown + cm;
+  const cell = $("#aCell");
+  const hit = Math.max(flash(t, up + 0.3, 0.5), flash(t, ch + 0.3, 0.5), flash(t, rw + 0.1, 0.5));
+  const three = W("brk", "three", -0.1);
+  cell.style.borderColor = t > three ? "var(--red)" : hit ? "var(--cyan)" : "";
+  cell.style.boxShadow = t > three ? "0 0 30px rgba(255,77,94,.45)" : hit ? `0 0 ${30 * hit}px rgba(63,210,255,.7)` : "";
+  cell.style.transform = `scale(${1 + 0.12 * Math.max(hit, flash(t, three, 0.5))})`;
+  // sounds right ... slips
+  vis($("#bOk"), t, W("slip", "sounds", -0.05), 1e9, 0.25, 0.2, 14);
+  const sl = W("slip", "slips", -0.1);
+  if (t > sl) $("#bOk").style.opacity = 0.3;
+  pop($("#bOurs"), t, sl + 0.2, 0.3);
+  // how did it get to three?
+  const hw = W("brk", "how", -0.15), er = W("brk", "erased", -0.1);
+  vis($("#aHl"), t, hw, 1e9, 0.3, 0.2, 10);
+  ["#aS0", "#aS1", "#aS2"].forEach((s, i) => {
+    const el = $(s);
+    pop(el, t, hw + 0.1 + i * 0.12, 0.3);
+    el.style.borderColor = t > er ? "rgba(255,77,94,.75)" : "";
+    el.querySelector("b").style.opacity = 0.55 + 0.45 * Math.sin(t * 6 + i);
+  });
+  pop($("#aLost"), t, er + 0.1, 0.3);
+  vis($("#aQ"), t, W("brk", "each", -0.1), 1e9, 0.35, 0.2, 16);
+} });
+
+// =============== 3 · Netflix: the stakes ===============
+{
+  let h = "";
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 15; c++) h += `<div class="s65-dot" id="tm${r}_${c}" style="left:${70 + c * 57}px;top:${110 + r * 52}px"></div>`;
+  $("#tDots").innerHTML = h;
+}
+R.scene("#sStat", { from: T("stat", "start", -0.05), to: T("look", "start", -0.05), update(t) {
+  const a = T("stat", "start"), s2 = T("stat2", "start", -0.1);
+  vis($("#tA"), t, a - 0.05, s2, 0.35, 0.3, 30);
+  const nine = W("stat", "nine", -0.1), launch = W("stat", "launch", -0.1);
+  $("#tBar").style.width = `${100 * R.ramp(t, W("stat", "from", 0), launch + 0.2, EIO)}%`;
+  $("#tNine").style.opacity = R.ramp(t, nine, nine + 0.15);
+  $("#tNine").style.transform = `scale(${0.6 + 0.4 * R.ramp(t, nine, nine + 0.35, R.ease.back)})`;
+  $("#tMo").style.opacity = R.ramp(t, nine + 0.1, nine + 0.35);
+  glowText($("#tEnd"), t > launch + 0.2, "63,210,255");
+  // every member, at the same time
+  vis($("#tB"), t, W("stat", "for", -0.3), s2, 0.35, 0.3, 30);
+  const ev = W("stat", "every", -0.05);
+  const fl = flash(t, ev, 0.8);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 15; c++) {
+    const d = $(`#tm${r}_${c}`);
+    const on = t > ev;
+    d.style.background = on ? "var(--green)" : "#1e2b40";
+    d.style.boxShadow = on ? `0 0 ${10 + 18 * fl}px rgba(61,220,132,${0.5 + 0.4 * fl})` : "";
+    d.style.transform = `scale(${on ? 1 + 0.5 * fl + 0.08 * Math.sin(t * 4 + r + c * 0.7) : 0.9})`;
+  }
+  pop($("#tOnce"), t, W("stat", "once", -0.1), 0.3);
+  // stateless -> stateful
+  vis($("#tC"), t, s2, 1e9, 0.35, 0.2, 30);
+  const sf = W("stat2", "stateful", -0.15);
+  const k = R.ramp(t, sf, sf + 0.35, EIO);
+  $("#tKnob").style.left = `${8 + k * 76}px`;
+  $("#tKnob").style.background = k > 0.5 ? "var(--red)" : "#7d8aa0";
+  $("#tSw").style.borderColor = k > 0.5 ? "var(--red)" : "";
+  $("#tP0").style.opacity = 1 - 0.55 * k;
+  const P1 = $("#tP1");
+  P1.style.color = k > 0.5 ? "var(--red)" : ""; P1.style.borderColor = k > 0.5 ? "var(--red)" : "";
+  P1.style.boxShadow = k > 0.5 ? "0 0 30px rgba(255,77,94,.35)" : "";
+  vis($("#tCq"), t, sf + 0.3, 1e9, 0.3, 0.2, 10);
+  // the maze of studio rules
+  const mz = W("stat2", "maze", -0.2);
+  vis($("#tD"), t, Math.min(mz, s2 + 0.5), 1e9, 0.35, 0.2, 30);
+  const path = $("#tMz"), L = path.getTotalLength();
+  path.style.strokeDasharray = `${L}`;
+  path.style.strokeDashoffset = `${L * (1 - R.ramp(t, mz, mz + 1.6, LIN))}`;
+  for (let i = 0; i < 6; i++) {
+    const el = $("#tR" + i);
+    pop(el, t, mz + 0.05 + i * 0.16, 0.3);
+    if (t > mz + 0.4) el.style.transform += ` translateY(${Math.sin(t * 3 + i * 1.7) * 4}px)`;
+  }
+} });
+
+// =============== 4 · look back in time ===============
+{
+  let g = "";
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    g += `<line x1="${220 + Math.sin(a) * 160}" y1="${220 - Math.cos(a) * 160}" x2="${220 + Math.sin(a) * 178}" y2="${220 - Math.cos(a) * 178}" stroke="#3a4d6c" stroke-width="5" stroke-linecap="round"/>`;
+  }
+  $("#lTicks").innerHTML = g;
+}
+R.scene("#sLook", { from: T("look", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const a = T("look", "start");
+  vis($("#lDial"), t, a - 0.05, 1e9, 0.35, 0.2, 20);
+  // the hand sweeps backwards, leaving a red trail
+  const sweep = R.ramp(t, a + 0.2, T("look", "end", 0.3), R.ease.inOut) * 300;
+  const ang = -sweep * Math.PI / 180;
+  $("#lHand").setAttribute("x2", 220 + Math.sin(ang) * 150);
+  $("#lHand").setAttribute("y2", 220 - Math.cos(ang) * 150);
+  if (sweep > 1) {
+    const r = 120, large = sweep > 180 ? 1 : 0;
+    const ex = 220 + Math.sin(ang) * r, ey = 220 - Math.cos(ang) * r;
+    $("#lArc").setAttribute("d", `M 220 ${220 - r} A ${r} ${r} 0 ${large} 0 ${ex} ${ey}`);
+  } else $("#lArc").setAttribute("d", "");
+  vis($("#lRw"), t, a + 0.3, 1e9, 0.3, 0.2, 10);
+  vis($("#lQ"), t, W("look", "wanted", -0.2), 1e9, 0.35, 0.2, 30);
+  glowText($("#lHi"), t > W("look", "look", -0.1), "255,77,94");
+  glowText($("#lHi2"), t > W("look", "debug", -0.1), "255,77,94");
+  vis($("#lDoc"), t, W("look", "debug", 0.1), 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 5 · event sourcing: the log, the replay ===============
+const EVS = [["Licence acquired", "down", "#3fd2ff", 1, "ACTIVE"], ["Played", "play", "#a98bff", 1, "ACTIVE"], ["Licence released", "close", "#7d8aa0", 1, "CLOSED"],
+  ["Licence acquired", "down", "#3fd2ff", 2, "ACTIVE"], ["Licence released", "close", "#7d8aa0", 2, "CLOSED"], ["Licence acquired", "down", "#3fd2ff", 3, "ACTIVE"]];
+const LOG_Y = (i) => 236 + i * 108;
+{
+  let h = "";
+  EVS.forEach(([txt, ic, col], i) => {
+    h += `<div class="s65-ev" id="ne${i}" style="left:44px;top:${LOG_Y(i)}px;width:520px"><span class="n">#${i + 1}</span><span class="s65-ic" style="color:${col}">${ICON[ic]}</span>${txt}</div>`;
+  });
+  $("#nLog").innerHTML = h;
+}
+R.scene("#sName", { from: T("name", "start", -0.05), to: T("parts", "start", -0.05), update(t) {
+  const a = T("name", "start");
+  const ev = Math.min(W("name", "event", -0.15), a + 0.6);
+  vis($("#nH"), t, ev, 1e9, 0.4, 0.2, 40);
+  $("#nH").style.transformOrigin = "0 50%";
+  $("#nH").style.transform += ` scale(${0.94 + 0.06 * R.ramp(t, ev, ev + 0.5, R.ease.back)})`;
+  // don't store the state: the stored value is struck
+  const dn = W("name", "don't", -0.1), st = W("name", "state", -0.1), st2 = W("name", 9, -0.1), es = W("name", "events", -0.15);
+  vis($("#nAgg"), t, dn - 0.1, 1e9, 0.35, 0.2, 24);
+  const rp0 = W("replay", "play", -0.1), rb = W("replay", "rebuild", -0.1);
+  const strike = R.ramp(t, st, st + 0.35) * (1 - R.ramp(t, st2, st2 + 0.2));
+  $("#nAggS").style.width = `${260 * strike}px`;
+  // the log: events are appended one by one
+  vis($("#nLogL"), t, st2, 1e9, 0.3, 0.2, 10);
+  const apps = EVS.map((_, i) => es + i * 0.2);
+  // replay: the playhead runs down the log; the aggregate is rebuilt; then it rewinds to #4
+  const rw = W("replay", "replay", -0.1);
+  const rpEnd = Math.min(rb + 1.4, rw - 0.35);
+  let k = -1;
+  for (let i = 0; i < EVS.length; i++) if (t > R.lerp(rp0 + 0.1, rpEnd, i / (EVS.length - 1))) k = i;
+  if (t > rw + 0.35) k = 3;
+  const playing = t > rp0;
+  EVS.forEach((e, i) => {
+    const el = $("#ne" + i);
+    const p = R.ramp(t, apps[i], apps[i] + 0.3, R.ease.back);
+    el.style.opacity = R.clamp(p * 1.5) * (playing && k >= 0 && i > k ? 0.4 : 1);
+    el.style.transform = `translateY(${(1 - p) * 40}px)`;
+    el.className = "s65-ev" + (playing && i === k ? " cur" : playing && i < k ? " on" : "");
+  });
+  const Ph = $("#nPh");
+  if (playing && k >= 0) {
+    const yTo = LOG_Y(k) + 29;
+    const prevY = t > rw + 0.35 ? R.lerp(LOG_Y(5) + 29, yTo, R.ramp(t, rw + 0.35, rw + 0.7, EIO)) : yTo;
+    place(Ph, 6, prevY); Ph.style.opacity = 1;
+  } else Ph.style.opacity = 0;
+  // the aggregate card: stored state (struck) -> rebuilt from the events
+  const rebuilt = playing && k >= 0;
+  $("#nAggL").textContent = rebuilt ? "aggregate" : t > st2 ? "aggregate · ?" : "stored state";
+  $("#nAggL").style.color = rebuilt ? "var(--green)" : "";
+  $("#nAgg").className = "s65-card" + (rebuilt ? " good" : t > st && t < st2 + 0.2 ? " bad" : "");
+  const N = $("#nAggN"), S = $("#nAggT");
+  if (rebuilt) { N.textContent = String(EVS[k][3]); S.textContent = EVS[k][4]; N.style.opacity = 1; S.style.opacity = 1; }
+  else if (t > st2 + 0.2) { N.textContent = "?"; S.textContent = "?"; N.style.opacity = 0.4; S.style.opacity = 0.4; }
+  else { N.textContent = "3"; S.textContent = "ACTIVE"; N.style.opacity = 1; S.style.opacity = 1; }
+  N.style.color = rebuilt ? "var(--green)" : "";
+  S.style.color = rebuilt && EVS[k][4] === "CLOSED" ? "#9aa7bb" : "";
+  pop($("#nReb"), t, rp0 + 0.6, 0.3);
+  pop($("#nAsOf"), t, rw + 0.45, 0.3);
+  pop($("#nOurs"), t, es, 0.3);
+  // the post's words
+  vis($("#nQ0"), t, st2 + 0.2, rp0, 0.35, 0.25, 14);
+  vis($("#nQ1"), t, rp0 + 0.1, 1e9, 0.35, 0.25, 14);
+} });
+
+// =============== 6 · command, event, aggregate ===============
+{
+  let h = "";
+  ["acquired", "played", "renewed"].forEach((w, i) => {
+    h += `<div class="s65-chip gr" id="pm${i}" style="left:${32 + i * 172}px;top:100px;height:52px;font-size:20px;padding:0 14px">${w}</div>`;
+  });
+  $("#pMini").innerHTML = h;
+}
+R.scene("#sParts", { from: T("parts", "start", -0.05), to: T("flow", "start", -0.05), update(t) {
+  const a = T("parts", "start");
+  const cm = W("parts", "command", -0.2), as = W("parts", "asks", -0.1);
+  vis($("#pC"), t, Math.min(cm, a + 0.1), 1e9, 0.35, 0.2, 30);
+  R.type($("#pCt"), "Renew licence", R.ramp(t, cm + 0.1, as + 0.7, LIN));
+  const ev = W("parts", "event", -0.2), rec = W("parts", "records", -0.1);
+  vis($("#pE"), t, ev, 1e9, 0.35, 0.2, 30);
+  ["#pL0", "#pL1"].forEach((s, i) => { $(s).style.opacity = R.ramp(t, i ? ev + 0.3 : ev, i ? ev + 0.6 : ev + 0.3); $(s).style.strokeDashoffset = -t * 30; });
+  // the command travels down and becomes a fact
+  const F = $("#pFly");
+  const fp = fly(F, t, rec, rec + 0.55, 300, 250, 300, 470, 0);
+  F.style.opacity = t > rec - 0.05 && fp < 1 ? 1 : 0;
+  const et = $("#pEt");
+  et.style.opacity = R.ramp(t, rec + 0.5, rec + 0.7);
+  const pt = W("parts", "past", -0.1);
+  glowText($("#pEd"), t > pt, "61,220,132");
+  $("#pEd").style.textDecoration = t > pt ? "underline" : "";
+  pop($("#pLock"), t, W("parts", "tense", 0), 0.3);
+  vis($("#pEs"), t, pt + 0.2, 1e9, 0.3, 0.2, 8);
+  $("#pE").className = "s65-card" + (t > rec + 0.55 ? " good" : "");
+  // the aggregate: built from the stream
+  const ag = W("parts", "licence", -0.3);
+  vis($("#pA"), t, Math.min(ag, pt + 0.3), 1e9, 0.35, 0.2, 30);
+  [0, 1, 2].forEach((i) => {
+    const el = $("#pm" + i);
+    const s0 = ag + 0.2 + i * 0.15;
+    const p = R.ramp(t, s0, s0 + 0.3, R.ease.back);
+    el.style.opacity = R.clamp(p * 1.5);
+    el.style.transform = `scale(${0.6 + 0.4 * p}) translateY(${Math.sin(t * 4 + i) * 3}px)`;
+  });
+  const bx = $("#pBox");
+  bx.style.opacity = R.ramp(t, ag + 0.7, ag + 1.0);
+  bx.style.boxShadow = `0 0 ${20 + 14 * flash(t, ag + 0.7, 0.6)}px rgba(61,220,132,.35)`;
+} });
+
+// =============== 7 · the flow at Netflix ===============
+const NODES = [["REST service", "receives the request", "server"], ["Aggregate Service", "loads aggregate · builds command", "cog"],
+  ["Command Handler", "is this change valid?", "shield"], ["Event Handler", "applies events → new state", "bolt"],
+  ["Repository Service", "saves the events", "server"], ["Event Store", "over the backing database", "db"]];
+const NY = (i) => 60 + i * 170;
+{
+  let h = "";
+  NODES.forEach(([n, s, ic], i) => {
+    h += `<div class="s65-nd" id="fn${i}" style="left:0;top:${NY(i)}px;width:570px;height:106px"><span class="s65-ic">${ICON[ic]}</span><span>${n}<small id="fsub${i}">${s}</small></span></div>`;
+  });
+  $("#fNodes").innerHTML = h;
+  let sl = "";
+  for (let i = 0; i < 5; i++) sl += `<div class="s65-a" id="fs${i}" style="left:${620 + i * 50}px;top:${NY(5) + 30}px;width:40px;height:46px;border-radius:8px;border:2px solid #2a3a55"></div>`;
+  $("#fSlots").innerHTML = sl;
+}
+R.scene("#sFlow", { from: T("flow", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("flow", "start");
+  NODES.forEach((_, i) => pop($("#fn" + i), t, a - 0.05 + i * 0.12, 0.3));
+  for (let i = 0; i < 5; i++) $("#fL" + i).style.opacity = R.ramp(t, a + 0.1 + i * 0.12, a + 0.4 + i * 0.12);
+  const ck = W("flow", "checks", -0.1), vd = W("flow", "valid", -0.1), evw = W("flow", "events", -0.15), cr = W("flow", "created", -0.1);
+  // the command: REST -> Aggregate Service -> Command Handler
+  const C = $("#fCmd");
+  const cx = 615;
+  let cy;
+  if (t < a + 0.9) cy = R.lerp(NY(0) + 27, NY(1) + 27, R.ramp(t, a + 0.3, a + 0.9, EIO));
+  else cy = R.lerp(NY(1) + 27, NY(2) + 27, R.ramp(t, a + 1.0, ck, EIO));
+  place(C, cx, cy);
+  C.style.opacity = R.ramp(t, a + 0.2, a + 0.4) * (1 - R.ramp(t, evw, evw + 0.2));
+  const atCH = t > ck - 0.05;
+  $("#fn0").classList.toggle("hot", t > a + 0.2 && t < a + 0.9);
+  $("#fn1").classList.toggle("hot", t > a + 0.8 && t < ck - 0.1);
+  $("#fn2").classList.toggle("hot", atCH && t < vd + 0.1);
+  $("#fn2").classList.toggle("good", t > vd + 0.1);
+  const sub = $("#fsub2");
+  sub.textContent = t > vd ? "valid for the current state ✓" : t > ck ? "checking the current state…" : "is this change valid?";
+  sub.style.color = t > vd ? "var(--green)" : t > ck ? "var(--cyan)" : "";
+  const ok = $("#fOk");
+  place(ok, 530, NY(2) - 22);
+  pop(ok, t, vd + 0.05, 0.3);
+  // events: created at the Command Handler, applied, saved to the store
+  const E = $("#fEv");
+  let ey;
+  if (t < cr) ey = NY(2) + 27;
+  else if (t < cr + 0.35) ey = R.lerp(NY(2) + 27, NY(3) + 27, R.ramp(t, cr, cr + 0.35, EIO));
+  else if (t < cr + 0.7) ey = R.lerp(NY(3) + 27, NY(4) + 27, R.ramp(t, cr + 0.35, cr + 0.7, EIO));
+  else ey = R.lerp(NY(4) + 27, NY(5) + 27, R.ramp(t, cr + 0.7, cr + 1.0, EIO));
+  place(E, cx, ey);
+  E.style.opacity = R.ramp(t, evw, evw + 0.25) * (1 - R.ramp(t, cr + 0.95, cr + 1.05));
+  E.style.transform = `scale(${0.7 + 0.3 * R.ramp(t, evw, evw + 0.3, R.ease.back)})`;
+  $("#fn3").classList.toggle("hot", t > cr + 0.2 && t < cr + 0.5);
+  $("#fn4").classList.toggle("hot", t > cr + 0.55 && t < cr + 0.85);
+  $("#fn5").classList.toggle("good", t > cr + 0.95);
+  for (let i = 0; i < 5; i++) {
+    const s = $("#fs" + i);
+    const filled = i < 4 || t > cr + 1.0;
+    s.style.background = filled ? (i === 4 ? "var(--green)" : "#1f3b33") : "transparent";
+    s.style.borderColor = filled ? "rgba(61,220,132,.7)" : "";
+    s.style.opacity = R.ramp(t, a + 0.7, a + 1.0);
+    if (i === 4) s.style.transform = `scale(${1 + 0.3 * flash(t, cr + 1.0, 0.5)})`;
+  }
+} });
+
+// =============== 8 · the cost ===============
+const NR = 22, ROW_Y = (i) => 100 + i * 36, SNAP_AT = 16;
+{
+  let h = "";
+  for (let i = 0; i < NR; i++) h += `<div class="s65-row" id="cr${i}" style="top:${ROW_Y(i) + (i >= SNAP_AT ? 48 : 0)}px"></div>`;
+  $("#cRows").innerHTML = h;
+}
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("intv", "start", -0.05), update(t) {
+  const a = T("cost", "start");
+  const sn = W("cost", "snapshots", -0.15), nw = W("cost", "newer", -0.1), rpl = W("cost", "replays", -0.1);
+  const snapOn = t > sn + 0.2;
+  // the log keeps growing
+  for (let i = 0; i < NR; i++) {
+    const el = $("#cr" + i);
+    const s0 = a - 0.05 + i * 0.1;
+    const p = R.ramp(t, s0, s0 + 0.25, EO);
+    el.style.opacity = p;
+    el.style.width = `${400 * p}px`;
+    el.style.top = `${ROW_Y(i) + (i >= SNAP_AT ? 48 * R.ramp(t, sn, sn + 0.3, EIO) : 0)}px`;
+  }
+  // replay from the start: slow, and slower as it grows
+  vis($("#cA"), t, rpl - 0.3, 1e9, 0.35, 0.2, 24);
+  const pa = R.clamp((t - rpl) / 9) * (1 - 0.0);
+  $("#cAb").style.width = `${100 * pa}%`;
+  pop($("#cSlow"), t, W("cost", "slow", -0.05), 0.3);
+  const Ph = $("#cPh");
+  const fastStart = W("cost", "replay", -0.1);
+  let phRow = -1;
+  if (t > rpl && t < fastStart) phRow = Math.min(NR - 1, Math.floor(pa * NR));
+  if (t >= fastStart) phRow = Math.min(NR - 1, SNAP_AT + Math.floor(R.ramp(t, fastStart, fastStart + 0.8, LIN) * (NR - SNAP_AT)));
+  if (phRow >= 0) { const y = parseFloat($("#cr" + phRow).style.top) + 12; place(Ph, 408, y); Ph.style.opacity = 1; Ph.style.transform = "rotate(180deg)"; }
+  else Ph.style.opacity = 0;
+  for (let i = 0; i < NR; i++) {
+    const el = $("#cr" + i);
+    const lit = t >= fastStart ? i >= SNAP_AT && i <= phRow : phRow >= 0 && i <= phRow;
+    el.style.background = lit ? (t >= fastStart ? "rgba(61,220,132,.75)" : "rgba(255,176,32,.7)") : "#1b2638";
+  }
+  // the snapshot
+  const S = $("#cSnap");
+  place(S, 0, ROW_Y(SNAP_AT) - 4);
+  S.style.opacity = R.ramp(t, sn + 0.1, sn + 0.35);
+  S.style.transform = `scale(${0.8 + 0.2 * R.ramp(t, sn + 0.1, sn + 0.4, R.ease.back)})`;
+  vis($("#cB"), t, sn, 1e9, 0.35, 0.2, 24);
+  $("#cBb").style.width = `${100 * R.ramp(t, fastStart, fastStart + 0.8, LIN)}%`;
+  pop($("#cFast"), t, nw, 0.3);
+  $("#cB").className = "s65-card" + (t > fastStart + 0.8 ? " good" : "");
+  $("#cA").className = "s65-card" + (t > W("cost", "slow", 0) ? " warn" : "");
+  void snapOn;
+  // events are forever -> versioning
+  const fv = W("cost2", "forever", -0.2), chg = W("cost2", "changing", -0.1), vr = W("cost2", "versioning", -0.15);
+  vis($("#cV"), t, T("cost2", "start", -0.1), 1e9, 0.35, 0.2, 24);
+  $("#cOld").style.borderColor = t > fv ? "var(--amber)" : "";
+  $("#cOld").style.boxShadow = t > fv ? "0 0 24px rgba(255,176,32,.25)" : "";
+  vis($("#cMean"), t, chg, 1e9, 0.3, 0.2, 8);
+  const vf = R.ramp(t, vr, vr + 0.3);
+  $("#cVer").textContent = vf > 0.5 ? "v2" : "v1";
+  $("#cVer").style.transform = `scale(${1 + 0.5 * flash(t, vr + 0.15, 0.5)})`;
+  pop($("#cVTag"), t, vr, 0.3);
+  vis($("#cNote"), t, W("cost2", "versioning", 0.3), 1e9, 0.35, 0.2, 10);
+} });
+
+// =============== 9 · in your interview ===============
+R.scene("#sIntv", { from: T("intv", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  const ws = [W("intv", "append", -0.1), W("intv", "validate", -0.1), W("intv", "mention", -0.1)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.12), T("intv", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s65-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+} });
+
+// =============== 10 · your turn ===============
+const QEV = [["Licence acquired", "down", "#3fd2ff"], ["Played", "play", "#a98bff"], ["Licence renewed", "renew", "#3ddc84"]];
+{
+  let h = "";
+  QEV.forEach(([txt, ic, col], i) => {
+    h += `<div class="s65-ev" id="qe${i}" style="left:0;top:${80 + i * 106}px;width:600px"><span class="n">#${i + 1}</span><span class="s65-ic" style="color:${col}">${ICON[ic]}</span>${txt}</div>`;
+  });
+  h += `<div class="s65-ev ghost" id="qe3" style="left:0;top:${80 + 3 * 106}px;width:600px"><span class="n">#4</span>?</div>`;
+  $("#qLog").innerHTML = h;
+}
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const a = T("turn", "start");
+  for (let i = 0; i < 3; i++) pop($("#qe" + i), t, a + i * 0.12, 0.3);
+  const mis = W("turn", "mistake", -0.1);
+  $("#qe2").className = "s65-ev" + (t > W("turn", "renewed", -0.1) ? " bad" : "");
+  $("#qe2").style.transform += ` translateX(${jolt(t, mis, 8)}px)`;
+  pop($("#qMis"), t, mis, 0.3);
+  const dl = W("turn", "delete", -0.1), ad = W("turn", "add", -0.1);
+  $("#qe3").style.opacity = t > ad ? 0.5 + 0.5 * Math.abs(Math.sin(t * 3)) : 0;
+  vis($("#qH"), t, dl - 0.1, 1e9, 0.35);
+  const yn = W("turn", "one", 0.1);
+  ["#qY", "#qN"].forEach((s, i) => {
+    const el = $(s); vis(el, t, (i ? ad : dl) + 0.05, 1e9, 0.3, 0.2, 20);
+    const on = Math.floor((t - yn) * 2.2) % 2 === i && t > yn + 0.2;
+    el.style.borderColor = on ? "var(--amber)" : "#2a3a55";
+    el.style.color = on ? "var(--amber)" : "#4e5b70";
+    el.style.boxShadow = on ? "0 0 30px rgba(255,176,32,.3)" : "";
+  });
+  // the deleted-or-not row flickers with the choice
+  pop($("#qCm"), t, W("turn", "tell", -0.1));
+  vis($("#qNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S6E05",
+  asof: "Sept 2017",
+  source: "K. Casella, P. Avery, R. Reta, J. Breuer, \u201cScaling Event Sourcing for Netflix Downloads\u201d, Episodes 1\u20132, Netflix Technology Blog.",
+  poster: W("replay", "replay", -0.15),
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], [["slip", "slips"], "problem"], ["stat", "neutral"], ["stat2", "problem"],
+          ["name", "fix"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>
