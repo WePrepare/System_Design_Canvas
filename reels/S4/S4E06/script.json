@@ -1,0 +1,24 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook1", "text": "You open your feed. Posts from everyone you follow, already merged and sorted.", "pause": 0.3},
+    {"id": "hook2", "text": "Someone did that merge: when they posted, or as you opened the app.", "pause": 0.4},
+    {"id": "ask", "text": "The interviewer says: design the news feed.", "pause": 0.3},
+    {"id": "you", "text": "You say: copy each post into every follower's feed. Reads are instant.", "pause": 0.4},
+    {"id": "stat", "text": "A 2010 Yahoo Research paper cites one Twitter user with 4.6 million followers.",
+     "say": "A twenty ten Yahoo Research paper cites one Twitter user with four point six million followers.", "pause": 0.3},
+    {"id": "push", "text": "Push that, and one post means millions of writes.", "pause": 0.4},
+    {"id": "pull", "text": "Pull at read time instead? Follow many busy accounts, and every open means many reads.", "pause": 0.35},
+    {"id": "skew", "text": "The paper names it: wide fan-out and high skew.", "pause": 0.45},
+    {"id": "name", "text": "So don't pick one for everybody. This is called hybrid fan-out.", "pause": 0.35},
+    {"id": "rule", "text": "For each pair, compare how often one posts with how often the other reads.", "pause": 0.3},
+    {"id": "rules", "text": "Posts rarely, read often? Push. Posts very often, read rarely? Pull at read time.", "pause": 0.4},
+    {"id": "yahoo", "text": "On Yahoo's PNUTS database, their experiments found the hybrid gave the lowest system load.",
+     "say": "On Yahoo's peanuts database, their experiments found the hybrid gave the lowest system load.", "pause": 0.35},
+    {"id": "insta", "text": "Instagram, 2011: feed fan-out ran in a task queue, so posting stayed responsive, even with many followers.",
+     "say": "Instagram, twenty eleven: feed fan-out ran in a task queue, so posting stayed responsive, even with many followers.", "pause": 0.45},
+    {"id": "cost", "text": "The cost? Push stores a copy per follower. The paper cites Digg: tens of gigabytes grew to three terabytes.", "pause": 0.45},
+    {"id": "tips", "text": "In your interview: name push and pull, point out the celebrities, then propose a hybrid.", "pause": 0.4},
+    {"id": "twist", "text": "Your turn: one celebrity, many quiet friends, and you hardly ever open the app. Push or pull, for each? Tell me in the comments."}
+  ]
+}
