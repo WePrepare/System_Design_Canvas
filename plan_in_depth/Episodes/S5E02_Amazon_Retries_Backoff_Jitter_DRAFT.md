@@ -5,8 +5,7 @@
 **Concept:** timeouts, retries, exponential backoff and jitter.
 **Concept ID:** none in `concepts.json` yet. Proposed: `retries-backoff`. Related: `backpressure`.
 **Anchors (both READ; re-opened 2026-12-17):**
-- AWS Architecture Blog, "Exponential Backoff And Jitter" (2015 by the page's own note, "After 8 years" in
-  its May 2023 update).
+- Marc Brooker, "Exponential Backoff And Jitter", AWS Architecture Blog, **4 Mar 2015** (updated May 2023).
 - Amazon Builders' Library, "Timeouts, retries, and backoff with jitter", published 5 Dec 2019.
 Anything marked **[ours]** is our own explanation.
 **Review by:** 17 Jun 2027.
@@ -123,7 +122,7 @@ retry in waves; make retried operations idempotent.
 
 ## 10. Sources and "as of"
 
-- AWS Architecture Blog, "Exponential Backoff And Jitter" (2015; updated May 2023).
+- Marc Brooker, "Exponential Backoff And Jitter", AWS Architecture Blog, 4 Mar 2015 (updated May 2023).
   https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/
 - Amazon Builders' Library, "Timeouts, retries, and backoff with jitter", 5 Dec 2019.
   https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
@@ -138,5 +137,5 @@ retry in waves; make retried operations idempotent.
 - [ ] Every claim re-traced (simulation setup; clusters with backoff; >half fewer calls with jitter for
       100 clients; Full/Equal/Decorrelated comparison; SDK note; "selfish"; 243x; single point in the
       stack; timeouts on every remote call; 0.1% example; 20 ms story; cron bursts).
-- [ ] Confirm the 2015 blog's author and exact date on the page.
+- [ ] 2015 blog's author and date seen on the page (Marc Brooker, 4 Mar 2015).
 - [ ] Time spent writing: ______ h. Diagrams: ______ h.

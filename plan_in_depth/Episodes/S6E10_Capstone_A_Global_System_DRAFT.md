@@ -48,7 +48,7 @@ regions; an event stream for history and analytics.
 
 ## 5. Compare: what the anchors publicly describe
 
-**Netflix (active-active):** services stateless; resources accessed locally; "no cross-regional calls on user's call
+**Netflix (active-active):** services stateless; resources accessed locally; no "cross-regional calls on user's call
 path"; asynchronous replication (Cassandra); geo-DNS splitting traffic ~50/50 with tools to move everyone to a healthy
 region; Zuul handling mis-routed requests and shedding load above a cap; EvCache invalidations via SQS; regular
 failover exercises (Split-brain, Chaos Kong).

@@ -1,14 +1,17 @@
 # S3E07: "Find any tweet from ten seconds ago"
 
 **Status:** draft v0, written 2026-12-17. **Backlog → proposed for promotion.** The primary Earlybird paper
-was opened and read in full on 2026-12-17 (via a copy; the Twitter blog post still returned 403). A person must
-re-read the paper from an official copy, record the claims and approve.
+was opened and read in full on 2026-12-17; the copy read is byte-identical to the one on
+co-author Jimmy Lin's university page. Twitter's own 2011 blog post was recovered from the Internet Archive on
+2026-12-18 and added to section 6. A person must re-read both, record the claims and approve.
+**Review pack:** [Backlog_Review_Pack.md](Backlog_Review_Pack.md#s3e07).
 **Season 3, Study link:** P2 Core building blocks.
 **Concept:** search and inverted indexes, partitioning and replication of a search index, and real-time
 indexing.
 **Concept ID:** `search-indexing`.
 **Anchor:** Busch, Gade, Larson, Lok, Luckenbill and Lin (Twitter), "Earlybird: Real-Time Search at Twitter",
-ICDE 2012. Anything marked **[ours]** is our own explanation.
+ICDE 2012. Second source: Twitter Engineering, "The Engineering Behind Twitter's New Search Experience",
+**31 May 2011**. Anything marked **[ours]** is our own explanation.
 **Review by:** 17 Jun 2027.
 
 > Writing notes are in `[brackets]`. Delete them before publishing.
@@ -79,6 +82,16 @@ As the paper describes Earlybird:
   while queries run, with targeted use of memory barriers.
 - **Newest first:** postings are traversed in reverse chronological order, so recent tweets come first.
 
+**How they got there (Twitter's blog, 31 May 2011):**
+- Before: Summize's search used "Ruby on Rails for the front-end and MySQL for the back-end".
+- **Earlybird** gave "an order of magnitude better performance than MySQL for real-time search, it doubled our
+  memory efficiency".
+- **Blender** replaced the Ruby on Rails front end in **April 2011**, which "improved our search latencies by 3x,
+  gave us 10x throughput".
+- Growth, tweets indexed and queries served per second: **2008:** 20 and 200; **October 2010** (the switch from
+  MySQL to Earlybird): 1,000 and 12,000; **May 2011:** 2,200 and 18,000 ("1.6B queries per day!"). The 2012
+  paper's "over two billion queries a day" is the same system in Fall 2011.
+
 [Visual: tweets flow into a hash partitioner, out to several Earlybird boxes, each with a row of segments where
 only the rightmost is being written; a Blender above fans a query out and merges answers.]
 
@@ -114,9 +127,11 @@ results; for real-time search, index on arrival and walk newest first.
 ## 10. Sources and "as of"
 
 - M. Busch, K. Gade, B. Larson, P. Lok, S. Luckenbill and J. Lin, "Earlybird: Real-Time Search at Twitter",
-  ICDE 2012. Read at http://notes.stephenholiday.com/Earlybird.pdf (a copy of the paper; confirm against the
-  official proceedings).
-- **As of:** Fall 2011 figures, ICDE 2012.
+  ICDE 2012. https://cs.uwaterloo.ca/~jimmylin/publications/Busch_etal_ICDE2012.pdf
+- Twitter Engineering, "The Engineering Behind Twitter's New Search Experience", 31 May 2011. Archived copy read
+  on 2026-12-18:
+  https://web.archive.org/web/20231129130752/https://blog.twitter.com/engineering/en_us/a/2011/the-engineering-behind-twitter-s-new-search-experience
+- **As of:** May 2011 (blog post); Fall 2011 figures, ICDE 2012 (paper).
 - The book-index analogy and section 7's fan-out point are **[ours]**.
 - Simplified, based on public sources.
 
@@ -124,7 +139,10 @@ results; for real-time search, index on arrival and walk newest first.
 
 ## Checklist (promotion)
 
-- [ ] A person re-reads the paper (official copy) and records: 100M+ active users and 250M+ tweets/day (Fall
+- [ ] A person opens the archived blog post and records: MySQL before Earlybird; "order of magnitude better
+      performance"; "doubled our memory efficiency"; Blender in April 2011 (3x lower latency, 10x throughput);
+      2,200 TPS indexed, 18,000 QPS, 1.6B queries a day.
+- [ ] A person re-reads the paper (link in section 10) and records: 100M+ active users and 250M+ tweets/day (Fall
       2011); 2B+ queries/day; 50 ms; within 10 s; Lucene; hash partitioning; Blender; 12 segments of ~8.4M tweets;
       single-writer multiple-reader lock-free; reverse chronological traversal.
 - [ ] Move S3E07 from the Backlog into Season 3.

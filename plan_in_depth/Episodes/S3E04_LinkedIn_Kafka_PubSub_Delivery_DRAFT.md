@@ -1,15 +1,17 @@
 # S3E04: "One message, many listeners"
 
-**Status:** draft v0, written 2026-12-17. **Backlog → proposed for promotion, with a changed primary
-source.** "The Log" (Jay Kreps, 2013) still returned 404 at its LinkedIn URL. This draft uses LinkedIn's
-**original Kafka paper**, read in full on 2026-12-17. A person must re-read it, record the claims, and
-approve the change.
+**Status:** draft v0, written 2026-12-17. **Backlog → proposed for promotion.** Built on
+LinkedIn's **original Kafka paper**, read in full on 2026-12-17 (the copy read is byte-identical to Microsoft
+Research's). The plan's original anchor, "The Log" (Jay Kreps, 16 Dec 2013), was recovered from the Internet
+Archive on 2026-12-18 and added as a second source. A person must re-read both, record the claims and approve.
+**Review pack:** [Backlog_Review_Pack.md](Backlog_Review_Pack.md#s3e04).
 **Season 3, Study link:** P4 Async and messaging.
 **Concept:** publish/subscribe, logs vs queues, consumer groups, and delivery guarantees (at-least-once,
 ordering).
 **Concept ID:** `event-streaming`. Related: `message-queues` (S3E03), `idempotency` (S5E04).
 **Anchor:** Jay Kreps, Neha Narkhede and Jun Rao (LinkedIn), "Kafka: a Distributed Messaging System for Log
-Processing", NetDB '11, 12 Jun 2011. Anything marked **[ours]** is our own explanation.
+Processing", NetDB '11, 12 Jun 2011. Second source: Jay Kreps, "The Log: What every software engineer should know
+about real-time data's unifying abstraction", LinkedIn Engineering, **16 Dec 2013**. Anything marked **[ours]** is our own explanation.
 **Review by:** 17 Jun 2027.
 
 > Writing notes are in `[brackets]`. Delete them before publishing. S3E03 introduced queues using Zomato.
@@ -83,6 +85,15 @@ As the paper describes Kafka at LinkedIn:
 - **One system for online and offline:** "It greatly simplifies our infrastructure, since we can exploit a single
   piece of software for both online and offline consumption of the log data of all types."
 
+**Two years later, in "The Log" (Kreps, 16 Dec 2013),** the same idea as a general pattern:
+- "Records are appended to the end of the log, and reads proceed left-to-right. Each entry is assigned a unique
+  sequential log entry number."
+- The log is "a buffer that makes data production asynchronous from data consumption": "a subscribing system can
+  crash or go down for maintenance and catch up when it comes back: the subscriber consumes at a pace it
+  controls."
+- Why he says "log" and not "pub sub": two systems "promising publish-subscribe" can "guarantee very different
+  things".
+
 **Delivery guarantees, in the paper's words:**
 - "Kafka only guarantees **at-least-once** delivery." Exactly-once "typically requires two-phase commits and is
   not necessary for our applications."
@@ -123,9 +134,11 @@ sees every message; at-least-once, ordered per partition.
 ## 10. Sources and "as of"
 
 - J. Kreps, N. Narkhede and J. Rao, "Kafka: a Distributed Messaging System for Log Processing", NetDB '11,
-  12 Jun 2011. Read at https://notes.stephenholiday.com/Kafka.pdf (a copy of the paper; a person should
-  confirm against the official proceedings).
-- **As of:** June 2011. Kafka has added much since (replication, exactly-once options).
+  12 Jun 2011. https://www.microsoft.com/en-us/research/wp-content/uploads/2017/09/Kafka.pdf
+- J. Kreps, "The Log: What every software engineer should know about real-time data's unifying abstraction",
+  LinkedIn Engineering, 16 Dec 2013. Archived copy read on 2026-12-18:
+  https://web.archive.org/web/20150203061524/http://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying
+- **As of:** June 2011 (paper), Dec 2013 ("The Log"). Kafka has added much since (replication, exactly-once options).
 - The logbook analogy and section 7's last two points are **[ours]**.
 - Simplified, based on public sources, as of 2011.
 
@@ -133,8 +146,11 @@ sees every message; at-least-once, ordered per partition.
 
 ## Checklist (promotion)
 
-- [ ] A person re-reads the paper (official copy) and records: hundreds of GB/day; few-seconds latency need;
+- [ ] A person opens the archived "The Log" and records: appended to the end, read left-to-right, sequential entry
+      numbers; the log as a buffer so a subscriber "can crash or go down for maintenance and catch up"; why he says
+      "log" and not "pub sub".
+- [ ] A person re-reads the paper (link in section 10) and records: hundreds of GB/day; few-seconds latency need;
       critique of traditional messaging; pull; topics/partitions/brokers; offsets; ~1 GB segments; sendfile;
       stateless broker; 7-day retention; rewind; consumer groups; at-least-once; order per partition.
-- [ ] Approve the source change ("The Log" → the Kafka paper).
+- [ ] Approve the two sources: the Kafka paper plus "The Log" (the plan's original).
 - [ ] Move S3E04 from the Backlog into Season 3.

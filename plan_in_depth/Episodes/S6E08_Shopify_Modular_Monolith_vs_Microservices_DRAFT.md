@@ -1,9 +1,10 @@
 # S6E08: "Do you really need microservices?"
 
 **Status:** draft v0, written 2026-12-17. **Backlog → proposed for promotion.** Shopify's own post (not the
-InfoQ coverage) was opened and read in full on 2026-12-17; the Envoy docs page was re-read the same day. The
-Prime Video story stays **on hold** (primary article still not found). A person must re-read both, record the
-claims and approve.
+InfoQ coverage) was opened and read in full on 2026-12-17; the Envoy docs page was re-read the same day. On
+2026-12-18 the **Prime Video** article was recovered from the Internet Archive (its URL now redirects elsewhere)
+and read in full; it is added to section 6. A person must re-read all three, record the claims and approve.
+**Review pack:** [Backlog_Review_Pack.md](Backlog_Review_Pack.md#s6e08).
 **Season 6, Study link:** P7 Architecture patterns.
 **Concept:** monolith, modular monolith and microservices; and the service mesh (sidecar proxies) that
 microservices often need.
@@ -11,6 +12,8 @@ microservices often need.
 **Anchors:**
 - Kirsten Westeinde, "Deconstructing the Monolith: Designing Software that Maximizes Developer Productivity",
   Shopify Engineering, **21 Feb 2019**.
+- Marcin Kolny, "Scaling up the Prime Video audio/video monitoring service and reducing costs by 90%", Prime
+  Video Tech, **22 Mar 2023** (read from the Internet Archive's copy).
 - Envoy documentation, "What is Envoy" (read 17 Dec 2026). The page doesn't name the company that created Envoy;
   neither does this episode.
 Anything marked **[ours]** is our own explanation.
@@ -93,6 +96,21 @@ service, in any language.
 - The post's stance: "there is no one size fits all best solution"; the right architecture depends "on what phase of
   its growth it is in".
 
+**Prime Video (2023): one team went the other way.** A tool that checks the quality of every live stream was
+first built "as a distributed system using serverless components (for example, AWS Step Functions or AWS
+Lambda)". Two things hurt:
+- **A scaling wall:** "the way we used some components caused us to hit a hard scaling limit at around **5% of the
+  expected load**". The orchestration "performed multiple state transitions for every second of the stream", and
+  Step Functions "charges users per state transition".
+- **Paying to move data between parts:** video frames were uploaded to S3 by one microservice and downloaded by
+  others, and "the high number of Tier-1 calls to the S3 bucket was expensive".
+
+The fix: "we packed all of the components into a single process", so frames moved in memory instead of through
+S3. Result: "Moving our service to a monolith reduced our infrastructure cost by **over 90%**." The cost they name:
+detectors "only scale vertically because they all run within the same instance", so they run several copies of
+the service, each with a different subset of detectors. Their conclusion: microservices and serverless "do work
+at high scale, but whether to use them over monolith has to be made on a case-by-case basis."
+
 **Envoy (docs):** language-independent sidecar; L3/L4 and HTTP L7 filter chains (rate limiting, routing); HTTP/2
 between Envoys "to create a mesh of persistent connections"; upgraded across the infrastructure without touching
 applications.
@@ -116,17 +134,22 @@ When an interviewer asks "monolith or microservices?":
 network costs; microservices add network costs, often handled by a sidecar mesh.
 
 1. What did Shopify choose instead of microservices? *(Answer: a modular monolith.)*
-2. Name one microservices cost Shopify listed. *(Answer: any of: many pipelines; infrastructure per service; network
+2. Why did Prime Video's monitoring tool get over 90% cheaper as a monolith? *(Answer: it stopped paying per
+   orchestration state transition and per S3 call to pass frames between services; frames moved in memory.)*
+3. Name one microservices cost Shopify listed. *(Answer: any of: many pipelines; infrastructure per service; network
    latency and reliability; data access; cross-service refactors.)*
-3. What is an Envoy sidecar? *(Answer: a proxy running beside each application server; together they form a mesh
+4. What is an Envoy sidecar? *(Answer: a proxy running beside each application server; together they form a mesh
    and apps just talk to localhost.)*
 
 ## 10. Sources and "as of"
 
 - Kirsten Westeinde, "Deconstructing the Monolith: Designing Software that Maximizes Developer Productivity", Shopify
   Engineering, 21 Feb 2019. https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity
+- Marcin Kolny, "Scaling up the Prime Video audio/video monitoring service and reducing costs by 90%", Prime Video
+  Tech, 22 Mar 2023. Original URL now redirects to a general Amazon page; archived copy read on 2026-12-18:
+  https://web.archive.org/web/20230323220106/https://www.primevideotech.com/video-streaming/scaling-up-the-prime-video-audio-video-monitoring-service-and-reducing-costs-by-90
 - Envoy docs, "What is Envoy", read 17 Dec 2026. https://www.envoyproxy.io/docs/envoy/latest/intro/what_is_envoy
-- **As of:** Feb 2019 (Shopify); docs as read on 17 Dec 2026.
+- **As of:** Feb 2019 (Shopify); Mar 2023 (Prime Video); docs as read on 17 Dec 2026.
 - The house analogy, the comparison table and section 7 are **[ours]**.
 
 ---
@@ -136,5 +159,7 @@ network costs; microservices add network costs, often handled by a sidecar mesh.
 - [ ] A person re-reads both and records: >1,000 developers; >decade; outgrown in 2016; fragility/tests/onboarding;
       microservices costs; modular monolith definition; survey; Componentization from early 2017; ~6,000 classes;
       Envoy out-of-process mesh, filters, HTTP/2 mesh.
-- [ ] Prime Video stays out until its primary article is found.
+- [ ] A person opens the archived Prime Video article and records: serverless first version; hard limit at ~5%
+      of expected load; per-state-transition charges; Tier-1 S3 calls; single process; over 90% cheaper; vertical
+      scaling of detectors and cloned copies; "case-by-case".
 - [ ] Move S6E08 from the Backlog into Season 6.
