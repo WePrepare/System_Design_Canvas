@@ -1,0 +1,86 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.2,
+ "lines": [
+  {
+   "id": "hook",
+   "text": "You add a show to My List on your phone. Later you turn on the TV: it's there.",
+   "pause": 0.3
+  },
+  {
+   "id": "ask",
+   "text": "Your interviewer asks: design the service that tells every device.",
+   "pause": 0.3
+  },
+  {
+   "id": "brief",
+   "text": "Practice numbers, not Netflix's: 50 million users, three devices each. A million active in the peak hour.",
+   "say": "Practice numbers, not Netflix's: fifty million users, three devices each. A million active in the peak hour.",
+   "pause": 0.2
+  },
+  {
+   "id": "est",
+   "text": "Twenty events each an hour: about 5,600 a second, before fan-out.",
+   "say": "Twenty events each an hour: about five thousand six hundred a second, before fan-out.",
+   "pause": 0.35
+  },
+  {
+   "id": "draw",
+   "text": "Draw it. Services publish every change to one event stream.",
+   "pause": 0.2
+  },
+  {
+   "id": "queues",
+   "text": "Queues by priority feed workers that apply the rules.",
+   "pause": 0.2
+  },
+  {
+   "id": "deliver",
+   "text": "Then deliver: push to phones, a live connection to online devices, and pull when an app opens.",
+   "pause": 0.35
+  },
+  {
+   "id": "decide",
+   "text": "Now decide: push or pull? What if a spike hits? Or Apple's push service slows?",
+   "pause": 0.35
+  },
+  {
+   "id": "reno",
+   "text": "Netflix's RENO, as publicly described: over 220 million active members, about 150,000 events a second at peak.",
+   "say": "Netflix's Reno, as publicly described: over two hundred and twenty million active members, about a hundred and fifty thousand events a second at peak.",
+   "pause": 0.3
+  },
+  {
+   "id": "prio",
+   "text": "Each use case gets a priority, and each priority its own queues and cluster.",
+   "pause": 0.25
+  },
+  {
+   "id": "both",
+   "text": "Both push and pull. Pull alone is chatty on phones. Push alone misses a TV that's off.",
+   "pause": 0.25
+  },
+  {
+   "id": "spike",
+   "text": "In a spike: drop stale events and duplicates, target only online devices, scale up faster than down.",
+   "pause": 0.35
+  },
+  {
+   "id": "bulk",
+   "text": "Each platform is walled off, best effort. If FCM fails, Android pushes fail, but iOS still works, and so does pull.",
+   "say": "Each platform is walled off, best effort. If F C M fails, Android pushes fail, but iOS still works, and so does pull.",
+   "pause": 0.35
+  },
+  {
+   "id": "intv",
+   "text": "In your interview: one stream, priority queues, push plus pull, and what you drop under load.",
+   "pause": 0.3
+  },
+  {
+   "id": "turn",
+   "text": "Your turn: a burst of duplicate progress events. When is dropping one safe? Tell me in the comments."
+  }
+ ]
+}

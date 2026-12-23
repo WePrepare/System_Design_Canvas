@@ -1,0 +1,820 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S3E10 · Capstone: notification system</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .abs { position: absolute; }
+  canvas.abs { left: 0; top: 0; }
+  .ico svg, svg.i { width: 100%; height: 100%; }
+  .tag.red { color: var(--red); } .tag.green { color: var(--green); } .tag.amber { color: var(--amber); } .tag.dim { color: #7d8aa0; }
+  .tag.cyan { color: var(--cyan); }
+  .tag.bgd { background: #070c16; }
+  .tag.solid-amber { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.solid-red { color: #16050a; background: #ff6b78; border-color: #ff6b78; }
+  .node .ttl { display: flex; flex-direction: column; }
+  .node.sm { font-size: 30px; padding: 16px 20px; gap: 14px; }
+  .node.sm .ico { width: 46px; height: 46px; }
+  .node.xs { font-size: 27px; padding: 12px 16px; gap: 12px; border-radius: 18px; }
+  .node.xs .ico { width: 40px; height: 40px; }
+  .node.xs .sub { font-size: 17px; }
+  .node .ico { color: #8fa3bf; }
+  .node.hot .ico { color: var(--cyan); } .node.good .ico { color: var(--green); } .node.bad .ico { color: var(--red); }
+  .node.amb { border-color: var(--amber); box-shadow: 0 0 30px rgba(255,176,32,.3); } .node.amb .ico { color: var(--amber); }
+  .s10-lab { position: absolute; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: #8f9bb0; white-space: nowrap; }
+  .s10-sec { position: absolute; font-family: var(--mono); font-size: 23px; letter-spacing: .14em; color: #8f9bb0; white-space: nowrap; }
+
+  /* hook: a phone and a TV (our own drawings) */
+  .s10-phone { position: absolute; border: 4px solid #2c3d58; border-radius: 46px; background: #060b15; box-shadow: 0 0 40px rgba(63,210,255,.10); }
+  .s10-phone .scr { position: absolute; left: 14px; top: 36px; width: 294px; height: 560px; border-radius: 26px; background: #0b1322; overflow: hidden; }
+  .s10-poster { position: absolute; border-radius: 16px; overflow: hidden; background: linear-gradient(160deg, #4a2f8f 0%, #17406a 55%, #0b1a2e 100%); }
+  .s10-poster i { position: absolute; border-radius: 50%; }
+  .s10-btn { position: absolute; border-radius: 999px; border: 2px solid #3a4a63; font-size: 30px; font-weight: 760; display: flex; align-items: center;
+    justify-content: center; color: #c6cfdc; background: #0d1626; }
+  .s10-btn.on { border-color: var(--green); color: #061019; background: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.45); }
+  .s10-tv { position: absolute; border: 5px solid #2c3d58; border-radius: 24px; background: #060b15; }
+  .s10-tv .scr { position: absolute; left: 14px; top: 14px; right: 14px; bottom: 14px; border-radius: 12px; background: #020407; overflow: hidden; }
+  .s10-ask { position: absolute; border: 3px dashed rgba(255,176,32,.55); border-radius: 28px; background: rgba(20,14,4,.45); }
+
+  /* figure tiles */
+  .s10-fig { position: absolute; border-radius: 26px; border: 2px solid #26354d; background: #0b1322; padding: 26px 30px; }
+  .s10-fig .v { font-size: 92px; font-weight: 850; letter-spacing: -.03em; line-height: 1; white-space: nowrap; color: #6f7d94; font-variant-numeric: tabular-nums; }
+  .s10-fig .l { font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: #8f9bb0; margin-top: 18px; white-space: nowrap; }
+  .s10-fig.on { border-color: rgba(255,176,32,.75); box-shadow: 0 0 30px rgba(255,176,32,.18); }
+  .s10-fig.on .v { color: var(--amber); }
+  .s10-fig.cy.on { border-color: rgba(63,210,255,.75); box-shadow: 0 0 30px rgba(63,210,255,.2); }
+  .s10-fig.cy.on .v { color: var(--cyan); }
+
+  /* the design */
+  .s10-stream { position: absolute; border-radius: 22px; border: 2px solid #26354d; background: #0b1322; }
+  .s10-stream.hot { border-color: var(--cyan); box-shadow: 0 0 28px rgba(63,210,255,.25); }
+  .s10-stream.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.3); }
+  .s10-lane { position: absolute; height: 40px; border-radius: 20px; background: #08101d; border: 2px solid #22324a; }
+  .s10-lane.hot { border-color: rgba(63,210,255,.6); }
+  .s10-ghost { border-style: dashed !important; border-color: #34465f !important; box-shadow: none !important; background: rgba(8,14,26,.35) !important; color: transparent !important; }
+  .s10-ghost > * { visibility: hidden; }
+  .s10-chip { position: absolute; border-radius: 18px; border: 2px solid #26354d; background: #0b1322; padding: 12px 16px; }
+  .s10-chip .c { font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: #6f7d94; }
+  .s10-chip .n { font-size: 27px; font-weight: 780; margin-top: 4px; color: #9aa7bb; letter-spacing: -.01em; white-space: nowrap; }
+  .s10-chip.on { border-color: rgba(63,210,255,.8); box-shadow: 0 0 26px rgba(63,210,255,.28); }
+  .s10-chip.on .c { color: var(--cyan); } .s10-chip.on .n { color: var(--ink); }
+  .s10-chip.done { border-color: rgba(61,220,132,.8); box-shadow: 0 0 26px rgba(61,220,132,.25); }
+  .s10-chip.done .c { color: var(--green); } .s10-chip.done .n { color: var(--ink); }
+  .s10-tick { position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: #061019;
+    display: flex; align-items: center; justify-content: center; }
+  .s10-tick svg { width: 19px; height: 19px; }
+
+  /* clusters with worker squares */
+  .s10-clu { position: absolute; border-radius: 20px; border: 2px solid #26354d; background: #0d1626; }
+  .s10-clu b { position: absolute; left: 20px; top: 14px; font-size: 30px; font-weight: 780; }
+  .s10-clu em { position: absolute; left: 20px; top: 54px; font-style: normal; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: var(--dim); }
+  .s10-clu.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+  .s10-sq { position: absolute; width: 30px; height: 30px; border-radius: 7px; background: var(--cyan); box-shadow: 0 0 10px rgba(63,210,255,.5); }
+
+  /* panels and rows */
+  .s10-pan { position: absolute; border-radius: 26px; border: 2px solid var(--line); background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); }
+  .s10-pan.good { border-color: rgba(61,220,132,.75); box-shadow: 0 0 34px rgba(61,220,132,.18); }
+  .s10-pan.bad { border-color: rgba(255,77,94,.75); box-shadow: 0 0 34px rgba(255,77,94,.2); }
+  .s10-pan .pt { position: absolute; left: 30px; top: 22px; font-size: 40px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+  .s10-pan .ps { position: absolute; left: 30px; top: 76px; font-family: var(--mono); font-size: 18px; letter-spacing: .08em; color: var(--dim); white-space: nowrap; }
+  .s10-wall { position: absolute; width: 16px; border-radius: 8px; background: repeating-linear-gradient(45deg, #2a3a55 0 10px, #1a2638 10px 20px); }
+  .s10-wall.on { background: repeating-linear-gradient(45deg, #ffb020 0 10px, #5a3e0a 10px 20px); box-shadow: 0 0 18px rgba(255,176,32,.4); }
+  .s10-row { position: absolute; left: 0; right: 0; height: 150px; display: flex; align-items: center; gap: 26px; padding: 0 30px; border-radius: 24px;
+    background: #0b1424; border: 2px solid #1b2638; }
+  .s10-row .ck { width: 62px; height: 62px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: grid; place-items: center; color: #061019; }
+  .s10-row .ck svg { width: 36px; height: 36px; opacity: 0; }
+  .s10-row b { display: block; font-size: 44px; font-weight: 800; letter-spacing: -.01em; color: #56637a; white-space: nowrap; }
+  .s10-row i { display: block; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: #3a4558; margin-top: 8px; }
+  .s10-row.on { border-color: rgba(61,220,132,.7); box-shadow: 0 0 30px rgba(61,220,132,.16); }
+  .s10-row.on .ck { background: var(--green); border-color: var(--green); } .s10-row.on .ck svg { opacity: 1; }
+  .s10-row.on b { color: var(--ink); } .s10-row.on i { color: var(--green); }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: add to My List on the phone; the TV has it -->
+<section class="scene" id="sHook">
+  <div class="kicker abs" style="left:0;top:0">Season 3 · capstone</div>
+  <div class="tag dim abs" style="right:0;top:-8px;font-size:20px">design a notification system</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <path id="hL1" d="M362 470 C 420 470, 400 300, 450 290" style="stroke-dasharray:12 10"/>
+    <path id="hL2" d="M675 400 L675 540" style="stroke-dasharray:12 10"/>
+  </svg>
+  <div class="s10-phone" id="hPh" style="left:20px;top:110px;width:330px;height:640px">
+    <div class="scr">
+      <div class="abs mono" style="left:22px;top:22px;font-size:18px;letter-spacing:.12em;color:#7d8aa0">PHONE</div>
+      <div class="s10-poster" id="hPo" style="left:22px;top:62px;width:250px;height:320px"><i style="left:-40px;top:150px;width:200px;height:200px;background:rgba(255,176,32,.35)"></i><i style="left:120px;top:30px;width:110px;height:110px;background:rgba(63,210,255,.35)"></i></div>
+      <div class="abs mono" style="left:22px;top:396px;font-size:17px;letter-spacing:.1em;color:#7d8aa0">A SHOW</div>
+      <div class="s10-btn" id="hBtn" style="left:22px;top:440px;width:250px;height:74px">+ My List</div>
+      <canvas id="hTap" class="abs" width="294" height="560"></canvas>
+    </div>
+  </div>
+  <div class="s10-ask" id="hQ" style="left:450px;top:170px;width:450px;height:230px">
+    <div class="abs" id="hQm" style="left:0;right:0;top:18px;text-align:center;font-size:104px;font-weight:900;color:var(--amber);line-height:1">?</div>
+    <div class="abs mono" style="left:0;right:0;top:150px;text-align:center;font-size:19px;letter-spacing:.1em;color:#c9a35a;line-height:1.5">WHICH DEVICES TO TELL,<br>AND HOW?</div>
+  </div>
+  <div class="s10-tv" id="hTv" style="left:380px;top:540px;width:560px;height:340px">
+    <div class="scr" id="hTvS">
+      <div class="abs mono" id="hTvL" style="left:24px;top:20px;font-size:20px;letter-spacing:.14em;color:#8f9bb0">MY LIST</div>
+      <div class="s10-poster" id="hT0" style="left:24px;top:60px;width:150px;height:216px;background:linear-gradient(160deg,#1f4a3a,#0b1a2e)"></div>
+      <div class="s10-poster" id="hT1" style="left:190px;top:60px;width:150px;height:216px;background:linear-gradient(160deg,#5a2a3a,#0b1a2e)"></div>
+      <div class="abs" id="hSlot" style="left:356px;top:60px;width:150px;height:216px;border:3px dashed #2a3a55;border-radius:16px"></div>
+      <div class="s10-poster" id="hT2" style="left:356px;top:60px;width:150px;height:216px"><i style="left:-24px;top:100px;width:120px;height:120px;background:rgba(255,176,32,.35)"></i><i style="left:76px;top:20px;width:66px;height:66px;background:rgba(63,210,255,.35)"></i></div>
+    </div>
+  </div>
+  <div class="abs" style="left:600px;top:880px;width:120px;height:40px;background:#1a2638;border-radius:0 0 12px 12px"></div>
+  <div class="abs" id="hDone" style="left:880px;top:520px;width:64px;height:64px;border-radius:50%;background:var(--green);color:#061019;display:grid;place-items:center;box-shadow:0 0 24px rgba(61,220,132,.6)"><span style="width:38px;height:38px" data-i="check"></span></div>
+  <canvas id="hCv" class="abs" width="940" height="1180"></canvas>
+  <div class="h2 abs" id="hWho" style="left:0;right:0;top:990px;text-align:center;color:var(--amber);font-size:64px">Who told the TV?</div>
+</section>
+
+<!-- 2 · the brief and the estimate -->
+<section class="scene" id="sBrief">
+  <div class="bubble them abs" id="bQ" style="left:0;top:0;width:940px;min-height:190px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="tag dim abs" id="bOurs" style="left:0;top:226px;font-size:20px">our practice brief</div>
+  <div class="tag solid-amber abs" id="bPf" style="right:0;top:226px;font-size:20px">practice figures · not Netflix's</div>
+  <div class="s10-fig" id="bF0" style="left:0;top:296px;width:460px;height:190px"><div class="v">50M</div><div class="l">USERS</div></div>
+  <div class="s10-fig" id="bF1" style="left:480px;top:296px;width:460px;height:190px"><div class="v">3</div><div class="l">DEVICES EACH</div>
+    <div class="abs" id="bDv" style="left:150px;top:30px;display:flex;gap:22px;color:var(--amber)"><span style="width:64px;height:64px" data-i="phone"></span><span style="width:64px;height:64px" data-i="tv"></span><span style="width:64px;height:64px" data-i="laptop"></span></div></div>
+  <div class="s10-fig" id="bF2" style="left:0;top:506px;width:460px;height:190px"><div class="v">1M</div><div class="l">ACTIVE IN THE PEAK HOUR</div></div>
+  <div class="s10-fig" id="bF3" style="left:480px;top:506px;width:460px;height:190px"><div class="v">20</div><div class="l" style="font-size:18px">EVENTS PER USER PER ACTIVE HOUR</div></div>
+  <div class="s10-sec" id="bS1" style="left:0;top:740px">STEP 1 · ESTIMATE</div>
+  <div class="tag amber abs bgd" id="bOA" style="right:0;top:730px;font-size:20px">our arithmetic</div>
+  <div class="card abs" id="bEq" style="left:0;right:0;top:790px;height:220px;padding:0">
+    <div class="abs mono" id="bEqT" style="left:36px;top:32px;font-size:40px;color:#c8d3e3;white-space:nowrap">1,000,000 × 20 ÷ 3,600 s</div>
+    <div class="abs" id="bRes" style="left:36px;top:100px;font-size:86px;font-weight:850;letter-spacing:-.03em;color:var(--cyan);white-space:nowrap">≈ 5,600 <span style="font-size:38px;font-weight:700;color:#b4bfcf;letter-spacing:0">events / second</span></div>
+  </div>
+  <div class="abs" id="bFan" style="left:0;top:1036px;width:940px;height:140px">
+    <div class="abs mono" style="left:0;top:24px;font-size:23px;letter-spacing:.12em;color:var(--amber)">BEFORE FAN-OUT</div>
+    <div class="abs mono" style="left:0;top:66px;font-size:18px;letter-spacing:.08em;color:#8f9bb0;line-height:1.45">EACH EVENT MAY GO TO<br>SEVERAL DEVICES</div>
+    <canvas id="bFcv" class="abs" width="940" height="140"></canvas>
+    <span class="abs" id="bFd0" style="left:640px;top:4px;width:56px;height:56px;color:var(--cyan)" data-i="phone"></span>
+    <span class="abs" id="bFd1" style="left:760px;top:42px;width:56px;height:56px;color:var(--cyan)" data-i="tv"></span>
+    <span class="abs" id="bFd2" style="left:876px;top:80px;width:56px;height:56px;color:var(--cyan)" data-i="laptop"></span>
+  </div>
+</section>
+
+<!-- 3 · draw it, box by box; then the interviewer pushes -->
+<section class="scene" id="sDraw">
+  <div class="kicker fix abs" id="dK1" style="left:0;top:0">Step 2 · draw it</div>
+  <div class="kicker amber abs" id="dK2" style="left:0;top:0">Step 3 · decide three things</div>
+  <div class="tag dim abs" style="right:0;top:-8px;font-size:20px">our model answer</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <line id="dLs0" x1="108" y1="142" x2="108" y2="200"/><line id="dLs1" x1="349" y1="142" x2="349" y2="200"/>
+    <line id="dLs2" x1="590" y1="142" x2="590" y2="200"/><line id="dLs3" x1="831" y1="142" x2="831" y2="200"/>
+    <path id="dLq" d="M905 296 L905 518"/>
+    <path id="dLw" d="M120 540 L120 590 L795 590"/>
+    <line id="dLd0" x1="145" y1="590" x2="145" y2="630"/><line id="dLd1" x1="470" y1="590" x2="470" y2="630"/><line id="dLd2" x1="795" y1="590" x2="795" y2="630"/>
+    <line id="dLv0" x1="145" y1="740" x2="145" y2="830"/><line id="dLv1" x1="470" y1="740" x2="470" y2="830"/><line id="dLv2" x1="795" y1="740" x2="795" y2="830"/>
+    <line id="dLr0" x1="145" y1="930" x2="145" y2="972" style="stroke-dasharray:8 8"/><line id="dLr1" x1="470" y1="930" x2="470" y2="972" style="stroke-dasharray:8 8"/>
+    <line id="dLr2" x1="795" y1="930" x2="795" y2="972" style="stroke-dasharray:8 8"/>
+  </svg>
+  <div class="s10-stream" id="dSt" style="left:0;top:200px;width:940px;height:96px"></div>
+  <div class="s10-lab" id="dStL" style="left:398px;top:210px;color:var(--cyan)">EVENT STREAM</div>
+  <div class="s10-lane" id="dQ0" style="left:270px;top:350px;width:620px"></div>
+  <div class="s10-lane" id="dQ1" style="left:270px;top:424px;width:620px"></div>
+  <div class="s10-lane" id="dQ2" style="left:270px;top:498px;width:620px"></div>
+  <div class="s10-lab" id="dQl0" style="left:290px;top:322px;color:var(--cyan)">HIGH</div>
+  <div class="s10-lab" id="dQl1" style="left:290px;top:396px">MID</div>
+  <div class="s10-lab" id="dQl2" style="left:290px;top:470px">LOW</div>
+  <div class="s10-lab" id="dQt" style="left:560px;top:322px">QUEUES BY PRIORITY</div>
+  <canvas id="dCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node xs" id="dS0" style="left:0;top:64px;width:217px;height:78px"><span class="ico" data-i="server"></span>Progress</div>
+  <div class="node xs" id="dS1" style="left:241px;top:64px;width:217px;height:78px"><span class="ico" data-i="server"></span>My List</div>
+  <div class="node xs" id="dS2" style="left:482px;top:64px;width:217px;height:78px"><span class="ico" data-i="server"></span>Profile</div>
+  <div class="node xs" id="dS3" style="left:723px;top:64px;width:217px;height:78px"><span class="ico" data-i="server"></span>Recs</div>
+  <div class="node sm" id="dW" style="left:0;top:326px;width:240px;height:214px;align-items:flex-start;padding-top:22px"><span class="ico" data-i="gear"></span><span class="ttl">Workers<span class="sub">APPLY RULES</span></span></div>
+  <div class="node xs" id="dD0" style="left:0;top:630px;width:290px;height:110px"><span class="ico" data-i="push"></span><span class="ttl">Push<span class="sub">APNS · FCM</span></span></div>
+  <div class="node xs" id="dD1" style="left:325px;top:630px;width:290px;height:110px"><span class="ico" data-i="live"></span><span class="ttl">Live<span class="sub">OPEN CONNECTION</span></span></div>
+  <div class="node xs" id="dD2" style="left:650px;top:630px;width:290px;height:110px"><span class="ico" data-i="pull"></span><span class="ttl">Pull<span class="sub">ON APP OPEN</span></span></div>
+  <div class="node xs" id="dV0" style="left:45px;top:830px;width:200px;height:100px"><span class="ico" data-i="phone"></span>Phone</div>
+  <div class="node xs" id="dV1" style="left:360px;top:830px;width:220px;height:100px"><span class="ico" data-i="laptop"></span>Browser</div>
+  <div class="node xs" id="dV2" style="left:695px;top:830px;width:200px;height:100px"><span class="ico" data-i="tv"></span>TV</div>
+  <div class="node xs" id="dReg" style="left:0;top:972px;width:940px;height:84px"><span class="ico" data-i="list"></span><span class="ttl">Device registry<span class="sub">WHICH DEVICES ARE ONLINE</span></span></div>
+  <div class="tag solid-red abs" id="dQ2t" style="left:16px;top:482px;font-size:20px">2 · a spike?</div>
+  <div class="tag solid-amber abs" id="dQ1t" style="left:396px;top:762px;font-size:20px">1 · push or pull?</div>
+  <div class="tag solid-red abs" id="dQ3t" style="left:0;top:762px;font-size:20px">3 · Apple's push slow?</div>
+  <div id="dTrack"></div>
+</section>
+
+<!-- 4 · compare: Netflix's RENO -->
+<section class="scene" id="sReno">
+  <div class="kicker abs" style="left:0;top:0">Compare · what Netflix did</div>
+  <div class="tag dim abs" id="rHedge" style="left:0;top:50px;font-size:20px">as publicly described · the 2022 post</div>
+  <div class="card abs" id="rCard" style="left:0;right:0;top:112px;height:196px;padding:0">
+    <canvas id="rCv" class="abs" width="940" height="196" style="left:-2px;top:-2px"></canvas>
+    <div class="abs" style="left:36px;top:22px;font-size:96px;font-weight:850;letter-spacing:-.03em;line-height:1.05">RENO</div>
+    <div class="abs mono" style="left:36px;top:134px;font-size:21px;letter-spacing:.12em;color:var(--cyan)">RAPID EVENT NOTIFICATION SYSTEM</div>
+  </div>
+  <div class="s10-fig cy" id="rT0" style="left:0;top:332px;width:460px;height:190px"><div class="v" id="rV0"></div><div class="l">ACTIVE MEMBERS</div></div>
+  <div class="s10-fig cy" id="rT1" style="left:480px;top:332px;width:460px;height:190px"><div class="v" id="rV1"></div><div class="l">EVENTS / SECOND AT PEAK</div></div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <path id="rLk" d="M20 666 L20 938"/>
+  </svg>
+  <div class="s10-lab" id="rLh" style="left:44px;top:712px;color:var(--cyan)">HIGH · A MATURITY-LEVEL CHANGE</div>
+  <div class="s10-lane" id="rQh" style="left:0;top:746px;width:560px;height:48px"></div>
+  <div class="s10-lab" id="rLl" style="left:44px;top:880px">LOW · A DIAGNOSTIC SIGNAL</div>
+  <div class="s10-lane" id="rQl" style="left:0;top:914px;width:560px;height:48px"></div>
+  <canvas id="rCv2" class="abs" width="940" height="1180"></canvas>
+  <div class="node sm" id="rMan" style="left:0;top:570px;width:940px;height:96px"><span class="ico" data-i="stream"></span><span class="ttl">Manhattan<span class="sub">NEAR-REAL-TIME EVENTS FROM MANY SERVICES</span></span></div>
+  <div class="s10-clu" id="rCh" style="left:600px;top:704px;width:340px;height:136px"><b>Cluster</b><em>HIGH</em></div>
+  <div class="s10-clu" id="rCl" style="left:600px;top:872px;width:340px;height:136px"><b>Cluster</b><em>LOW</em></div>
+  <div class="s10-lab" id="rSqs" style="left:0;top:990px">PRIORITY QUEUES · AMAZON SQS</div>
+  <div class="tag green abs bgd" id="rInd" style="left:0;top:1044px;font-size:20px">each scales on its own</div>
+  <div class="tag green abs bgd" id="rYou" style="right:0;top:1044px;font-size:20px">✓ yours: queues by priority</div>
+</section>
+
+<!-- 5 · push or pull? both -->
+<section class="scene" id="sBoth">
+  <div class="kicker fix abs" style="left:0;top:0">1 · Push or pull?</div>
+  <div class="tag dim abs" style="right:0;top:-8px;font-size:20px">as publicly described</div>
+  <div class="s10-pan good" id="oTop" style="left:0;top:62px;width:940px;height:340px">
+    <div class="pt" style="font-size:54px">Both.</div>
+    <div class="ps" style="top:92px;color:var(--green)">✓ YOUR CALL 1</div>
+    <div class="node xs" id="oSrv" style="left:330px;top:28px;width:280px;height:84px"><span class="ico" data-i="server"></span>Server</div>
+    <div class="node xs" id="oPh" style="left:60px;top:222px;width:240px;height:84px"><span class="ico" data-i="phone"></span>Phone</div>
+    <div class="node xs" id="oTv" style="left:640px;top:222px;width:240px;height:84px"><span class="ico" data-i="tv"></span>TV</div>
+    <div class="s10-lab" style="left:30px;top:140px;color:var(--cyan);line-height:1.35">PUSH<br>AT ONCE</div>
+    <div class="s10-lab" style="right:30px;top:132px;color:var(--amber);text-align:right;line-height:1.35">PULL ·<br>DEVICES<br>CALL HOME</div>
+    <canvas id="oCv" class="abs" width="940" height="340" style="left:-2px;top:-2px"></canvas>
+  </div>
+  <div class="s10-pan" id="oA" style="left:0;top:432px;width:940px;height:330px">
+    <div class="pt">Pull alone</div>
+    <div class="node xs" id="oAph" style="left:30px;top:150px;width:220px;height:84px"><span class="ico" data-i="phone"></span>Phone</div>
+    <div class="node xs" id="oAsv" style="left:690px;top:150px;width:220px;height:84px"><span class="ico" data-i="server"></span>Server</div>
+    <canvas id="oAcv" class="abs" width="940" height="330" style="left:-2px;top:-2px"></canvas>
+    <div class="tag red abs bgd" id="oAt1" style="left:30px;top:262px;font-size:20px">chatty on phones</div>
+    <div class="tag red abs bgd" id="oAt2" style="left:340px;top:262px;font-size:20px">hits OS limits</div>
+  </div>
+  <div class="s10-pan" id="oB" style="left:0;top:792px;width:940px;height:330px">
+    <div class="pt">Push alone</div>
+    <div class="node xs" id="oBsv" style="left:30px;top:150px;width:220px;height:84px"><span class="ico" data-i="server"></span>Server</div>
+    <div class="node xs" id="oBtv" style="left:690px;top:150px;width:220px;height:84px;opacity:.5"><span class="ico" data-i="tv"></span><span class="ttl">TV<span class="sub">OFF</span></span></div>
+    <canvas id="oBcv" class="abs" width="940" height="330" style="left:-2px;top:-2px"></canvas>
+    <div class="tag red abs bgd" id="oBt1" style="left:30px;top:262px;font-size:20px">misses it while off</div>
+  </div>
+</section>
+
+<!-- 6 · a spike? taming high load -->
+<section class="scene" id="sSpike">
+  <div class="kicker fix abs" style="left:0;top:0">2 · A spike? Taming high load</div>
+  <div class="tag dim abs" style="right:0;top:-8px;font-size:20px">as described</div>
+  <div class="s10-pan" id="pC0" style="left:0;top:62px;width:940px;height:254px"><div class="pt">Drop stale events</div><div class="ps">OLDER THAN A THRESHOLD · DROPPED EARLY</div><div class="tag green abs bgd" id="pY0" style="right:24px;top:24px;font-size:19px">✓ yours</div></div>
+  <div class="s10-pan" id="pC1" style="left:0;top:336px;width:940px;height:254px"><div class="pt">De-duplicate</div><div class="ps">iOS AND ANDROID RESTRICT BACKGROUND ACTIVITY</div><div class="tag green abs bgd" id="pY1" style="right:24px;top:24px;font-size:19px">✓ yours</div></div>
+  <div class="s10-pan" id="pC2" style="left:0;top:610px;width:940px;height:254px"><div class="pt">Online devices only</div><div class="ps">A REGISTRY KEPT UP TO DATE BY ZUUL · S3E06</div></div>
+  <div class="s10-pan" id="pC3" style="left:0;top:884px;width:940px;height:254px"><div class="pt">Scale up faster than down</div><div class="ps">TO BEAT THE THUNDERING HERD</div><div class="tag green abs bgd" id="pY3" style="right:24px;top:24px;font-size:19px">✓ yours</div></div>
+  <canvas id="pCv" class="abs" width="940" height="1180"></canvas>
+  <span class="abs" id="pD0" style="left:820px;top:722px;width:52px;height:52px;color:var(--green)" data-i="phone"></span>
+  <span class="abs" id="pD1" style="left:820px;top:782px;width:52px;height:52px;color:var(--green)" data-i="laptop"></span>
+  <span class="abs" id="pD2" style="left:700px;top:752px;width:52px;height:52px;color:#3a4558" data-i="tv"></span>
+  <div class="s10-lab" id="pOff" style="left:660px;top:812px;font-size:16px;color:#56637a">OFFLINE</div>
+</section>
+
+<!-- 7 · Apple slow? each platform walled off; the cost: best effort -->
+<section class="scene" id="sBulk">
+  <div class="kicker amber abs" style="left:0;top:0">3 · Apple slow? The cost</div>
+  <div class="tag dim abs" style="right:0;top:-8px;font-size:20px">as described</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <path id="uL0" d="M470 170 L150 330"/><path id="uL1" d="M470 170 L470 330"/><path id="uL2" d="M470 170 L790 330"/>
+    <line id="uM0" x1="150" y1="430" x2="150" y2="640"/><line id="uM1" x1="470" y1="430" x2="470" y2="640"/><line id="uM2" x1="790" y1="430" x2="790" y2="640"/>
+  </svg>
+  <div class="s10-wall" id="uW0" style="left:306px;top:290px;height:520px"></div>
+  <div class="s10-wall" id="uW1" style="left:618px;top:290px;height:520px"></div>
+  <canvas id="uCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node sm" id="uWk" style="left:320px;top:76px;width:300px;height:94px"><span class="ico" data-i="gear"></span>Workers</div>
+  <div class="node xs" id="uP0" style="left:20px;top:330px;width:260px;height:100px"><span class="ico" data-i="push"></span><span class="ttl">APNS<span class="sub">APPLE</span></span></div>
+  <div class="node xs" id="uP1" style="left:340px;top:330px;width:260px;height:100px"><span class="ico" data-i="push"></span><span class="ttl">FCM<span class="sub">ANDROID</span></span></div>
+  <div class="node xs" id="uP2" style="left:660px;top:330px;width:260px;height:100px"><span class="ico" data-i="pull"></span><span class="ttl">Pull<span class="sub">CALL HOME</span></span></div>
+  <div class="node xs" id="uV0" style="left:40px;top:640px;width:220px;height:96px"><span class="ico" data-i="phone"></span>iOS</div>
+  <div class="node xs" id="uV1" style="left:350px;top:640px;width:240px;height:96px"><span class="ico" data-i="phone"></span>Android</div>
+  <div class="node xs" id="uV2" style="left:680px;top:640px;width:220px;height:96px"><span class="ico" data-i="tv"></span>Any app</div>
+  <div class="tag red abs bgd" id="uDown" style="left:392px;top:452px;font-size:20px">✕ down</div>
+  <div class="tag green abs bgd" id="uOk0" style="left:52px;top:756px;font-size:20px">✓ still works</div>
+  <div class="tag red abs bgd" id="uBad" style="left:362px;top:756px;font-size:20px">✕ pushes fail</div>
+  <div class="tag green abs bgd" id="uOk2" style="left:692px;top:756px;font-size:20px">✓ still works</div>
+  <div class="tag amber abs bgd" id="uWal" style="left:300px;top:854px;font-size:20px">walled off · per platform</div>
+  <div class="tag solid-amber abs" id="uBe" style="left:0;right:0;top:940px;text-align:center;font-size:26px">best effort</div>
+  <div class="abs mono" id="uFoot" style="left:0;right:0;top:1030px;text-align:center;font-size:22px;letter-spacing:.1em;color:#c6cfdc;line-height:1.5">ONE FAILING PROVIDER<br>CAN'T BLOCK THE OTHERS</div>
+</section>
+
+<!-- 8 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker abs" style="left:0;top:0">In your interview</div>
+  <div class="h2 abs" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:58px">Season 3, in one design.</div>
+  <canvas id="kCv" class="abs" width="940" height="1180"></canvas>
+  <div class="s10-row" id="kR0" style="top:200px"><span class="ck"><span data-i="check"></span></span><span><b>One event stream</b><i>PUB/SUB · S3E04</i></span></div>
+  <div class="s10-row" id="kR1" style="top:372px"><span class="ck"><span data-i="check"></span></span><span><b>Priority queues</b><i>QUEUES · S3E03</i></span></div>
+  <div class="s10-row" id="kR2" style="top:544px"><span class="ck"><span data-i="check"></span></span><span><b>Push plus pull</b><i>REAL-TIME DELIVERY · S3E08</i></span></div>
+  <div class="s10-row" id="kR3" style="top:716px"><span class="ck"><span data-i="check"></span></span><span><b>What you drop under load</b><i>LOAD SHEDDING · S3E05</i></span></div>
+  <div class="abs mono" id="kSay" style="left:0;right:0;top:920px;text-align:center;font-size:24px;letter-spacing:.12em;color:var(--amber);line-height:1.6">SAY WHY, FOR EACH ONE</div>
+</section>
+
+<!-- 9 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber abs" style="left:0;top:0">Your turn</div>
+  <div class="tag dim abs" style="right:0;top:-8px;font-size:19px">stress test · our exercise</div>
+  <div class="card abs" style="left:0;right:0;top:62px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="h2" style="font-size:52px">A burst of duplicate progress events.</div>
+    <div class="h2" id="lQ2" style="font-size:52px;margin-top:14px;color:var(--amber)">When is dropping one safe?</div>
+  </div>
+  <canvas id="lCv" class="abs" width="940" height="480" style="left:0;top:390px"></canvas>
+  <div class="abs" id="lQm" style="left:840px;top:430px;font-size:90px;font-weight:850;color:var(--amber)">?</div>
+  <div class="tag solid-amber abs" id="lCm" style="left:0;top:900px">comment your answer</div>
+  <div class="abs" id="lNext" style="left:0;right:0;top:990px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next · season 4 · S4E01</div><div style="font-size:48px;font-weight:750;margin-top:10px;line-height:1.15">When one database isn't enough</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  phone: SV('<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/>'),
+  tv: SV('<rect x="2.5" y="4" width="19" height="13" rx="1.6"/><path d="M8.5 21h7M12 17v4"/>'),
+  laptop: SV('<rect x="4.5" y="5" width="15" height="10" rx="1.2"/><path d="M2.5 18.5h19"/>'),
+  gear: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1"/>'),
+  push: SV('<path d="M12 3.5v12M7 11l5 5 5-5"/><path d="M5 20.5h14"/>'),
+  pull: SV('<path d="M12 20.5v-12M7 13l5-5 5 5"/><path d="M5 3.5h14"/>'),
+  live: SV('<path d="M4.5 12a10.6 10.6 0 0 1 15 0M7.8 15.2a6 6 0 0 1 8.4 0"/><circle cx="12" cy="18.6" r="1.4"/>'),
+  stream: SV('<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/>'),
+  list: SV('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+/** start of the n-th (0-based) occurrence of a word in a line */
+const WN = (id, w, n, off = 0) => {
+  const ws = window.VOICE.words.filter((x) => x.line === id && x.w.toLowerCase().replace(/[^a-z0-9]/g, "") === w);
+  return (ws[n] || ws[ws.length - 1]).s + off;
+};
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26) {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px)`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+/** slide in dim at a, come up to full at `full` */
+function dimIn(el, t, a, full, dx = 0, lo = 0.3) {
+  const p = R.ramp(t, a, a + 0.4, EO), f = R.ramp(t, full - 0.1, full + 0.25);
+  el.style.opacity = p * (lo + (1 - lo) * f); el.style.transform = `translateX(${(1 - p) * dx}px)`;
+}
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+const ctx = (id) => $(id).getContext("2d");
+function dot(c, x, y, r, col, blur = 16) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = blur; c.fill(); c.shadowBlur = 0; }
+function chip(c, x, y, col, w = 24, h = 18) { rrect(c, x - w / 2, y - h / 2, w, h, 5); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10; c.fill(); c.shadowBlur = 0; }
+function plen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
+/** point at distance s along a polyline */
+function at(pts, s) {
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (s <= d || i === pts.length - 1) { const q = d ? R.clamp(s / d) : 0; return [R.lerp(pts[i - 1][0], pts[i][0], q), R.lerp(pts[i - 1][1], pts[i][1], q)]; }
+    s -= d;
+  }
+  return pts[pts.length - 1];
+}
+function poly(pts, p) { return at(pts, R.clamp(p) * plen(pts)); }
+/** a dashed empty slot from g, filled (popped) at a */
+function slot(el, t, a, g) {
+  const ghost = t < a;
+  el.classList.toggle("s10-ghost", ghost);
+  if (ghost) { el.style.opacity = 0.7 * R.ramp(t, g, g + 0.4); el.style.transform = ""; return 0; }
+  const p = R.ramp(t, a, a + 0.3, R.ease.back);
+  el.style.opacity = 0.7 + 0.3 * R.clamp(p * 1.5);
+  el.style.transform = `scale(${0.86 + 0.14 * p})`;
+  return p;
+}
+function lineOp(id, o) { document.getElementById(id).style.opacity = o; }
+function shake(el, t, a, d = 0.45, amp = 7) { const s = t > a && t < a + d ? Math.sin(t * 70) * amp * (1 - (t - a) / d) : 0; el.style.transform += ` translateX(${s}px)`; }
+
+// =============== 1 · hook ===============
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0.1), fadeIn: 0.25, update(t) {
+  const ad = W("hook", "add", -0.05), li = W("hook", "list", -0.05), la = W("hook", "later", -0.1), tu = W("hook", "turn", -0.1);
+  const tv = W("hook", "tv", -0.1), th = W("hook", "there", -0.15);
+  vis($("#hPh"), t, 0.05, 1e9, 0.4, 0.2, 40);
+  $("#hPh").style.transform += ` translateY(${Math.sin(t * 1.6) * 4}px)`;
+  dimIn($("#hQ"), t, 0.5, li + 0.7, 0, 0.35);
+  $("#hQm").style.transform = `scale(${1 + 0.06 * Math.sin(t * 4)})`;
+  dimIn($("#hTv"), t, 0.6, tu, 0, 0.45);
+  const on = R.ramp(t, tu, tu + 0.4);
+  $("#hTvS").style.background = `rgba(11,19,34,${on})`;
+  $("#hTvL").style.opacity = on;
+  $("#hT0").style.opacity = $("#hT1").style.opacity = on * 0.85;
+  $("#hSlot").style.opacity = on * (1 - R.ramp(t, th, th + 0.2));
+  pop($("#hT2"), t, th, 0.35);
+  pop($("#hDone"), t, th + 0.15, 0.35);
+  $("#hBtn").classList.toggle("on", t > li);
+  $("#hBtn").textContent = t > li ? "✓ My List" : "+ My List";
+  ["hL1", "hL2"].forEach((id, i) => { const el = document.getElementById(id); el.style.opacity = R.ramp(t, i ? tu - 0.2 : li, (i ? tu - 0.2 : li) + 0.3); el.style.strokeDashoffset = -((t * 30) % 22); });
+  // the tap on the phone
+  const tp = ctx("#hTap"); tp.clearRect(0, 0, 294, 560);
+  if (t > ad && t < ad + 0.8) { const p = R.ramp(t, ad, ad + 0.8); tp.beginPath(); tp.arc(150, 477, 20 + 70 * p, 0, 7); tp.strokeStyle = `rgba(63,210,255,${1 - p})`; tp.lineWidth = 4; tp.stroke(); }
+  // one change travels: phone -> ? -> TV
+  const c = ctx("#hCv"); c.clearRect(0, 0, 940, 1180);
+  const p1 = document.getElementById("hL1");
+  if (t > li && t < la + 0.6) { const q = R.ramp(t, li + 0.05, la, EIO); const pt = R.along(p1, q); dot(c, pt.x, pt.y, 10, "#3fd2ff", 18); }
+  if (t > tu - 0.2 && t < tv + 0.6) { const q = R.ramp(t, tu - 0.2, tv + 0.25, EIO); dot(c, 675, R.lerp(400, 540, q), 10, "#3fd2ff", 18); }
+  $("#hQ").style.borderColor = t > la - 0.1 && t < tv + 0.3 ? "rgba(255,176,32,.95)" : "";
+  vis($("#hWho"), t, tv, 1e9, 0.35, 0.2, 16);
+} });
+
+// =============== 2 · the brief and the estimate ===============
+const qText = "Design the service that tells every device.";
+R.scene("#sBrief", { from: "ask", to: "draw", update(t) {
+  vis($("#bQ"), t, T("ask"), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, W("ask", "design", -0.1), T("ask", "end", 0.1), LIN));
+  const b0 = T("brief");
+  vis($("#bOurs"), t, b0 - 0.25, 1e9, 0.3, 0.2, 8);
+  pop($("#bPf"), t, W("brief", "practice", -0.05));
+  const at4 = [W("brief", "50", -0.1), W("brief", "three", -0.1), WN("brief", "million", 1, -0.25), W("est", "twenty", -0.1)];
+  at4.forEach((a, i) => {
+    const el = $("#bF" + i);
+    dimIn(el, t, T("ask", "start", 0.5 + i * 0.06), a, 0, 0.25);
+    el.classList.toggle("on", t > a);
+    const v = el.querySelector(".v");
+    v.style.opacity = R.ramp(t, a - 0.05, a + 0.15);
+    v.style.transform = `scale(${0.7 + 0.3 * R.ramp(t, a - 0.05, a + 0.25, R.ease.back)})`;
+  });
+  // three devices pop with "three"
+  [...$("#bDv").children].forEach((s, i) => { const p = R.ramp(t, at4[1] + i * 0.1, at4[1] + i * 0.1 + 0.3, R.ease.back); s.style.opacity = R.clamp(p * 1.5); s.style.transform = `scale(${0.5 + 0.5 * p}) translateY(${Math.sin(t * 3 + i) * 3}px)`; });
+  // step 1: estimate (our arithmetic); the result appears as it is said
+  const e0 = T("est"), r = W("est", "5,600", -0.1), fo = W("est", "fan-out", -0.1);
+  dimIn($("#bS1"), t, T("ask", "start", 0.8), e0, 0, 0.35); pop($("#bOA"), t, e0 + 0.1);
+  dimIn($("#bEq"), t, T("ask", "start", 0.8), e0, 0, 0.3);
+  vis($("#bEqT"), t, at4[3] + 0.35, 1e9, 0.35, 0.2, 8);
+  pop($("#bRes"), t, r, 0.35);
+  $("#bEq").classList.toggle("hot", t > r);
+  vis($("#bFan"), t, fo - 0.2, 1e9, 0.3, 0.2, 10);
+  // before fan-out: one event, then several devices
+  const c = ctx("#bFcv"); c.clearRect(0, 0, 940, 140);
+  const ends = [[668, 32], [788, 70], [904, 108]];
+  if (t > fo - 0.2) {
+    const ph = ((t - fo) * 0.8) % 1;
+    c.lineWidth = 3; c.strokeStyle = "rgba(255,176,32,.35)";
+    ends.forEach(([x, y]) => { c.beginPath(); c.moveTo(450, 70); c.lineTo(x - 30, y); c.stroke(); });
+    dot(c, 450, 70, 11, "#ffb020", 16);
+    if (t > fo) ends.forEach(([x, y]) => dot(c, R.lerp(450, x - 30, EIO(ph)), R.lerp(70, y, EIO(ph)), 7, "#3fd2ff", 12));
+  }
+  ["#bFd0", "#bFd1", "#bFd2"].forEach((s, i) => pop($(s), t, fo + 0.05 + i * 0.08));
+} });
+
+// =============== 3 · draw it, box by box; then decide ===============
+const TRK = [["S3E04", "Pub/sub"], ["S3E03", "Queues"], ["S3E08", "Real-time"]];
+$("#dTrack").innerHTML = TRK.map(([c, n], i) => `<div class="s10-chip" id="dT${i}" style="left:${i * 320}px;top:1082px;width:300px;height:92px"><div class="c">${c}</div><div class="n">${n}</div><div class="s10-tick">${ICON.check}</div></div>`).join("");
+const SRCX = [108, 349, 590, 831], LANEY = [370, 444, 518], DELX = [145, 470, 795];
+let K = null;
+function flow(n, born) {
+  const s = n % 4, lane = [0, 1, 2, 0, 2, 1, 0, 2][n % 8], d = [0, 1, 0, 2, 1, 0][n % 6];
+  const pts = [[SRCX[s], 142], [SRCX[s], 262]];
+  if (born < K.st) return { pts, cut: true };
+  pts.push([905, 262]);
+  if (born < K.qu) return { pts, cut: true };
+  pts.push([905, LANEY[lane]], [270, LANEY[lane]]);
+  if (born < K.wk) return { pts, cut: true };
+  pts.push([120, LANEY[lane]], [120, 540], [120, 590]);
+  if (born < K.ps) return { pts, cut: true };
+  const ok = [true, born > K.lv, born > K.pl];
+  const dd = ok[d] ? d : 0;
+  pts.push([DELX[dd], 590], [DELX[dd], 690]);
+  if (dd < 2) pts.push([DELX[dd], 880]);
+  return { pts, cut: false, dd };
+}
+R.scene("#sDraw", { from: "draw", to: "reno", update(t) {
+  const t0 = T("draw"), sv = W("draw", "services", -0.1), pb = W("draw", "publish", -0.1), ev = W("draw", "event", -0.1);
+  const qu = W("queues", "queues", -0.1), pr = W("queues", "priority", -0.1), wk = W("queues", "workers", -0.1), ru = W("queues", "rules", -0.1);
+  const dl = W("deliver", "deliver", -0.1), ps = W("deliver", "push", -0.1), ph = W("deliver", "phones", -0.1), lv = W("deliver", "live", -0.1);
+  const onl = W("deliver", "online", -0.1), pl = W("deliver", "pull", -0.1), op = W("deliver", "opens", -0.1);
+  const dc = T("decide"), pp = W("decide", "push", -0.1), sp = W("decide", "spike", -0.1), ap = W("decide", "apples", -0.1), sl = W("decide", "slows", -0.1);
+  K = { st: ev, qu: qu, wk: wk, ps: ps, lv: lv, pl: pl };
+  // kickers: draw it -> decide three things
+  $("#dK1").style.opacity = 1 - R.ramp(t, dc - 0.1, dc + 0.2);
+  vis($("#dK2"), t, dc, 1e9, 0.3, 0.2, 10);
+  // sources and the stream
+  ["#dS0", "#dS1", "#dS2", "#dS3"].forEach((s, i) => { slot($(s), t, sv + i * 0.08, t0 - 0.3); $(s).classList.toggle("hot", t > pb && t < pb + 0.8); });
+  [0, 1, 2, 3].forEach((i) => lineOp("dLs" + i, R.ramp(t, pb, pb + 0.3)));
+  slot($("#dSt"), t, ev, t0 - 0.3); vis($("#dStL"), t, ev + 0.1, 1e9, 0.3, 0.2, 8);
+  $("#dSt").classList.toggle("hot", t > ev && t < sp);
+  $("#dSt").classList.toggle("bad", t > sp);
+  // queues by priority, then the workers
+  lineOp("dLq", R.ramp(t, qu, qu + 0.3));
+  [0, 1, 2].forEach((i) => { slot($("#dQ" + i), t, qu + i * 0.08, t0 - 0.3); vis($("#dQl" + i), t, pr + i * 0.1, 1e9, 0.3, 0.2, 6); $("#dQ" + i).classList.toggle("hot", t > pr && t < sp); });
+  vis($("#dQt"), t, qu + 0.2, 1e9, 0.3, 0.2, 6);
+  slot($("#dW"), t, wk, t0 - 0.3);
+  const W_ = $("#dW");
+  W_.classList.toggle("hot", t > ru && t < sp);
+  W_.classList.toggle("bad", t > sp);
+  shake(W_, t, sp + 0.3, 0.6, 6);
+  // delivery: push, live, pull; then the devices and the registry
+  lineOp("dLw", R.ramp(t, dl, dl + 0.3));
+  [[ps, ph], [lv, onl], [pl, op]].forEach(([a, b], i) => {
+    slot($("#dD" + i), t, a, t0 - 0.3); lineOp("dLd" + i, R.ramp(t, a, a + 0.3));
+    slot($("#dV" + i), t, b, t0 - 0.3); lineOp("dLv" + i, R.ramp(t, b, b + 0.3));
+  });
+  const D0 = $("#dD0"), D1 = $("#dD1"), D2 = $("#dD2");
+  D0.classList.toggle("hot", t > ps && t < pp); D1.classList.toggle("hot", t > lv); D2.classList.toggle("hot", t > pl && t < pp);
+  D0.classList.toggle("amb", t > pp && t < ap); D2.classList.toggle("amb", t > pp);
+  D0.classList.toggle("bad", t > ap);
+  shake(D0, t, sl, 0.6, 6);
+  const lvLine = document.getElementById("dLv1");
+  lvLine.style.stroke = t > onl ? "#3fd2ff" : ""; lvLine.style.strokeDasharray = t > onl ? "10 8" : ""; lvLine.style.strokeDashoffset = -((t * 40) % 18);
+  slot($("#dReg"), t, onl + 0.25, t0 - 0.3);
+  $("#dReg").classList.toggle("good", t > onl + 0.25 && t < dc);
+  [0, 1, 2].forEach((i) => lineOp("dLr" + i, R.ramp(t, onl + 0.3, onl + 0.6)));
+  // the three questions
+  pop($("#dQ1t"), t, pp); pop($("#dQ2t"), t, sp); pop($("#dQ3t"), t, ap);
+  // tracker: Season 3 pieces tick as they land
+  [ev, qu, lv].forEach((a, i) => {
+    const el = $("#dT" + i);
+    vis(el, t, t0 + 0.2 + i * 0.06, 1e9, 0.3, 0.2, 12);
+    el.style.opacity = parseFloat(el.style.opacity) * (t > a ? 1 : 0.45);
+    el.classList.toggle("on", t > a && t < a + 0.9);
+    el.classList.toggle("done", t >= a + 0.9);
+    el.querySelector(".s10-tick").style.opacity = t >= a + 0.9 ? 1 : 0;
+  });
+  // ---- traffic ----
+  const c = ctx("#dCv"); c.clearRect(0, 0, 940, 1180);
+  const V = 560, DT = 0.32, start = pb;
+  if (t > start) {
+    const nMax = Math.floor((t - start) / DT);
+    for (let n = Math.max(0, nMax - 22); n <= nMax; n++) {
+      const born = start + n * DT;
+      if (born > sp) break;
+      const f = flow(n, born);
+      const L = plen(f.pts), s = (t - born) * V;
+      if (s < 0 || s > L) continue;
+      const [x, y] = at(f.pts, s);
+      let a = R.ramp(s, 0, 30);
+      if (f.cut) a *= 1 - R.ramp(s, L - 60, L);
+      // after "Apple's", pushes stall on the bus above the push node
+      if (t > ap && f.dd === 0 && s > plen(f.pts.slice(0, 9))) continue;
+      c.globalAlpha = a; dot(c, x, y, 7, "#3fd2ff", 12); c.globalAlpha = 1;
+    }
+  }
+  // the spike: red events flood in and pile up in every lane
+  if (t > sp) {
+    const nMax = Math.floor((t - sp) / 0.07);
+    const pile = [0, 1, 2].map((i) => Math.min(17, Math.floor((t - sp - 0.6) * [2.5, 3.5, 5][i])));
+    for (let n = Math.max(0, nMax - 60); n <= nMax; n++) {
+      const born = sp + n * 0.07, lane = [2, 1, 2, 0, 2, 1][n % 6], s0 = n % 4;
+      const stop = 905 - Math.max(0, pile[lane]) * 32 - 20;
+      const pts = [[SRCX[s0], 142], [SRCX[s0], 262], [905, 262], [905, LANEY[lane]], [stop, LANEY[lane]]];
+      const L = plen(pts), s = (t - born) * 720;
+      if (s < 0 || s > L) continue;
+      const [x, y] = at(pts, s);
+      c.globalAlpha = R.ramp(s, 0, 30) * (1 - R.ramp(s, L - 40, L)); dot(c, x, y, 6, "#ff6b78", 10); c.globalAlpha = 1;
+    }
+    pile.forEach((k, lane) => { for (let q = 0; q < k; q++) chip(c, 290 + q * 32 + Math.sin(t * 7 + q) * 1.5, LANEY[lane], "#ff4d5e", 24, 22); });
+  }
+  // Apple slow: pushes pile on the bus
+  if (t > ap) { const k = Math.min(6, Math.floor((t - ap) * 4)); for (let q = 0; q < k; q++) chip(c, 180 + q * 30, 590, "#ff4d5e", 22, 20); }
+  // live connection: a steady signal down to the browser
+  if (t > onl) for (let k = 0; k < 2; k++) { const p = ((t - onl) * 1.2 + k / 2) % 1; dot(c, 470, R.lerp(744, 826, p), 5, "#3fd2ff", 8); }
+  // pull: the TV calls home when the app opens, and gets what waited
+  if (t > op) {
+    const cyc = ((t - op) % 1.8) / 1.8;
+    if (cyc < 0.45) dot(c, 795, R.lerp(826, 744, EIO(cyc / 0.45)), 7, "#ffb020", 12);
+    else if (cyc > 0.5 && cyc < 0.95) dot(c, 795, R.lerp(744, 826, EIO((cyc - 0.5) / 0.45)), 7, "#3fd2ff", 12);
+  }
+  // heartbeats into the registry
+  if (t > onl + 0.4) for (let i = 0; i < 3; i++) { const p = ((t - onl) * 0.9 + i * 0.33) % 1; c.globalAlpha = 1 - R.ramp(p, 0.8, 1); dot(c, DELX[i], R.lerp(934, 970, p), 5, "#3ddc84", 8); c.globalAlpha = 1; }
+} });
+
+// =============== 4 · compare: RENO ===============
+R.scene("#sReno", { from: "reno", to: "both", update(t) {
+  const t0 = T("reno"), m = W("reno", "220", -0.1), e = W("reno", "150,000", -0.1), pk = W("reno", "peak", -0.1);
+  const p0 = T("prio"), uc = W("prio", "use", -0.1), pr = W("prio", "priority", -0.1), qs = W("prio", "queues", -0.1), cl = W("prio", "cluster", -0.1);
+  vis($("#rCard"), t, t0 + 0.05, 1e9, 0.35, 0.2, 20);
+  pop($("#rHedge"), t, W("reno", "publicly", -0.1));
+  $("#rHedge").style.color = t > W("reno", "publicly", -0.1) ? "var(--cyan)" : "";
+  $("#rCard").classList.toggle("hot", t > t0 + 0.4);
+  // the two numbers, hidden until spoken, then counted up fast
+  [["#rT0", "#rV0", m, 220, (x) => `${Math.round(x)}M+`], ["#rT1", "#rV1", e, 150, (x) => `≈ ${Math.round(x)}k`]].forEach(([tl, vl, a, v, f]) => {
+    dimIn($(tl), t, t0 + 0.2, a, 0, 0.3);
+    $(tl).classList.toggle("on", t > a);
+    const p = R.ramp(t, a, a + 0.55, EO);
+    $(vl).textContent = t > a ? f(v * p) : "";
+  });
+  // events stream across the RENO card
+  const c = ctx("#rCv"); c.clearRect(0, 0, 940, 196);
+  for (let k = 0; k < 9; k++) { const ph = ((t - t0) * (t > e ? 0.9 : 0.45) + k / 9) % 1; c.globalAlpha = R.ramp(t, t0 + 0.3, t0 + 0.7) * (ph > 0.9 ? (1 - ph) / 0.1 : 1); dot(c, 520 + ph * 400, 70 + (k % 3) * 34, 6, "#3fd2ff", 10); c.globalAlpha = 1; }
+  // the pipeline, dim until "prio", lit as it is named
+  dimIn($("#rMan"), t, t0 + 0.6, uc, 0, 0.3);
+  $("#rMan").classList.toggle("hot", t > uc);
+  dimIn($("#rLh"), t, t0 + 0.7, pr, 0, 0.3); dimIn($("#rLl"), t, t0 + 0.75, pr + 0.2, 0, 0.3);
+  dimIn($("#rQh"), t, t0 + 0.7, qs, 0, 0.3); dimIn($("#rQl"), t, t0 + 0.75, qs, 0, 0.3);
+  $("#rQh").classList.toggle("hot", t > qs);
+  dimIn($("#rSqs"), t, t0 + 0.8, qs, 0, 0.3);
+  $("#rSqs").style.color = t > qs ? "var(--cyan)" : "";
+  dimIn($("#rCh"), t, t0 + 0.8, cl, 0, 0.3); dimIn($("#rCl"), t, t0 + 0.85, cl, 0, 0.3);
+  $("#rCh").classList.toggle("hot", t > cl);
+  lineOp("rLk", R.ramp(t, uc, uc + 0.3) * 1);
+  pop($("#rInd"), t, cl + 0.25); pop($("#rYou"), t, qs + 0.2);
+  // worker squares: the HIGH cluster scales on its own
+  [["#rCh", t > cl ? 2 + Math.min(3, Math.floor((t - cl) * 3)) : 2], ["#rCl", 2]].forEach(([s, n]) => {
+    const el = $(s);
+    let html = "";
+    for (let i = 0; i < 5; i++) html += `<div class="s10-sq" style="left:${190 + (i % 5) * 0 + 0}px;top:0;display:none"></div>`;
+    if (!el.dataset.sq) { el.insertAdjacentHTML("beforeend", [...Array(5)].map((_, i) => `<div class="s10-sq" style="left:${20 + i * 44}px;top:90px"></div>`).join("")); el.dataset.sq = 1; }
+    [...el.querySelectorAll(".s10-sq")].forEach((q, i) => { q.style.opacity = i < n ? 1 : 0.08; q.style.transform = `scale(${i < n ? 1 : 0.7})`; });
+  });
+  const c2 = ctx("#rCv2"); c2.clearRect(0, 0, 940, 1180);
+  if (t > uc) for (let k = 0; k < 10; k++) {
+    const hi = k % 3 !== 2;
+    const pts = hi ? [[20, 666], [20, 770], [600, 770]] : [[20, 666], [20, 938], [600, 938]];
+    const ph = ((t - uc) * (hi ? 0.5 : 0.32) + k / 10) % 1;
+    const [x, y] = poly(pts, ph);
+    c2.globalAlpha = R.ramp(t, uc, uc + 0.3); dot(c2, x, y, 7, hi ? "#3fd2ff" : "#7d8aa0", 10); c2.globalAlpha = 1;
+  }
+} });
+
+// =============== 5 · push or pull? both ===============
+R.scene("#sBoth", { from: "both", to: "spike", update(t) {
+  const t0 = T("both"), pa = WN("both", "pull", 1, -0.1), ch = W("both", "chatty", -0.1), ph = W("both", "phones", -0.1);
+  const pu = WN("both", "push", 1, -0.1), mi = W("both", "misses", -0.1), of = W("both", "off", -0.1);
+  vis($("#oTop"), t, t0, 1e9, 0.35, 0.2, 20);
+  dimIn($("#oA"), t, t0 + 0.3, pa, 0, 0.3); dimIn($("#oB"), t, t0 + 0.4, pu, 0, 0.3);
+  $("#oA").classList.toggle("bad", t > pa); $("#oB").classList.toggle("bad", t > pu);
+  pop($("#oAt1"), t, ch); pop($("#oAt2"), t, ph + 0.3); pop($("#oBt1"), t, mi);
+  $("#oAph").classList.toggle("bad", t > ch);
+  // both: push down to the phone; the TV calls home
+  const c = ctx("#oCv"); c.clearRect(0, 0, 940, 340);
+  for (let k = 0; k < 3; k++) {
+    const p = ((t - t0) * 0.7 + k / 3) % 1;
+    dot(c, R.lerp(420, 220, EIO(p)), R.lerp(114, 222, EIO(p)), 7, "#3fd2ff", 12);
+    const q = ((t - t0) * 0.55 + k / 3 + 0.15) % 1;
+    dot(c, R.lerp(740, 540, EIO(q)), R.lerp(222, 114, EIO(q)), 7, "#ffb020", 12);
+  }
+  // pull alone: the phone asks again and again, mostly for nothing
+  const a = ctx("#oAcv"); a.clearRect(0, 0, 940, 330);
+  if (t > pa) for (let k = 0; k < 9; k++) {
+    const p = ((t - pa) * 1.3 + k / 9) % 1;
+    const up = p < 0.5, q = up ? p / 0.5 : (p - 0.5) / 0.5;
+    const x = up ? R.lerp(254, 686, q) : R.lerp(686, 254, q), y = 192 + (up ? -16 : 16);
+    dot(a, x, y, 6, up ? "#ff6b78" : "#56637a", up ? 10 : 0);
+  }
+  // push alone: pushes reach a TV that is off and are lost
+  const b = ctx("#oBcv"); b.clearRect(0, 0, 940, 330);
+  if (t > pu) for (let k = 0; k < 3; k++) {
+    const p = ((t - pu) * 0.8 + k / 3) % 1;
+    if (p < 0.8) dot(b, R.lerp(254, 680, p / 0.8), 192, 7, "#3fd2ff", 12);
+    else { const q = (p - 0.8) / 0.2; b.globalAlpha = 1 - q; b.strokeStyle = "#ff4d5e"; b.lineWidth = 5; b.beginPath(); b.moveTo(668 - 10, 180 - 10 * q); b.lineTo(688 + 10, 204 + 10 * q); b.moveTo(688 + 10, 180 - 10 * q); b.lineTo(668 - 10, 204 + 10 * q); b.stroke(); b.globalAlpha = 1; }
+  }
+} });
+
+// =============== 6 · a spike? taming high load ===============
+R.scene("#sSpike", { from: "spike", to: "bulk", update(t) {
+  const t0 = T("spike"), st = W("spike", "stale", -0.1), du = W("spike", "duplicates", -0.1), on = W("spike", "online", -0.1);
+  const sc = W("spike", "scale", -0.1), dn = W("spike", "down", -0.1);
+  const at4 = [st, du, on, sc];
+  at4.forEach((a, i) => { dimIn($("#pC" + i), t, t0 + i * 0.07, a, 0, 0.3); $("#pC" + i).classList.toggle("good", t > a); });
+  [[0, st], [1, du], [3, sc]].forEach(([i, a]) => pop($("#pY" + i), t, a + 0.5));
+  const c = ctx("#pCv"); c.clearRect(0, 0, 940, 1180);
+  // 1 · stale events drop out at the threshold
+  {
+    const y0 = 62 + 180, gx = 470, live = t > st;
+    c.setLineDash([10, 8]); c.lineWidth = 3; c.strokeStyle = live ? "rgba(255,176,32,.8)" : "#2a3a55";
+    c.beginPath(); c.moveTo(gx, y0 - 50); c.lineTo(gx, y0 + 50); c.stroke(); c.setLineDash([]);
+    for (let k = 0; k < 8; k++) {
+      const ph = ((t - t0) * 0.35 + k / 8) % 1, stale = k % 3 === 1;
+      let x = 40 + ph * 860, y = y0;
+      if (live && stale && x > gx) { const q = R.clamp((x - gx) / 140); y += q * q * 70; c.globalAlpha = 1 - q; }
+      chip(c, x, y, stale ? "#56637a" : "#3fd2ff", 30, 22);
+      if (stale) { c.fillStyle = "#0b1322"; c.font = "600 13px 'JB Mono'"; c.fillText("OLD", x - 13, y + 5); }
+      c.globalAlpha = 1;
+    }
+  }
+  // 2 · duplicates merge into one
+  {
+    const y0 = 336 + 180, mx = 470, live = t > du;
+    for (let k = 0; k < 4; k++) {
+      const ph = ((t - t0) * 0.3 + k / 4) % 1, x = 40 + ph * 860;
+      const col = ["#3fd2ff", "#a98bff", "#2fe0c0", "#ffb020"][k];
+      if (!live || x < mx) { const sp = live ? 1 - R.clamp((x - (mx - 160)) / 160) : 1; chip(c, x, y0 - 22 * sp, col, 30, 22); chip(c, x - 6 * sp, y0 + 22 * sp, col, 30, 22); }
+      else chip(c, x, y0, col, 30, 22);
+    }
+  }
+  // 3 · only online devices get it (registry kept by Zuul)
+  {
+    const y0 = 610 + 170, live = t > on;
+    $("#pD2").style.opacity = live ? 0.5 : 0.25; $("#pOff").style.opacity = live ? 1 : 0;
+    ["#pD0", "#pD1"].forEach((s) => { $(s).style.opacity = live ? 1 : 0.35; });
+    for (let k = 0; k < 6; k++) {
+      const ph = ((t - t0) * 0.45 + k / 6) % 1, to = k % 2 ? [820, 808] : [820, 748];
+      const pts = [[40, y0], [560, y0], [to[0], to[1]]];
+      const [x, y] = poly(pts, ph);
+      c.globalAlpha = live ? 1 : 0.35; dot(c, x, y, 7, "#3fd2ff", 12); c.globalAlpha = 1;
+    }
+    if (live) { c.strokeStyle = "#ff4d5e"; c.lineWidth = 4; c.beginPath(); c.moveTo(690, 742); c.lineTo(762, 814); c.stroke(); }
+  }
+  // 4 · scale up faster than down
+  {
+    const x0 = 60, y0 = 884 + 226, w = 820, h = 96, live = t > sc;
+    const f = (u) => u < 0.18 ? 0.15 : u < 0.28 ? R.lerp(0.15, 1, (u - 0.18) / 0.1) : u < 0.5 ? 1 : R.lerp(1, 0.15, R.clamp((u - 0.5) / 0.48));
+    const prog = live ? R.ramp(t, sc, sc + 2.6, LIN) : 0;
+    c.lineWidth = 2; c.strokeStyle = "#1b2638"; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + w, y0); c.stroke();
+    c.lineWidth = 5; c.strokeStyle = "#3ddc84"; c.shadowColor = "#3ddc84"; c.shadowBlur = 10; c.beginPath();
+    const N = 80;
+    for (let i = 0; i <= N * prog; i++) { const u = i / N, x = x0 + u * w, y = y0 - f(u) * h; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+    c.stroke(); c.shadowBlur = 0;
+    if (prog > 0) { const u = prog, x = x0 + u * w, y = y0 - f(u) * h; dot(c, x, y, 9, "#3ddc84", 14); }
+    c.font = "600 18px 'JB Mono'"; c.fillStyle = "#3ddc84";
+    if (prog > 0.27) c.fillText("UP FAST", x0 + 0.3 * w + 14, y0 - 0.55 * h);
+    if (prog > 0.8 && t > dn) { c.fillStyle = "#8f9bb0"; c.fillText("DOWN SLOWLY", x0 + 0.66 * w, y0 - 0.06 * h); }
+  }
+} });
+
+// =============== 7 · walled off, best effort ===============
+R.scene("#sBulk", { from: "bulk", to: "intv", update(t) {
+  const t0 = T("bulk"), wl = W("bulk", "walled", -0.1), be = W("bulk", "best", -0.1), fc = W("bulk", "fcm", -0.1), fa = W("bulk", "fails", -0.1);
+  const an = W("bulk", "android", -0.1), io = W("bulk", "ios", -0.1), pl = W("bulk", "pull", -0.1);
+  pop($("#uWk"), t, t0 + 0.05);
+  [0, 1, 2].forEach((i) => { pop($("#uP" + i), t, t0 + 0.15 + i * 0.07); pop($("#uV" + i), t, t0 + 0.3 + i * 0.07); lineOp("uL" + i, R.ramp(t, t0 + 0.1, t0 + 0.4)); lineOp("uM" + i, R.ramp(t, t0 + 0.25, t0 + 0.55)); });
+  [0, 1].forEach((i) => { const el = $("#uW" + i); el.style.opacity = R.ramp(t, wl, wl + 0.3); el.style.transform = `scaleY(${R.ramp(t, wl, wl + 0.4, EO)})`; el.style.transformOrigin = "top"; el.classList.toggle("on", t > wl); });
+  pop($("#uWal"), t, wl + 0.3);
+  pop($("#uBe"), t, be);
+  const down = t > fa;
+  $("#uP1").classList.toggle("bad", down); $("#uV1").classList.toggle("bad", t > an);
+  shake($("#uP1"), t, fa, 0.5, 7);
+  pop($("#uDown"), t, fa + 0.1); pop($("#uBad"), t, an + 0.2);
+  $("#uP0").classList.toggle("good", t > io); $("#uV0").classList.toggle("good", t > io);
+  $("#uP2").classList.toggle("good", t > pl); $("#uV2").classList.toggle("good", t > pl);
+  pop($("#uOk0"), t, io + 0.1); pop($("#uOk2"), t, pl + 0.1);
+  vis($("#uFoot"), t, T("bulk", "end", -0.3), 1e9, 0.35, 0.2, 10);
+  const c = ctx("#uCv"); c.clearRect(0, 0, 940, 1180);
+  const X = [150, 470, 790];
+  for (let k = 0; k < 9; k++) {
+    const lane = k % 3, ph = ((t - t0) * 0.55 + Math.floor(k / 3) / 3 + lane * 0.11) % 1;
+    const pts = [[470, 170], [X[lane], 330], [X[lane], 430], [X[lane], 640]];
+    const [x, y] = poly(pts, ph);
+    if (y > 330 && y < 430) continue;          // inside the provider box
+    let col = "#3fd2ff";
+    if (lane === 1 && down) { if (y > 430) continue; col = "#ff6b78"; }
+    if ((lane === 0 && t > io) || (lane === 2 && t > pl)) col = "#3ddc84";
+    dot(c, x, y, 7, col, 12);
+  }
+} });
+
+// =============== 8 · in your interview ===============
+R.scene("#sIntv", { from: "intv", to: "turn", update(t) {
+  const ws = [W("intv", "stream", -0.15), W("intv", "priority", -0.1), W("intv", "push", -0.1), W("intv", "drop", -0.1)];
+  ws.forEach((a, i) => {
+    const el = $("#kR" + i);
+    const p = R.ramp(t, T("intv", "start", i * 0.08), T("intv", "start", 0.4 + i * 0.08), EO);
+    el.style.opacity = p * (0.45 + 0.55 * R.ramp(t, a - 0.1, a + 0.2));
+    el.style.transform = `translateX(${(1 - p) * 60}px)`;
+    el.classList.toggle("on", t > a);
+  });
+  vis($("#kSay"), t, T("intv", "end", -0.4), 1e9, 0.35, 0.2, 10);
+  // a dot runs down the checklist as each item is said
+  const c = ctx("#kCv"); c.clearRect(0, 0, 940, 1180);
+  c.lineWidth = 4; c.strokeStyle = "#1b2638"; c.beginPath(); c.moveTo(61, 275); c.lineTo(61, 791); c.stroke();
+  let k = -1; ws.forEach((a, i) => { if (t > a) k = i; });
+  if (k >= 0) {
+    const ys = [275, 447, 619, 791], a = ws[k], from = k ? ys[k - 1] : 200, to = ys[k];
+    const p = R.ramp(t, a, a + 0.35, EIO);
+    c.strokeStyle = "rgba(61,220,132,.6)"; c.beginPath(); c.moveTo(61, 275); c.lineTo(61, R.lerp(from, to, p)); c.stroke();
+  }
+} });
+
+// =============== 9 · your turn ===============
+R.scene("#sTurn", { from: "turn", update(t) {
+  const t0 = T("turn"), bu = W("turn", "burst", -0.1), wh = W("turn", "when", -0.1), tl = W("turn", "tell", -0.1);
+  vis($("#lQ2"), t, wh, 1e9, 0.3, 0.2, 14);
+  const qp = R.ramp(t, wh + 0.4, wh + 0.7, R.ease.back);
+  $("#lQm").style.opacity = R.clamp(qp * 1.5);
+  $("#lQm").style.transform = `translateY(${Math.sin(t * 3.5) * 10}px) scale(${0.6 + 0.4 * qp})`;
+  // a burst of identical progress events piling into one queue
+  const c = ctx("#lCv"); c.clearRect(0, 0, 940, 480);
+  c.lineWidth = 3; c.strokeStyle = "#22324a"; rrect(c, 40, 40, 740, 400, 26); c.stroke();
+  const n = Math.min(24, Math.floor(R.clamp((t - bu) / 2.6) * 24));
+  for (let i = 0; i < 24; i++) {
+    const col = i % 4, row = Math.floor(i / 4);
+    const a = t > bu ? R.ramp(t, bu + i * 0.1, bu + i * 0.1 + 0.25) : 0;
+    if (a <= 0) continue;
+    const x = 70 + col * 176, y = 380 - row * 62 - (1 - a) * 80;
+    c.globalAlpha = a;
+    rrect(c, x, y, 160, 48, 10); c.fillStyle = "rgba(255,176,32,.12)"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#ffb020"; c.stroke();
+    c.fillStyle = "#ffb020"; c.font = "600 16px 'JB Mono'"; c.fillText("PROGRESS", x + 14, y + 30);
+    rrect(c, x + 112, y + 18, 34, 12, 6); c.fillStyle = "rgba(255,176,32,.6)"; c.fill();
+    c.globalAlpha = 1;
+  }
+  pop($("#lCm"), t, tl);
+  vis($("#lNext"), t, W("turn", "tell", 0.3), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S3E10",
+  asof: "18 Feb 2022",
+  source: 'Gulati and Gevorkyan, "Rapid Event Notification System at Netflix", Netflix Tech Blog. Brief, figures: our exercise.',
+  poster: T("deliver", "end", -0.1),
+  moods: [["ask", "amber"], ["brief", "neutral"], ["draw", "fix"], ["decide", "amber"], [["decide", "spike", -0.1], "problem"],
+          ["reno", "neutral"], ["prio", "fix"], ["bulk", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>
