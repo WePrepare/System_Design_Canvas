@@ -1,0 +1,26 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "You open a website, but you rarely talk to its own server. Something in between answers first.", "pause": 0.3},
+    {"id": "stat", "text": "At Cloudflare, that middleman serves over a trillion requests a day.", "pause": 0.3},
+    {"id": "ask", "text": "Your interviewer asks: why put anything in between?", "pause": 0.25},
+    {"id": "you", "text": "You say: skip it. Browsers can connect straight to the servers.", "pause": 0.35},
+    {"id": "break", "text": "Then every server faces the whole Internet: attacks, TLS work, the same requests again and again.",
+     "say": "Then every server faces the whole Internet: attacks, T L S work, the same requests again and again.", "pause": 0.4},
+    {"id": "name", "text": "That's a proxy: one place in between. But whose side is it on?", "pause": 0.3},
+    {"id": "fwd", "text": "A forward proxy sits in front of clients: your assistant, making calls for you.", "pause": 0.3},
+    {"id": "rev", "text": "A reverse proxy sits in front of servers: the company's receptionist. No client reaches them directly.", "pause": 0.4},
+    {"id": "pool", "text": "It can also pool open connections, so later requests skip the handshakes.", "pause": 0.4},
+    {"id": "ngx", "text": "Cloudflare outgrew NGINX: each worker kept its own connection pool, so more workers meant worse reuse.",
+     "say": "Cloudflare outgrew engine X: each worker kept its own connection pool, so more workers meant worse reuse.", "pause": 0.4},
+    {"id": "build", "text": "So they built Pingora, in Rust, with pools shared across threads.", "pause": 0.35},
+    {"id": "res1", "text": "For one major customer, connection reuse rose from 87.1 to 99.92 percent.",
+     "say": "For one major customer, connection reuse rose from eighty-seven point one to ninety-nine point nine two percent.", "pause": 0.3},
+    {"id": "res2", "text": "Cloudflare says it saves 434 years of handshake time, every day.",
+     "say": "Cloudflare says it saves four hundred and thirty-four years of handshake time, every day.", "pause": 0.4},
+    {"id": "cost", "text": "The cost? Building it took the most upfront engineering effort of any option they weighed.", "pause": 0.4},
+    {"id": "intv", "text": "In your interview: put a reverse proxy in front, say what it does, and mention connection pooling.", "pause": 0.4},
+    {"id": "turn", "text": "A CDN, a load balancer, an API gateway: which kind of proxy is each? Tell me in the comments.",
+     "say": "A C D N, a load balancer, an API gateway: which kind of proxy is each? Tell me in the comments."}
+  ]
+}
