@@ -1,0 +1,938 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S2E06 · The index that costs you consistency</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  /* S2E06 only: episode classes carry the s26- prefix */
+  .abs { position: absolute; }
+  .ctr { position: absolute; transform: translate(-50%, -50%); }
+  .node .ico { color: #8fa3bf; }
+  .node .ico svg { width: 100%; height: 100%; display: block; }
+  .node.sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.sm .ico { width: 42px; height: 42px; }
+  .node.hot .ico { color: var(--cyan); } .node.good .ico { color: var(--green); } .node.bad .ico { color: var(--red); }
+  .node.amb { border-color: var(--amber); box-shadow: 0 0 30px rgba(255,176,32,.3); } .node.amb .ico { color: var(--amber); }
+  .node.vio .ico { color: var(--violet); }
+  .tag.red { color: var(--red); } .tag.green { color: var(--green); } .tag.amber { color: var(--amber); } .tag.cyan { color: var(--cyan); }
+  .tag.dim { color: #7d8aa0; } .tag.violet { color: var(--violet); }
+  .tag.solid-amber { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.solid-red { color: #1a0507; background: var(--red); border-color: var(--red); }
+  .pkt { opacity: 0; }
+  .pkt.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .pkt.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .pkt.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .pkt.violet { background: var(--violet); box-shadow: 0 0 16px var(--violet); }
+  .pkt.sm { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
+  .s26-strike { position: absolute; left: -10px; right: -10px; top: 52%; height: 7px; background: var(--red); border-radius: 4px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .s26-mlbl { font-family: var(--mono); font-size: 21px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; line-height: 1.4; }
+  .s26-big { font-weight: 850; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+  .s26-quote { position: absolute; font-size: 34px; font-weight: 650; line-height: 1.28; color: #dfe6f0; padding: 22px 30px;
+    border-left: 6px solid var(--cyan); background: rgba(8,22,34,.6); border-radius: 0 18px 18px 0; }
+  .s26-quote i { display: block; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .14em; color: var(--cyan); margin-top: 10px; }
+  .s26-quote.amb { border-left-color: var(--amber); background: rgba(34,24,8,.55); } .s26-quote.amb i { color: var(--amber); }
+  .s26-quote.red { border-left-color: var(--red); background: rgba(40,10,14,.5); } .s26-quote.red i { color: var(--red); }
+  .s26-chip { display: inline-flex; align-items: center; font-family: var(--mono); font-size: 22px; letter-spacing: .08em; padding: 9px 18px;
+    border-radius: 999px; border: 2px solid #2a3a55; color: #5d6a80; text-transform: uppercase; white-space: nowrap; }
+  .s26-chip.g { color: var(--green); border-color: var(--green); box-shadow: 0 0 16px rgba(61,220,132,.3); }
+  .s26-chip.a { color: var(--amber); border-color: var(--amber); box-shadow: 0 0 16px rgba(255,176,32,.3); }
+  .s26-chip.r { color: var(--red); border-color: var(--red); box-shadow: 0 0 16px rgba(255,77,94,.3); }
+  .s26-chip.c { color: var(--cyan); border-color: var(--cyan); }
+  /* phone */
+  .s26-phone { position: absolute; border-radius: 64px; border: 3px solid #2c3e5a; background: linear-gradient(180deg, #0c1526, #070e1b);
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 0 8px #0a111e; overflow: hidden; }
+  .s26-phone .notch { position: absolute; left: 50%; top: 22px; width: 150px; height: 28px; margin-left: -75px; border-radius: 14px; background: #18243a; }
+  .s26-phone .ttl { position: absolute; left: 44px; top: 78px; font-size: 50px; font-weight: 800; letter-spacing: -.02em; }
+  .s26-search { position: absolute; left: 34px; right: 34px; top: 170px; height: 84px; border-radius: 42px; border: 2px solid #2a3a55; background: #0b1424;
+    display: flex; align-items: center; gap: 16px; padding: 0 26px; font-size: 31px; font-weight: 650; color: #dfe6f0; white-space: nowrap; overflow: hidden; }
+  .s26-search svg { width: 34px; height: 34px; flex: none; color: var(--cyan); }
+  .s26-search.on { border-color: rgba(63,210,255,.7); box-shadow: 0 0 22px rgba(63,210,255,.2); }
+  .s26-row { position: absolute; left: 34px; right: 34px; height: 82px; border-radius: 20px; border: 2px solid #1f2d44; background: #0e1829;
+    display: flex; align-items: center; gap: 16px; padding: 0 22px; }
+  .s26-row svg { width: 34px; height: 34px; flex: none; }
+  .s26-row .ct { font-size: 28px; font-weight: 700; white-space: nowrap; }
+  .s26-row .bar { flex: 1; height: 10px; border-radius: 5px; background: #1c2940; }
+  .s26-row .wk { font-family: var(--mono); font-size: 17px; letter-spacing: .08em; color: var(--dim); white-space: nowrap; }
+  .s26-row.hit { border-color: rgba(63,210,255,.85); box-shadow: 0 0 22px rgba(63,210,255,.25); }
+  .s26-row.new { border-color: var(--green); box-shadow: 0 0 22px rgba(61,220,132,.3); }
+  .s26-row.ghost { border: 3px dashed rgba(255,176,32,.75); background: rgba(40,28,10,.3); justify-content: center; }
+  .s26-toast { position: absolute; left: 50%; top: 168px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 14px 26px;
+    border-radius: 999px; background: rgba(61,220,132,.14); border: 2px solid var(--green); color: var(--green); font-size: 28px; font-weight: 750; white-space: nowrap; }
+  .s26-toast svg { width: 30px; height: 30px; }
+  /* the one database with its index */
+  .s26-dbcard { position: absolute; border-radius: 28px; border: 3px solid rgba(169,139,255,.7); background: linear-gradient(180deg, rgba(24,20,46,.92), rgba(11,12,26,.94));
+    box-shadow: 0 0 40px rgba(169,139,255,.2); }
+  .s26-trow { position: absolute; height: 50px; border-radius: 12px; border: 2px solid #2b2a50; background: #121230; display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+  .s26-trow u { width: 18px; height: 18px; border-radius: 50%; flex: none; }
+  .s26-trow i { flex: 1; height: 8px; border-radius: 4px; background: #262a4a; }
+  .s26-trow.hl { border-color: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.35); }
+  .s26-ixe { position: absolute; height: 50px; border-radius: 12px; border: 2px solid #3a3360; background: #17132e; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    font-family: var(--mono); font-size: 17px; color: #b9adef; letter-spacing: .04em; white-space: nowrap; }
+  .s26-ixe u { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+  .s26-ixe.hl { border-color: var(--green); color: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.35); }
+  .s26-ixe.key { border-color: rgba(63,210,255,.7); }
+  /* cylinders (svg) */
+  .s26-cyl { position: absolute; overflow: visible; }
+  .s26-cyl .cb { fill: rgba(14,22,38,.95); stroke: #34507a; stroke-width: 3; }
+  .s26-cyl .ct { fill: rgba(30,44,70,.9); stroke: #3d5a86; stroke-width: 3; }
+  .s26-cyl .lv { fill: rgba(63,210,255,.35); }
+  .s26-cyl .lt { fill: rgba(63,210,255,.55); }
+  .s26-cyl.vio .cb { stroke: rgba(169,139,255,.75); } .s26-cyl.vio .ct { stroke: rgba(169,139,255,.85); fill: rgba(40,32,80,.9); }
+  .s26-cyl.bad .cb, .s26-cyl.bad .ct { stroke: var(--red); }
+  .s26-cylx { position: absolute; text-align: center; pointer-events: none; }
+  /* machines and trips */
+  .s26-mach { position: absolute; border-radius: 22px; border: 2px solid #26354d; background: #0c1525; }
+  .s26-mach .hd { position: absolute; left: 0; right: 0; top: 14px; text-align: center; }
+  .s26-trip { position: absolute; width: 46px; height: 46px; border-radius: 10px; background: #1b2a44; border: 2px solid #2c4166; }
+  .s26-trip.drv { background: rgba(255,176,32,.25); border-color: var(--amber); }
+  .s26-trip.ring { box-shadow: 0 0 0 6px rgba(255,176,32,.35), 0 0 26px rgba(255,176,32,.7); }
+  .s26-ixs { position: absolute; left: 14px; right: 14px; height: 74px; border-radius: 14px; border: 2px solid #3a3360; background: #141029; }
+  .s26-ixs .lb { position: absolute; left: 12px; top: 8px; white-space: nowrap; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 15px; letter-spacing: .1em; color: #b9adef; }
+  .s26-ixs .lb svg { width: 20px; height: 20px; color: var(--violet); }
+  .s26-ixs b { position: absolute; bottom: 12px; height: 14px; border-radius: 5px; background: #2d2752; }
+  .s26-ixs b.drv { background: var(--amber); box-shadow: 0 0 12px rgba(255,176,32,.6); }
+  .s26-ixs b.ring { box-shadow: 0 0 0 5px rgba(255,176,32,.35), 0 0 22px rgba(255,176,32,.8); }
+  /* library */
+  .s26-panel { position: absolute; border-radius: 26px; border: 2px solid #24344c; background: rgba(10,17,30,.85); overflow: hidden; }
+  .s26-shelf { position: absolute; left: 22px; right: 22px; height: 8px; border-radius: 4px; background: #3a4a64; }
+  .s26-book { position: absolute; border-radius: 5px 5px 2px 2px; }
+  .s26-book.new { box-shadow: 0 0 0 3px var(--green), 0 0 22px rgba(61,220,132,.7); }
+  .s26-drawer { position: absolute; left: 30px; right: 30px; border-radius: 16px; border: 3px solid #3a3360; background: #120f26; }
+  .s26-card { position: absolute; left: 26px; right: 26px; height: 30px; border-radius: 6px; background: #e9e2cf; opacity: .85; }
+  .s26-card::before { content: ""; position: absolute; left: 18px; top: -10px; width: 70px; height: 12px; border-radius: 4px 4px 0 0; background: #e9e2cf; }
+  .s26-card::after { content: ""; position: absolute; left: 18px; right: 40%; top: 11px; height: 6px; border-radius: 3px; background: #b6ad97; }
+  .s26-card.new { background: #c8f5dc; box-shadow: 0 0 0 3px var(--green), 0 0 22px rgba(61,220,132,.7); }
+  .s26-card.new::before { background: #c8f5dc; }
+  /* trade lanes */
+  .s26-lane { position: absolute; left: 0; right: 0; height: 470px; }
+  .s26-spot { position: absolute; width: 230px; height: 180px; border-radius: 22px; border: 2px solid #2a3a55; background: #0c1525; }
+  .s26-spot .hd { position: absolute; left: 0; right: 0; top: 12px; text-align: center; }
+  .s26-spot.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); background: #1c0b10; }
+  .s26-spot.good { border-color: var(--green); box-shadow: 0 0 24px rgba(61,220,132,.25); }
+  .s26-lbook { position: absolute; width: 44px; height: 96px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #6f8fd8, #4766b0); }
+  .s26-lbook::after { content: ""; position: absolute; left: 8px; right: 8px; top: 16px; height: 5px; background: rgba(255,255,255,.5); border-radius: 2px; }
+  .s26-lcard { position: absolute; width: 74px; height: 46px; margin: -23px 0 0 -37px; border-radius: 7px; background: #e9e2cf; }
+  .s26-lcard::after { content: ""; position: absolute; left: 10px; right: 20px; top: 12px; height: 5px; border-radius: 3px; background: #b6ad97; box-shadow: 0 10px 0 #b6ad97; }
+  .s26-ring { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; border: 6px solid rgba(255,176,32,.25); border-top-color: var(--amber); }
+  .s26-ring.red { border-color: rgba(255,77,94,.25); border-top-color: var(--red); }
+  .s26-tick { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(61,220,132,.16); border: 3px solid var(--green);
+    display: flex; align-items: center; justify-content: center; }
+  .s26-tick svg { width: 26px; height: 26px; }
+  /* index shards */
+  .s26-ixcard { position: absolute; border-radius: 20px; border: 2px solid #3a3360; background: #120f26; }
+  .s26-ixcard .hd { position: absolute; left: 0; right: 0; top: 14px; text-align: center; color: #b9adef; }
+  .s26-ixcard.good { border-color: var(--green); box-shadow: 0 0 30px rgba(61,220,132,.3); }
+  .s26-ixcard.hot { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.3); }
+  .s26-ent { position: absolute; width: 50px; height: 22px; border-radius: 6px; background: #2d2752; }
+  .s26-ent.drv { background: var(--amber); box-shadow: 0 0 12px rgba(255,176,32,.55); }
+  .s26-mini { position: absolute; width: 26px; height: 26px; border-radius: 6px; background: #1b2a44; border: 2px solid #2c4166; }
+  .s26-mini.drv { background: rgba(255,176,32,.3); border-color: var(--amber); }
+  .s26-clock { position: absolute; width: 130px; height: 130px; border-radius: 50%; border: 5px solid var(--green); background: rgba(10,30,22,.7);
+    box-shadow: 0 0 30px rgba(61,220,132,.35); }
+  .s26-clock i { position: absolute; left: 50%; top: 50%; width: 5px; height: 48px; margin-left: -2.5px; background: var(--green); border-radius: 3px; transform-origin: 50% 0; }
+  .s26-clock b { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--green); }
+  /* checklist */
+  .s26-chk { display: flex; align-items: center; gap: 26px; padding: 36px 38px; }
+  .s26-chk .box { width: 58px; height: 58px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .s26-chk .box svg { width: 34px; height: 34px; opacity: 0; }
+  .s26-chk.done .box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .s26-chk.done .box svg { opacity: 1; }
+  .s26-chk .tx { font-size: 46px; font-weight: 750; line-height: 1.15; }
+  .s26-chk .tx small { display: block; font-family: var(--mono); font-size: 23px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 10px; line-height: 1.4; }
+  /* your turn */
+  .s26-shbox { position: absolute; width: 130px; height: 120px; border-radius: 18px; border: 2px solid #3a3360; background: #120f26; display: flex; align-items: center; justify-content: center;
+    font-size: 54px; font-weight: 800; color: #4a4470; }
+  .s26-pill { position: absolute; font-family: var(--mono); font-size: 18px; letter-spacing: .08em; padding: 6px 12px; border-radius: 999px; white-space: nowrap; transform: translate(-50%, -50%); }
+  .s26-pill.p { color: var(--green); border: 2px solid rgba(61,220,132,.7); background: rgba(10,30,22,.8); }
+  .s26-pill.u { color: var(--amber); border: 2px solid rgba(255,176,32,.7); background: rgba(34,24,8,.8); }
+  .s26-adv { position: absolute; left: 0; right: 0; height: 60px; display: flex; align-items: center; gap: 22px; padding: 0 26px; border-radius: 16px; border: 2px solid #1f2d44; background: rgba(12,20,34,.85); }
+  .s26-adv .k { font-family: var(--mono); font-size: 26px; letter-spacing: .06em; color: #c8d3e3; width: 230px; }
+  .s26-adv .v { font-size: 30px; font-weight: 750; }
+  .s26-adv.hl { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.35); }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: a driver asks for last week's trips in Bengaluru -->
+<section class="scene" id="s1">
+  <div class="kicker abs" style="top:0">A driver's question</div>
+  <div class="s26-phone" id="ph1" style="left:180px;top:70px;width:580px;height:1060px">
+    <div class="notch"></div>
+    <div class="ttl">Trips</div>
+    <div class="s26-search" id="sr1"><span data-i="search"></span><span id="q1"></span></div>
+    <div id="rows1"></div>
+  </div>
+</section>
+
+<!-- 2 · the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber abs" style="top:0">The interview</div>
+  <div class="bubble them abs" style="top:60px;left:0;width:880px;max-width:880px;min-height:170px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you abs" id="you2" style="top:280px;right:0;width:800px;max-width:800px;min-height:170px">
+    <span class="who">YOU</span><span id="a2"></span>
+  </div>
+  <div class="abs" id="ok2" style="top:494px;right:0"><span class="tag cyan" style="font-size:24px">Sounds right</span></div>
+  <svg class="links" id="lk2" viewBox="0 0 940 1180"></svg>
+  <div class="node sm ctr" id="app2" style="left:120px;top:850px"><span class="ico" data-i="server"></span><span>App</span></div>
+  <div class="s26-dbcard" id="db2" style="left:290px;top:590px;width:650px;height:500px">
+    <div class="abs" style="left:30px;top:24px;display:flex;align-items:center;gap:12px"><span data-i="db" style="width:34px;height:34px;color:var(--violet);display:block"></span>
+      <span class="s26-mlbl" style="color:#cbbdff">One relational database</span></div>
+    <div class="s26-mlbl abs" style="left:30px;top:84px;font-size:18px">Trips</div>
+    <div id="tb2"></div>
+    <div class="abs" id="ix2" style="left:400px;top:76px;width:220px;height:400px">
+      <div class="abs" style="left:0;top:4px;display:flex;align-items:center;gap:8px"><span data-i="book" style="width:28px;height:28px;color:var(--violet);display:block"></span>
+        <span class="s26-mlbl" style="font-size:18px;color:#cbbdff">Index</span></div>
+      <div id="ixe2"></div>
+    </div>
+  </div>
+  <div id="pk2"></div>
+  <div class="abs" id="fast2" style="left:290px;width:650px;top:1110px;text-align:center"><span class="tag green" style="font-size:22px">One lookup · fast</span></div>
+</section>
+
+<!-- 3 · Uber, early 2014: one Postgres instance running out of space -->
+<section class="scene" id="s3">
+  <div class="kicker problem abs" style="top:0">Uber · early 2014</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag dim" style="font-size:20px">As the post describes</span></div>
+  <div class="card bad abs" id="c3" style="top:60px;left:0;right:0;padding:30px 40px;height:220px">
+    <div class="s26-big c-red" style="font-size:96px" id="n3">Early 2014</div>
+    <div style="font-size:32px;color:#d7dee9;margin-top:16px;line-height:1.25" id="l3">Running out of database space for trip data</div>
+  </div>
+  <div id="cyl3wrap" class="abs" style="left:30px;top:350px;width:360px;height:440px"></div>
+  <div class="s26-cylx" id="cyl3x" style="left:30px;width:360px;top:560px"><div class="s26-mlbl" style="color:#dfe6f0;font-size:24px">Trip data</div></div>
+  <div class="s26-mlbl abs" id="cyl3l" style="left:30px;width:360px;top:800px;text-align:center">Database space</div>
+  <div id="chips3"></div>
+  <div class="s26-quote red" id="qt3" style="left:450px;right:0;top:360px;font-size:32px">Each new city “pushed us to the precipice”<i>THE POST</i></div>
+  <div class="node sm vio" id="pg3" style="left:450px;top:590px;font-size:32px"><span class="ico" data-i="db"></span><span>Postgres<span class="sub">ONE INSTANCE</span></span></div>
+  <div class="card abs" id="yr3" style="left:0;right:0;top:860px;height:250px;padding:0">
+    <div class="s26-mlbl abs" style="left:34px;top:26px">Early 2014</div>
+    <div class="s26-mlbl abs" style="right:34px;top:26px;color:#ff8f99">End of the year</div>
+    <div class="abs" style="left:40px;right:40px;top:80px;height:6px;border-radius:3px;background:#22324a"></div>
+    <div class="abs" id="yr3f" style="left:40px;top:80px;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--amber),var(--red));width:0"></div>
+    <div id="yr3t"></div>
+    <div class="abs" id="yr3m" style="top:83px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--red);box-shadow:0 0 18px var(--red)"></div>
+    <div class="abs" id="yr3s" style="left:34px;right:34px;top:128px">
+      <div class="s26-big c-red" style="font-size:54px">“would fail to function”</div>
+      <div class="s26-mlbl" style="margin-top:14px">Uber's expectation, without a new store · the post</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · split it: the trip and its index entry on different machines -->
+<section class="scene" id="s4">
+  <div class="kicker problem abs" style="top:0">Now split it</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag amber" style="font-size:20px">Our explanation</span></div>
+  <div class="abs" id="nq4" style="left:0;top:56px"><div class="bubble you" style="display:inline-block;max-width:none;padding:18px 28px;font-size:36px;border-color:rgba(255,77,94,.6)">
+    <span style="position:relative;display:inline-block">“One database, an index on driver and city.”<i class="s26-strike" id="nq4s"></i></span></div></div>
+  <svg class="links" id="lk4" viewBox="0 0 940 1180"></svg>
+  <div id="m4"></div>
+  <div id="tr4"></div>
+  <svg class="links" id="lk4b" viewBox="0 0 940 1180"></svg>
+  <div class="abs" id="df4" style="left:0;right:0;top:618px;text-align:center"><span class="tag amber" style="font-size:22px;background:rgba(4,7,13,.85)">Trip and its index entry · different machines</span></div>
+  <div class="node sm amb ctr" id="wr4" style="left:470px;top:780px"><span class="ico" data-i="car"></span><span>Write<span class="sub">NEW TRIP</span></span></div>
+  <div id="pk4"></div>
+  <div class="abs s26-mlbl" id="lbA4" style="font-size:18px;color:var(--amber)"></div>
+  <div class="abs s26-mlbl" id="lbC4" style="font-size:18px;color:var(--amber)"></div>
+  <div id="q4"></div>
+  <div class="s26-mlbl abs" id="ql4" style="left:0;width:330px;top:842px;text-align:left;color:#ff8f99">Writes waiting</div>
+  <div class="abs" id="ot4" style="left:0;right:0;top:930px;text-align:center"><span class="tag dim" style="font-size:22px">One transaction</span></div>
+  <div class="abs" id="tw4" style="left:0;right:0;top:1010px;text-align:center"><span class="tag solid-red" style="font-size:26px;padding:12px 26px">Two machines agree · every write</span></div>
+</section>
+
+<!-- 5 · the idea: an index is a second copy -->
+<section class="scene" id="s5">
+  <div class="kicker fix abs" style="top:0">The idea</div>
+  <div class="abs" id="an5" style="top:-4px;right:0"><span class="tag amber" style="font-size:20px">Our analogy</span></div>
+  <div class="card good abs" id="c5" style="top:60px;left:0;right:0;padding:30px 40px;height:300px">
+    <div class="s26-mlbl" style="color:#9fe8bf">An index is</div>
+    <div class="s26-big c-green" id="h5" style="font-size:100px;margin-top:14px;text-shadow:0 0 30px rgba(61,220,132,.35)">a second copy</div>
+    <div style="font-size:42px;font-weight:750;margin-top:20px" id="b5">you must keep in step.</div>
+  </div>
+  <div class="abs" id="pl5" style="left:0;top:410px;width:440px">
+    <div class="h2" style="font-size:46px">The data</div>
+    <div class="s26-mlbl" id="pl5s" style="margin-top:6px">Books on shelves</div>
+  </div>
+  <div class="abs" id="pr5" style="left:500px;top:410px;width:440px">
+    <div class="h2" style="font-size:46px">The index</div>
+    <div class="s26-mlbl" id="pr5s" style="margin-top:6px">The card catalogue</div>
+  </div>
+  <div class="s26-panel" id="sh5" style="left:0;top:540px;width:440px;height:560px"></div>
+  <div class="s26-panel" id="dr5" style="left:500px;top:540px;width:440px;height:560px"><div class="s26-drawer" style="top:40px;bottom:40px"></div><div id="cards5"></div></div>
+  <svg class="links" id="lk5" viewBox="0 0 940 1180"></svg>
+  <div class="abs" id="st5" style="left:0;right:0;top:1114px;text-align:center"><span class="tag green" style="font-size:22px;background:rgba(4,7,13,.85)">New book · new card · in step</span></div>
+</section>
+
+<!-- 6 · two ways to file the card -->
+<section class="scene" id="s6">
+  <div class="kicker abs" style="top:0">Two ways to file the card</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag amber" style="font-size:20px">Our explanation</span></div>
+  <div class="card s26-lane" id="la6" style="top:60px;padding:0">
+    <div class="abs" style="left:34px;top:26px;display:flex;align-items:center;gap:20px"><span class="h2 c-cyan" style="font-size:48px">At once</span><span class="s26-chip c">Two-phase commit</span></div>
+    <div class="s26-spot" id="sa6" style="left:40px;top:120px"><div class="hd s26-mlbl">Shelf</div></div>
+    <div class="s26-spot" id="oa6" style="right:40px;top:120px"><div class="hd s26-mlbl" id="oa6h">Catalogue</div></div>
+    <div class="abs" style="left:270px;right:270px;top:218px;height:0;border-top:3px dashed #2a3a55"></div>
+    <div id="ia6"></div>
+    <div class="abs" style="left:34px;right:34px;top:340px;display:flex;gap:14px;flex-wrap:wrap">
+      <span class="s26-chip" id="ca6a">Correct</span><span class="s26-chip" id="ca6b">Slow</span><span class="s26-chip" id="ca6c">Stuck if anyone's down</span></div>
+  </div>
+  <div class="card s26-lane" id="lb6" style="top:600px;padding:0">
+    <div class="abs" style="left:34px;top:26px;display:flex;align-items:center;gap:20px"><span class="h2 c-green" style="font-size:48px">A moment later</span><span class="s26-chip g">Eventually consistent</span></div>
+    <div class="s26-spot" id="sb6" style="left:40px;top:120px"><div class="hd s26-mlbl">Shelf</div></div>
+    <div class="s26-spot" id="ob6" style="right:40px;top:120px"><div class="hd s26-mlbl">Catalogue</div></div>
+    <div class="abs" style="left:270px;right:270px;top:218px;height:0;border-top:3px dashed #2a3a55"></div>
+    <div id="ib6"></div>
+    <div class="abs" style="left:34px;right:34px;top:340px;display:flex;gap:14px">
+      <span class="s26-chip" id="cb6a">Fast</span><span class="s26-chip" id="cb6b">Briefly behind</span></div>
+  </div>
+</section>
+
+<!-- 7 · Uber's Schemaless: every index has a shard field -->
+<section class="scene" id="s7">
+  <div class="kicker abs" style="top:0">Uber · Schemaless</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag dim" style="font-size:20px">As the post describes</span></div>
+  <div class="s26-big abs" id="h7" style="left:0;top:56px;font-size:80px"></div>
+  <div class="s26-mlbl abs" id="m7" style="left:0;top:160px;font-size:22px;color:#9fb0c8">Key-value store · append-only, sharded MySQL</div>
+  <svg class="links" id="lk7" viewBox="0 0 940 1180"></svg>
+  <div id="cy7"></div>
+  <div class="abs" id="sf7" style="left:0;right:0;top:520px;text-align:center"><span class="tag amber" style="font-size:24px;background:rgba(4,7,13,.85)">Shard field: the driver's ID</span></div>
+  <div id="ix7"></div>
+  <div id="en7"></div>
+  <div class="node sm ctr" id="ap7" style="left:470px;top:960px"><span class="ico" data-i="phone"></span><span>My trips?<span class="sub">ONE DRIVER</span></span></div>
+  <div id="pk7"></div>
+  <div class="abs" id="ol7" style="left:0;right:0;top:1080px;text-align:center"><span class="tag green" style="font-size:26px;padding:10px 24px">One lookup · one shard</span></div>
+</section>
+
+<!-- 8 · the choice: eventually consistent, well below 20 ms -->
+<section class="scene" id="s8">
+  <div class="kicker fix abs" style="top:0">Uber's choice</div>
+  <div class="card good abs" id="c8" style="top:60px;left:0;right:0;padding:28px 40px;height:240px">
+    <div class="s26-mlbl" style="color:#9fe8bf">The post: “The indexes are</div>
+    <div class="s26-big c-green" id="h8" style="font-size:76px;margin-top:14px;text-shadow:0 0 30px rgba(61,220,132,.35)">eventually consistent”</div>
+  </div>
+  <div class="s26-quote amb" id="qt8" style="left:0;right:0;top:340px;font-size:32px">Consistent ones “would need to introduce <span style="position:relative;display:inline-block">2PC<i class="s26-strike" id="qs8" style="top:50%;margin:0"></i></span> in the writes, which would incur significant overhead”<i>THE POST · 2PC = TWO-PHASE COMMIT</i></div>
+  <svg class="links" id="lk8" viewBox="0 0 940 1180"></svg>
+  <div id="cy8"></div>
+  <div class="s26-ixcard" id="ix8" style="left:680px;top:680px;width:260px;height:230px"><div class="hd s26-mlbl">Driver index</div><div id="en8"></div></div>
+  <div id="nt8"></div>
+  <div id="pk8"></div>
+  <div class="abs" id="bh8" style="left:680px;width:260px;top:926px;text-align:center"><span class="tag amber" style="font-size:20px" id="bh8t">Behind</span></div>
+  <div class="s26-clock" id="ck8" style="left:470px;top:680px"><i></i><b></b></div>
+  <div class="abs" id="ms8" style="left:290px;width:360px;top:850px;text-align:center">
+    <div class="s26-big c-green" style="font-size:66px">&lt; 20 ms</div>
+    <div class="s26-mlbl" style="margin-top:10px;color:#9fe8bf">“well below 20ms”<br>most of the time</div>
+  </div>
+  <div class="abs" id="lg8" style="left:290px;width:360px;top:560px;text-align:center"><span class="tag amber" style="font-size:20px">The lag</span></div>
+</section>
+
+<!-- 9 · the cost: stale reads, sometimes -->
+<section class="scene" id="s9">
+  <div class="kicker amber abs" style="top:0">What it costs</div>
+  <div class="s26-phone" id="ph9" style="left:210px;top:60px;width:520px;height:780px">
+    <div class="notch"></div>
+    <div class="ttl" style="font-size:44px">My trips</div>
+    <div class="s26-toast" id="to9" style="top:150px"><span data-i="check"></span>New trip saved</div>
+    <div id="rows9"></div>
+  </div>
+  <div class="abs" id="sb9" style="left:0;right:0;top:860px;text-align:center"><span class="tag amber" style="font-size:24px">Stale, for a moment</span></div>
+  <div class="s26-quote amb" id="qt9" style="left:0;right:0;top:940px;font-size:36px">“Schemaless users may see stale data in the indexes.”<i>THE POST</i></div>
+</section>
+
+<!-- 10 · in your interview -->
+<section class="scene" id="s10">
+  <div class="kicker abs" style="top:0">In your interview</div>
+  <div class="abs" style="top:80px;left:0;right:0">
+    <div class="card s26-chk" id="k10a"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div>
+      <div class="tx">Name the shard field<small>where the index lives · e.g. the driver's ID</small></div></div>
+    <div class="card s26-chk" id="k10b" style="margin-top:34px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div>
+      <div class="tx">With the write, or after?<small>and what a reader sees in between</small></div></div>
+    <div class="card s26-chk" id="k10c" style="margin-top:34px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div>
+      <div class="tx">If after: why a short lag is fine<small>for this feature</small></div></div>
+  </div>
+  <div class="abs" id="rc10" style="left:0;right:0;top:940px;text-align:center">
+    <div class="s26-mlbl">Recap</div>
+    <div style="font-size:38px;font-weight:700;margin-top:10px;line-height:1.3">An index is a <span class="c-green">second copy</span>.<br>Across shards: two-phase commit, or a short lag.</div>
+  </div>
+</section>
+
+<!-- 11 · your turn -->
+<section class="scene" id="s11">
+  <div class="kicker amber abs" style="top:0">Your turn</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag amber" style="font-size:20px">Practice question</span></div>
+  <div class="card abs" id="qc11" style="top:60px;left:0;right:0;padding:30px 38px;height:220px">
+    <div style="font-size:48px;font-weight:750;line-height:1.2" id="qa11"></div>
+    <div style="display:flex;gap:18px;margin-top:22px"><span class="tag green" id="cp11" style="font-size:28px">Paid</span><span class="tag amber" id="cu11" style="font-size:28px">Unpaid</span></div>
+  </div>
+  <div class="s26-mlbl abs" id="il11" style="left:0;top:318px">Index entries · sharded by status</div>
+  <div id="pl11"></div>
+  <div id="sb11"></div>
+  <div class="s26-mlbl abs" id="ad11" style="left:0;top:616px">The post on shard fields</div>
+  <div class="s26-adv" id="a11a" style="top:654px"><span class="k">UUID</span><span class="v c-green">best</span></div>
+  <div class="s26-adv" id="a11b" style="top:724px"><span class="k">City ID</span><span class="v c-amber">“suboptimal”</span></div>
+  <div class="s26-adv" id="a11c" style="top:794px"><span class="k">Status</span><span class="v c-red">“detrimental”</span></div>
+  <div class="abs" id="wy11" style="left:0;right:0;top:872px;text-align:center"><div class="h1 c-amber" style="font-size:112px">Why?</div></div>
+  <div class="abs" id="cm11" style="left:0;right:0;top:1000px;text-align:center"><span class="tag amber" style="font-size:26px;padding:10px 26px">Comment your answer</span></div>
+  <div class="abs" id="nx11" style="left:0;right:0;top:1068px;text-align:center"><div class="kicker" style="font-size:21px;color:#8f9bb0">Next · S2E07</div>
+    <div style="font-size:42px;font-weight:750;margin-top:8px;line-height:1.15">Remembering the answer</div></div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+
+const ICO = {
+  server: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  db: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 16v-4l2-5h12l2 5v4z"/><path d="M4 12h16"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+};
+document.querySelectorAll("[data-i]").forEach((el) => { el.innerHTML = ICO[el.dataset.i]; });
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function fin(el, t, a, d = 0.3) { const p = rp(t, a, a + d); el.style.opacity = p; return p; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function pop(el, t, a, d = 0.35, origin = "50% 50%") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transformOrigin = origin; el.style.transform = `scale(${L(0.75, 1, p)})`; return p;
+}
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+function line(svg, x1, y1, x2, y2, extra = "") {
+  const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+  if (extra) l.setAttribute("style", extra);
+  svg.appendChild(l); return l;
+}
+function path(svg, d, extra = "") {
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", d); if (extra) p.setAttribute("style", extra); svg.appendChild(p); return p;
+}
+function div(cls, parent, html = "") { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
+function dots(box, n, cls = "pkt") { const out = []; for (let i = 0; i < n; i++) out.push(div(cls, box)); return out; }
+function polyAt(pts, p) {
+  const seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); tot += d; }
+  let want = cl(p) * tot;
+  for (let i = 0; i < seg.length; i++) {
+    if (want <= seg[i] || i === seg.length - 1) { const q = seg[i] ? cl(want / seg[i]) : 1; return [L(pts[i][0], pts[i + 1][0], q), L(pts[i][1], pts[i + 1][1], q)]; }
+    want -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+/** an svg cylinder w x h with a fill level; returns {el, set(level, colour)} */
+let CYLN = 0;
+function cylinder(parent, x, y, w, h, cls = "") {
+  const k = ++CYLN, ry = Math.round(w * 0.13);
+  const body = `M0,${ry} L0,${h - ry} A${w / 2},${ry} 0 0 0 ${w},${h - ry} L${w},${ry} A${w / 2},${ry} 0 0 0 0,${ry} Z`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "s26-cyl " + cls); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("width", w); svg.setAttribute("height", h);
+  svg.style.left = x + "px"; svg.style.top = y + "px";
+  svg.innerHTML = `<defs><clipPath id="s26c${k}"><path d="${body}"/></clipPath></defs><path class="cb" d="${body}"/>` +
+    `<g clip-path="url(#s26c${k})"><rect class="lv" x="0" y="${h}" width="${w}" height="${h}"/><ellipse class="lt" cx="${w / 2}" cy="${h}" rx="${w / 2}" ry="${ry}"/></g>` +
+    `<ellipse class="ct" cx="${w / 2}" cy="${ry}" rx="${w / 2}" ry="${ry}"/>`;
+  parent.appendChild(svg);
+  const lv = svg.querySelector(".lv"), lt = svg.querySelector(".lt");
+  return {
+    el: svg, w, h, ry,
+    set(level, col) {
+      const yy = L(h - ry, ry * 1.2, cl(level));
+      lv.setAttribute("y", yy); lt.setAttribute("cy", yy);
+      lv.style.opacity = level > 0.001 ? 1 : 0; lt.style.opacity = level > 0.001 ? 1 : 0;
+      if (col) { lv.style.fill = col.replace("A", ".5"); lt.style.fill = col.replace("A", ".78"); }
+    },
+  };
+}
+/** cyan -> amber -> red as level rises (A is replaced by the alpha) */
+function heat(p) {
+  const c = p < 0.5 ? [[63, 210, 255], [255, 176, 32], p / 0.5] : [[255, 176, 32], [255, 77, 94], (p - 0.5) / 0.5];
+  const m = c[0].map((v, i) => Math.round(L(v, c[1][i], c[2])));
+  return `rgba(${m[0]},${m[1]},${m[2]},A)`;
+}
+
+window.EPISODE = {
+  code: "S2E06",
+  asof: "12 Jan 2016",
+  source: "Jakob Holdgaard Thomsen, “Designing Schemaless, Uber Engineering's Scalable Datastore Using MySQL”, Uber Engineering.",
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], [["stat", "But"], "problem"], ["name", "fix"], ["trade", "neutral"],
+          ["choice", "fix"], ["cost", "amber"], ["tips", "neutral"], ["turn", "amber"]],
+  poster: T("lag", "end", 0.2),
+};
+
+// ---------- 1. hook ----------
+const ROWS1 = [[1, 1], [0, 1], [1, 0], [1, 1], [0, 0], [1, 1], [1, 0], [0, 1]];  // [in Bengaluru, last week]
+const rows1 = ROWS1.map(([c, w], i) => {
+  const el = div("s26-row", $("rows1"), `<span style="color:${c ? "var(--cyan)" : "#5d6a80"}">${ICO.pin}</span><span class="ct" style="color:${c ? "#eef3fa" : "#7d8aa0"}">${c ? "Bengaluru" : "Other city"}</span><span class="bar"></span><span class="wk">${w ? "LAST WEEK" : "EARLIER"}</span>`);
+  el.style.top = (290 + i * 92) + "px";
+  return el;
+});
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  R.enter($("ph1"), t, 0.1, 0.5, 70);
+  const ty0 = W("hook", 5, -0.05), ty1 = T("hook", "end", -0.05);
+  R.type($("q1"), "my trips · Bengaluru · last week", rp(t, ty0, ty1, E.lin));
+  $("sr1").classList.toggle("on", t >= ty0);
+  const f1 = W("hook", 8, 0.3), f2 = W("hook", 10, 0.2), r0 = W("hook", 1);
+  rows1.forEach((el, i) => {
+    const a = r0 + i * 0.08;
+    pop(el, t, a, 0.3);
+    let o = cl((t - a) / 0.12);
+    if (!ROWS1[i][0]) o *= L(1, 0.16, rp(t, f1 + i * 0.03, f1 + i * 0.03 + 0.3));
+    if (!ROWS1[i][1]) o *= L(1, 0.16, rp(t, f2 + i * 0.03, f2 + i * 0.03 + 0.3));
+    el.style.opacity = o;
+    el.classList.toggle("hit", ROWS1[i][0] && ROWS1[i][1] && t >= f2 + 0.25);
+  });
+}});
+
+// ---------- 2. interview ----------
+const DRV = ["#ffb020", "#3fd2ff", "#a98bff", "#ffb020", "#2fe0c0"];
+const tb2 = DRV.map((c, i) => { const el = div("s26-trow", $("tb2"), `<u style="background:${c}"></u><i></i><span style="color:${i % 2 ? "#7d8aa0" : "var(--cyan)"};width:22px;height:22px;display:block">${ICO.pin}</span>`); at(el, 30, 116 + i * 70); el.style.width = "330px"; return el; });
+const IXE = [["#ffb020", 0], ["#ffb020", 3], ["#3fd2ff", 1], ["#a98bff", 2], ["#2fe0c0", 4]];
+const ixe2 = IXE.map(([c], i) => { const el = div("s26-ixe", $("ixe2"), `<u style="background:${c}"></u>driver · city →`); at(el, 0, 40 + i * 70); el.style.width = "220px"; return el; });
+const lk2 = $("lk2");
+const l2 = line(lk2, 196, 850, 290, 850, "stroke-width:3");
+const pk2 = $("pk2").appendChild(document.createElement("div")); pk2.className = "pkt";
+R.scene("#s2", { from: "ask", to: ["stat", "But"], update: (t) => {
+  R.type($("q2"), "My trips in Bengaluru, last week. How do you make that fast?", rp(t, T("ask"), T("ask", "end"), E.lin));
+  R.enter($("you2"), t, T("you", "start", -0.1), 0.35);
+  R.type($("a2"), "One database. An index on driver and city. Done.", rp(t, T("you"), T("you", "end", -0.05), E.lin));
+  R.enter($("ok2"), t, W("stat", 0), 0.3, 0);
+  popc($("app2"), t, W("ask", 3, -0.1));
+  const d0 = W("you", 2, -0.1);
+  pop($("db2"), t, d0, 0.4);
+  l2.style.opacity = rp(t, d0, d0 + 0.3) * 0.9;
+  tb2.forEach((el, i) => fin(el, t, d0 + 0.15 + i * 0.06, 0.25));
+  const ix = W("you", 5, -0.1);
+  pop($("ix2"), t, ix, 0.35);
+  const kd = W("you", 7), kc = W("you", 9);
+  ixe2.forEach((el, i) => {
+    fin(el, t, ix + 0.1 + i * 0.06, 0.25);
+    el.classList.toggle("key", t >= kd + i * 0.05);
+  });
+  // the lookup: App -> index entry -> trip row, on "Done" and after
+  const q0 = W("you", 10, -0.1), per = 1.2;
+  ixe2.forEach((el) => el.classList.remove("hl")); tb2.forEach((el) => el.classList.remove("hl"));
+  if (t >= q0) {
+    const n = Math.floor((t - q0) / per), ph = ((t - q0) / per) % 1;
+    const [_, row] = IXE[n % 2 === 0 ? 0 : 1];
+    const ei = n % 2 === 0 ? 0 : 1;
+    const ex = 290 + 400 + 110, ey = 590 + 76 + 40 + ei * 70 + 25, rx = 290 + 30 + 165, ry = 590 + 116 + row * 70 + 25;
+    const pts = [[196, 850], [290, 850], [ex - 120, 850], [ex - 120, ey], [ex, ey], [rx + 150, ry], [rx, ry]];
+    const pos = polyAt(pts, E.inOut(cl(ph / 0.7)));
+    at(pk2, pos[0], pos[1]); pk2.style.opacity = ph < 0.85 ? 1 : 0; pk2.className = "pkt" + (ph > 0.45 ? " green" : "");
+    if (ph > 0.4) ixe2[ei].classList.add("hl");
+    if (ph > 0.68) tb2[row].classList.add("hl");
+  } else pk2.style.opacity = 0;
+  R.enter($("fast2"), t, q0 + 0.5, 0.3, 10);
+}});
+
+// ---------- 3. Uber, early 2014 ----------
+const cyl3 = cylinder($("cyl3wrap"), 0, 0, 360, 440);
+const CH3 = [[80, -0.05], [200, 0.25], [120, 0.5], [240, 0.75], [160, 1.0]];
+const chips3 = CH3.map(() => div("tag amber s26-c3", $("chips3"), "+ new city"));
+chips3.forEach((c) => { c.style.position = "absolute"; c.style.fontSize = "20px"; c.style.background = "rgba(4,7,13,.9)"; c.style.whiteSpace = "nowrap"; });
+const yr3t = [];
+for (let i = 0; i <= 11; i++) { const d = div("", $("yr3t")); d.style.cssText = `position:absolute;top:72px;width:3px;height:22px;background:#2a3a55;left:${40 + i * (860 - 40 * 2 + 40 - 3) / 11}px`; yr3t.push(d); }
+R.scene("#s3", { from: ["stat", "But"], to: "split", update: (t) => {
+  const s0 = W("stat", 2), run = W("stat", 8), sEnd = T("stat", "end");
+  R.enter($("c3"), t, s0, 0.35);
+  pop($("n3"), t, W("stat", 4, -0.1), 0.35, "0% 60%");
+  fin($("l3"), t, run - 0.1, 0.3);
+  fin($("cyl3wrap"), t, W("stat", 6, -0.1), 0.3); fin($("cyl3x"), t, W("stat", 6, -0.1), 0.3); fin($("cyl3l"), t, W("stat", 6), 0.3);
+  // trip data fills the database; each new city drops in and pushes it up
+  const span = sEnd - run;
+  let level = L(0.3, 0.55, rp(t, W("stat", 6), run + 0.3));
+  CH3.forEach(([x, f], k) => {
+    const a = run + f * span, land = a + 0.45;
+    const c = chips3[k];
+    const p = rp(t, a, land, E.in);
+    at(c, x - 70, L(300, 400, p));
+    c.style.opacity = t < a ? 0 : (1 - rp(t, land, land + 0.25));
+    level += 0.085 * rp(t, land, land + 0.3);
+  });
+  const fail = W("single", 11, -0.05);
+  level = Math.min(level + 0.06 * rp(t, T("single"), fail), 0.99);
+  cyl3.set(level, heat(cl((level - 0.3) / 0.65)));
+  const shake = t >= fail ? Math.sin(t * 48) * 5 * (1 - rp(t, fail + 0.6, fail + 1.6)) : 0;
+  $("cyl3wrap").style.transform = `translateX(${shake}px)`;
+  cyl3.el.classList.toggle("bad", level > 0.82);
+  R.enter($("qt3"), t, W("stat", 12, -0.1), 0.4, 14);
+  // one Postgres instance; the year runs out
+  pop($("pg3"), t, W("single", 4, -0.1), 0.35, "0% 50%");
+  $("pg3").classList.toggle("bad", t >= fail);
+  const y0 = W("single", 7, -0.15);
+  R.enter($("yr3"), t, y0, 0.35, 16);
+  const mv = rp(t, y0 + 0.2, W("single", 14, 0.2), E.inOut);
+  $("yr3m").style.left = L(40, 900, mv) + "px"; $("yr3f").style.width = (860 * mv) + "px";
+  $("yr3m").style.opacity = rp(t, y0 + 0.1, y0 + 0.3);
+  pop($("yr3s"), t, fail, 0.4, "0% 50%");
+}});
+
+// ---------- 4. split: a trip and its index entry on different machines ----------
+const MX = (i) => i * 242, MY = 260, MW = 214, MH = 290;
+const m4 = [0, 1, 2, 3].map((i) => {
+  const el = div("s26-mach", $("m4"), `<div class="hd s26-mlbl">Machine ${"ABCD"[i]}</div>`);
+  at(el, MX(i), MY); el.style.width = MW + "px"; el.style.height = MH + "px"; return el;
+});
+const ixs4 = div("s26-ixs", m4[2], `<span class="lb">${ICO.book}INDEX · DRIVER</span><b style="left:12px;width:40px"></b><b class="drv" id="ie4" style="left:60px;width:40px"></b><b style="left:108px;width:40px"></b><b style="left:156px;width:16px"></b>`);
+ixs4.style.top = "196px";
+// trips: 3 x 2 per machine; this driver's trips are amber
+const DRVSLOT = { "0-4": 1, "1-0": 1, "3-2": 1 };
+const trips4 = [];
+[0, 1, 2, 3].forEach((m) => {
+  for (let s = 0; s < 6; s++) {
+    const c = s % 3, r = Math.floor(s / 3);
+    const el = div("s26-trip" + (DRVSLOT[`${m}-${s}`] ? " drv" : ""), $("tr4"));
+    trips4.push({ el, m, s, x: MX(m) + 24 + c * 60, y: MY + 60 + r * 60 });
+  }
+});
+const lk4 = $("lk4");
+const tA = trips4.find((o) => o.m === 0 && o.s === 4);
+const ie = { x: MX(2) + 14 + 60 + 20, y: MY + 196 + 74 - 12 };
+const arc4 = path($("lk4b"), `M${tA.x + 23},${tA.y + 46} C${tA.x + 23},${MY + 390} ${ie.x},${MY + 390} ${ie.x},${ie.y}`, "stroke:var(--amber);stroke-width:4;stroke-dasharray:12 10;fill:none");
+const ARC_L = arc4.getTotalLength();
+const WR = [470, 780], AB = [MX(0) + MW / 2, MY + MH], CB = [MX(2) + MW / 2, MY + MH];
+const lnA4 = line(lk4, WR[0] - 60, WR[1] - 30, AB[0], AB[1], "stroke-width:3");
+const lnC4 = line(lk4, WR[0] + 40, WR[1] - 30, CB[0], CB[1], "stroke-width:3");
+const pk4 = dots($("pk4"), 2, "pkt");
+const q4 = dots($("q4"), 10, "pkt sm");
+R.scene("#s4", { from: "split", to: "name", update: (t) => {
+  R.enter($("nq4"), t, T("split", "start", -0.1), 0.3);
+  strike($("nq4s"), t, W("split", 1, 0.05), 0.4);
+  const sp = W("split", 1);
+  m4.forEach((el, i) => pop(el, t, sp + i * 0.08, 0.35));
+  trips4.forEach((o, k) => {
+    const a = W("split", 2) + R.rand(k + 3) * 0.7, p = rp(t, a, a + 0.5, E.inOut);
+    at(o.el, L(447, o.x, p), L(120, o.y, p));
+    o.el.style.opacity = cl((t - a) / 0.1);
+    o.el.classList.toggle("ring", o === tA && t >= W("split", 8, -0.05));
+  });
+  const ieEl = $("ie4"); ieEl.classList.toggle("ring", t >= W("split", 11, -0.05));
+  const ad = rp(t, W("split", 14), W("split", 17, 0.1), E.inOut);
+  arc4.style.strokeDasharray = `${ARC_L * ad} ${ARC_L}`;
+  arc4.style.strokeDashoffset = 0;
+  const gone = 1 - rp(t, T("sync", "start", -0.2), T("sync", "start", 0.15));
+  arc4.style.opacity = ad > 0 ? gone : 0;
+  R.enter($("df4"), t, W("split", 16, -0.05), 0.3, 8); $("df4").style.opacity *= gone;
+  // sync: one transaction, both machines must agree, writes wait their turn
+  const s0 = T("sync", "start", -0.1);
+  popc($("wr4"), t, s0);
+  lnA4.style.opacity = rp(t, s0, s0 + 0.3) * 0.9; lnC4.style.opacity = rp(t, s0, s0 + 0.3) * 0.9;
+  R.enter($("ot4"), t, W("sync", 6, -0.1), 0.3, 8);
+  const per = 1.25, c0 = s0 + 0.35;
+  const lbA = $("lbA4"), lbC = $("lbC4");
+  if (t >= c0) {
+    const ph = ((t - c0) / per) % 1;
+    const up = ph < 0.4, back = ph >= 0.5 && ph < 0.85;
+    const q = up ? E.inOut(ph / 0.4) : back ? 1 - E.inOut((ph - 0.5) / 0.35) : ph < 0.5 ? 1 : 0;
+    [[pk4[0], [WR[0] - 60, WR[1] - 30], AB, lbA], [pk4[1], [WR[0] + 40, WR[1] - 30], CB, lbC]].forEach(([d, a, b, lb]) => {
+      at(d, L(a[0], b[0], q), L(a[1], b[1], q)); d.style.opacity = ph < 0.85 ? 1 : 0;
+      d.className = "pkt " + (back || ph >= 0.4 ? "green" : "amber");
+      lb.textContent = up ? "ready?" : back ? "ok" : "";
+      at(lb, L(a[0], b[0], q) + (b === AB ? -110 : 22), L(a[1], b[1], q) - 14);
+      lb.style.color = back ? "var(--green)" : "var(--amber)";
+      lb.style.opacity = (up || back) && q > 0.3 ? 1 : 0;
+    });
+    $("wr4").classList.toggle("good", ph >= 0.85);
+    $("wr4").classList.toggle("amb", ph < 0.85);
+  } else { pk4.forEach((d) => (d.style.opacity = 0)); lbA.style.opacity = 0; lbC.style.opacity = 0; }
+  const nq = Math.round(L(1, 10, rp(t, s0 + 0.3, T("sync", "end", 0.3), E.lin)));
+  q4.forEach((d, k) => {
+    at(d, 330 - k * 32, 780 + Math.sin(t * 6 + k) * 3);
+    d.style.opacity = t >= s0 + 0.3 && k < nq ? 1 : 0;
+    d.className = "pkt sm " + (k >= 5 ? "red" : "amber");
+  });
+  fin($("ql4"), t, s0 + 0.6, 0.3);
+  pop($("tw4"), t, W("sync", 8, -0.05), 0.35);
+}});
+
+// ---------- 5. the idea: an index is a second copy (the library) ----------
+const BOOKC = ["#4766b0", "#7a5bb5", "#2f8f86", "#9a6a3a", "#5a6f8f", "#8a4a5a", "#3f7fb0", "#6b7d3a"];
+const shelfY = [170, 340, 510];
+const books5 = [];
+const sh5 = $("sh5");
+shelfY.forEach((y, r) => { const s = div("s26-shelf", sh5); s.style.top = y + "px"; });
+shelfY.forEach((y, r) => {
+  let x = 34;
+  for (let k = 0; k < 11; k++) {
+    const w = 22 + Math.round(R.rand(r * 31 + k) * 12), h = 96 + Math.round(R.rand(r * 17 + k * 3) * 40);
+    if (x + w > 400) break;
+    const skip = (r === 0 && k === 5) || (r === 2 && k === 7);  // the gaps the new books fill
+    const el = div("s26-book", sh5); el.style.cssText += `left:${x}px;top:${y - h}px;width:${w}px;height:${h}px;background:${BOOKC[(r * 3 + k) % 8]}`;
+    if (skip) { el.style.display = "none"; books5.push({ el, x, y, w, h, r, k, gap: true }); }
+    else books5.push({ el, x, y, w, h, r, k });
+    x += w + 6;
+  }
+});
+const gaps5 = books5.filter((b) => b.gap);
+gaps5.forEach((b) => { b.el.style.display = "block"; b.el.style.background = "#3ddc84"; });
+const cards5 = [];
+for (let i = 0; i < 12; i++) { const c = div("s26-card", $("cards5")); c.style.top = (72 + i * 38) + "px"; cards5.push(c); }
+const NEWC = [3, 9];  // the slots new cards file into
+const lk5 = $("lk5");
+const link5 = gaps5.map((b, j) => line(lk5, b.x + b.w / 2, 540 + b.y - b.h / 2, 500 + 30, 540 + 72 + NEWC[j] * 38 + 15, "stroke:var(--green);stroke-width:3;stroke-dasharray:8 8"));
+R.scene("#s5", { from: "name", to: "trade", update: (t) => {
+  R.enter($("c5"), t, T("name"), 0.35);
+  pop($("h5"), t, W("name", 7, -0.1), 0.4, "0% 60%");
+  fin($("b5"), t, W("name", 10, -0.1), 0.3);
+  const p0 = T("name", "start", 0.3);
+  R.enter($("pl5"), t, p0, 0.35, 12); R.enter($("pr5"), t, p0 + 0.1, 0.35, 12);
+  R.enter($("sh5"), t, p0, 0.35, 16); R.enter($("dr5"), t, p0 + 0.1, 0.35, 16);
+  fin($("an5"), t, T("library", "start", -0.1), 0.3);
+  const sub = T("library", "start");
+  $("pl5s").style.color = t >= sub ? "#dfe6f0" : ""; $("pr5s").style.color = t >= W("library", 2) ? "#dfe6f0" : "";
+  books5.forEach((b, k) => {
+    if (b.gap) return;
+    const a = p0 + 0.15 + R.rand(k + 40) * 0.5; b.el.style.opacity = cl((t - a) / 0.2);
+  });
+  cards5.forEach((c, i) => {
+    const isNew = NEWC.indexOf(i);
+    if (isNew >= 0) return;
+    c.style.opacity = 0.85 * cl((t - (p0 + 0.2 + i * 0.04)) / 0.2);
+  });
+  // new book + new card, together: first on "keep", then on "new book"
+  const NT = [W("name", 11, -0.1), W("library", 6, -0.1)];
+  gaps5.forEach((b, j) => {
+    const a = NT[j], p = rp(t, a, a + 0.45, E.out);
+    b.el.style.opacity = cl((t - a) / 0.1);
+    b.el.style.transform = `translateY(${(1 - p) * -160}px)`;
+    b.el.classList.toggle("new", t >= a && t < a + 2.4);
+    const c = cards5[NEWC[j]];
+    c.style.opacity = cl((t - a) / 0.1);
+    c.style.transform = `translateX(${(1 - p) * 260}px)`;
+    c.classList.toggle("new", t >= a && t < a + 2.4);
+    link5[j].style.opacity = rp(t, a + 0.35, a + 0.6) * (1 - rp(t, a + 2.2, a + 2.5)) * 0.9; link5[j].style.strokeDashoffset = -t * 40;
+  });
+  R.enter($("st5"), t, NT[0] + 0.4, 0.3, 8);
+}});
+
+// ---------- 6. two ways to file the card ----------
+const SH = [155, 218], OF = [785, 218];  // shelf + office centres inside a lane
+function laneParts(box) {
+  return { b1: div("s26-lbook", box), b2: div("s26-lbook", box), c1: div("s26-lcard", box), c2: div("s26-lcard", box), r: div("s26-ring", box), k1: div("s26-tick", box, ICO.check.replace('stroke="currentColor"', 'stroke="#3ddc84"')), k2: div("s26-tick", box, ICO.check.replace('stroke="currentColor"', 'stroke="#3ddc84"')), tg: div("tag", box) };
+}
+const A6 = laneParts($("ia6")), B6 = laneParts($("ib6"));
+A6.tg.style.cssText += "position:absolute;font-size:18px;white-space:nowrap"; B6.tg.style.cssText += "position:absolute;font-size:18px;white-space:nowrap";
+const B6x = { b: [div("s26-lbook", $("ib6")), div("s26-lbook", $("ib6")), div("s26-lbook", $("ib6"))], c: [div("s26-lcard", $("ib6")), div("s26-lcard", $("ib6")), div("s26-lcard", $("ib6"))] };
+[A6.b2, A6.c2, B6.b1, B6.b2, B6.c1, B6.c2].forEach((e) => (e.style.display = "none"));
+function chip(el, on, cls) { el.classList.toggle(cls, on); }
+R.scene("#s6", { from: "trade", to: "uber", update: (t) => {
+  const a0 = T("trade");
+  R.enter($("la6"), t, a0, 0.35);
+  const cor = W("trade", 8), slow = W("trade", 10), stuck = W("trade", 12), down = W("trade", 15);
+  // lane 1: the book waits on the shelf until the card is filed
+  at(A6.b1, 70, 176 + L(-60, 0, rp(t, a0 + 0.2, a0 + 0.5, E.out))); A6.b1.style.opacity = cl((t - a0 - 0.2) / 0.1);
+  const c1p = rp(t, a0 + 0.6, cor - 0.05, E.inOut);
+  at(A6.c1, L(SH[0] + 60, OF[0], c1p), SH[1]); A6.c1.style.opacity = cl((t - a0 - 0.6) / 0.1);
+  at(A6.k1, 240, 272); A6.k1.style.opacity = t >= cor ? cl((t - cor) / 0.12) * (1 - rp(t, slow, slow + 0.2)) : 0;
+  at(A6.k2, 870, 272); A6.k2.style.opacity = t >= cor ? cl((t - cor) / 0.12) * (1 - rp(t, slow, slow + 0.2)) : 0;
+  // second book on "slow": its card crawls, then the catalogue goes down and it is stuck
+  A6.b2.style.display = t >= slow ? "block" : "none";
+  at(A6.b2, 124, 176 + L(-60, 0, rp(t, slow, slow + 0.3, E.out)));
+  if (t >= slow) A6.c1.style.opacity = 1 - rp(t, slow, slow + 0.2);
+  A6.c2.style.display = t >= slow + 0.3 ? "block" : "none";
+  const crawl = rp(t, slow + 0.3, stuck + 0.2, E.lin) * 0.5;
+  const bounce = t >= stuck + 0.2 ? Math.abs(Math.sin((t - stuck) * 5)) * 12 : 0;
+  at(A6.c2, L(SH[0] + 60, OF[0], crawl) + bounce, SH[1]);
+  const waiting = (t >= a0 + 0.5 && t < cor) || t >= slow + 0.3;
+  at(A6.r, 226, 214); A6.r.style.opacity = waiting ? 1 : 0;
+  A6.r.style.transform = `rotate(${t * 400}deg)`;
+  A6.r.classList.toggle("red", t >= stuck + 0.1);
+  $("oa6").classList.toggle("bad", t >= stuck + 0.1);
+  $("oa6h").textContent = t >= stuck + 0.1 ? "Down" : "Catalogue";
+  $("oa6h").style.color = t >= stuck + 0.1 ? "var(--red)" : "";
+  A6.tg.className = "tag " + (t >= stuck + 0.1 ? "red" : "amber");
+  A6.tg.textContent = t >= stuck + 0.1 ? "stuck" : "waits for the card";
+  at(A6.tg, 470, 146); A6.tg.style.transform = "translateX(-50%)"; A6.tg.style.opacity = waiting ? 1 : 0;
+  chip($("ca6a"), t >= cor, "g"); chip($("ca6b"), t >= slow, "a"); chip($("ca6c"), t >= stuck, "r");
+  $("la6").style.opacity = parseFloat($("la6").style.opacity) * (t >= W("trade", 16) ? L(1, 0.55, rp(t, W("trade", 16), W("trade", 16, 0.4))) : 1);
+  // lane 2: the book lands at once, the card follows a moment later
+  const b0 = W("trade", 16, -0.1), fast = W("trade", 20, -0.05), brief = W("trade", 21);
+  R.enter($("lb6"), t, b0, 0.35);
+  chip($("cb6a"), t >= fast, "g"); chip($("cb6b"), t >= brief, "a");
+  const per = 1.5;
+  let behind = false;
+  B6x.b.forEach((bk, i) => {
+    const s = fast + i * per;
+    bk.style.display = t >= s ? "block" : "none";
+    at(bk, 70 + i * 46, 176 + L(-50, 0, rp(t, s, s + 0.15, E.out)));
+    const cd = B6x.c[i], cs = s + 0.35, ce = cs + 0.55, p = rp(t, cs, ce, E.inOut);
+    cd.style.display = t >= cs && t < ce + 0.5 ? "block" : "none";
+    at(cd, L(SH[0] + 60, OF[0], p), SH[1]); cd.style.opacity = 1 - rp(t, ce + 0.25, ce + 0.5);
+    if (t >= s && t < ce) behind = true;
+  });
+  at(B6.k1, 240, 272); B6.k1.style.opacity = t >= fast + 0.1 ? 1 : 0;
+  at(B6.k2, 870, 272); B6.k2.style.opacity = t >= fast + 0.1 && !behind ? 1 : 0;
+  B6.r.style.opacity = 0;
+  B6.tg.className = "tag " + (behind ? "amber" : "green");
+  B6.tg.textContent = behind ? "behind" : "caught up";
+  at(B6.tg, 470, 146); B6.tg.style.transform = "translateX(-50%)"; B6.tg.style.opacity = t >= fast + 0.1 ? 1 : 0;
+  $("ob6").classList.toggle("good", t >= fast + 0.1 && !behind);
+}});
+
+// ---------- 7. Schemaless: every index has a shard field ----------
+const CYX = (i) => i * 195, CYY = 220, CW = 160, CH = 230;
+const cy7 = [0, 1, 2, 3, 4].map((i) => cylinder($("cy7"), CYX(i), CYY, CW, CH, "vio"));
+const cyl7lbl = [0, 1, 2, 3, 4].map((i) => { const d = div("s26-cylx s26-mlbl", $("cy7"), "MySQL"); d.style.cssText += `left:${CYX(i)}px;width:${CW}px;top:${CYY + 46}px;color:#cbbdff;font-size:19px`; return d; });
+const DRV7 = { "0-2": 1, "2-0": 1, "3-4": 1 };
+const minis7 = [];
+[0, 1, 2, 3, 4].forEach((m) => {
+  for (let s = 0; s < 6; s++) {
+    const c = s % 3, r = Math.floor(s / 3);
+    const el = div("s26-mini" + (DRV7[`${m}-${s}`] ? " drv" : ""), $("cy7"));
+    const x = CYX(m) + 26 + c * 38, y = CYY + 92 + r * 40; at(el, x, y);
+    minis7.push({ el, m, s, x, y, drv: !!DRV7[`${m}-${s}`] });
+  }
+});
+const IXX = (i) => i * 330, IXY = 600, IW = 280, IHt = 200;
+const ix7 = [0, 1, 2].map((i) => { const el = div("s26-ixcard", $("ix7"), `<div class="hd s26-mlbl">Driver index</div>`); at(el, IXX(i), IXY); el.style.width = IW + "px"; el.style.height = IHt + "px"; return el; });
+// resting entries in each index shard
+const rest7 = [];
+[0, 1, 2].forEach((i) => { for (let k = 0; k < 6; k++) { if (i === 1 && k < 3) continue; const e = div("s26-ent", $("ix7")); at(e, IXX(i) + 30 + (k % 3) * 80, IXY + 70 + Math.floor(k / 3) * 44); rest7.push({ e, i, k }); } });
+const drvM = minis7.filter((o) => o.drv);
+const ent7 = drvM.map((o, j) => { const e = div("s26-ent drv", $("en7")); return { e, o, tx: IXX(1) + 30 + j * 80, ty: IXY + 70 }; });
+const lk7 = $("lk7");
+const ln7 = [0, 1, 2].map((i) => line(lk7, 470, 920, IXX(i) + IW / 2, IXY + IHt, "stroke-width:3"));
+const pk7 = dots($("pk7"), 2, "pkt");
+R.scene("#s7", { from: "uber", to: "choice", update: (t) => {
+  R.type($("h7"), "Schemaless", rp(t, W("uber", 2, -0.1), W("uber", 3, 0.1), E.lin));
+  fin($("m7"), t, W("uber", 4, -0.1), 0.3);
+  const sh = W("uber", 4, -0.1);
+  cy7.forEach((c, i) => { const a = sh + i * 0.08; c.el.style.opacity = cl((t - a) / 0.15); c.el.style.transform = `translateY(${(1 - rp(t, a, a + 0.35)) * 30}px)`; c.set(0.35 + 0.1 * R.rand(i + 2)); cyl7lbl[i].style.opacity = cl((t - a) / 0.15); });
+  minis7.forEach((o, k) => { o.el.style.opacity = cl((t - (sh + 0.2 + o.m * 0.08 + o.s * 0.03)) / 0.15); });
+  const ixA = W("uber", 6, -0.1);
+  ix7.forEach((el, i) => pop(el, t, ixA + i * 0.08, 0.35));
+  rest7.forEach(({ e, i, k }) => { e.style.opacity = cl((t - (ixA + 0.2 + i * 0.08 + k * 0.03)) / 0.15) * (t >= W("uber", 16) ? 0.45 : 1); });
+  const sf = W("uber", 10, -0.1);
+  R.enter($("sf7"), t, sf, 0.3, 8);
+  ix7[1].classList.toggle("hot", t >= sf + 0.3 && t < W("uber", 16, 0.4));
+  ix7[1].classList.toggle("good", t >= W("uber", 16, 0.4));
+  // this driver's entries all go to the one index shard picked by the driver's ID
+  ent7.forEach(({ e, o, tx, ty }, j) => {
+    const a = sf + 0.35 + j * 0.25, p = rp(t, a, a + 0.6, E.inOut);
+    at(e, L(o.x - 12, tx, p), L(o.y + 2, ty, p) - Math.sin(p * Math.PI) * 60);
+    e.style.opacity = t >= a ? 1 : 0;
+  });
+  minis7.forEach((o) => o.el.classList.toggle("ring", false));
+  // one lookup, one shard
+  const lu = W("uber", 16, -0.15);
+  popc($("ap7"), t, W("uber", 12, -0.1));
+  ln7.forEach((l, i) => { l.style.opacity = rp(t, W("uber", 12), W("uber", 12, 0.3)) * (i === 1 ? (t >= lu ? 0.95 : 0.5) : (t >= lu ? 0.15 : 0.5)); l.style.stroke = i === 1 && t >= lu ? "rgba(61,220,132,.75)" : ""; });
+  pk7.forEach((d, i) => {
+    if (t < lu) { d.style.opacity = 0; return; }
+    const per = 1.1, ph = ((t - lu) / per + i * 0.5) % 1;
+    const q = ph < 0.5 ? E.inOut(ph / 0.5) : 1 - E.inOut((ph - 0.5) / 0.5);
+    at(d, 470, L(920, IXY + IHt, q)); d.style.opacity = 1; d.className = "pkt " + (ph < 0.5 ? "" : "green");
+  });
+  pop($("ol7"), t, W("uber", 18, -0.1), 0.35);
+}});
+
+// ---------- 8. eventually consistent; the lag ----------
+const cy8 = cylinder($("cy8"), 30, 640, 230, 300, "vio");
+const cy8l = div("s26-cylx s26-mlbl", $("cy8"), "MySQL · trips"); cy8l.style.cssText += "left:30px;width:230px;top:692px;color:#cbbdff;font-size:19px";
+const RE8 = [];
+for (let k = 0; k < 4; k++) { const e = div("s26-ent", $("en8")); at(e, 26 + (k % 3) * 74, 64 + Math.floor(k / 3) * 44); RE8.push(e); }
+const nt8 = [0, 1, 2, 3, 4].map(() => div("s26-trip drv", $("nt8")));
+const ne8 = [0, 1, 2, 3, 4].map(() => div("s26-ent drv", $("nt8")));
+const lk8 = $("lk8");
+const ar8 = line(lk8, 262, 800, 680, 800, "stroke-width:3;stroke-dasharray:10 10");
+R.scene("#s8", { from: "choice", to: "cost", update: (t) => {
+  R.enter($("c8"), t, T("choice"), 0.35);
+  pop($("h8"), t, W("choice", 3, -0.1), 0.4, "0% 60%");
+  R.enter($("qt8"), t, W("choice", 5, -0.15), 0.4, 14);
+  strike($("qs8"), t, W("choice", 9), 0.35);
+  // the diagram: a new trip lands in its shard, its index entry follows a beat later
+  const d0 = T("choice", "start", 0.3);
+  cy8.el.style.opacity = rp(t, d0, d0 + 0.3); cy8l.style.opacity = rp(t, d0, d0 + 0.3); cy8.set(0.45);
+  pop($("ix8"), t, d0 + 0.1, 0.35);
+  RE8.forEach((e, k) => fin(e, t, d0 + 0.2 + k * 0.05, 0.2));
+  ar8.style.opacity = rp(t, d0 + 0.2, d0 + 0.5) * 0.8;
+  const per = 1.7, c0 = d0 + 0.4;
+  let behind = false;
+  nt8.forEach((tr, i) => {
+    const s = c0 + i * per, land = s + 0.3, es = land + 0.25, ee = es + 0.55;
+    const p = rp(t, s, land, E.in);
+    at(tr, 145 - 23 + (i % 3 - 1) * 50, L(560, 780, p)); tr.style.opacity = t >= s ? cl(1 - rp(t, land + 0.6, land + 0.9)) : 0;
+    const e = ne8[i], q = rp(t, es, ee, E.inOut);
+    const ex = 680 + 26 + ((4 + i) % 3) * 74, ey = 680 + 64 + 44;
+    at(e, L(250, ex, q), L(788, ey, q) - Math.sin(q * Math.PI) * 30);
+    e.style.opacity = t >= es ? cl(1 - rp(t, ee + 0.7, ee + 0.9)) : 0;
+    if (t >= land && t < ee) behind = true;
+  });
+  const lagOn = t >= W("lag", 1, -0.1);
+  $("bh8t").textContent = behind ? "behind" : "caught up";
+  $("bh8t").className = "tag " + (behind ? "amber" : "green");
+  $("bh8").style.opacity = rp(t, c0 + 0.3, c0 + 0.5);
+  $("ix8").classList.toggle("good", !behind && t >= c0 + 1);
+  R.enter($("lg8"), t, W("lag", 1, -0.1), 0.3, 8);
+  popc($("ck8"), t, W("lag", 2, -0.1));
+  $("ck8").querySelector("i").style.transform = `rotate(${(t * 220) % 360}deg)`;
+  pop($("ms8"), t, W("lag", 5, -0.1), 0.4);
+  ar8.style.stroke = lagOn ? "rgba(255,176,32,.7)" : "";
+}});
+
+// ---------- 9. the cost: stale reads, sometimes ----------
+const rows9 = [0, 1, 2, 3, 4].map((i) => {
+  const el = div("s26-row" + (i === 0 ? " ghost" : ""), $("rows9"), i === 0 ? `<span class="s26-mlbl" style="color:var(--amber);font-size:19px">Not in the index yet</span>` : `<span style="color:var(--cyan)">${ICO.pin}</span><span class="ct">Bengaluru</span><span class="bar"></span>`);
+  el.style.top = (250 + i * 96) + "px"; return el;
+});
+const new9 = div("s26-row new", $("rows9"), `<span style="color:var(--green)">${ICO.pin}</span><span class="ct">Bengaluru</span><span class="bar"></span><span class="wk" style="color:var(--green)">NEW</span>`);
+new9.style.top = "250px";
+R.scene("#s9", { from: "cost", to: "tips", update: (t) => {
+  const c0 = T("cost");
+  R.enter($("ph9"), t, c0 - 0.1, 0.4, 40);
+  pop($("to9"), t, c0 + 0.2, 0.35); $("to9").style.transform = `translateX(-50%) ${$("to9").style.transform}`;
+  
+  rows9.forEach((el, i) => fin(el, t, c0 + 0.1 + i * 0.06, 0.25));
+  const caught = T("cost", "end", 0.2);
+  rows9[0].style.opacity = parseFloat(rows9[0].style.opacity) * (1 - rp(t, caught, caught + 0.2));
+  rows9[0].style.borderColor = Math.sin(t * 8) > 0 ? "rgba(255,176,32,.9)" : "rgba(255,176,32,.45)";
+  pop(new9, t, caught, 0.35);
+  R.enter($("sb9"), t, W("cost", 5, -0.1), 0.3, 8);
+  R.enter($("qt9"), t, W("cost", 2, -0.1), 0.4, 14);
+}});
+
+// ---------- 10. in your interview ----------
+R.scene("#s10", { from: "tips", to: "turn", update: (t) => {
+  const marks = [["k10a", W("tips", 6)], ["k10b", W("tips", 11)], ["k10c", W("tips", 19)]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, T("tips", "start", 0.1 + i * 0.15), 0.4);
+    $(id).classList.toggle("done", t >= a + 0.1);
+    $(id).classList.toggle("good", t >= a + 0.1);
+  });
+  R.enter($("rc10"), t, T("tips", "start", 0.7), 0.4, 14); $("rc10").style.opacity *= t >= W("tips", 19, 0.1) ? 1 : 0.45;
+}});
+
+// ---------- 11. your turn ----------
+const SBX = (i) => i * 162;
+const sb11 = [0, 1, 2, 3, 4, 5].map((i) => { const el = div("s26-shbox", $("sb11"), "?"); at(el, SBX(i), 470); return el; });
+const pl11 = [];
+for (let i = 0; i < 12; i++) { const u = (i + (i >= 6 ? 1 : 0)) % 2; const p = div("s26-pill " + (u ? "u" : "p"), $("pl11"), u ? "UNPAID" : "PAID"); pl11.push(p); }
+R.scene("#s11", { from: "turn", update: (t) => {
+  const t0 = T("turn");
+  R.enter($("qc11"), t, t0, 0.35);
+  R.type($("qa11"), "Shard an index by trip status:", rp(t, t0, W("turn", 5, 0.3), E.lin));
+  pop($("cp11"), t, W("turn", 6, -0.05), 0.3); pop($("cu11"), t, W("turn", 8, -0.05), 0.3);
+  fin($("il11"), t, t0 + 0.4, 0.3);
+  sb11.forEach((el, i) => pop(el, t, t0 + 0.4 + i * 0.06, 0.3));
+  pl11.forEach((p, i) => {
+    const a = W("turn", 6) + i * 0.08;
+    at(p, 65 + (i % 6) * 162 + (i >= 6 ? 0 : 0), 380 + (i >= 6 ? 46 : 0) + Math.sin(t * 2.4 + i * 1.3) * 7);
+    p.style.opacity = cl((t - a) / 0.2);
+  });
+  const ad = W("turn", 9, -0.1);
+  fin($("ad11"), t, ad, 0.3);
+  R.enter($("a11a"), t, ad + 0.05, 0.3, 10); R.enter($("a11b"), t, ad + 0.2, 0.3, 10); R.enter($("a11c"), t, ad + 0.35, 0.3, 10);
+  $("a11c").classList.toggle("hl", t >= W("turn", 13, -0.05));
+  const wy = W("turn", 14, -0.05), p = rp(t, wy, wy + 0.4, E.back);
+  $("wy11").style.opacity = cl((t - wy) / 0.12);
+  $("wy11").style.transform = `scale(${L(0.8, 1, p) * (1 + 0.02 * Math.sin((t - wy) * 4) * cl(t - wy - 0.4))})`;
+  R.enter($("cm11"), t, W("turn", 15), 0.4);
+  R.enter($("nx11"), t, W("turn", 15, 0.3), 0.4);
+}});
+</script></body></html>
