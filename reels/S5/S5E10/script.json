@@ -1,0 +1,98 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.4,
+ "lines": [
+  {
+   "id": "hook1",
+   "text": "An engineer ships a tiny rule change. Every test passes.",
+   "pause": 0.25
+  },
+  {
+   "id": "hook2",
+   "text": "Minutes later, sites behind Cloudflare worldwide show 502 Bad Gateway.",
+   "say": "Minutes later, sites behind Cloudflare worldwide show five oh two, Bad Gateway.",
+   "pause": 0.3
+  },
+  {
+   "id": "ask",
+   "text": "The interviewer asks: how would you roll out security rules?",
+   "pause": 0.2
+  },
+  {
+   "id": "you",
+   "text": "You say: attacks move fast, so push every change everywhere, at once. Sounds right.",
+   "pause": 0.3
+  },
+  {
+   "id": "stat",
+   "text": "Cloudflare did. 99% of changes reached every machine within 2.29 seconds.",
+   "say": "Cloudflare did. Ninety-nine percent of changes reached every machine within two point two nine seconds.",
+   "pause": 0.25
+  },
+  {
+   "id": "deploy",
+   "text": "July 2, 2019. The new rule's regex backtracks enormously.",
+   "say": "July second, twenty nineteen. The new rule's regex backtracks enormously.",
+   "pause": 0.2
+  },
+  {
+   "id": "cpu",
+   "text": "CPU runs out on every core serving web traffic, worldwide.",
+   "pause": 0.25
+  },
+  {
+   "id": "bt",
+   "text": "Our simplified example: no equals sign, so the engine tries every split.",
+   "pause": 0.25
+  },
+  {
+   "id": "err",
+   "text": "Every Cloudflare domain returns 502s. Traffic drops a reported 80%.",
+   "say": "Every Cloudflare domain returns five oh twos. Traffic drops a reported eighty percent.",
+   "pause": 0.2
+  },
+  {
+   "id": "slow",
+   "text": "Even switching it off is slow. 27 minutes, start to finish.",
+   "say": "Even switching it off is slow. Twenty-seven minutes, start to finish.",
+   "pause": 0.35
+  },
+  {
+   "id": "name",
+   "text": "A blameless postmortem asks why the system let one line do this. Not who.",
+   "pause": 0.25
+  },
+  {
+   "id": "why",
+   "text": "Cloudflare's list: a CPU guard removed by mistake, a regex engine with no guarantees, tests blind to CPU.",
+   "pause": 0.2
+  },
+  {
+   "id": "stage",
+   "text": "And rules skipped the stages software takes: staff, a small slice, canaries, everyone.",
+   "pause": 0.25
+  },
+  {
+   "id": "fix",
+   "text": "So the guard is back, all 3,868 rules were checked by hand, and rules will be staged.",
+   "say": "So the guard is back, all three thousand, eight hundred and sixty-eight rules were checked by hand, and rules will be staged.",
+   "pause": 0.3
+  },
+  {
+   "id": "cost",
+   "text": "The cost: slower rule changes. In their words: We're ashamed it happened.",
+   "pause": 0.3
+  },
+  {
+   "id": "intv",
+   "text": "In your interview: stage rollouts, test for cost, and keep a kill switch people can reach.",
+   "pause": 0.3
+  },
+  {
+   "id": "turn",
+   "text": "Your turn. There's a live attack, and your fix must ship now. Still stage it? Tell me in the comments."
+  }
+ ]
+}
