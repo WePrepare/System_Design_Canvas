@@ -1,0 +1,24 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook1", "text": "You drop a photo into a shared folder. Seconds later, it's on your friend's phone.", "pause": 0.3},
+    {"id": "hook2", "text": "Hard drives fail every day. So where does that photo actually live?", "pause": 0.4},
+    {"id": "ask", "text": "Your interviewer asks: where do a billion files live?", "pause": 0.3},
+    {"id": "you", "text": "You say: one big file server. Back it up every night.", "pause": 0.3},
+    {"id": "break1", "text": "Sounds fine. But one server holds only so many disks. At scale, disks fail constantly.", "pause": 0.3},
+    {"id": "break2", "text": "A nightly backup can lose a day of uploads. And one building can flood.", "pause": 0.4},
+    {"id": "stat", "text": "Dropbox built Magic Pocket. It grew to multiple exabytes in about six months.", "pause": 0.4},
+    {"id": "name", "text": "The idea is object storage: blocks, one index, and copies in many places.", "pause": 0.35},
+    {"id": "blocks", "text": "Files are split into blocks of up to 4 MB. A block never changes.",
+     "say": "Files are split into blocks of up to four megabytes. A block never changes.", "pause": 0.3},
+    {"id": "hash", "text": "Each one is named by a hash of its contents, usually SHA-256.",
+     "say": "Each one is named by a hash of its contents, usually shah two fifty-six.", "pause": 0.35},
+    {"id": "index", "text": "A Block Index maps each hash to its place: a giant sharded MySQL cluster.",
+     "say": "A Block Index maps each hash to its place: a giant sharded My S Q L cluster.", "pause": 0.35},
+    {"id": "zones", "text": "Each block lives in at least two zones, copied to another zone within one second.", "pause": 0.35},
+    {"id": "ec", "text": "Later, they're erasure coded: pieces plus parity. Lost pieces can be rebuilt, with less space than whole copies.", "pause": 0.4},
+    {"id": "cost", "text": "The cost? One Master per storage cell caps each cell at around a hundred petabytes.", "pause": 0.4},
+    {"id": "tips", "text": "In your interview: immutable blobs named by hash, a database index, copies across zones.", "pause": 0.4},
+    {"id": "twist", "text": "That Master watches the disks. It goes down. Can you still open your photo? Tell me in the comments."}
+  ]
+}

@@ -1,0 +1,799 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S3E02 only: every episode class starts with mp- */
+  .mp-a { position: absolute; }
+  .mp-c { position: absolute; transform: translate(-50%, -50%); }
+  .node.mp-sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.mp-sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .node.mp-vi .ico { color: var(--violet); }
+  .node.mp-am .ico { color: var(--amber); }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .mp-tag { position: absolute; font-family: var(--mono); font-size: 24px; letter-spacing: .06em; padding: 6px 14px; border-radius: 12px;
+    background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; }
+  .mp-tag.red { border-color: var(--red); color: #ff8f99; }
+  .mp-tag.green { border-color: var(--green); color: var(--green); }
+  .mp-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .mp-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .mp-tag.violet { border-color: var(--violet); color: var(--violet); }
+  .mp-row { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
+  .mp-row .tag { font-size: 26px; padding: 9px 22px; background: rgba(8,14,26,.9); }
+  .pkt { opacity: 0; }
+  .pkt.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .pkt.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .pkt.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .pkt.violet { background: var(--violet); box-shadow: 0 0 16px var(--violet); }
+  .pkt.mp-big { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+  .mp-strike { position: absolute; left: -8px; right: -8px; top: 52%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .mp-lbl { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  svg.links .mp-dash { stroke-dasharray: 10 12; }
+  .mp-photo { width: 200px; height: 150px; border-radius: 18px; overflow: hidden; border: 3px solid #eef3fa; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .mp-photo svg { display: block; width: 100%; height: 100%; }
+  .mp-dev { position: absolute; width: 240px; transform: translate(-50%, -50%); text-align: center; opacity: 0; }
+  .mp-dev .ic { position: relative; width: 110px; height: 110px; margin: 0 auto; color: #3a4a64; }
+  .mp-dev .ic svg { width: 100%; height: 100%; display: block; }
+  .mp-dev .scr { position: absolute; border-radius: 4px; opacity: 0; overflow: hidden; }
+  .mp-dev .scr svg { width: 100%; height: 100%; display: block; }
+  .mp-dev.on .ic { color: var(--cyan); filter: drop-shadow(0 0 12px rgba(63,210,255,.55)); }
+  .mp-dev.ok .ic { color: var(--green); filter: drop-shadow(0 0 12px rgba(61,220,132,.55)); }
+  .mp-dev .nm { font-size: 28px; font-weight: 700; margin-top: 10px; white-space: nowrap; }
+  .mp-disk { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; color: #4a5a74; }
+  .mp-disk svg { width: 100%; height: 100%; display: block; }
+  .mp-disk.dead { color: var(--red); filter: drop-shadow(0 0 10px rgba(255,77,94,.6)); }
+  .mp-x { position: absolute; inset: 0; opacity: 0; }
+  .mp-slot { position: absolute; width: 84px; height: 84px; border-radius: 14px; border: 2px dashed #2a3a55; }
+  .mp-slot .dk { position: absolute; inset: 6px; border-radius: 10px; background: #12213a; border: 2px solid var(--cyan); opacity: 0;
+    display: flex; align-items: center; justify-content: center; color: var(--cyan); }
+  .mp-slot .dk svg { width: 46px; height: 46px; }
+  .mp-slot.dead .dk { border-color: var(--red); color: var(--red); background: #2a1018; box-shadow: 0 0 16px rgba(255,77,94,.45); }
+  .mp-blk { position: absolute; height: 120px; border-radius: 18px; background: linear-gradient(180deg, #13304a, #0e2238);
+    border: 3px solid var(--cyan); transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; overflow: hidden; opacity: 0; }
+  .mp-blk .sz { font-family: var(--mono); font-size: 30px; font-weight: 600; color: var(--ink); opacity: 0; }
+  .mp-blk .lk { position: absolute; right: 10px; top: 8px; width: 34px; height: 34px; color: var(--green); opacity: 0; }
+  .mp-blk .sc { position: absolute; top: 0; bottom: 0; width: 40px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); opacity: 0; }
+  .mp-chip { position: absolute; font-family: var(--mono); font-size: 26px; color: var(--violet); padding: 4px 12px; border-radius: 10px;
+    background: rgba(169,139,255,.1); border: 2px solid rgba(169,139,255,.55); transform: translate(-50%, -50%); white-space: nowrap; opacity: 0; }
+  .mp-led-row { position: absolute; left: 30px; right: 30px; height: 44px; border-radius: 10px; background: #0d1626; border: 2px solid #1f2d44; opacity: 0; }
+  .mp-led-row .hx { position: absolute; left: 18px; top: 4px; font-family: var(--mono); font-size: 25px; color: var(--violet); }
+  .mp-led-row i { position: absolute; top: 14px; height: 14px; border-radius: 7px; background: #26354d; }
+  .mp-shard { position: absolute; left: 14px; right: 14px; border: 2px dashed rgba(63,210,255,.5); border-radius: 16px; opacity: 0; }
+  .mp-shard span { position: absolute; right: 14px; top: -16px; font-family: var(--mono); font-size: 19px; letter-spacing: .12em; color: var(--cyan); background: #0b1424; padding: 0 8px; }
+  .mp-zone { position: absolute; top: 90px; width: 280px; height: 400px; border-radius: 26px; border: 2px solid #26354d; background: rgba(13,22,38,.92); }
+  .mp-zone.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .mp-zone.good { border-color: var(--green); box-shadow: 0 0 30px rgba(61,220,132,.3); }
+  .mp-zone .zl { position: absolute; left: 0; right: 0; top: 26px; text-align: center; font-family: var(--mono); font-size: 26px; letter-spacing: .12em; color: #c8d3e3; }
+  .mp-zone .zs { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font-family: var(--mono); font-size: 19px; letter-spacing: .12em; color: var(--dim); }
+  .mp-zs { position: absolute; width: 64px; height: 64px; border-radius: 10px; border: 2px dashed #2a3a55; }
+  .mp-cube { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 10px; background: #13304a; border: 3px solid var(--cyan); box-shadow: 0 0 18px rgba(63,210,255,.45); opacity: 0; }
+  .mp-cube.green { border-color: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.5); }
+  .mp-piece { position: absolute; width: 90px; height: 120px; border-radius: 14px; border: 3px solid var(--cyan); background: #12283f; opacity: 0; }
+  .mp-piece.par { border-color: var(--violet); background: #1d1838; }
+  .mp-piece.red { border-color: var(--red); background: #2a1018; }
+  .mp-piece.green { border-color: var(--green); background: #0f2a1e; box-shadow: 0 0 20px rgba(61,220,132,.45); }
+  .mp-hole { position: absolute; width: 90px; height: 120px; border-radius: 14px; border: 3px dashed #4a5a74; opacity: 0; }
+  .mp-cap { position: absolute; height: 36px; border-radius: 10px; }
+  .mp-cell { position: absolute; border: 3px dashed rgba(255,176,32,.45); border-radius: 34px; background: rgba(255,176,32,.03); }
+  .mp-rack { position: absolute; width: 150px; border-radius: 14px; background: #0b1424; border: 2px solid #2a3a55; padding: 10px; }
+  .mp-rack i { display: block; height: 44px; margin-bottom: 10px; border-radius: 8px; background: #111d31; border: 2px solid #22324a; position: relative; }
+  .mp-rack i b { position: absolute; left: 10px; top: 15px; width: 10px; height: 10px; border-radius: 50%; background: #1d4a33; }
+  .mp-mini { position: absolute; width: 150px; height: 120px; border-radius: 20px; border: 3px dashed rgba(255,176,32,.45); display: flex;
+    align-items: center; justify-content: center; font-family: var(--mono); font-size: 22px; letter-spacing: .1em; color: var(--amber); opacity: 0; }
+  .mp-chk { display: flex; align-items: center; gap: 26px; }
+  .mp-chk .box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .mp-chk .box svg { width: 32px; height: 32px; opacity: 0; }
+  .mp-chk.done .box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .mp-chk.done .box svg { opacity: 1; }
+  .mp-chk .tx { font-size: 44px; font-weight: 700; line-height: 1.2; }
+  .mp-chk .tx small { display: block; font-family: var(--mono); font-size: 24px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 10px; }
+  .mp-tile { position: absolute; top: 420px; width: 290px; height: 560px; opacity: 0; text-align: center; padding: 40px 20px; }
+  .mp-tile .lb { position: absolute; left: 0; right: 0; bottom: 44px; font-family: var(--mono); font-size: 26px; letter-spacing: .1em; color: var(--green); line-height: 1.3; }
+  .mp-sq { position: absolute; border-radius: 12px; border: 3px solid var(--cyan); background: #12283f; }
+  .mp-grid i { position: absolute; width: 32px; height: 32px; border-radius: 6px; background: #142238; }
+  .mp-grid i.on { background: var(--cyan); box-shadow: 0 0 10px rgba(63,210,255,.5); }
+  .mp-seg { flex: 1; height: 40px; border-radius: 10px; background: #1a2435; }
+  .mp-seg.on { background: var(--cyan); box-shadow: 0 0 12px rgba(63,210,255,.5); }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: a photo into a shared folder, on every device; drives fail every day -->
+<section class="scene" id="s1">
+  <div class="kicker mp-a" style="top:0">One photo, every device</div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln1">
+    <line id="l1a" x1="470" y1="440" x2="150" y2="585"/>
+    <line id="l1b" x1="470" y1="440" x2="470" y2="585"/>
+    <line id="l1c" x1="470" y1="440" x2="790" y2="585"/>
+  </svg>
+  <div class="card mp-c" id="fd1" style="left:470px;top:340px;width:560px;height:200px;display:flex;align-items:center;gap:30px;padding:0 40px">
+    <span id="fi1" style="width:96px;height:96px;flex:none;color:var(--amber)" data-ico="folder"></span>
+    <div><div class="h2" style="font-size:50px">Shared folder</div><div class="mp-lbl" style="margin-top:8px;font-size:21px">Drop a photo in</div></div>
+  </div>
+  <div class="mp-dev" id="dv1a" style="left:150px;top:660px"><div class="ic"><span data-ico="laptop"></span><div class="scr" style="left:21px;top:28px;width:68px;height:44px"></div></div><div class="nm">Laptop</div></div>
+  <div class="mp-dev" id="dv1b" style="left:470px;top:660px"><div class="ic"><span data-ico="phone"></span><div class="scr" style="left:37px;top:20px;width:36px;height:62px"></div></div><div class="nm">Phone</div></div>
+  <div class="mp-dev" id="dv1c" style="left:790px;top:660px"><div class="ic"><span data-ico="phone"></span><div class="scr" style="left:37px;top:20px;width:36px;height:62px"></div></div><div class="nm">Friend's phone</div></div>
+  <div id="pk1"></div>
+  <div class="mp-row" id="sec1" style="top:790px"><span class="tag c-cyan">In seconds</span></div>
+  <div id="dk1"></div>
+  <div class="mp-row" id="fl1" style="top:1060px"><span class="tag c-red">Hard drives fail every day</span></div>
+  <div class="mp-photo mp-c" id="ph1" style="left:470px;top:110px"></div>
+  <div class="mp-c" id="q1" style="left:470px;top:340px;font-size:230px;font-weight:900;color:var(--amber);opacity:0;text-shadow:0 0 50px rgba(255,176,32,.6)">?</div>
+</section>
+
+<!-- 2. the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber mp-a" style="top:0">The interview</div>
+  <div class="bubble them mp-a" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you mp-a" id="you2" style="top:290px;right:0;width:760px;max-width:760px;opacity:0">
+    <span class="who">YOU</span><span style="position:relative;display:inline-block"><span id="a2a"></span><i class="mp-strike" id="a2s1"></i></span><br><span style="position:relative;display:inline-block"><span id="a2b"></span><i class="mp-strike" id="a2s2"></i></span>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln2">
+    <line id="l2a" x1="250" y1="770" x2="440" y2="770"/>
+    <path id="l2b" class="mp-dash" d="M650 825 L650 950"/>
+  </svg>
+  <div id="pk2"></div>
+  <div class="node mp-c" id="us2" style="left:150px;top:770px;opacity:0"><span data-ico="users"></span><span>Users<span class="sub">UPLOADS</span></span></div>
+  <div class="node mp-c" id="fs2" style="left:650px;top:770px;opacity:0"><span data-ico="srv"></span><span>File server<span class="sub">ONE BIG BOX · FOLDERS</span></span></div>
+  <div class="node mp-vi mp-c" id="bk2" style="left:650px;top:1000px;opacity:0"><span data-ico="tape"></span><span>Backup<span class="sub">EVERY NIGHT</span></span></div>
+  <div class="mp-a" id="mn2" style="left:690px;top:858px;opacity:0;color:#c9d4ff;width:48px;height:48px"><span data-ico="moon"></span></div>
+  <div class="mp-row" id="ok2" style="top:1110px"><span class="tag c-green">Sounds fine</span></div>
+</section>
+
+<!-- 3. where it breaks -->
+<section class="scene" id="s3">
+  <div class="kicker problem mp-a" style="top:0">Where it breaks</div>
+  <div class="mp-a" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+  <div class="mp-a" id="g3a" style="left:0;top:0;width:940px;height:1180px">
+    <div class="card mp-a" id="c3a" style="top:60px;left:0;right:0;height:640px;padding:0"></div>
+    <div class="mp-a mp-lbl" style="left:34px;top:90px">One file server</div>
+    <div class="mp-tag amber" id="t3a" style="right:30px;top:80px">ONLY SO MANY DISKS</div>
+    <div class="mp-tag red" id="t3b" style="right:30px;top:80px">DISKS FAIL CONSTANTLY</div>
+    <div id="sl3"></div>
+    <div class="card mp-a" id="c3q" style="top:740px;left:0;right:0;height:300px;padding:0;opacity:0">
+      <div class="mp-a mp-lbl" style="left:34px;top:26px">New uploads</div>
+      <div class="mp-tag red" id="t3q" style="right:30px;top:18px">NO ROOM LEFT</div>
+      <div id="q3"></div>
+    </div>
+  </div>
+  <div class="card mp-a" id="c3b" style="top:60px;left:0;right:0;height:300px;padding:0;opacity:0">
+    <div class="mp-a mp-lbl" style="left:34px;top:26px">Nightly backup</div>
+    <div class="mp-tag red" id="t3c" style="right:30px;top:18px">A DAY OF UPLOADS LOST</div>
+    <div class="mp-a" style="left:36px;top:100px;width:76px;height:76px;color:#c9d4ff"><span data-ico="moon"></span></div>
+    <div class="mp-a mp-lbl" style="left:22px;top:200px;font-size:19px">Last backup</div>
+    <div class="mp-a" style="left:140px;top:150px;width:740px;height:5px;background:#26354d;border-radius:3px"></div>
+    <div class="mp-a" id="tl3" style="left:140px;top:150px;width:0;height:5px;background:var(--cyan);border-radius:3px;box-shadow:0 0 10px var(--cyan)"></div>
+    <div class="mp-a mp-lbl" id="nw3" style="top:200px;font-size:19px;color:var(--cyan)">Now</div>
+    <div id="up3"></div>
+  </div>
+  <div class="mp-a" id="c3c" style="top:400px;left:0;right:0;height:760px;opacity:0">
+    <svg class="mp-a" viewBox="0 0 380 380" style="left:0;top:0;width:560px;height:560px" fill="none">
+      <defs><clipPath id="bc3"><rect x="42" y="72" width="296" height="286"/></clipPath></defs>
+      <path d="M40 360V70L190 18 340 70v290z" stroke="#7d8aa0" stroke-width="4" fill="#0b1424"/>
+      <g id="wn3"></g>
+      <rect x="160" y="290" width="60" height="68" stroke="#7d8aa0" stroke-width="3"/>
+      <path id="wt3" clip-path="url(#bc3)" fill="rgba(63,150,255,.5)" stroke="#6fb8ff" stroke-width="3"/>
+    </svg>
+    <div class="mp-a" style="left:600px;top:140px;display:flex;flex-direction:column;align-items:flex-start;gap:26px">
+      <span class="tag c-cyan" id="b3a" style="font-size:30px;padding:12px 26px;opacity:0">One building</span>
+      <span class="tag c-red" id="b3b" style="font-size:30px;padding:12px 26px;opacity:0">Can flood</span>
+      <span class="tag c-red" id="b3c" style="font-size:30px;padding:12px 26px;opacity:0">Or lose power</span>
+    </div>
+  </div>
+</section>
+
+<!-- 4. the stat: Dropbox Magic Pocket -->
+<section class="scene" id="s4">
+  <div class="kicker mp-a" style="top:0">Dropbox · Magic Pocket</div>
+  <div class="mp-a mp-lbl" style="top:48px;font-size:21px">As the post describes · May 2016</div>
+  <div class="card hot mp-a" id="oc4" style="top:110px;left:0;right:0;text-align:center;padding:30px">
+    <div class="h1" style="font-size:92px">Magic Pocket</div>
+    <div class="mp-lbl" style="margin-top:12px">Dropbox's in-house storage system</div>
+  </div>
+  <div class="card mp-a" id="c4a" style="top:350px;left:0;right:0;height:470px;padding:0">
+    <div class="mp-a mp-lbl" style="left:38px;top:30px;font-size:22px">Prototypes: double-digit petabytes</div>
+    <div class="mp-a" style="right:26px;top:24px"><span class="tag" style="font-size:18px;color:var(--dim)">Not to scale</span></div>
+    <div class="mp-a mp-grid" id="gr4" style="left:55px;top:90px;width:830px;height:222px"></div>
+    <div class="mp-a stat" id="xb4" style="left:0;right:0;top:330px;text-align:center;opacity:0"><div class="num c-cyan" style="font-size:108px">multi-exabyte</div></div>
+  </div>
+  <div class="card mp-a stat" id="c4b" style="top:860px;left:0;right:0;height:260px;padding:34px 40px">
+    <div style="display:flex;align-items:center;gap:40px">
+      <div class="num c-violet" style="font-size:92px;white-space:nowrap"><span style="font-size:.5em;margin-right:14px">about</span>6 months</div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:22px" id="sg4"><i class="mp-seg"></i><i class="mp-seg"></i><i class="mp-seg"></i><i class="mp-seg"></i><i class="mp-seg"></i><i class="mp-seg"></i></div>
+    <div class="lbl" style="font-size:28px;margin-top:14px">the time that growth took</div>
+  </div>
+</section>
+
+<!-- 5. the concept named -->
+<section class="scene" id="s5">
+  <div class="kicker fix mp-a" style="top:0">The fix</div>
+  <div class="card good mp-a" id="rv5" style="top:60px;left:0;right:0;text-align:center;padding:32px;opacity:0">
+    <div class="kicker fix" style="font-size:25px">This is called</div>
+    <div class="h1" style="font-size:104px;margin-top:8px">Object storage</div>
+    <div class="mono" style="font-size:30px;color:#c6cfdc;margin-top:8px">also called blob storage</div>
+  </div>
+  <div class="card mp-tile" id="t5a" style="left:0"><div class="mp-a" id="t5ai" style="left:45px;top:90px;width:200px;height:200px"></div><div class="lb">Blocks</div></div>
+  <div class="card mp-tile" id="t5b" style="left:325px"><div class="mp-a" id="t5bi" style="left:45px;top:90px;width:200px;height:240px"></div><div class="lb">One index</div></div>
+  <div class="card mp-tile" id="t5c" style="left:650px"><div class="mp-a" id="t5ci" style="left:20px;top:110px;width:250px;height:200px"></div><div class="lb">Copies in<br>many places</div></div>
+</section>
+
+<!-- 6. Magic Pocket: blocks, names, the index -->
+<section class="scene" id="s6">
+  <div class="kicker fix mp-a" id="k6a" style="top:0">Magic Pocket · blocks</div>
+  <div class="kicker fix mp-a" id="k6b" style="top:0;opacity:0">Magic Pocket · names</div>
+  <div class="kicker fix mp-a" id="k6c" style="top:0;opacity:0">Magic Pocket · the index</div>
+  <div class="mp-a" style="top:-4px;right:0"><span class="tag c-cyan" style="font-size:20px">As the post describes</span></div>
+  <div class="mp-c" id="fb6" style="left:470px;top:180px;width:800px;height:130px;border-radius:18px;background:linear-gradient(180deg,#13304a,#0e2238);border:3px solid var(--cyan);display:flex;align-items:center;justify-content:center;gap:20px">
+    <span data-ico="file"></span><span class="h2" style="font-size:46px">a file</span>
+    <i class="mp-a" style="left:200px;top:0;bottom:0;width:4px;background:#04070d;opacity:0"></i><i class="mp-a" style="left:400px;top:0;bottom:0;width:4px;background:#04070d;opacity:0"></i><i class="mp-a" style="left:600px;top:0;bottom:0;width:4px;background:#04070d;opacity:0"></i>
+  </div>
+  <div id="bl6"></div>
+  <div id="ch6"></div>
+  <div class="card mp-a" id="zc6" style="top:590px;left:0;right:0;height:470px;padding:0;opacity:0">
+    <div class="mp-a mp-lbl" style="left:34px;top:26px;font-size:21px">One block, close up</div>
+    <div class="mp-a" id="zb6" style="left:40px;top:100px;width:280px;height:280px;border-radius:24px;border:4px solid var(--cyan);background:linear-gradient(180deg,#13304a,#0e2238);overflow:hidden">
+      <div class="mp-a" id="zx6" style="left:26px;top:0;font-family:var(--mono);font-size:24px;line-height:36px;color:#6fa6c8;white-space:pre"></div>
+      <i class="mp-a" id="zs6" style="top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);opacity:0"></i>
+    </div>
+    <div class="mp-a" id="zl6" style="left:262px;top:80px;width:72px;height:72px;border-radius:50%;background:#0b1424;border:3px solid var(--green);padding:13px;color:var(--green);opacity:0"><span data-ico="lock"></span></div>
+    <div class="mp-a" id="ze6" style="width:70px;height:70px;color:var(--amber);opacity:0"><span data-ico="pencil"></span></div>
+    <div class="mp-c" id="zq6" style="left:300px;top:410px;font-size:76px;font-weight:900;color:var(--red);opacity:0;text-shadow:0 0 24px rgba(255,77,94,.6)">✕</div>
+    <div class="mp-a" id="zp0" style="left:380px;top:120px;width:520px;opacity:0"><div class="h2" style="font-size:60px">Up to 4 MB</div><div class="mp-lbl" style="margin-top:16px;font-size:22px;line-height:1.5;color:#c8d3e3">Encrypted chunks of files</div></div>
+    <div class="mp-a" id="zp1" style="left:380px;top:120px;width:520px;opacity:0"><div class="h2" style="font-size:60px">Never changes</div><div class="mp-lbl" style="margin-top:16px;font-size:22px;line-height:1.5;color:#c8d3e3">Edits are recorded higher up, in a separate system (FileJournal)</div></div>
+    <div class="mp-a" id="zp2" style="left:380px;top:100px;width:520px;opacity:0">
+      <div class="mp-lbl" style="font-size:22px">Its name</div>
+      <div class="code" style="font-size:32px;padding:16px 22px;margin-top:12px;display:inline-block">SHA-256(<span class="s">block</span>)</div>
+      <div style="margin-top:20px;display:flex;align-items:center;gap:18px"><span class="h2" style="font-size:48px;color:var(--dim)">=</span><span class="mono" id="zn6" style="font-size:40px;color:var(--violet)"></span></div>
+      <div style="margin-top:22px"><span class="tag c-amber" id="zm6" style="font-size:20px;opacity:0">For most uses</span></div>
+    </div>
+  </div>
+  <div class="card mp-a" id="ld6" style="top:410px;left:0;right:0;height:670px;padding:0;opacity:0">
+    <div class="mp-a h2" style="left:34px;top:26px;font-size:44px">Block Index</div>
+    <div class="mp-a mp-lbl" id="ldh6" style="right:30px;top:42px;font-size:20px">Hash → cell · bucket · checksum</div>
+    <div class="mp-tag cyan" id="ldm6" style="right:30px;top:32px">MySQL · SHARDED</div>
+  </div>
+  <div id="sh6"></div>
+  <div id="rw6"></div>
+  <div id="fly6"></div>
+  <div class="mp-row" id="r6e" style="top:1110px"><span class="tag c-cyan">A giant sharded MySQL cluster</span></div>
+</section>
+
+<!-- 7. zones + erasure coding -->
+<section class="scene" id="s7">
+  <div class="kicker fix mp-a" id="k7a" style="top:0">Magic Pocket · zones</div>
+  <div class="kicker fix mp-a" id="k7b" style="top:0;opacity:0">Later · erasure coding</div>
+  <div class="mp-a" id="ap7" style="top:-4px;right:0"><span class="tag c-cyan" style="font-size:20px">As the post describes</span></div>
+  <div class="mp-a" id="oe7" style="top:-4px;right:0;opacity:0"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+  <div class="mp-a" id="zt7" style="left:0;top:60px;width:940px;height:860px;transform-origin:470px -135px">
+    <svg class="links" viewBox="0 0 940 860"><path id="ar7" class="mp-dash" d="M62 262 C 62 760, 722 760, 722 262" style="opacity:0"/></svg>
+    <div class="mp-zone" id="z7a" style="left:0"><div class="zl">US WEST</div><div class="zs">ZONE</div></div>
+    <div class="mp-zone" id="z7b" style="left:330px"><div class="zl">US CENTRAL</div><div class="zs">ZONE</div></div>
+    <div class="mp-zone" id="z7c" style="left:660px"><div class="zl">US EAST</div><div class="zs">ZONE</div></div>
+    <div id="zs7"></div>
+    <div class="mp-cube" id="cb7a"></div>
+    <div class="mp-cube" id="cb7b"></div>
+    <div class="pkt mp-big" id="cp7"></div>
+    <svg class="mp-a" viewBox="0 0 80 80" id="sw7" style="left:420px;top:652px;width:100px;height:100px;opacity:0">
+      <circle cx="40" cy="44" r="30" stroke="#26354d" stroke-width="6" fill="none"/>
+      <circle id="swr7" cx="40" cy="44" r="30" stroke="#3fd2ff" stroke-width="6" fill="none" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 40 44)"/>
+      <rect x="34" y="4" width="12" height="8" rx="2" fill="#7d8aa0"/>
+    </svg>
+    <div class="mp-a" style="left:0;right:0;top:790px;display:flex;justify-content:center;gap:28px">
+      <span class="tag c-green" id="tz7" style="opacity:0">At least two zones</span><span class="tag c-cyan" id="ts7" style="opacity:0">Within 1 second</span>
+    </div>
+    <div class="mp-tag red mp-c" id="dn7" style="left:140px;top:90px;transform:translate(-50%,-50%)">DOWN</div>
+    <div class="mp-tag green mp-c" id="sf7" style="left:800px;top:90px;transform:translate(-50%,-50%)">STILL SAFE</div>
+  </div>
+  <div class="card mp-a" id="bu7" style="left:0;top:640px;width:250px;height:220px;padding:0;opacity:0">
+    <div class="mp-a mp-lbl" style="left:0;right:0;top:20px;text-align:center;font-size:21px">Bucket · 1 GB</div>
+    <div class="mp-a" id="bg7" style="left:47px;top:62px;width:156px;height:140px"></div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="rl7"></svg>
+  <div id="pc7"></div>
+  <div class="mp-a mp-lbl" id="lp7" style="left:320px;top:815px;width:404px;text-align:center;opacity:0;color:var(--cyan)">Pieces</div>
+  <div class="mp-a mp-lbl" id="lq7" style="left:736px;top:815px;width:194px;text-align:center;opacity:0;color:var(--violet)">Parity</div>
+  <div class="mp-a" id="il7w" style="left:320px;top:640px;opacity:0"><span class="tag" style="font-size:17px;color:var(--dim);padding:4px 12px">Illustration</span></div>
+  <div class="mp-tag green" id="rb7" style="left:400px;top:862px">LOST PIECES REBUILT</div>
+  <div class="mp-a mp-lbl" id="bl7a" style="left:0;top:945px;font-size:21px;opacity:0">Full copies</div>
+  <div class="mp-cap" id="bb7a" style="left:250px;top:939px;width:0;background:#8a6a30"></div>
+  <div class="mp-a mp-lbl" id="bl7b" style="left:0;top:1015px;font-size:21px;opacity:0">Erasure coded</div>
+  <div class="mp-cap" id="bb7b" style="left:250px;top:1009px;width:0;background:var(--green);box-shadow:0 0 14px rgba(61,220,132,.4)"></div>
+  <div class="mp-tag green" id="ls7" style="left:690px;top:1007px">LESS SPACE</div>
+</section>
+
+<!-- 8. the cost -->
+<section class="scene" id="s8">
+  <div class="kicker amber mp-a" style="top:0">What it cost</div>
+  <div class="mp-cell" style="left:0;top:70px;width:610px;height:640px"></div>
+  <div class="mp-a mp-lbl" style="left:30px;top:94px;font-size:21px">Storage cell</div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln8"></svg>
+  <div class="mp-rack" style="left:40px;top:300px" id="rk8a"></div>
+  <div class="mp-rack" style="left:230px;top:300px" id="rk8b"></div>
+  <div class="mp-rack" style="left:420px;top:300px" id="rk8c"></div>
+  <div class="mp-a mp-lbl" style="left:40px;top:662px;width:530px;text-align:center;font-size:19px">Storage boxes (OSDs)</div>
+  <div class="node mp-am mp-sm mp-c" id="ms8" style="left:305px;top:190px;opacity:0"><span data-ico="eye"></span><span>Master<span class="sub">ONE PER CELL</span></span></div>
+  <div class="mp-a" style="left:650px;top:90px;width:90px;height:600px;border-radius:16px;border:3px solid #2a3a55;background:#0a1322;overflow:hidden">
+    <div class="mp-a" id="cf8" style="left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,#3fd2ff,#1d6f9a)"></div>
+    <div class="mp-a" id="ch8" style="left:0;right:0;bottom:300px;height:0;background:repeating-linear-gradient(45deg,rgba(255,176,32,.55) 0 10px,rgba(255,176,32,.15) 10px 20px)"></div>
+  </div>
+  <div class="mp-a" id="lim8" style="left:630px;top:88px;width:130px;height:6px;background:var(--red);border-radius:3px;box-shadow:0 0 14px var(--red);opacity:0"></div>
+  <div class="mp-a mp-lbl" id="la8" style="left:762px;top:360px;font-size:21px;line-height:1.35;color:var(--cyan);opacity:0">A cell:<br>around<br>50 PB raw</div>
+  <div class="mp-a mp-lbl" id="lb8" style="left:772px;top:70px;font-size:21px;line-height:1.35;color:#ff8f99;opacity:0">Limit:<br>around<br>100 PB</div>
+  <div class="mp-a" id="tx8" style="left:0;right:0;top:760px;opacity:0">
+    <div class="h2" style="font-size:54px">One Master per cell</div>
+    <div class="body" style="font-size:34px;margin-top:10px">caps each cell at around 100 PB</div>
+  </div>
+  <div class="mp-mini" id="mc8a" style="left:0;top:960px">CELL</div>
+  <div class="mp-mini" id="mc8b" style="left:180px;top:960px">CELL</div>
+  <div class="mp-mini" id="mc8c" style="left:360px;top:960px;border-style:solid;border-color:var(--amber)">+ NEW</div>
+  <div class="mp-a mp-lbl" id="nc8" style="left:540px;top:985px;width:400px;font-size:20px;line-height:1.4;color:#c8d3e3;opacity:0">More space?<br>Bring up a new cell</div>
+</section>
+
+<!-- 9. in your interview -->
+<section class="scene" id="s9">
+  <div class="kicker mp-a" style="top:0">In your interview</div>
+  <div class="mp-a" style="top:90px;left:0;right:0">
+    <div class="card mp-chk" id="k9a" style="padding:58px 44px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">Immutable blobs, named by hash<small>CONTENT HASH OR ID · NEVER EDITED IN PLACE</small></div></div>
+    <div class="card mp-chk" id="k9b" style="margin-top:50px;padding:58px 44px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">A database index<small>HASH → WHERE THE BLOB LIVES</small></div></div>
+    <div class="card mp-chk" id="k9c" style="margin-top:50px;padding:58px 44px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">Copies across zones<small>REPLICATE NOW · ERASURE CODE LATER</small></div></div>
+  </div>
+  <div class="mp-row" id="cd9" style="top:930px"><span class="tag c-cyan" style="font-size:24px">+ A CDN in front for reads · S2E08</span></div>
+</section>
+
+<!-- 10. your turn -->
+<section class="scene" id="s10">
+  <div class="kicker amber mp-a" style="top:0">Your turn</div>
+  <div class="mp-cell" style="left:20px;top:60px;width:900px;height:460px;border-color:rgba(63,210,255,.35);background:rgba(63,210,255,.03)"></div>
+  <div class="mp-a mp-lbl" style="left:50px;top:84px;font-size:21px">A storage cell</div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln10"></svg>
+  <div id="pk10"></div>
+  <div class="node mp-am mp-c" id="ms10" style="left:470px;top:200px"><span data-ico="eye"></span><span>Master<span class="sub">WATCHES THE DISKS</span></span></div>
+  <div id="os10"></div>
+  <div class="mp-tag red mp-c" id="dn10" style="left:470px;top:118px;transform:translate(-50%,-50%)">DOWN</div>
+  <div class="mp-dev on" id="ph10" style="left:470px;top:700px"><div class="ic" style="width:150px;height:150px"><span data-ico="phone"></span><div class="scr" style="left:51px;top:28px;width:48px;height:84px;opacity:1"></div></div><div class="nm" style="color:#c8d3e3">You, opening your photo</div></div>
+  <div class="mp-a" id="q10" style="top:580px;left:0;right:0;text-align:center;opacity:0"><div class="h1 c-amber" style="font-size:86px">Can you still open<br>your photo?</div></div>
+  <div class="mp-a" id="cm10" style="top:830px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Comment your answer</span></div>
+  <div class="mp-a" id="nx10" style="top:960px;left:0;right:0;text-align:center;opacity:0">
+    <div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S3E03</div>
+    <div style="font-size:44px;font-weight:750;margin-top:10px">Don't make the customer wait for the kitchen</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const T = (id) => R.t(id), TE = (id) => R.t(id, "end"), W = (id, i) => R.w(id, i);
+const SVGNS = "http://www.w3.org/2000/svg";
+
+const ST = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+const ICO = {
+  srv: `<svg class="ico" viewBox="0 0 24 24" ${ST}><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>`,
+  users: `<svg class="ico" viewBox="0 0 24 24" ${ST}><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.3c3 .2 5.5 2.6 5.5 5.7"/></svg>`,
+  tape: `<svg class="ico" viewBox="0 0 24 24" ${ST}><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="7.5" cy="12" r="2.5"/><circle cx="16.5" cy="12" r="2.5"/><path d="M7.5 14.5h9"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" width="100%" height="100%" ${ST}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>`,
+  folder: `<svg viewBox="0 0 24 24" width="100%" height="100%" ${ST}><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>`,
+  laptop: `<svg viewBox="0 0 24 24" width="100%" height="100%" ${ST}><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>`,
+  phone: `<svg viewBox="0 0 24 24" width="100%" height="100%" ${ST}><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 19h2"/></svg>`,
+  disk: `<svg viewBox="0 0 24 24" width="100%" height="100%" ${ST}><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="11" r="4.5"/><circle cx="12" cy="11" r="1"/><path d="M15.5 17.5h2"/></svg>`,
+  file: `<svg viewBox="0 0 24 24" width="100%" height="100%" ${ST}><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/></svg>`,
+  lock: `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`,
+  pencil: `<svg viewBox="0 0 24 24" width="100%" height="100%" ${ST}><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>`,
+  eye: `<svg class="ico" viewBox="0 0 24 24" ${ST}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+};
+const PHOTO = '<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><rect width="200" height="150" fill="#16324e"/><circle cx="150" cy="40" r="18" fill="#ffb020"/><path d="M0 150 L60 70 L95 112 L130 80 L200 150z" fill="#2fe0c0"/><path d="M0 150 L45 105 L80 150z" fill="#1f9e86"/></svg>';
+document.querySelectorAll("[data-ico]").forEach((el) => { el.outerHTML = ICO[el.dataset.ico]; });
+$("ph1").innerHTML = PHOTO;
+document.querySelectorAll(".mp-dev .scr").forEach((s) => { s.innerHTML = PHOTO; });
+// the folder icon sat inside a span sized by style: re-wrap it
+(function () { const f = document.querySelector("#fd1 > svg"); if (f) { f.style.cssText = "width:96px;height:96px;flex:none;color:var(--amber)"; f.id = "fi1"; } })();
+(function () { const f = document.querySelector("#fb6 > svg"); if (f) f.style.cssText = "width:56px;height:56px;color:var(--cyan)"; })();
+(function () { const z = $("zl6").firstElementChild; if (z) z.style.display = "block"; })();
+(function () { const m = $("mn2"); if (m) m.firstElementChild && (m.firstElementChild.style.display = "block"); })();
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function mk(parent, cls, html = "") { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
+function sv(svg, tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; }
+function setLine(l, A, B) { l.setAttribute("x1", A[0]); l.setAttribute("y1", A[1]); l.setAttribute("x2", B[0]); l.setAttribute("y2", B[1]); }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.15) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+const cyc = (t, t0, per, off = 0) => ((((t - t0) / per + off) % 1) + 1) % 1;
+const mix = (A, B, p) => [L(A[0], B[0], p), L(A[1], B[1], p)];
+function put(el, P, op = 1) { at(el, P[0], P[1]); el.style.opacity = op; }
+const HEX = "0123456789abcdef";
+const hex = (seed, n) => { let s = ""; for (let i = 0; i < n; i++) s += HEX[Math.floor(R.rand(seed * 31 + i * 7 + 1) * 16)]; return s; };
+
+window.EPISODE = {
+  code: "S3E02",
+  asof: "6 May 2016",
+  source: "James Cowling, “Inside the Magic Pocket”, Dropbox Tech, 6 May 2016.",
+  moods: [["hook1", "neutral"], ["ask", "amber"], ["you", "neutral"], [["break1", "but"], "problem"], ["stat", "neutral"], ["name", "fix"],
+          ["cost", "amber"], ["tips", "neutral"], ["twist", "amber"]],
+  poster: TE("name") - 0.1,
+};
+
+// ---------- 1. hook ----------
+const DV1 = ["dv1a", "dv1b", "dv1c"].map($);
+const DX1 = [150, 470, 790];
+const P1 = DX1.map(() => mk($("pk1"), "pkt"));
+const S1 = []; for (let i = 0; i < 6; i++) S1.push(mk($("pk1"), "pkt"));
+const DK1 = []; for (let i = 0; i < 10; i++) { const d = mk($("dk1"), "mp-disk", ICO.disk + '<svg class="mp-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#ff4d5e" stroke-width="2.6" stroke-linecap="round"/></svg>'); at(d, 470 + (i - 4.5) * 90, 960); DK1.push(d); }
+const FAIL1 = [2, 7, 4, 9, 0, 5];
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  const drop = W("hook1", 1), into = W("hook1", 7) + 0.25, secs = W("hook1", 8), fr = W("hook1", 13), where = W("hook2", 6);
+  const pp = rp(t, drop, into, E.inOut);
+  const P = mix([470, 110 + 6 * Math.sin(t * 3)], [278, 340], pp);
+  at($("ph1"), P[0], P[1]);
+  $("ph1").style.transform = `translate(-50%,-50%) rotate(${-4 + 4 * pp}deg) scale(${L(1, 0.3, pp)})`;
+  $("ph1").style.opacity = pp < 0.85 ? 1 : 1 - (pp - 0.85) / 0.15;
+  const bump = Math.sin(Math.PI * cl((t - into) / 0.3));
+  $("fi1").style.transform = `scale(${1 + 0.12 * bump})`;
+  $("fd1").style.borderColor = t >= into && t < where ? "rgba(255,176,32,.7)" : "";
+  $("fd1").style.opacity = 1 - 0.9 * rp(t, where, where + 0.3);
+  const arrive = [secs + 0.1, secs + 0.35, fr - 0.35];
+  ["l1a", "l1b", "l1c"].forEach((id, k) => { $(id).style.opacity = 0.3 * rp(t, 0.6, 1.0) + 0.7 * rp(t, secs - 0.1 + k * 0.08, secs + 0.2 + k * 0.08); });
+  DV1.forEach((d, k) => {
+    const dp = R.enter(d, t, 0.5 + k * 0.1, 0.4, 20);
+    d.style.opacity = dp * (0.35 + 0.65 * rp(t, secs - 0.15 + k * 0.08, secs + 0.15 + k * 0.08));
+    d.style.transform = `translate(-50%, calc(-50% + ${parseFloat(d.style.transform.match(/translateY\(([-\d.]+)px\)/)?.[1] || 0)}px))`;
+    const on = t >= arrive[k] + 0.45;
+    d.classList.toggle(k === 2 ? "ok" : "on", on);
+    d.querySelector(".scr").style.opacity = on ? 1 : 0;
+    const pk = rp(t, arrive[k], arrive[k] + 0.45, E.inOut);
+    put(P1[k], mix([470, 440], [DX1[k], 590], pk), t >= arrive[k] && pk < 1 ? 1 : 0);
+  });
+  // keep-in-sync trickle once all three have it
+  S1.forEach((d, i) => { const k = i % 3, ph = cyc(t, fr + 0.2, 1.6, Math.floor(i / 3) * 0.5 + k * 0.17);
+    put(d, mix([470, 440], [DX1[k], 590], ph), t > fr + 0.2 && ph > 0.05 && ph < 0.95 ? 0.7 : 0); });
+  R.enter($("sec1"), t, secs, 0.35);
+  // drives fail
+  const row = rp(t, T("hook2") - 0.15, T("hook2") + 0.25);
+  DK1.forEach((d, i) => {
+    const k = FAIL1.indexOf(i);
+    const ft = k < 0 ? 1e9 : L(W("hook2", 2), where - 0.1, k / 5);
+    const dead = t >= ft;
+    d.classList.toggle("dead", dead);
+    d.querySelector(".mp-x").style.opacity = dead ? 1 : 0;
+    const sh = dead && t < ft + 0.3 ? Math.sin(t * 70) * 4 : 0;
+    d.style.opacity = row;
+    d.style.transform = `translate(${sh}px, ${(1 - row) * 24}px)`;
+  });
+  R.enter($("fl1"), t, T("hook2") + 0.05, 0.35);
+  popc($("q1"), t, where);
+  if (t > where + 0.4) $("q1").style.transform = `translate(-50%,-50%) scale(${1 + 0.04 * Math.sin((t - where) * 5)})`;
+}});
+
+// ---------- 2. interview ----------
+const D2 = []; for (let i = 0; i < 4; i++) D2.push(mk($("pk2"), "pkt"));
+const B2 = mk($("pk2"), "pkt violet");
+R.scene("#s2", { from: "ask", to: ["break1", "holds", -0.2], update: (t) => {
+  R.type($("q2"), "Where do a billion files live?", rp(t, W("ask", 3), TE("ask"), E.lin));
+  popc($("us2"), t, W("ask", 6));
+  R.enter($("you2"), t, T("you") - 0.1, 0.35);
+  R.type($("a2a"), "One big file server.", rp(t, W("you", 2), W("you", 5) + 0.35, E.lin));
+  R.type($("a2b"), "Back it up every night.", rp(t, W("you", 6), TE("you"), E.lin));
+  const srv = W("you", 4), bk = W("you", 10), but = W("break1", 2);
+  popc($("fs2"), t, srv);
+  popc($("bk2"), t, bk - 0.1);
+  $("l2a").style.opacity = rp(t, srv, srv + 0.3);
+  $("l2b").style.opacity = rp(t, bk - 0.1, bk + 0.2);
+  $("mn2").style.opacity = rp(t, bk, bk + 0.3);
+  D2.forEach((d, i) => { const ph = cyc(t, srv, 1.0, i / 4); put(d, mix([255, 770], [440, 770], ph), t > srv + 0.1 && ph > 0.05 && ph < 0.95 ? 1 : 0); d.className = "pkt" + (t >= but ? " red" : ""); });
+  const bp = cyc(t, bk, 1.6); put(B2, mix([650, 830], [650, 950], bp), t > bk + 0.1 && bp < 0.95 ? 1 : 0);
+  R.enter($("ok2"), t, T("break1"), 0.3);
+  strike($("a2s1"), t, but, 0.3); strike($("a2s2"), t, but + 0.15, 0.3);
+  $("you2").style.borderColor = t >= but ? "var(--red)" : "";
+  $("fs2").classList.toggle("bad", t >= but);
+}});
+
+// ---------- 3. where it breaks ----------
+const SL3 = [];
+for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+  const d = mk($("sl3"), "mp-slot", '<div class="dk">' + ICO.disk + '</div>'); at(d, 74 + c * 136, 150 + r * 136); SL3.push(d);
+}
+const DEAD3 = [4, 15, 9, 1, 20, 12, 22];
+const Q3 = []; for (let i = 0; i < 39; i++) Q3.push(mk($("q3"), "pkt red"));
+const UP3 = []; for (let i = 0; i < 16; i++) UP3.push(mk($("up3"), "pkt"));
+const WN3 = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) WN3.push(sv($("wn3"), "rect", { x: 75 + c * 90, y: 100 + r * 62, width: 50, height: 36, rx: 4 }));
+R.scene("#s3", { from: ["break1", "holds", -0.35], to: "stat", update: (t) => {
+  const s0 = W("break1", 5) - 0.35, full = W("break1", 9), fail = W("break1", 13), b0 = T("break2");
+  SL3.forEach((d, i) => {
+    const a = L(s0, full + 0.05, i / 23), p = rp(t, a, a + 0.25);
+    const dk = d.firstElementChild;
+    dk.style.opacity = p; dk.style.transform = `translateY(${(1 - p) * -26}px)`;
+    const k = DEAD3.indexOf(i), dt = k < 0 ? 1e9 : L(fail, TE("break1") + 0.15, k / 6);
+    d.classList.toggle("dead", t >= dt);
+    d.style.transform = t >= dt && t < dt + 0.3 ? `translateX(${Math.sin(t * 70) * 4}px)` : "";
+  });
+  flash($("t3a"), t, full, fail); flash($("t3b"), t, fail);
+  $("c3a").classList.toggle("bad", t >= fail);
+  // new uploads with nowhere to go
+  R.enter($("c3q"), t, full - 0.1, 0.35);
+  flash($("t3q"), t, full + 0.3);
+  Q3.forEach((d, k) => {
+    const a = full + 0.15 + k * 0.07, p = rp(t, a, a + 0.35, E.out);
+    put(d, [L(900, 60 + (k % 13) * 64, p), 112 + Math.floor(k / 13) * 56], t >= a ? 1 : 0);
+  });
+  // the server gives way to the backup and the building
+  $("g3a").style.opacity = 1 - rp(t, b0 - 0.25, b0 + 0.05);
+  const lose = W("break2", 4);
+  R.enter($("c3b"), t, b0 - 0.1, 0.35);
+  const nowX = L(160, 870, rp(t, b0, lose, E.lin));
+  $("tl3").style.width = (nowX - 140) + "px";
+  $("nw3").style.left = (nowX - 22) + "px";
+  UP3.forEach((d, k) => {
+    const x = 170 + k * 44, a = L(b0, lose - 0.1, k / 15);
+    const f = rp(t, lose + k * 0.025, lose + 0.6 + k * 0.025, E.in);
+    put(d, [x, 152 + 80 * f], t >= a ? 1 - f : 0);
+    d.className = "pkt" + (t >= lose ? " red" : "");
+  });
+  flash($("t3c"), t, lose);
+  // one building
+  const and = W("break2", 9), bld = W("break2", 11), fl = W("break2", 13);
+  R.enter($("c3c"), t, b0 + 0.3, 0.35);
+  R.enter($("b3a"), t, bld, 0.3, 14); R.enter($("b3b"), t, fl, 0.3, 14); R.enter($("b3c"), t, fl + 0.45, 0.3, 14);
+  const lvl = L(0, 190, rp(t, bld, TE("break2") + 0.4, E.inOut));
+  const Y = 358 - lvl;
+  let d = `M42 ${Y}`;
+  for (let x = 42; x <= 338; x += 12) d += ` L${x} ${Y + (lvl > 2 ? 5 * Math.sin(x / 22 + t * 5) : 0)}`;
+  $("wt3").setAttribute("d", d + " L338 360 L42 360 Z");
+  WN3.forEach((w, i) => {
+    const off = t >= fl + 0.45 + (i % 3) * 0.05 || (100 + Math.floor(i / 3) * 62 + 36) > Y;
+    w.setAttribute("fill", off ? "#141c2a" : "#ffd27a"); w.setAttribute("stroke", off ? "#2a3a55" : "#ffb020");
+  });
+}});
+
+// ---------- 4. stat ----------
+const G4 = [];
+for (let r = 0; r < 6; r++) for (let c = 0; c < 22; c++) { const d = mk($("gr4"), ""); d.style.cssText = `position:absolute;left:${c * 38}px;top:${r * 38}px`; G4.push(d); }
+const ORD4 = G4.map((d, i) => [R.rand(i * 5 + 11), i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+const I4 = G4.map((d) => { const i = document.createElement("i"); i.style.position = "absolute"; i.style.left = d.style.left; i.style.top = d.style.top; d.replaceWith(i); return i; });
+const SG4 = [...$("sg4").children];
+R.scene("#s4", { from: "stat", to: "name", update: (t) => {
+  R.enter($("oc4"), t, T("stat"), 0.4);
+  $("oc4").style.boxShadow = `0 0 0 1px rgba(63,210,255,.25), 0 0 ${40 + 16 * Math.sin(t * 3)}px rgba(63,210,255,.28)`;
+  const grew = W("stat", 5), xb = W("stat", 8);
+  R.enter($("c4a"), t, W("stat", 2) - 0.2, 0.4);
+  const n = 2 + Math.round((I4.length - 2) * rp(t, grew, xb + 0.3, E.inOut));
+  ORD4.forEach((idx, k) => I4[idx].classList.toggle("on", k < n));
+  const xp = rp(t, xb - 0.05, xb + 0.35, E.back);
+  $("xb4").style.opacity = cl((t - xb + 0.05) / 0.15);
+  $("xb4").style.transform = `scale(${L(0.8, 1, xp)})`;
+  const ab = W("stat", 10);
+  R.enter($("c4b"), t, ab - 0.25, 0.4);
+  SG4.forEach((s, k) => s.classList.toggle("on", t >= L(ab, W("stat", 12) + 0.2, k / 5)));
+}});
+
+// ---------- 5. object storage named ----------
+(function () {
+  const a = $("t5ai");
+  [[0, 0], [110, 0], [0, 110], [110, 110]].forEach(([x, y]) => { const s = mk(a, "mp-sq"); s.style.cssText += `;left:${x}px;top:${y}px;width:90px;height:90px`; });
+  const b = $("t5bi");
+  for (let i = 0; i < 5; i++) { const r = mk(b, "mp-a"); r.style.cssText = `left:0;top:${i * 48}px;width:200px;height:34px;border-radius:8px;background:#142238;border:2px solid #22324a`; }
+  const c = $("t5ci");
+  [[0, 40], [150, 40]].forEach(([x, y]) => { const z = mk(c, "mp-a"); z.style.cssText = `left:${x}px;top:${y}px;width:100px;height:120px;border-radius:16px;border:2px solid #26354d;background:#0d1626`;
+    const q = mk(z, "mp-a"); q.style.cssText = "left:25px;top:35px;width:50px;height:50px;border-radius:10px;border:3px solid var(--cyan);background:#12283f"; });
+  mk(c, "pkt");
+})();
+R.scene("#s5", { from: "name", to: "blocks", update: (t) => {
+  const ob = W("name", 3);
+  const p = rp(t, ob - 0.05, ob + 0.35, E.back);
+  $("rv5").style.opacity = cl((t - ob + 0.05) / 0.15);
+  $("rv5").style.transform = `scale(${L(0.85, 1, p)})`;
+  [["t5a", W("name", 5)], ["t5b", W("name", 7)], ["t5c", W("name", 9)]].forEach(([id, a]) => {
+    R.enter($(id), t, a - 0.1, 0.35); $(id).classList.toggle("good", t >= a);
+  });
+  [...$("t5ai").children].forEach((s, i) => { const on = Math.floor(t * 2.5) % 4 === i; s.style.boxShadow = on ? "0 0 22px rgba(63,210,255,.6)" : "none"; s.style.background = on ? "#1d4a6e" : "#12283f"; });
+  [...$("t5bi").children].forEach((r, i) => { const on = Math.floor(t * 2) % 5 === i; r.style.borderColor = on ? "var(--violet)" : "#22324a"; r.style.background = on ? "rgba(169,139,255,.18)" : "#142238"; });
+  const dot = $("t5ci").querySelector(".pkt"), ph = cyc(t, 0, 1.4);
+  put(dot, [L(75, 175, ph), 100], ph > 0.05 && ph < 0.95 ? 1 : 0);
+}});
+
+// ---------- 6. blocks, names, the index ----------
+const BX6 = [146, 362, 578, 794];
+const BL6 = BX6.map(() => mk($("bl6"), "mp-blk", `<span class="sz">≤ 4 MB</span><span class="lk">${ICO.lock}</span><i class="sc"></i>`));
+const HS6 = BX6.map((x, k) => hex(k + 3, 4) + "…" + hex(k + 40, 2));
+const CH6 = BX6.map(() => mk($("ch6"), "mp-chip"));
+const ROWY = (k, sp) => 530 + k * 54 + Math.floor(k / 3) * 22 * sp;
+const RW6 = []; for (let k = 0; k < 9; k++) {
+  const r = mk($("rw6"), "mp-led-row", `<span class="hx">${k < 4 ? HS6[k] : hex(k + 90, 4) + "…" + hex(k + 120, 2)}</span><i style="left:300px;width:150px"></i><i style="left:480px;width:150px"></i><i style="left:660px;width:120px"></i>`);
+  RW6.push(r);
+}
+const SH6 = [0, 1, 2].map((g) => mk($("sh6"), "mp-shard", `<span>SHARD ${g + 1}</span>`));
+const FL6 = BX6.map((x, k) => mk($("fly6"), "mp-chip"));
+FL6.forEach((f, k) => { f.textContent = HS6[k]; });
+(function () { let s = ""; for (let i = 0; i < 20; i++) { const l = []; for (let j = 0; j < 5; j++) l.push(hex(i * 9 + j + 300, 2)); s += l.join(" ") + "\n"; } $("zx6").textContent = s + s; })();
+R.scene("#s6", { from: "blocks", to: "zones", update: (t) => {
+  const split = W("blocks", 2), mb = W("blocks", 8), aA = W("blocks", 10), nev = W("blocks", 12);
+  const h0 = T("hash"), named = W("hash", 3), usu = W("hash", 10);
+  const up = T("index"), maps = W("index", 3), giant = W("index", 10), shd = W("index", 11), sql = W("index", 12);
+  const kb = rp(t, h0 - 0.1, h0 + 0.3), kc = rp(t, up - 0.1, up + 0.3);
+  $("k6a").style.opacity = 1 - kb; $("k6b").style.opacity = kb * (1 - kc); $("k6c").style.opacity = kc;
+  // the file cracks, then splits into blocks
+  const fb = $("fb6");
+  [...fb.querySelectorAll("i")].forEach((c) => { c.style.opacity = rp(t, split - 0.15, split + 0.05); });
+  fb.style.opacity = t < split + 0.15 ? 1 : 0;
+  fb.style.transform = `translate(-50%,-50%) translateX(${t > split - 0.15 && t < split + 0.15 ? Math.sin(t * 80) * 3 : 0}px)`;
+  const sp = rp(t, split + 0.15, split + 0.6, E.out);
+  const oy = -210 * rp(t, up - 0.35, up + 0.25, E.inOut);
+  BL6.forEach((b, k) => {
+    const x0 = 170 + k * 200, x = L(x0, BX6[k], sp), y = L(180, 380, sp) + oy;
+    at(b, x, y); b.style.width = L(200, 190, sp) + "px"; b.style.height = L(130, 120, sp) + "px";
+    b.style.borderRadius = sp > 0.05 ? "18px" : (k === 0 ? "18px 0 0 18px" : k === 3 ? "0 18px 18px 0" : "0");
+    b.style.opacity = t >= split + 0.15 ? 1 : 0;
+    b.querySelector(".sz").style.opacity = rp(t, mb + k * 0.08, mb + k * 0.08 + 0.25);
+    b.querySelector(".lk").style.opacity = rp(t, nev + k * 0.1, nev + k * 0.1 + 0.2);
+    b.style.borderColor = t >= nev + k * 0.1 && t < h0 ? "var(--green)" : "";
+    const a = named + k * 0.35, sc = b.querySelector(".sc");
+    const sp2 = rp(t, a, a + 0.55, E.lin);
+    sc.style.opacity = sp2 > 0 && sp2 < 1 ? 1 : 0; sc.style.left = L(-40, 190, sp2) + "px";
+    R.type(CH6[k], HS6[k], rp(t, a, a + 0.55, E.lin), false);
+    at(CH6[k], BX6[k], 490 + oy);
+    CH6[k].style.opacity = t >= a ? 1 : 0;
+  });
+  // the close-up: up to 4 MB, never changes, named by its hash
+  const zi = rp(t, mb - 0.25, mb + 0.1);
+  $("zc6").style.opacity = zi * (1 - rp(t, up - 0.35, up - 0.05));
+  $("zc6").style.transform = `translateY(${(1 - zi) * 30}px)`;
+  $("zx6").style.top = -((t * 26) % 720) + "px";
+  flash($("zp0"), t, mb - 0.1, aA); flash($("zp1"), t, aA, h0); flash($("zp2"), t, h0, up + 1);
+  $("zl6").style.opacity = rp(t, nev, nev + 0.2);
+  $("zl6").style.transform = `scale(${t >= nev ? 1 + 0.3 * (1 - rp(t, nev, nev + 0.3)) : 1})`;
+  $("zb6").style.borderColor = t >= nev && t < h0 ? "var(--green)" : "";
+  const e0 = nev + 0.2, go = rp(t, e0, e0 + 0.35, E.in), back = rp(t, e0 + 0.35, e0 + 0.7, E.out);
+  const tip = mix(mix([540, 450], [300, 386], go), [400, 440], back);
+  at($("ze6"), tip[0], tip[1] - 70);
+  $("ze6").style.opacity = t >= e0 - 0.1 && t < h0 ? 1 : 0;
+  $("zq6").style.opacity = t >= e0 + 0.35 && t < h0 ? 1 : 0;
+  $("zq6").style.transform = `translate(-50%,-50%) scale(${t >= e0 + 0.35 ? 1 + 0.4 * (1 - rp(t, e0 + 0.35, e0 + 0.6)) : 1})`;
+  const zs = rp(t, named, named + 1.2, E.lin);
+  $("zs6").style.opacity = zs > 0 && zs < 1 ? 1 : 0; $("zs6").style.left = L(-60, 280, zs) + "px";
+  R.type($("zn6"), HS6[0], rp(t, named + 0.4, named + 1.4, E.lin), false);
+  $("zm6").style.opacity = rp(t, usu, usu + 0.25);
+  // the Block Index
+  R.enter($("ld6"), t, up + 0.05, 0.4);
+  const s = rp(t, shd, shd + 0.4, E.inOut);
+  RW6.forEach((r, k) => {
+    at(r, 30, ROWY(k, s));
+    const a = k < 4 ? maps + k * 0.18 + 0.45 : giant + (k - 4) * 0.08;
+    r.style.opacity = rp(t, a, a + 0.2) * (k < 4 ? 1 : 0.75);
+    r.querySelector(".hx").style.opacity = k < 4 ? (t >= a ? 1 : 0) : 1;
+    [...r.querySelectorAll("i")].forEach((bar, j) => { bar.style.transform = `scaleX(${rp(t, a + 0.1 + j * 0.08, a + 0.35 + j * 0.08)})`; bar.style.transformOrigin = "left"; });
+    r.style.borderColor = k < 4 && t >= a && t < a + 0.6 ? "var(--violet)" : "";
+  });
+  FL6.forEach((f, k) => {
+    const a = maps + k * 0.18, p = rp(t, a, a + 0.45, E.inOut);
+    put(f, mix([BX6[k], 490 + oy], [102, ROWY(k, s) + 22], p), t >= a && p < 1 ? 1 : 0);
+  });
+  SH6.forEach((g, i) => { const top = ROWY(i * 3, s) - 12, bot = ROWY(i * 3 + 2, s) + 56; g.style.top = top + "px"; g.style.height = (bot - top) + "px"; g.style.opacity = s; });
+  $("ldh6").style.opacity = 1 - rp(t, sql - 0.1, sql + 0.15);
+  $("ldm6").style.opacity = rp(t, sql - 0.1, sql + 0.15);
+  R.enter($("r6e"), t, sql, 0.35);
+}});
+
+// ---------- 7. zones + erasure coding ----------
+const ZS7 = [];
+[0, 330, 660].forEach((zx) => { for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const d = mk($("zs7"), "mp-zs"); at(d, zx + 30 + c * 78, 230 + r * 78); ZS7.push(d); } });
+const PX7 = [320, 424, 528, 632, 736, 840];
+const PCE7 = PX7.map((x, k) => mk($("pc7"), "mp-piece" + (k >= 4 ? " par" : "")));
+const HOLE7 = mk($("pc7"), "mp-hole"); at(HOLE7, PX7[1], 680);
+const RD7 = [0, 2, 3, 4, 5].map(() => mk($("pc7"), "pkt green"));
+const RL7 = [0, 2, 3, 4, 5].map((k) => sv($("rl7"), "line", { x1: PX7[k] + 45, y1: 740, x2: PX7[1] + 45, y2: 740 }));
+(function () { for (let i = 0; i < 9; i++) { const q = mk($("bg7"), "mp-a"); q.style.cssText = `left:${(i % 3) * 54}px;top:${Math.floor(i / 3) * 48}px;width:44px;height:38px;border-radius:7px;border:2px solid var(--cyan);background:#12283f`; } })();
+R.scene("#s7", { from: "zones", to: "cost", update: (t) => {
+  const blk = W("zones", 1), two = W("zones", 6), cop = W("zones", 8), wi = W("zones", 12), zend = TE("zones");
+  const e0 = T("ec"), coded = W("ec", 2), pcs = W("ec", 4), par = W("ec", 6), lost = W("ec", 7), reb = W("ec", 11), less = W("ec", 13);
+  const kb = rp(t, e0 - 0.1, e0 + 0.3);
+  $("k7a").style.opacity = 1 - kb; $("k7b").style.opacity = kb; $("ap7").style.opacity = 1 - kb; $("oe7").style.opacity = kb;
+  const sh = rp(t, e0 - 0.1, e0 + 0.4, E.inOut);
+  $("zt7").style.transform = `scale(${L(1, 0.6, sh)})`;
+  $("zt7").style.opacity = 1 - 0.5 * sh;
+  ["z7a", "z7b", "z7c"].forEach((id, k) => R.enter($(id), t, T("zones") - 0.1 + k * 0.08, 0.35, 20));
+  // a new block lands in one zone; a copy reaches another zone within a second
+  const dp = rp(t, blk, blk + 0.4, E.out);
+  put($("cb7a"), [62, L(40, 262, dp)], t >= blk ? 1 : 0);
+  const ar = $("ar7");
+  ar.style.opacity = rp(t, cop - 0.2, cop);
+  const cp = rp(t, cop, cop + 0.85, E.inOut);
+  const Q = R.along(ar, cp);
+  put($("cp7"), [Q.x, Q.y], t >= cop && cp < 1 ? 1 : 0);
+  $("cb7b").style.opacity = t >= cop + 0.85 ? 1 : 0; at($("cb7b"), 722, 262);
+  $("cb7b").style.transform = `scale(${t >= cop + 0.85 ? 1 + 0.3 * (1 - rp(t, cop + 0.85, cop + 1.15)) : 1})`;
+  R.enter($("sw7"), t, cop - 0.2, 0.3, 10);
+  $("swr7").setAttribute("stroke-dashoffset", String(188.5 * (1 - cp)));
+  $("swr7").setAttribute("stroke", cp >= 1 ? "#3ddc84" : "#3fd2ff");
+  R.enter($("tz7"), t, two, 0.3, 12); R.enter($("ts7"), t, wi, 0.3, 12);
+  // one zone lost: the other copy is still there
+  const dn = zend - 0.1;
+  $("z7a").classList.toggle("bad", t >= dn); $("z7c").classList.toggle("good", t >= dn + 0.15);
+  $("cb7a").style.borderColor = t >= dn ? "var(--red)" : "";
+  $("cb7b").classList.toggle("green", t >= dn + 0.15);
+  $("dn7").style.opacity = cl((t - dn) / 0.15); $("sf7").style.opacity = cl((t - dn - 0.15) / 0.15);
+  // erasure coding: a bucket becomes pieces plus parity
+  R.enter($("bu7"), t, e0 + 0.1, 0.35);
+  $("il7w").style.opacity = rp(t, coded, coded + 0.3);
+  PCE7.forEach((p, k) => {
+    const a = coded + k * 0.07, f = rp(t, a, a + 0.45, E.out);
+    let P = mix([125, 750], [PX7[k] + 45, 740], f);
+    let op = t >= a ? 1 : 0;
+    if (k === 1) {
+      const fall = rp(t, lost + 0.15, lost + 0.55, E.in);
+      if (t >= lost && t < reb + 0.3) { P = [P[0], P[1] + 60 * fall]; op = 1 - fall; }
+      p.className = "mp-piece" + (t >= reb + 0.3 ? " green" : t >= lost ? " red" : "");
+      if (t >= reb + 0.3) { const pp = rp(t, reb + 0.3, reb + 0.6, E.back); p.style.transform = `scale(${L(0.6, 1, pp)})`; op = 1; } else p.style.transform = "";
+    }
+    at(p, P[0] - 45, P[1] - 60); p.style.opacity = op;
+  });
+  HOLE7.style.opacity = t >= lost + 0.3 && t < reb + 0.3 ? 1 : 0;
+  RL7.forEach((l) => { l.style.opacity = t >= reb && t < reb + 0.7 ? 1 : 0; l.style.stroke = "#3ddc84"; });
+  RD7.forEach((d, i) => { const k = [0, 2, 3, 4, 5][i], f = rp(t, reb, reb + 0.35, E.inOut); put(d, mix([PX7[k] + 45, 740], [PX7[1] + 45, 740], f), t >= reb && f < 1 ? 1 : 0); });
+  R.enter($("lp7"), t, pcs, 0.3, 10); R.enter($("lq7"), t, par, 0.3, 10);
+  flash($("rb7"), t, reb + 0.3);
+  // less space than whole copies
+  $("bl7a").style.opacity = rp(t, less - 0.1, less + 0.2); $("bl7b").style.opacity = rp(t, less + 0.1, less + 0.4);
+  $("bb7a").style.width = 640 * rp(t, less - 0.1, less + 0.4) + "px";
+  $("bb7b").style.width = 400 * rp(t, less + 0.1, less + 0.6) + "px";
+  flash($("ls7"), t, less + 0.6);
+}});
+
+// ---------- 8. cost ----------
+["rk8a", "rk8b", "rk8c"].forEach((id) => { $(id).innerHTML = "<i><b></b></i>".repeat(6); });
+const LN8 = [100, 290, 480].map((x) => sv($("ln8"), "line", { x1: 305, y1: 236, x2: x + 75, y2: 298, class: "mp-dash" }));
+R.scene("#s8", { from: "cost", to: "tips", update: (t) => {
+  const ms = W("cost", 3), cell = W("cost", 5), caps = W("cost", 7), hun = W("cost", 13), pb = W("cost", 14);
+  popc($("ms8"), t, ms - 0.1);
+  LN8.forEach((l) => { l.style.opacity = rp(t, ms, ms + 0.3); l.style.stroke = "#7a5a2a"; });
+  ["rk8a", "rk8b", "rk8c"].forEach((id, r) => [...$(id).querySelectorAll("b")].forEach((b, i) => {
+    b.style.background = Math.sin(t * 6 + r * 2.3 + i * 1.7) > 0.2 ? "#3ddc84" : "#1d4a33"; }));
+  $("cf8").style.height = 300 * rp(t, cell - 0.1, cell + 0.5) + "px";
+  $("la8").style.opacity = rp(t, cell + 0.2, cell + 0.5);
+  $("lim8").style.opacity = rp(t, caps, caps + 0.2);
+  $("lb8").style.opacity = rp(t, hun - 0.1, hun + 0.2);
+  $("ch8").style.height = 300 * rp(t, caps + 0.1, hun + 0.2, E.inOut) + "px";
+  const hit = t >= hun + 0.2;
+  $("lim8").style.transform = hit ? `scaleY(${1 + 0.6 * Math.abs(Math.sin((t - hun) * 6))})` : "";
+  R.enter($("tx8"), t, caps - 0.1, 0.35);
+  R.enter($("mc8a"), t, pb - 0.1, 0.3, 14); R.enter($("mc8b"), t, pb, 0.3, 14); R.enter($("mc8c"), t, pb + 0.2, 0.3, 14);
+  R.enter($("nc8"), t, pb + 0.25, 0.3, 14);
+}});
+
+// ---------- 9. in your interview ----------
+R.scene("#s9", { from: "tips", to: "twist", update: (t) => {
+  const marks = [["k9a", W("tips", 7)], ["k9b", W("tips", 10)], ["k9c", W("tips", 13)]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, T("tips") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.15);
+    $(id).classList.toggle("good", t >= a + 0.15);
+  });
+  R.enter($("cd9"), t, TE("tips") - 0.2, 0.35);
+}});
+
+// ---------- 10. your turn ----------
+const OX10 = [120, 295, 470, 645, 820];
+const OS10 = OX10.map((x) => { const n = mk($("os10"), "node mp-sm mp-c", ICO.srv + "<span>OSD</span>"); at(n, x, 430); return n; });
+const LN10 = OX10.map((x) => sv($("ln10"), "line", { x1: 470, y1: 248, x2: x, y2: 392, class: "mp-dash" }));
+const PK10 = OX10.map(() => mk($("pk10"), "pkt amber"));
+R.scene("#s10", { from: "twist", update: (t) => {
+  const down = W("twist", 6), can = W("twist", 8), tell = W("twist", 14);
+  const isDown = t >= down;
+  $("ms10").classList.toggle("bad", isDown);
+  $("ms10").style.transform = `translate(calc(-50% + ${isDown && t < down + 0.4 ? Math.sin(t * 60) * 5 : 0}px), -50%)`;
+  $("dn10").style.opacity = cl((t - down) / 0.15);
+  LN10.forEach((l) => { l.style.stroke = isDown ? "#5a2a35" : "#7a5a2a"; });
+  PK10.forEach((d, i) => { const ph = cyc(t, T("twist"), 1.2, i * 0.2); put(d, mix([470, 248], [OX10[i], 392], ph), !isDown && ph > 0.05 && ph < 0.95 ? 1 : 0); });
+  OS10.forEach((n, i) => { n.classList.toggle("hot", !isDown && Math.floor((t - T("twist")) * 2.5) % 5 === i); });
+  const p = rp(t, can - 0.05, can + 0.35, E.back);
+  $("q10").style.opacity = cl((t - can + 0.05) / 0.15);
+  $("q10").style.transform = `scale(${L(0.85, 1, p)})`;
+  const pd = R.enter($("ph10"), t, T("twist") + 0.3, 0.4, 20) * (1 - rp(t, can - 0.2, can));
+  $("ph10").style.opacity = pd; $("ph10").style.transform = "translate(-50%,-50%)";
+  R.enter($("cm10"), t, tell, 0.4);
+  R.enter($("nx10"), t, tell + 0.5, 0.4);
+}});
+</script></body></html>
