@@ -1,0 +1,83 @@
+{
+  "voice": "af_heart",
+  "speed": 1.05,
+  "lead_in": 0.4,
+  "tail": 1.4,
+  "lines": [
+    {
+      "id": "hook",
+      "text": "You ask a library for a book it never had. The librarian checks every shelf. Not here.",
+      "pause": 0.35
+    },
+    {
+      "id": "ask",
+      "text": "Your interviewer asks: a row might be in any of several files on disk. How do you find it?",
+      "pause": 0.3
+    },
+    {
+      "id": "you",
+      "text": "You say: check every file that could hold it.",
+      "pause": 0.35
+    },
+    {
+      "id": "stat",
+      "text": "Google built Bigtable for petabytes, on thousands of servers. More than sixty Google products used it.",
+      "pause": 0.35
+    },
+    {
+      "id": "brk1",
+      "text": "The paper says a read must check all those files. Not in memory? That may mean many disk accesses.",
+      "pause": 0.3
+    },
+    {
+      "id": "brk2",
+      "text": "Worst case: a row that doesn't exist. Every file opened, nothing found.",
+      "pause": 0.4
+    },
+    {
+      "id": "name",
+      "text": "The fix: a Bloom filter. A small bit array in memory that says definitely not, or maybe.",
+      "pause": 0.35
+    },
+    {
+      "id": "how1",
+      "text": "Start with bits, all zero. To add a key, a few hash functions each set one bit.",
+      "pause": 0.3
+    },
+    {
+      "id": "how2",
+      "text": "To check a key, look at its bits. Any zero? Definitely not. All ones? Maybe. Go and look.",
+      "pause": 0.35
+    },
+    {
+      "id": "fp",
+      "text": "A maybe can be wrong. A no never is.",
+      "pause": 0.4
+    },
+    {
+      "id": "bt1",
+      "text": "In Bigtable, the files are called SSTables. Clients can ask for a Bloom filter on each, held in memory.",
+      "say": "In Big Table, the files are called S S tables. Clients can ask for a Bloom filter on each, held in memory.",
+      "pause": 0.3
+    },
+    {
+      "id": "bt2",
+      "text": "A lookup opens only files that say maybe. The paper says most lookups for missing rows don't need to touch disk.",
+      "pause": 0.4
+    },
+    {
+      "id": "cost",
+      "text": "The cost: memory on every server. And a wrong maybe still costs a disk read.",
+      "pause": 0.4
+    },
+    {
+      "id": "tips",
+      "text": "In your interview: put the filter before the expensive check. Say what a wrong maybe costs, and how you rebuild it.",
+      "pause": 0.4
+    },
+    {
+      "id": "twist",
+      "text": "Your turn: a web crawler must skip URLs it already visited. Where would a Bloom filter help? Tell me in the comments."
+    }
+  ]
+}
