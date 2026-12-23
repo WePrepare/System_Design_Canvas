@@ -1,0 +1,838 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S2E03 only: every class here starts with sl- so it can't restyle the kit */
+  .abs { position: absolute; }
+  .ctr { position: absolute; transform: translate(-50%, -50%); }
+  .sl-mono { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .node.sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .sl-store .ico, .sl-reg .ico { width: 54px; height: 54px; flex: none; }
+  #tk7 svg { width: 34px; height: 34px; display: block; }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .node.sl-hit { border-color: var(--cyan); box-shadow: 0 0 30px rgba(63,210,255,.45); }
+  .node.sl-ghost { border-style: dashed; border-color: #3a4558; opacity: .5; }
+  .pkt { opacity: 0; }
+  .sl-tag { position: absolute; font-family: var(--mono); font-size: 24px; letter-spacing: .06em; padding: 6px 14px; border-radius: 12px;
+    background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; }
+  .sl-tag.red { border-color: var(--red); color: #ff8f99; }
+  .sl-tag.green { border-color: var(--green); color: var(--green); }
+  .sl-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .sl-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .sl-strike { position: absolute; left: -8px; right: -8px; top: 52%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .sl-stamp { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; font-size: 104px; line-height: .95;
+    letter-spacing: -.03em; text-transform: uppercase; }
+  .sl-sess { position: absolute; width: 100px; height: 34px; margin: -17px 0 0 -50px; border-radius: 10px; border: 2px solid; opacity: 0;
+    display: flex; align-items: center; gap: 8px; padding: 0 10px; font-family: var(--mono); font-size: 16px; letter-spacing: .06em; color: #c8d3e3; }
+  .sl-sess i { width: 13px; height: 13px; border-radius: 50%; flex: none; }
+  .sl-user { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: #0d1626;
+    border: 2px solid #2b3d5a; display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .sl-user svg { width: 32px; height: 32px; }
+  .sl-phone { position: absolute; border-radius: 40px; border: 3px solid #33476a; background: linear-gradient(180deg, #0e1829, #0a1220);
+    box-shadow: 0 20px 50px rgba(0,0,0,.45); overflow: hidden; }
+  .sl-phone .sl-notch { position: absolute; left: 50%; top: 14px; width: 80px; height: 10px; margin-left: -40px; border-radius: 5px; background: #1d2a40; }
+  .sl-feed { position: absolute; left: 22px; right: 22px; height: 64px; border-radius: 14px; background: #121d30; border: 2px solid #1c2940; }
+  .sl-pill { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 17px; letter-spacing: .08em; padding: 5px 12px;
+    border-radius: 999px; border: 2px solid var(--green); color: var(--green); background: rgba(61,220,132,.1); }
+  .sl-pill i { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .sl-ripple { position: absolute; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 3px solid var(--cyan); opacity: 0; }
+  .sl-meter { position: absolute; width: 200px; height: 26px; margin-left: -100px; border-radius: 13px; background: #1a2435; overflow: hidden; }
+  .sl-meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 13px; }
+  .sl-store { position: absolute; background: linear-gradient(180deg, #10213a, #0a1426); border: 2px solid #2b4466; border-radius: 26px; }
+  .sl-store.on { border-color: var(--green); box-shadow: 0 0 40px rgba(61,220,132,.3); }
+  .sl-tile { position: absolute; width: 52px; height: 36px; border-radius: 8px; background: #0d1626; border: 2px solid #22324a; }
+  .sl-tile.on { background: rgba(63,210,255,.18); border-color: var(--cyan); box-shadow: 0 0 12px rgba(63,210,255,.35); }
+  .sl-ptile { position: absolute; width: 140px; height: 92px; border-radius: 16px; background: #0d1626; border: 2px solid #2b3d5a;
+    display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--mono); font-size: 28px; font-weight: 700; color: #c8d3e3; opacity: 0; }
+  .sl-ptile svg { width: 34px; height: 34px; color: var(--cyan); }
+  .sl-ptile.new { border-color: var(--amber); }
+  .sl-ptile.new svg { color: var(--amber); }
+  .sl-lrow { position: relative; font-family: var(--mono); font-size: 32px; color: #c8d3e3; height: 62px; display: flex; align-items: center; }
+  .sl-lrow span { position: relative; }
+  .sl-reg { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.95), rgba(10,17,30,.95)); border: 2px solid rgba(61,220,132,.7);
+    border-radius: 26px; box-shadow: 0 0 40px rgba(61,220,132,.2); }
+  .sl-reg.down { border-color: var(--red); box-shadow: 0 0 40px rgba(255,77,94,.3); }
+  .sl-rrow { position: absolute; left: 26px; right: 26px; height: 62px; display: flex; align-items: center; gap: 16px; font-size: 32px; font-weight: 650;
+    border-radius: 14px; padding: 0 14px; }
+  .sl-rrow svg { width: 32px; height: 32px; flex: none; color: var(--green); }
+  .sl-rrow .sl-rbar { margin-left: auto; width: 150px; height: 16px; border-radius: 8px; background: #1a2435; overflow: hidden; position: relative; }
+  .sl-rrow .sl-rbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--amber); }
+  .sl-heart { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; color: var(--green); opacity: 0; }
+  .sl-heart svg { width: 30px; height: 30px; filter: drop-shadow(0 0 8px rgba(61,220,132,.8)); }
+  .sl-rule { font-family: var(--mono); font-size: 21px; letter-spacing: .06em; line-height: 1.3; padding: 14px 18px; border-radius: 16px;
+    border: 2px solid #2a3a55; background: #0a1322; color: #c8d3e3; opacity: 0; }
+  .sl-rule b { display: block; font-family: var(--sans); font-size: 34px; letter-spacing: 0; font-weight: 750; margin-bottom: 4px; }
+  .sl-quote { font-size: 40px; font-weight: 700; line-height: 1.25; }
+  .sl-cyl { position: absolute; width: 120px; height: 120px; }
+  .sl-snap { position: absolute; width: 44px; height: 34px; border-radius: 6px; border: 2px solid var(--amber); background: rgba(255,176,32,.14); opacity: 0; }
+  .chk { display: flex; align-items: center; gap: 28px; padding: 38px 40px; }
+  .chk .box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .chk .box svg { width: 32px; height: 32px; opacity: 0; }
+  .chk.done .box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .chk.done .box svg { opacity: 1; }
+  .chk .tx { font-size: 48px; font-weight: 700; line-height: 1.2; }
+  .chk .tx small { display: block; font-family: var(--mono); font-size: 23px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+  .sl-tok { position: absolute; padding: 12px 18px; border-radius: 14px; border: 2px dashed var(--amber); background: rgba(255,176,32,.12);
+    font-family: var(--mono); font-size: 20px; letter-spacing: .08em; color: var(--amber); white-space: nowrap; }
+  .sl-tok.mini { padding: 4px 10px; font-size: 15px; border-radius: 8px; opacity: 0; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: logged in; every tap a different server; none asks again -->
+<section class="scene" id="s1">
+  <div class="kicker abs" style="top:0">Logged in · one app</div>
+  <div class="sl-phone" id="ph1" style="left:320px;top:60px;width:300px;height:470px">
+    <div class="sl-notch"></div>
+    <div class="abs" style="left:22px;top:44px;display:flex;align-items:center;gap:12px">
+      <div class="sl-user" id="av1" style="position:relative;margin:0;opacity:1;width:46px;height:46px" data-ico="user"></div>
+      <span class="sl-pill" id="li1" style="opacity:0"><i></i>LOGGED IN</span>
+    </div>
+    <div class="sl-feed" style="top:120px;height:70px"></div><div class="sl-feed" style="top:210px;height:70px"></div><div class="sl-feed" style="top:300px;height:70px"></div><div class="sl-feed" style="top:390px;height:56px"></div>
+    <div class="sl-ripple" id="rp1" style="left:150px;top:320px"></div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="l1" style="opacity:0">
+    <path id="l1a" d="M470 535 Q 157 590 157 783"/><path id="l1b" d="M470 535 L 470 783"/><path id="l1c" d="M470 535 Q 783 590 783 783"/>
+  </svg>
+  <div class="node ctr" id="s1a" style="left:157px;top:830px;opacity:0"><span data-ico="srv"></span>Server A</div>
+  <div class="node ctr" id="s1b" style="left:470px;top:830px;opacity:0"><span data-ico="srv"></span>Server B</div>
+  <div class="node ctr" id="s1c" style="left:783px;top:830px;opacity:0"><span data-ico="srv"></span>Server C</div>
+  <div class="sl-tag green" id="k1a" style="left:157px;top:902px;transform:translate(-50%,0)">✓ KNOWS YOU</div>
+  <div class="sl-tag green" id="k1b" style="left:470px;top:902px;transform:translate(-50%,0)">✓ KNOWS YOU</div>
+  <div class="sl-tag green" id="k1c" style="left:783px;top:902px;transform:translate(-50%,0)">✓ KNOWS YOU</div>
+  <div id="p1"></div>
+  <div class="card abs" id="q1" style="top:990px;left:0;right:0;padding:28px 36px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2);opacity:0">
+    <div style="font-size:44px;font-weight:750;line-height:1.18">How do servers that never saw you know who you are?</div>
+  </div>
+</section>
+
+<!-- 2. the interview, the naive answer (sticky sessions), and where it breaks -->
+<section class="scene" id="s2">
+  <div class="kicker amber abs" id="kk2a" style="top:0">The interview</div>
+  <div class="kicker problem abs" id="kk2b" style="top:0;opacity:0">Where it breaks</div>
+  <div class="abs" id="kk2c" style="top:-4px;right:0;opacity:0"><span class="tag c-amber" style="font-size:20px">Our reading</span></div>
+  <div class="bubble them abs" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you abs" id="you2" style="top:252px;right:0;width:860px;max-width:860px;font-size:42px;opacity:0"><span class="who">YOU</span>
+    <span style="display:block;position:relative;white-space:nowrap"><span id="a2a"></span><i class="sl-strike" id="x2a" style="right:auto;width:0"></i></span>
+    <span style="display:block;position:relative;white-space:nowrap"><span id="a2b"></span><i class="sl-strike" id="x2b" style="right:auto;width:0"></i></span>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="l2" style="opacity:0">
+    <path d="M470 640 Q 157 678 157 764"/><path d="M470 640 L 470 764"/><path d="M470 640 Q 783 678 783 764"/>
+  </svg>
+  <div class="node ctr" id="lb2" style="left:470px;top:592px;opacity:0"><span data-ico="lb"></span><span>Load balancer<span class="sub" id="lb2s">SENDS YOU BACK</span></span></div>
+  <div class="node ctr" id="s2a" style="left:157px;top:815px;opacity:0"><span data-ico="srv"></span><span style="position:relative">Server A</span></div>
+  <div class="node ctr" id="s2b" style="left:470px;top:815px;opacity:0"><span data-ico="srv"></span><span style="position:relative">Server B<i class="sl-strike" id="x2s"></i></span></div>
+  <div class="node ctr" id="s2c" style="left:783px;top:815px;opacity:0"><span data-ico="srv"></span><span style="position:relative">Server C</span></div>
+  <div id="c2"></div>
+  <div id="p2"></div>
+  <div class="sl-tag red" id="dn2" style="left:470px;top:735px;transform:translate(-50%,-50%)">DOWN</div>
+  <div class="sl-tag red" id="lg2" style="left:470px;top:962px;transform:translate(-50%,-50%);font-size:22px">LOG IN AGAIN</div>
+  <div class="abs" id="t2" style="top:1060px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-cyan" style="font-size:30px;padding:12px 28px">Sticky sessions</span></div>
+  <div class="sl-stamp c-red" id="st2" style="top:1030px;text-shadow:0 0 40px rgba(255,77,94,.5);opacity:0">Logged out</div>
+</section>
+
+<!-- 3. where it breaks: users glued to servers -->
+<section class="scene" id="s3">
+  <div class="kicker problem abs" style="top:0">Where it breaks</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Our reading</span></div>
+  <div class="h2 abs" id="h3" style="top:60px;left:0;font-size:58px;opacity:0">Users glued to servers</div>
+  <svg class="links" viewBox="0 0 940 1180" id="l3"></svg>
+  <div id="u3"></div>
+  <div class="node sm ctr" id="s3a" style="left:157px;top:700px"><span data-ico="srv"></span>A</div>
+  <div class="node sm ctr" id="s3b" style="left:470px;top:700px"><span data-ico="srv"></span>B</div>
+  <div class="node sm ctr" id="s3c" style="left:783px;top:700px"><span data-ico="srv"></span>C</div>
+  <div class="sl-meter" id="m3a" style="left:157px;top:772px"><i></i></div>
+  <div class="sl-meter" id="m3b" style="left:470px;top:772px"><i></i></div>
+  <div class="sl-meter" id="m3c" style="left:783px;top:772px"><i></i></div>
+  <div class="abs sl-mono" id="ml3" style="left:0;right:0;top:816px;text-align:center;font-size:20px;opacity:0">Load</div>
+  <div class="abs" id="t3a" style="top:930px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-red" style="font-size:32px;padding:12px 30px">Load can't even out</span></div>
+  </section>
+
+<!-- 4. the fix: keep the state somewhere else -->
+<section class="scene" id="s4">
+  <div class="kicker fix abs" style="top:0">The fix</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-green" style="font-size:20px">Our summary</span></div>
+  <div class="card good abs" id="rv4" style="top:56px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="h2" style="font-size:62px">Keep the state<br>somewhere else</div>
+    <div class="sl-mono" style="margin-top:14px;font-size:22px;color:var(--green)">Stateless servers · one shared store</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="l4" style="opacity:0">
+    <path d="M470 418 Q 157 450 157 548"/><path d="M470 418 L 470 548"/><path d="M470 418 Q 783 450 783 548"/>
+    <path d="M157 652 Q 157 760 330 840"/><path d="M470 652 L 470 840"/><path d="M783 652 Q 783 760 610 840"/>
+  </svg>
+  <div class="node sm ctr" id="lb4" style="left:470px;top:375px;opacity:0"><span data-ico="lb"></span>Load balancer</div>
+  <div class="node sm ctr" id="s4a" style="left:157px;top:600px;opacity:0"><span data-ico="srv"></span><span>A<span class="sub" id="sb4a">&nbsp;</span></span></div>
+  <div class="node sm ctr" id="s4b" style="left:470px;top:600px;opacity:0"><span data-ico="srv"></span><span style="position:relative">B<i class="sl-strike" id="x4" style="top:30%"></i><span class="sub" id="sb4b">&nbsp;</span></span></div>
+  <div class="node sm ctr" id="s4c" style="left:783px;top:600px;opacity:0"><span data-ico="srv"></span><span>C<span class="sub" id="sb4c">&nbsp;</span></span></div>
+  <div class="sl-store" id="st4" style="left:160px;top:840px;width:620px;height:200px;opacity:0">
+    <div class="abs" style="left:28px;top:22px;display:flex;align-items:center;gap:16px">
+      <span data-ico="db" style="color:var(--green)"></span>
+      <div><div style="font-size:36px;font-weight:750">Session store</div><div class="sl-mono" style="font-size:19px">Shared · e.g. Redis</div></div>
+    </div>
+  </div>
+  <div id="c4"></div>
+  <div id="p4"></div>
+  <div class="sl-tag red" id="dn4" style="left:470px;top:668px;transform:translate(-50%,-50%)">DOWN</div>
+  <div class="abs" id="t4" style="top:1090px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-green" style="font-size:26px;padding:10px 24px">Any server can answer · even if one dies</span></div>
+</section>
+
+<!-- 5. Instagram, 2011 -->
+<section class="scene" id="s5">
+  <div class="kicker abs" style="top:0">Instagram · 2011</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-cyan" style="font-size:20px">As the Dec 2011 post describes</span></div>
+  <div class="card hot abs" id="c5" style="top:66px;left:0;right:0;height:380px;padding:34px 40px;opacity:0">
+    <div class="sl-mono">Django app servers</div>
+    <div class="abs" id="jf5" style="left:40px;top:96px;font-size:52px;font-weight:750;color:#9fb0c6;opacity:0"><span style="position:relative">Just a few<i class="sl-strike" id="x5"></i></span></div>
+    <div class="abs" id="o5" style="left:40px;top:176px;opacity:0"><div style="font-size:130px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--cyan)">Over 25</div></div>
+    <div class="abs" id="g5" style="left:530px;top:70px;width:320px;height:230px"></div>
+    <div class="abs" id="pl5" style="left:862px;top:240px;font-size:56px;font-weight:800;color:var(--cyan);opacity:0">+</div>
+    <div class="abs sl-mono" style="left:530px;top:316px;font-size:18px">1 tile = 1 app server</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="l5" style="opacity:0">
+    <line x1="215" y1="580" x2="370" y2="580"/><line id="l5r" x1="570" y1="580" x2="715" y2="580"/>
+  </svg>
+  <div class="node sm ctr" id="n5a" style="left:120px;top:580px;opacity:0"><span data-ico="lb"></span><span>Nginx<span class="sub">BEHIND ELB</span></span></div>
+  <div class="node sm ctr" id="n5b" style="left:470px;top:580px;opacity:0"><span data-ico="srv"></span><span>Django<span class="sub">APP SERVERS</span></span></div>
+  <div class="node sm ctr sl-ghost" id="n5c" style="left:815px;top:580px;opacity:0"><span data-ico="db"></span><span>Redis<span class="sub">SESSIONS</span></span></div>
+  <div id="p5"></div>
+  <div class="sl-tag cyan" id="hc5" style="left:0;top:650px;font-size:19px;line-height:1.35;text-align:center">FAILS A HEALTH CHECK?<br>OUT OF ROTATION</div>
+  <div class="sl-tag green" id="rd5" style="right:0;top:650px;font-size:21px">“OUR SESSIONS SYSTEM”</div>
+  <div class="card abs" id="q5" style="top:830px;left:0;right:0;padding:30px 36px;opacity:0">
+    <div class="sl-quote" style="font-size:44px">“…easy to horizontally scale as they are stateless”</div>
+    <div class="sl-mono" style="font-size:21px;margin-top:14px">The post, on its app servers</div>
+  </div>
+</section>
+
+<!-- 6. in the cloud, servers come and go -->
+<section class="scene" id="s6">
+  <div class="kicker problem abs" style="top:0">In the cloud</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Netflix's Eureka wiki</span></div>
+  <div class="abs" id="q6" style="top:56px;left:0;right:0;opacity:0">
+    <div class="h1" style="font-size:80px">“servers come and go”</div>
+  </div>
+  <div class="card abs" id="fl6" style="top:230px;left:0;width:390px;height:520px;padding:26px 30px;opacity:0">
+    <div class="sl-mono" style="font-size:21px;margin-bottom:12px">A fixed list</div>
+    <div class="sl-lrow"><span>server-a<i class="sl-strike" id="x6a"></i></span></div>
+    <div class="sl-lrow"><span>server-b</span></div>
+    <div class="sl-lrow"><span>server-c<i class="sl-strike" id="x6c"></i></span></div>
+    <div class="sl-lrow"><span>server-d</span></div>
+    <div class="sl-lrow"><span>server-e</span></div>
+    <div class="sl-lrow" id="nl6" style="color:var(--amber);font-size:24px;height:48px;opacity:0">f, g: not on it</div>
+  </div>
+  <div class="abs sl-mono" id="pt6" style="left:440px;top:236px;font-size:21px;opacity:0">Running now</div>
+  <div id="pool6"></div>
+  <div class="abs" id="t6" style="top:790px;left:0;width:390px;text-align:center;opacity:0"><span class="tag c-red" style="font-size:28px;padding:10px 26px">Goes stale</span></div>
+  <div class="abs" id="w6" style="top:900px;left:0;right:0;text-align:center;opacity:0"><div class="h1 c-amber" style="font-size:96px">Who keeps track?</div></div>
+</section>
+
+<!-- 7. Netflix Eureka: register, heartbeat, removal, client-side caching -->
+<section class="scene" id="s7">
+  <div class="kicker abs" style="top:0">Netflix · Eureka</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-cyan" style="font-size:20px">As its wiki describes</span></div>
+  <div class="sl-reg" id="rg7" style="left:0;top:56px;width:560px;height:340px;opacity:0">
+    <div class="abs" style="left:28px;top:22px;display:flex;align-items:center;gap:16px">
+      <span data-ico="book" style="color:var(--green)"></span>
+      <div><div style="font-size:40px;font-weight:800;position:relative">Eureka<i class="sl-strike" id="x7" style="top:45%"></i></div><div class="sl-mono" style="font-size:18px">The registry · who's live</div></div>
+    </div>
+    <div class="sl-rrow" id="r7a" style="top:120px;opacity:0"><span data-ico="heart"></span><span>Service 1</span></div>
+    <div class="sl-rrow" id="r7b" style="top:190px;opacity:0"><span data-ico="heart"></span><span>Service 2</span></div>
+    <div class="sl-rrow" id="r7c" style="top:260px;opacity:0"><span data-ico="heart"></span><span style="position:relative">Service 3<i class="sl-strike" id="x7c"></i></span><div class="sl-rbar"><i id="b7"></i></div></div>
+  </div>
+  <div class="sl-tag red" id="dn7" style="left:280px;top:205px;transform:translate(-50%,0);font-size:24px;padding:10px 18px">ALL EUREKA SERVERS DOWN</div>
+  <div class="abs" style="left:590px;top:56px;width:350px">
+    <div class="sl-rule" id="ru7a"><b>Register</b>ON START</div>
+    <div class="sl-rule" id="ru7b" style="margin-top:14px"><b>♥ Every 30 s</b>A HEARTBEAT RENEWS IT</div>
+    <div class="sl-rule" id="ru7c" style="margin-top:14px;border-color:var(--amber);color:var(--amber)"><b style="color:var(--ink)">Silent?</b>REMOVED IN ABOUT 90 S</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="l7">
+    <path id="l7a" d="M157 556 Q 157 470 140 398" style="stroke-dasharray:12 10;opacity:0"/>
+    <path id="l7b" d="M470 556 Q 470 470 280 398" style="stroke-dasharray:12 10;opacity:0"/>
+    <path id="l7c" d="M783 556 Q 783 450 420 398" style="stroke-dasharray:12 10;opacity:0"/>
+    <path id="l7d" d="M215 840 Q 157 760 157 646" style="opacity:0"/>
+    <path id="l7e" d="M250 840 Q 470 760 470 646" style="opacity:0"/>
+  </svg>
+  <div class="node sm ctr" id="i7a" style="left:157px;top:600px;opacity:0"><span data-ico="srv"></span>Service 1</div>
+  <div class="node sm ctr" id="i7b" style="left:470px;top:600px;opacity:0"><span data-ico="srv"></span>Service 2</div>
+  <div class="node sm ctr" id="i7c" style="left:783px;top:600px;opacity:0"><span data-ico="srv"></span>Service 3</div>
+  <div class="sl-tag amber" id="sil7" style="left:783px;top:668px;transform:translate(-50%,0);font-size:20px">NO HEARTBEAT</div>
+  <div id="hb7"></div>
+  <div class="abs" id="sp7" style="left:0;right:0;top:722px;text-align:center;opacity:0"><span class="sl-tag" style="position:relative;display:inline-block;opacity:1;font-size:18px;color:var(--dim)">TIME SPED UP · NOT TO SCALE</span></div>
+  <div class="card abs" id="tl7" style="top:770px;left:0;right:0;height:320px;padding:22px 30px;opacity:0">
+    <div class="sl-mono" style="font-size:20px;text-align:right">Heartbeats · to scale</div>
+    <div class="abs" style="left:30px;top:102px;font-size:30px;font-weight:700">Service 1</div>
+    <div class="abs" style="left:30px;top:212px;font-size:30px;font-weight:700">Service 3</div>
+    <div class="abs" style="left:220px;right:40px;top:122px;height:3px;background:#26354d"></div>
+    <div class="abs" style="left:220px;right:40px;top:232px;height:3px;background:#26354d"></div>
+    <div class="abs" id="br7a" style="left:250px;width:150px;top:72px;height:16px;border:3px solid var(--green);border-bottom:none;border-radius:6px 6px 0 0;opacity:0">
+      <div class="abs" style="left:0;right:0;top:-38px;text-align:center;font-family:var(--mono);font-size:24px;color:var(--green)">30 s</div></div>
+    <div class="abs" id="br7b" style="left:400px;width:0;top:258px;height:16px;border:3px solid var(--amber);border-top:none;border-radius:0 0 6px 6px;opacity:0"></div>
+    <div class="abs" id="br7t" style="left:400px;width:450px;top:280px;text-align:center;font-family:var(--mono);font-size:24px;color:var(--amber);opacity:0">about 90 s, silent</div>
+    <div id="tk7"></div>
+    <div class="ctr" id="rx7" style="left:850px;top:233px;font-size:50px;font-weight:900;color:var(--red);opacity:0">✕</div>
+    <div class="abs" id="rt7" style="left:790px;top:168px;width:120px;text-align:center;font-family:var(--mono);font-size:18px;color:var(--red);opacity:0">REMOVED</div>
+  </div>
+  <div class="node ctr" id="cl7" style="left:230px;top:890px;opacity:0"><span data-ico="user"></span><span>Client<span class="sub">PICKS A SERVER</span></span></div>
+  <div class="card abs" id="ca7" style="left:470px;top:800px;width:470px;height:180px;padding:20px 26px;opacity:0">
+    <div class="sl-mono" style="font-size:19px">Cached copy of the list</div>
+    <div id="ca7r" style="margin-top:10px;font-family:var(--mono);font-size:28px;line-height:1.5;color:#c8d3e3"><div id="ca7a">Service 1</div><div id="ca7b">Service 2</div></div>
+  </div>
+  <div id="d7"></div>
+  <div class="card good abs" id="q7" style="top:1010px;left:0;right:0;padding:22px 30px;opacity:0">
+    <div class="sl-quote" style="font-size:34px">“can operate reasonably well, even when all of the eureka servers go down”</div>
+  </div>
+</section>
+
+<!-- 8. the cost -->
+<section class="scene" id="s8">
+  <div class="kicker amber abs" style="top:0">The cost</div>
+  <div class="card abs" id="c8a" style="top:66px;left:0;right:0;height:330px;padding:36px 36px 30px 300px;opacity:0">
+    <div class="abs" id="m8a" style="left:30px;top:40px;width:240px;height:250px"></div>
+    <div class="h2" style="font-size:50px">An extra hop to Redis</div>
+    <div class="body" style="font-size:30px;margin-top:12px">Every request that needs the session reads it from Redis, not local memory.</div>
+    <div class="sl-mono" style="font-size:20px;margin-top:14px;color:var(--amber)">Our reading</div>
+  </div>
+  <div class="card abs" id="c8b" style="top:420px;left:0;right:0;height:330px;padding:36px 36px 30px 300px;opacity:0">
+    <div class="abs" id="m8b" style="left:30px;top:40px;width:240px;height:250px"></div>
+    <div class="h2" style="font-size:50px">Redis becomes critical</div>
+    <div class="body" style="font-size:30px;margin-top:12px">Sessions and feeds depend on it.</div>
+    <div class="sl-mono" style="font-size:20px;margin-top:14px;line-height:1.4">Instagram: master-replica pairs, with snapshots</div>
+  </div>
+  <div class="card abs" id="c8c" style="top:774px;left:0;right:0;height:330px;padding:36px 36px 30px 300px;opacity:0">
+    <div class="abs" id="m8c" style="left:30px;top:40px;width:240px;height:250px"></div>
+    <div class="h2" style="font-size:50px">A stale list</div>
+    <div class="body" style="font-size:30px;margin-top:12px">Clients may briefly try a server that's already gone.</div>
+    <div class="sl-mono" style="font-size:20px;margin-top:14px;line-height:1.4">Eureka: removal takes about 90 s</div>
+  </div>
+</section>
+
+<!-- 9. in your interview -->
+<section class="scene" id="s9">
+  <div class="kicker abs" style="top:0">In your interview</div>
+  <div class="abs" id="h9" style="top:56px;left:0;right:0;font-size:50px;font-weight:750;color:var(--amber)">“How do you scale the app tier?”</div>
+  <div class="abs" style="top:150px;left:0;right:0">
+    <div class="card chk" id="k9a"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">Make servers stateless<small>SESSIONS IN REDIS OR A SIGNED TOKEN</small></div></div>
+    <div class="card chk" id="k9b" style="margin-top:28px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">Health checks<small>A LOAD BALANCER DROPS SICK SERVERS</small></div></div>
+    <div class="card chk" id="k9c" style="margin-top:28px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">How servers are found<small>NEW ONES REGISTER · DEAD ONES DROP OFF</small></div></div>
+  </div>
+  <div class="abs" id="dg9" style="left:0;right:0;top:860px;height:300px;opacity:0">
+    <svg class="links" viewBox="0 0 940 300" id="l9"></svg>
+    <div class="node sm ctr" style="left:110px;top:150px"><span data-ico="lb"></span>LB</div>
+    <div class="node sm ctr" id="n9a" style="left:470px;top:45px"><span data-ico="srv"></span>Stateless</div>
+    <div class="node sm ctr" id="n9b" style="left:470px;top:150px"><span data-ico="srv"></span>Stateless</div>
+    <div class="node sm ctr" id="n9c" style="left:470px;top:255px"><span data-ico="srv"></span>Stateless</div>
+    <div class="node sm ctr" style="left:830px;top:150px"><span data-ico="db"></span>Redis</div>
+    <div id="p9"></div>
+  </div>
+</section>
+
+<!-- 10. your turn -->
+<section class="scene" id="s10">
+  <div class="kicker amber abs" style="top:0">Your turn</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Practice question · not from the source</span></div>
+  <div class="sl-phone" id="ph10" style="left:30px;top:90px;width:210px;height:330px">
+    <div class="sl-notch"></div>
+    <div class="sl-feed" style="top:60px"></div><div class="sl-feed" style="top:140px"></div>
+  </div>
+  <div class="sl-tok" id="tk10" style="left:20px;top:440px;opacity:0">SIGNED TOKEN</div>
+  <svg class="links" viewBox="0 0 940 1180" id="l10">
+    <path d="M250 255 Q 450 255 560 140"/><path d="M250 255 L 560 255"/><path d="M250 255 Q 450 255 560 370"/>
+  </svg>
+  <div class="node sm abs" id="n10a" style="left:560px;top:95px"><span data-ico="srv"></span><span>Server<span class="sub">STORES NOTHING</span></span></div>
+  <div class="node sm abs" id="n10b" style="left:560px;top:210px"><span data-ico="srv"></span><span>Server<span class="sub">STORES NOTHING</span></span></div>
+  <div class="node sm abs" id="n10c" style="left:560px;top:325px"><span data-ico="srv"></span><span>Server<span class="sub">STORES NOTHING</span></span></div>
+  <div id="d10"></div>
+  <div class="abs" id="q10" style="top:560px;left:0;right:0;text-align:center;opacity:0"><div class="h1 c-amber" style="font-size:96px">How do you log<br>someone out?</div></div>
+  <div class="ctr" id="x10" style="left:400px;top:445px;font-size:80px;font-weight:900;color:var(--amber);text-shadow:0 0 24px rgba(255,176,32,.6);opacity:0">?</div>
+  <div class="abs" id="cm10" style="top:850px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Comment your answer</span></div>
+  <div class="abs" id="nx10" style="top:980px;left:0;right:0;text-align:center;opacity:0">
+    <div class="sl-mono" style="font-size:22px">Next episode · S2E05</div>
+    <div style="font-size:40px;font-weight:750;margin-top:10px">Rows or documents: how Discord chose</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const T = (id) => R.t(id), TE = (id) => R.t(id, "end"), W = (id, w) => R.w(id, w);
+const SX = [157, 470, 783];
+const ICO = {
+  srv: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  user: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  lb: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5v4M12 11.5L5 17M12 11.5v5.5M12 11.5l7 5.5"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>',
+  db: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  book: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 5.2 3 1.8-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>',
+};
+for (const el of document.querySelectorAll("[data-ico]")) {
+  const svg = ICO[el.dataset.ico];
+  if (el.classList.contains("sl-user")) el.innerHTML = svg;
+  else { const c = el.style.color; el.outerHTML = c ? svg.replace("<svg ", `<svg style="color:${c}" `) : svg; }
+}
+document.querySelectorAll("#av1 svg").forEach((s) => (s.style.color = "var(--cyan)"));
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function fin(el, t, a, d = 0.3) { const p = rp(t, a, a + d); el.style.opacity = p; return p; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.12) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+function bez(P0, P1, P2, p) { const q = 1 - p; return [q * q * P0[0] + 2 * q * p * P1[0] + p * p * P2[0], q * q * P0[1] + 2 * q * p * P1[1] + p * p * P2[1]]; }
+function lin(A, B, p) { return [L(A[0], B[0], p), L(A[1], B[1], p)]; }
+function pool(id, n, cls = "pkt") { const box = $(id); const out = []; for (let i = 0; i < n; i++) { const d = document.createElement("div"); d.className = cls; box.appendChild(d); out.push(d); } return out; }
+const ph = (t, P, off = 0) => ((((t / P) + off) % 1) + 1) % 1;
+const COLS = ["#3fd2ff", "#a98bff", "#ffb020", "#2fe0c0", "#ff8ad8", "#c6f36b"];
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+function sess(box) {
+  return COLS.map((c) => { const d = document.createElement("div"); d.className = "sl-sess"; d.style.borderColor = c; d.style.background = rgba(c, 0.12);
+    d.innerHTML = `<i style="background:${c}"></i>SESS`; $(box).appendChild(d); return d; });
+}
+function dot(d, c) { d.style.background = c; d.style.boxShadow = `0 0 14px ${c}`; }
+// scene windows overlap across the pause between lines, so scenes crossfade instead of blinking
+const FROM = (id) => R.t(id) - 0.1, TO = (id) => R.t(id);
+
+window.EPISODE = {
+  code: "S2E03",
+  asof: "Dec 2011 (Instagram), 17 Dec 2026 (Eureka wiki)",
+  source: "Instagram Engineering, “What Powers Instagram”, 2 Dec 2011; Netflix, “Eureka at a glance”.",
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], [R.w("slip", "until") - 0.3, "problem"], [R.t("name") - 0.35, "fix"],
+          [R.t("ig") - 0.2, "neutral"], [R.t("come") - 0.2, "problem"], [R.t("eureka") - 0.3, "fix"], [R.t("cost") - 0.2, "amber"],
+          [R.t("intv") - 0.2, "neutral"], [R.t("turn") - 0.2, "amber"]],
+  poster: R.t("store", "end") - 0.1,
+  // scenes crossfade: each scene's top row (kicker + tag) leaves just before the cut and arrives just after it
+  update: (t) => {
+    const cuts = [["#s1", null, "ask"], ["#s2", "ask", "glue"], ["#s3", "glue", "name"], ["#s4", "name", "ig"], ["#s5", "ig", "come"],
+                  ["#s6", "come", "eureka"], ["#s7", "eureka", "cost"], ["#s8", "cost", "intv"], ["#s9", "intv", "turn"], ["#s10", "turn", null]];
+    for (const [sel, a, b] of cuts) {
+      const o = (a ? rp(t, R.t(a) + 0.1, R.t(a) + 0.35) : 1) * (b ? 1 - rp(t, R.t(b) - 0.3, R.t(b) - 0.08) : 1);
+      document.querySelectorAll(`${sel} > .kicker:not(#kk2a):not(#kk2b), ${sel} > .abs[style*="top:-4px"]:not(#kk2c)`).forEach((el) => (el.style.opacity = o));
+      if (sel === "#s2") {
+        const u = R.w("slip", "until") - 0.2, sw = rp(t, u, u + 0.3);
+        $("kk2a").style.opacity = o * (1 - sw); $("kk2b").style.opacity = o * sw; $("kk2c").style.opacity = o * sw;
+      }
+    }
+  },
+};
+
+// ---------- 1. hook ----------
+const s1 = ["s1a", "s1b", "s1c"].map($), k1 = ["k1a", "k1b", "k1c"].map($), l1 = ["l1a", "l1b", "l1c"].map($);
+const p1 = pool("p1", 8);
+const TAPS = [0, 2, 1, 0, 1, 2, 0, 2, 1, 2, 0, 1];
+R.scene("#s1", { from: 0, to: TO("ask"), fadeIn: 0.2, update: (t) => {
+  R.enter($("ph1"), t, 0.15, 0.4, 30);
+  const lg = W("hook", "logged");
+  const pl = rp(t, lg - 0.05, lg + 0.3, E.back);
+  $("li1").style.opacity = cl((t - lg + 0.05) / 0.12); $("li1").style.transform = `scale(${L(0.7, 1, pl)})`;
+  // the servers wait below the phone from the start
+  s1.forEach((el, i) => popc(el, t, 0.5 + i * 0.08));
+  $("l1").style.opacity = 0.6 * rp(t, 0.5, 0.9);
+  // taps: the first three land as "taps", "land", "different" are said, then every 0.55 s
+  const t0 = W("hook", "taps") - 0.45, t1 = W("hook", "land") - 0.45, t2 = W("hook", "different") - 0.45;
+  const starts = [t0, t1, t2]; for (let k = 3; k < TAPS.length; k++) starts.push(t2 + (k - 2) * 0.55);
+  const known = [false, false, false];
+  let ripple = 0;
+  starts.forEach((st, k) => {
+    const s = TAPS[k], arr = st + 0.5;
+    if (t >= arr) known[s] = true;
+    const r = rp(t, st - 0.15, st + 0.25); if (t >= st - 0.15 && t < st + 0.35) ripple = Math.max(ripple, 1 - r);
+    const d = p1[k % p1.length];
+    if (t >= st && t < arr + 0.15) {
+      const P = R.along(l1[s], rp(t, st, arr, E.inOut)); at(d, P.x, P.y); d.style.opacity = t < arr ? 1 : 1 - (t - arr) / 0.15;
+      d.dataset.k = k;
+    } else if (+d.dataset.k === k) d.style.opacity = 0;
+    s1[s].classList.toggle("sl-hit", t >= arr && t < arr + 0.3);
+  });
+  p1.forEach((d) => { const k = +d.dataset.k; if (isNaN(k)) { d.style.opacity = 0; return; } const st = starts[k]; if (!(t >= st && t < st + 0.65)) d.style.opacity = 0; });
+  $("rp1").style.opacity = ripple; $("rp1").style.transform = `scale(${L(1.2, 0.4, ripple)})`;
+  k1.forEach((el, i) => { const first = starts[TAPS.indexOf(i)] + 0.5; const p = rp(t, first, first + 0.3, E.back); el.style.opacity = cl((t - first) / 0.12); el.style.transform = `translate(-50%,0) scale(${L(0.7, 1, p)})`; });
+  R.enter($("q1"), t, W("hook", "None") - 0.1, 0.4);
+}});
+
+// ---------- 2. interview, sticky sessions, the break ----------
+const s2 = ["s2a", "s2b", "s2c"].map($);
+const c2 = sess("c2");
+const p2 = pool("p2", 10);
+// user i keeps a session on server i % 3; two cards under each server
+const C2POS = COLS.map((_, i) => [SX[i % 3] + (i < 3 ? -55 : 55), 900]);
+R.scene("#s2", { from: FROM("ask"), to: TO("glue"), update: (t) => {
+  R.type($("q2"), "How do you scale the app tier?", rp(t, T("ask"), TE("ask") - 0.3, E.lin));
+  R.enter($("you2"), t, T("you") - 0.1, 0.35);
+  const A = "Keep each session in one server.", B = "Send the user back there.";
+  const ty = rp(t, T("you") + 0.25, TE("you") - 0.15, E.lin), na = A.length / (A.length + B.length);
+  R.type($("a2a"), A, cl(ty / na), true); R.type($("a2b"), B, cl((ty - na) / (1 - na)), true);
+  if (ty < na) $("a2b").textContent = "";
+  // the diagram arrives with the question, so the lower half is never empty
+  const d0 = T("ask") + 0.3;
+  popc($("lb2"), t, d0);
+  s2.forEach((el, i) => popc(el, t, d0 + 0.15 + i * 0.07));
+  $("l2").style.opacity = 0.7 * rp(t, d0 + 0.1, d0 + 0.5);
+  // each user's session lands in one server's memory as "session" is said
+  const se = W("you", "session");
+  c2.forEach((d, i) => {
+    const a = se - 0.1 + i * 0.08, p = rp(t, a, a + 0.45, E.out);
+    const [x, y] = lin([470, 640], C2POS[i], p);
+    let o = cl((t - a) / 0.1), fall = 0, rot = 0;
+    const dies = W("slip", "dies.");
+    if (i % 3 === 1) { fall = rp(t, dies + 0.15, dies + 0.85, E.in); rot = fall * (i === 1 ? -35 : 30); o *= 1 - fall; }
+    at(d, x, y + fall * 160); d.style.opacity = o; d.style.transform = `rotate(${rot}deg)`;
+  });
+  $("lb2s").textContent = t >= W("slip", "Sticky") - 0.1 ? "STICKY" : "SENDS YOU BACK";
+  // requests: user k always goes back to server k % 3
+  const r0 = W("you", "send") - 0.2, dies = W("slip", "dies.");
+  p2.forEach((d, j) => {
+    const P = 0.5 * p2.length, local = t - r0;
+    const n = Math.floor((local - j * 0.5) / P) * p2.length + j;
+    const st = r0 + n * 0.5, k = ((n % 6) + 6) % 6, s = k % 3;
+    if (local < j * 0.5) { d.style.opacity = 0; return; }
+    const pp = rp(t, st, st + 0.55, E.inOut);
+    const P0 = [470, 640], P1 = [SX[s], 678], P2 = [SX[s], 764];
+    const dead = s === 1 && st + 0.55 > dies;
+    let [x, y] = bez(P0, P1, P2, pp), o = t < st + 0.55 ? 1 : 1 - rp(t, st + 0.55, st + 0.8);
+    if (dead && t > st + 0.55) { const b = rp(t, st + 0.55, st + 0.9, E.out); [x, y] = bez(P0, P1, P2, 1 - 0.35 * b); }
+    at(d, x, y); d.style.opacity = o; dot(d, dead && t > st + 0.45 ? "#ff4d5e" : COLS[k]);
+  });
+  s2.forEach((el, i) => {
+    let hit = false;
+    for (let n = 0; n < 200; n++) { const st = r0 + n * 0.5; if (st > t) break; if (n % 3 === i && t >= st + 0.55 && t < st + 0.8) hit = true; }
+    el.classList.toggle("sl-hit", hit && !(i === 1 && t >= dies));
+  });
+  R.enter($("t2"), t, W("slip", "Sticky") - 0.1, 0.35);
+  $("t2").style.opacity = parseFloat($("t2").style.opacity) * (1 - rp(t, dies - 0.1, dies + 0.2));
+  // "until": the answer is struck through; "dies": B goes down, its sessions fall away
+  const u = W("slip", "until");
+  $("you2").style.borderColor = t >= u ? "rgba(255,77,94,.85)" : "";
+  [["x2a", "a2a"], ["x2b", "a2b"]].forEach(([x, a], i) => { $(x).style.width = $(a).offsetWidth + 16 + "px"; strike($(x), t, u + i * 0.18, 0.3); });
+  s2[1].classList.toggle("bad", t >= dies);
+  strike($("x2s"), t, dies, 0.3);
+  flash($("dn2"), t, dies + 0.1);
+  flash($("lg2"), t, dies + 0.7);
+  const lo = W("slip", "logged");
+  const ps = rp(t, lo, lo + 0.4, E.back);
+  $("st2").style.opacity = cl((t - lo) / 0.15); $("st2").style.transform = `rotate(-4deg) scale(${L(1.4, 1, ps)})`;
+}});
+
+// ---------- 3. users glued to servers ----------
+const UX3 = [60, 190, 320, 450, 580, 740, 880], US3 = [0, 0, 0, 0, 0, 1, 2];
+UX3.forEach((x, i) => { const u = document.createElement("div"); u.className = "sl-user"; u.innerHTML = ICO.user; u.querySelector("svg").style.color = COLS[i % 6]; at(u, x, 300); $("u3").appendChild(u); });
+$("l3").innerHTML = UX3.map((x, i) => `<path d="M${x} 332 Q ${x} 500 ${SX[US3[i]]} 652" style="stroke:${rgba(COLS[i % 6], 0.55)};stroke-width:5;stroke-dasharray:4 9;stroke-linecap:round"/>`).join("");
+const u3 = [...document.querySelectorAll("#u3 .sl-user")];
+const d3 = pool("u3", 7);
+const m3 = ["m3a", "m3b", "m3c"].map((id) => $(id).querySelector("i"));
+R.scene("#s3", { from: FROM("glue"), to: TO("name"), update: (t) => {
+  const t0 = T("glue");
+  R.enter($("h3"), t, t0 - 0.05, 0.35, 20);
+  u3.forEach((u, i) => { const p = rp(t, t0 + i * 0.05, t0 + 0.3 + i * 0.05, E.back); u.style.opacity = cl((t - t0 - i * 0.05) / 0.12); u.style.transform = `scale(${L(0.6, 1, p)})`; });
+  $("l3").style.opacity = rp(t, W("glue", "glued") - 0.1, W("glue", "glued") + 0.3);
+  // each user's requests run down its own glued line, always to the same server
+  const paths = [...$("l3").querySelectorAll("path")];
+  d3.forEach((d, i) => {
+    const p = ph(t - t0, 0.9, i * 0.13);
+    const P = R.along(paths[i], p); at(d, P.x, P.y); d.style.opacity = t > W("glue", "glued") ? (p < 0.92 ? 1 : 0) : 0; dot(d, COLS[i % 6]);
+  });
+  const lo = W("glue", "Load");
+  fin($("ml3"), t, lo - 0.2, 0.3);
+  const f = rp(t, lo - 0.2, W("glue", "even") + 0.2, E.inOut);
+  [[m3[0], 0.95], [m3[1], 0.2], [m3[2], 0.2]].forEach(([el, v], i) => { el.style.width = (v * f * 100) + "%"; el.style.background = i === 0 && f > 0.7 ? "var(--red)" : i === 0 ? "var(--amber)" : "var(--green)"; });
+  $("s3a").classList.toggle("bad", f > 0.7);
+  $("s3a").style.transform = `translate(calc(-50% + ${f > 0.7 ? Math.sin(t * 55) * 3 : 0}px), -50%)`;
+  R.enter($("t3a"), t, W("glue", "even") - 0.1, 0.35);
+  }});
+
+// ---------- 4. the fix: state in one shared store ----------
+const s4 = ["s4a", "s4b", "s4c"].map($);
+const c4 = sess("c4");
+const SLOT4 = COLS.map((_, i) => [470 - 255 + i * 102, 990]);
+const p4 = pool("p4", 6), f4 = pool("p4", 6);
+R.scene("#s4", { from: FROM("name"), to: TO("ig"), update: (t) => {
+  const t0 = T("name");
+  const fx = Math.min(W("name", "fix"), t0 + 0.15);
+  const pr = rp(t, fx - 0.15, fx + 0.3, E.back);
+  $("rv4").style.opacity = cl((t - fx + 0.15) / 0.15); $("rv4").style.transform = `scale(${L(0.88, 1, pr)})`;
+  popc($("lb4"), t, t0 + 0.1);
+  s4.forEach((el, i) => popc(el, t, t0 + 0.2 + i * 0.07));
+  $("l4").style.opacity = 0.7 * rp(t, t0 + 0.2, t0 + 0.6);
+  fin($("st4"), t, W("name", "somewhere") - 0.3, 0.3);
+  // the sessions leave the servers and move into the shared store
+  const mv = W("name", "somewhere") - 0.1;
+  c4.forEach((d, i) => {
+    const a = t0 + 0.3 + i * 0.05, from = [SX[i % 3] + (i < 3 ? -55 : 55), 668];
+    const m = rp(t, mv + i * 0.08, mv + 0.6 + i * 0.08, E.inOut);
+    const [x, y] = lin(from, SLOT4[i], m);
+    at(d, x, y); d.style.opacity = cl((t - a) / 0.15);
+  });
+  const nk = W("store", "nothing");
+  ["sb4a", "sb4b", "sb4c"].forEach((id) => ($(id).textContent = t >= nk - 0.1 ? "KEEPS NOTHING" : "\u00a0"));
+  $("st4").classList.toggle("on", t >= W("store", "shared") - 0.1);
+  // requests: any server; each reads the session from the store and back
+  const r0 = T("store") + 0.1, kill = W("store", "Any") + 0.15;
+  const alive = (n, st) => (st >= kill ? [0, 2][n % 2] : n % 3);
+  p4.forEach((d, j) => {
+    const local = t - r0; if (local < 0) { d.style.opacity = 0; f4[j].style.opacity = 0; return; }
+    const n = Math.floor((local - j * 0.45) / (0.45 * p4.length)) * p4.length + j;
+    if (local < j * 0.45) { d.style.opacity = 0; f4[j].style.opacity = 0; return; }
+    const st = r0 + n * 0.45, k = ((n % 6) + 6) % 6, s = alive(n, st);
+    const P0 = [470, 418], P1 = [SX[s], 450], P2 = [SX[s], 548];
+    let x, y, o = 1;
+    if (t < st + 0.45) [x, y] = bez(P0, P1, P2, rp(t, st, st + 0.45, E.inOut));
+    else { [x, y] = P2; o = 1 - rp(t, st + 1.2, st + 1.35); }
+    at(d, x, y); d.style.opacity = o; dot(d, COLS[k]);
+    // the fetch: a small dot to the store and back
+    const fd = f4[j], g = [SX[s], 652], h = [L(SX[s], 470, 0.6), 840];
+    if (t >= st + 0.45 && t < st + 1.25) {
+      const q = rp(t, st + 0.45, st + 1.25, E.lin), [fx2, fy2] = q < 0.5 ? lin(g, h, q * 2) : lin(h, g, (q - 0.5) * 2);
+      at(fd, fx2, fy2); fd.style.opacity = 1; dot(fd, COLS[k]); fd.style.width = fd.style.height = "14px"; fd.style.margin = "-7px 0 0 -7px";
+    } else fd.style.opacity = 0;
+  });
+  // the store lights the session being read
+  c4.forEach((d, i) => { let on = false; for (let n = 0; n < 300; n++) { const st = r0 + n * 0.45; if (st > t) break; if (n % 6 === i && t > st + 0.75 && t < st + 1.0) on = true; } d.style.boxShadow = on ? `0 0 18px ${COLS[i]}` : "none"; });
+  s4[1].classList.toggle("bad", t >= kill);
+  strike($("x4"), t, kill, 0.3);
+  flash($("dn4"), t, kill + 0.1);
+  R.enter($("t4"), t, kill, 0.35);
+}});
+
+// ---------- 5. Instagram, 2011 ----------
+const tiles5 = [];
+for (let i = 0; i < 25; i++) { const d = document.createElement("div"); d.className = "sl-tile"; at(d, (i % 5) * 64, Math.floor(i / 5) * 46); $("g5").appendChild(d); tiles5.push(d); }
+const p5 = pool("p5", 8);
+R.scene("#s5", { from: FROM("ig"), to: TO("come"), update: (t) => {
+  const t0 = T("ig");
+  R.enter($("c5"), t, t0 - 0.05, 0.4);
+  const ju = W("ig", "just"), ov = W("ig", "over");
+  R.enter($("jf5"), t, W("ig", "grew") - 0.1, 0.3, 14);
+  strike($("x5"), t, ov, 0.3);
+  $("jf5").style.opacity = parseFloat($("jf5").style.opacity) * (1 - 0.5 * rp(t, ov, ov + 0.3));
+  const po = rp(t, ov - 0.05, ov + 0.35, E.back);
+  $("o5").style.opacity = cl((t - ov + 0.05) / 0.12); $("o5").style.transform = `scale(${L(0.85, 1, po)})`; $("o5").style.transformOrigin = "left center";
+  // a picture of the number, not a counter: three tiles for "a few", then all 25 and a "+"
+  tiles5.forEach((d, i) => d.classList.toggle("on", i < 3 ? t >= ju : t >= ov + (i - 3) * 0.03));
+  fin($("pl5"), t, ov + 0.75, 0.2);
+  // the request path: Nginx (behind ELB) -> Django app servers -> Redis for the session
+  popc($("n5a"), t, t0 + 0.2); popc($("n5b"), t, t0 + 0.3);
+  $("l5").style.opacity = 0.7 * rp(t, t0 + 0.3, t0 + 0.6);
+  fin($("hc5"), t, t0 + 0.9, 0.35);
+  const rd = W("easy", "Redis.");
+  popc($("n5c"), t, W("easy", "Sessions") - 0.2);
+  $("n5c").classList.toggle("sl-ghost", t < rd - 0.15);
+  $("n5c").style.borderColor = t >= rd - 0.15 ? "var(--green)" : ""; $("n5c").style.boxShadow = t >= rd - 0.15 ? "0 0 30px rgba(61,220,132,.3)" : "";
+  fin($("rd5"), t, rd - 0.1, 0.35);
+  $("l5r").style.opacity = rp(t, W("easy", "Sessions") - 0.2, W("easy", "Sessions") + 0.2);
+  R.enter($("q5"), t, W("easy", "Easy,") - 0.1, 0.4);
+  p5.forEach((d, i) => {
+    const p = ph(t - t0, 1.6, i / 8);
+    const toRedis = t > rd - 0.15;
+    let x, y = 580, o = 1;
+    if (p < 0.35) x = L(215, 370, p / 0.35);
+    else if (p < 0.42) { x = 470; o = 0; }
+    else if (toRedis && p < 0.7) x = L(570, 715, (p - 0.42) / 0.28);
+    else if (toRedis) x = L(715, 570, (p - 0.7) / 0.3);
+    else { x = 470; o = 0; }
+    at(d, x, y + (p >= 0.7 && toRedis ? 14 : 0)); d.style.opacity = t > t0 + 0.4 ? o : 0; dot(d, p >= 0.7 ? "#3ddc84" : "#3fd2ff");
+  });
+}});
+
+// ---------- 6. servers come and go ----------
+const SLOT6 = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) SLOT6.push([445 + c * 168, 290 + r * 118]);
+const NAMES6 = ["a", "b", "c", "d", "e", "", "f", "", "g", "", "", ""];
+const pool6 = SLOT6.map(([x, y], i) => { const d = document.createElement("div"); d.className = "sl-ptile" + (i === 6 || i === 8 ? " new" : ""); d.innerHTML = ICO.srv + (NAMES6[i] || "·"); at(d, x, y); $("pool6").appendChild(d); return d; });
+R.scene("#s6", { from: FROM("come"), to: TO("eureka"), update: (t) => {
+  const t0 = T("come"), co = W("come", "come"), go = W("come", "go.");
+  R.enter($("q6"), t, t0 - 0.05, 0.35, 20);
+  R.enter($("fl6"), t, t0 + 0.1, 0.35, 20);
+  fin($("pt6"), t, t0 + 0.1, 0.3);
+  pool6.forEach((d, i) => {
+    let on;
+    if (i < 5) on = t >= t0 + 0.15 + i * 0.05 && !((i === 0 || i === 2) && t >= go + (i === 0 ? 0 : 0.15));
+    else if (i === 6 || i === 8) on = t >= co + (i === 8 ? 0.15 : 0);
+    else { const n = Math.floor((t - go - 0.5) / 0.45); on = t > go + 0.5 && R.rand(n * 13 + i) > 0.5; }
+    const tgt = on ? 1 : 0;
+    d.style.opacity = tgt; d.style.transform = `scale(${on ? 1 : 0.6})`;
+  });
+  strike($("x6a"), t, go + 0.1, 0.3); strike($("x6c"), t, go + 0.25, 0.3);
+  fin($("nl6"), t, co + 0.4, 0.3);
+  R.enter($("t6"), t, go + 0.45, 0.3, 10);
+  R.enter($("w6"), t, W("come", "Who") - 0.1, 0.35);
+}});
+
+// ---------- 7. Eureka ----------
+const i7 = ["i7a", "i7b", "i7c"].map($), r7 = ["r7a", "r7b", "r7c"].map($), l7 = ["l7a", "l7b", "l7c"].map($);
+const hearts = []; for (let i = 0; i < 6; i++) { const h = document.createElement("div"); h.className = "sl-heart"; h.innerHTML = ICO.heart; $("hb7").appendChild(h); hearts.push(h); }
+const reg7 = pool("hb7", 3);
+const tk7 = [];
+[250, 400, 550, 700, 850].forEach((x) => [0, 1].forEach((row) => {
+  if (row === 1 && x === 850) return;
+  const miss = row === 1 && x > 400;
+  const el = document.createElement("div"); el.className = "abs";
+  el.style.cssText = `left:${x - 17}px;top:${(row ? 233 : 123) - 17}px;width:34px;height:34px;color:${miss ? "var(--amber)" : "var(--green)"}`;
+  el.innerHTML = miss ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 5.2 3 1.8-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>' : ICO.heart;
+  $("tk7").appendChild(el); tk7.push({ el, x, row, miss });
+}));
+const d7 = pool("d7", 4);
+R.scene("#s7", { from: FROM("eureka"), to: TO("cost"), update: (t) => {
+  const t0 = T("eureka");
+  const pr = rp(t, t0 - 0.05, t0 + 0.35, E.back);
+  $("rg7").style.opacity = cl((t - t0 + 0.05) / 0.15); $("rg7").style.transform = `scale(${L(0.9, 1, pr)})`;
+  const ea = W("eureka", "each"), rg = W("eureka", "registers,"), hb = W("eureka", "heartbeat"), th = W("eureka", "30");
+  i7.forEach((el, i) => popc(el, t, ea - 0.15 + i * 0.1));
+  // register: each service sends one dot up; its row appears when it arrives
+  const regAt = [0, 1, 2].map((i) => rg - 0.2 + i * 0.18);
+  reg7.forEach((d, i) => {
+    const a = regAt[i], p = rp(t, a, a + 0.5, E.inOut);
+    if (t >= a && t < a + 0.5) { const P = R.along(l7[i], p); at(d, P.x, P.y); d.style.opacity = 1; dot(d, "#3fd2ff"); } else d.style.opacity = 0;
+  });
+  l7.forEach((el, i) => (el.style.opacity = 0.8 * rp(t, regAt[i] - 0.1, regAt[i] + 0.1) * (i === 2 ? 1 - rp(t, W("gone", "removed"), W("gone", "removed") + 0.4) : 1)));
+  fin($("ru7a"), t, rg - 0.2, 0.3);
+  // heartbeats (time sped up): a heart runs up each line on a short cycle; service 3 stops at "Stop"
+  const stop = W("gone", "Stop") - 0.1, rm = W("gone", "removed");
+  fin($("ru7b"), t, hb - 0.1, 0.3);
+  fin($("sp7"), t, th - 0.2, 0.3);
+  const beatOn = [0, 1, 2].map((i) => (row) => row);
+  hearts.forEach((h, j) => {
+    const i = j % 3, p = ph(t - hb, 1.1, i * 0.33 + (j >= 3 ? 0.5 : 0));
+    const st = t - p * 1.1;
+    const live = t > hb && !(i === 2 && st > stop);
+    if (live && p < 0.6) { const P = R.along(l7[i], p / 0.6); at(h, P.x, P.y); h.style.opacity = 1; } else h.style.opacity = 0;
+  });
+  r7.forEach((el, i) => {
+    el.style.opacity = rp(t, regAt[i] + 0.45, regAt[i] + 0.6) * (i === 2 ? 1 - rp(t, rm + 0.4, rm + 0.8) : 1);
+    let beat = false; if (t > hb) { const p = ph(t - hb, 1.1, i * 0.33); if (p > 0.6 && p < 0.8 && !(i === 2 && t - p * 1.1 > stop)) beat = true; const p2 = ph(t - hb, 1.1, i * 0.33 + 0.5); if (p2 > 0.6 && p2 < 0.8 && !(i === 2 && t - p2 * 1.1 > stop)) beat = true; }
+    el.style.background = beat ? "rgba(61,220,132,.14)" : i === 2 && t > stop ? "rgba(255,176,32,.12)" : "";
+    el.querySelector("svg").style.color = i === 2 && t > stop ? "var(--amber)" : "";
+    el.querySelector("svg").style.transform = beat ? "scale(1.25)" : "";
+  });
+  // service 3 goes silent; its row waits ("about 90 s") and is removed
+  $("b7").style.width = (rp(t, stop, rm, E.lin) * 100) + "%";
+  $("r7c").querySelector(".sl-rbar").style.opacity = rp(t, stop, stop + 0.2);
+  strike($("x7c"), t, rm, 0.3);
+  i7[2].classList.toggle("sl-ghost", t > stop + 0.3);
+  i7[2].style.opacity = t > stop + 0.3 ? 0.5 * (1 - rp(t, rm + 0.3, rm + 0.9)) : i7[2].style.opacity;
+  flash($("sil7"), t, stop + 0.3, rm + 0.6);
+  fin($("ru7c"), t, stop + 0.2, 0.3);
+  // the same timings to scale: a heart every 30 s; service 3 goes silent and is removed about 90 s after its last one
+  fin($("tl7"), t, W("eureka", "each") - 0.1, 0.35);
+  $("tl7").style.opacity = parseFloat($("tl7").style.opacity) * (1 - rp(t, T("cache") - 0.35, T("cache") - 0.05));
+  const sec = W("eureka", "seconds.");
+  const px = t < sec ? L(250, 400, rp(t, hb, sec, E.lin)) : L(400, 850, rp(t, sec, rm, E.lin));
+  tk7.forEach(({ el, x, row, miss }) => {
+    const a = (x <= 400 ? L(hb, sec, (x - 250) / 150) : L(sec, rm, (x - 400) / 450)) - 0.02;
+    const p = rp(t, a, a + 0.3, E.back);
+    el.style.opacity = cl((t - a) / 0.1) * (miss ? 0.9 : 1); el.style.transform = `scale(${L(0.5, 1, p)})`;
+  });
+  fin($("br7a"), t, th - 0.1, 0.3);
+  $("br7b").style.opacity = t >= stop ? 1 : 0; $("br7b").style.width = Math.max(0, px - 400) + "px";
+  fin($("br7t"), t, stop + 0.2, 0.3);
+  const rx = rp(t, rm - 0.05, rm + 0.3, E.back);
+  $("rx7").style.opacity = cl((t - rm + 0.05) / 0.1); $("rx7").style.transform = `translate(-50%,-50%) scale(${L(1.6, 1, rx)})`;
+  fin($("rt7"), t, rm, 0.25);
+  // the client keeps its own copy of the list and picks a server itself
+  const ca = W("cache", "cache"), wk = W("cache", "work"), ev = W("cache", "every");
+  popc($("cl7"), t, T("cache") - 0.1);
+  R.enter($("ca7"), t, ca - 0.15, 0.35, 16);
+  $("l7d").style.opacity = 0.7 * rp(t, wk - 0.3, wk); $("l7e").style.opacity = 0.7 * rp(t, wk - 0.3, wk);
+  d7.forEach((d, i) => {
+    const p = ph(t - wk, 1.0, i / 4), path = i % 2 ? $("l7e") : $("l7d");
+    if (t > wk - 0.2 && p < 0.8) { const P = R.along(path, p / 0.8); at(d, P.x, P.y); d.style.opacity = 1; dot(d, t > ev ? "#3ddc84" : "#3fd2ff"); } else d.style.opacity = 0;
+  });
+  i7.slice(0, 2).forEach((el, i) => { let on = false; for (let k = i; k < 4; k += 2) { const p = ph(t - wk, 1.0, k / 4); if (t > wk && p > 0.75 && p < 0.95) on = true; } el.classList.toggle("sl-hit", on); });
+  // every Eureka server down: the registry goes red, the client keeps going
+  $("rg7").classList.toggle("down", t >= ev);
+  strike($("x7"), t, ev, 0.3);
+  hearts.forEach((h) => { if (t >= ev) h.style.opacity = 0; });
+  flash($("dn7"), t, ev + 0.1);
+  $("rg7").style.opacity = parseFloat($("rg7").style.opacity) * (1 - 0.45 * rp(t, ev, ev + 0.4));
+  R.enter($("q7"), t, W("cache", "reasonably") - 0.15, 0.4);
+}});
+
+// ---------- 8. the cost ----------
+$("m8a").innerHTML = `<div class="node sm ctr" style="left:60px;top:125px;padding:12px 16px"><span>${ICO.srv}</span></div>
+  <div class="node sm ctr" style="left:190px;top:125px;padding:12px 16px;border-color:var(--amber)"><span>${ICO.db}</span></div>
+  <div class="abs sl-mono" style="left:0;top:180px;width:120px;text-align:center;font-size:16px">APP</div>
+  <div class="abs sl-mono" style="left:130px;top:180px;width:120px;text-align:center;font-size:16px">REDIS</div>
+  <div class="abs sl-tag amber" id="hop8" style="left:125px;top:40px;transform:translate(-50%,0);font-size:16px">+1 HOP</div>`;
+$("m8a").querySelectorAll(".ico")[1].style.color = "var(--amber)";
+const cyl = (x, y, lbl, c) => `<div class="abs" style="left:${x}px;top:${y}px;width:96px;text-align:center"><svg viewBox="0 0 24 24" style="width:84px;height:84px;color:${c}" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><div class="sl-mono" style="font-size:14px;margin-top:4px">${lbl}</div></div>`;
+$("m8b").innerHTML = cyl(0, 20, "MASTER", "#3fd2ff") + cyl(140, 20, "REPLICA", "#3fd2ff") + '<div id="sn8"></div>';
+const snaps = []; for (let i = 0; i < 4; i++) { const s = document.createElement("div"); s.className = "sl-snap"; at(s, 20 + i * 52, 190); $("sn8").appendChild(s); snaps.push(s); }
+$("m8c").innerHTML = `<div class="node sm ctr" style="left:40px;top:125px;padding:12px 14px"><span>${ICO.user}</span></div>
+  <div class="node sm ctr sl-ghost" id="gh8" style="left:200px;top:55px;padding:12px 14px"><span>${ICO.srv}</span></div>
+  <div class="node sm ctr" id="lv8" style="left:200px;top:200px;padding:12px 14px"><span>${ICO.srv}</span></div>
+  <div class="ctr c-red" id="xx8" style="left:200px;top:55px;font-size:60px;font-weight:900;opacity:0">✕</div>
+  <div class="abs sl-mono" style="left:150px;top:-2px;width:100px;text-align:center;font-size:14px">GONE</div>`;
+const p8 = pool("m8a", 1), q8 = pool("m8b", 1), r8 = pool("m8c", 1);
+R.scene("#s8", { from: FROM("cost"), to: TO("intv"), update: (t) => {
+  R.enter($("c8a"), t, T("cost") - 0.05, 0.4);
+  // two cards sit centred in the band until the third arrives, then slide up to make room
+  const up = rp(t, T("stale") - 0.5, T("stale") - 0.05, E.inOut);
+  $("c8a").style.top = L(246, 66, up) + "px"; $("c8b").style.top = L(600, 420, up) + "px";
+  // the extra hop: app -> Redis -> app, on a loop
+  const h = W("cost", "extra"), p = ph(t - h, 1.0);
+  const [x, y] = p < 0.5 ? lin([100, 125], [150, 125], p * 2) : lin([150, 135], [100, 135], (p - 0.5) * 2);
+  at(p8[0], x, y); p8[0].style.opacity = t > h - 0.1 ? 1 : 0; dot(p8[0], "#ffb020");
+  fin($("hop8"), t, W("cost", "hop") - 0.1, 0.25);
+  R.enter($("c8b"), t, W("cost", "And") - 0.2, 0.4);
+  // master copies to replica; snapshots stack up
+  const mr = W("cost", "master-replica"), cp = ph(t - W("cost", "And"), 0.9);
+  at(q8[0], L(80, 160, cp), 62); q8[0].style.opacity = t > W("cost", "And") ? 1 : 0; dot(q8[0], "#3fd2ff");
+  snaps.forEach((s, i) => { const a = mr + i * 0.25; const pp = rp(t, a, a + 0.25, E.back); s.style.opacity = cl((t - a) / 0.1); s.style.transform = `scale(${L(0.5, 1, pp)})`; });
+  R.enter($("c8c"), t, T("stale") - 0.05, 0.4);
+  // a stale try: the client goes to the gone server, fails, then to a live one
+  const s0 = T("stale") + 0.1, sp = ph(t - s0, 1.8);
+  let sx, sy, col = "#3fd2ff";
+  if (sp < 0.3) [sx, sy] = lin([70, 115], [175, 65], sp / 0.3);
+  else if (sp < 0.45) { [sx, sy] = lin([175, 65], [110, 105], (sp - 0.3) / 0.15); col = "#ff4d5e"; }
+  else if (sp < 0.75) [sx, sy] = lin([70, 135], [175, 195], (sp - 0.45) / 0.3);
+  else { [sx, sy] = [185, 200]; col = "#3ddc84"; }
+  at(r8[0], sx, sy); r8[0].style.opacity = t > s0 ? (sp > 0.9 ? 0 : 1) : 0; dot(r8[0], col);
+  $("xx8").style.opacity = t > s0 && sp > 0.28 && sp < 0.6 ? 1 : 0;
+  $("lv8").classList.toggle("good", t > s0 && sp > 0.72 && sp < 0.95);
+}});
+
+// ---------- 9. in your interview ----------
+$("l9").innerHTML = [45, 150, 255].map((y) => `<path d="M160 150 Q 300 ${y} 400 ${y}"/><path d="M545 ${y} Q 660 ${y} 770 150"/>`).join("");
+const p9 = pool("p9", 6);
+R.scene("#s9", { from: FROM("intv"), to: TO("turn"), update: (t) => {
+  const t0 = T("intv");
+  R.enter($("h9"), t, t0 - 0.05, 0.35, 16);
+  const items = [["k9a", W("intv", "stateless")], ["k9b", W("intv", "health")], ["k9c", W("intv", "how")]];
+  items.forEach(([id, a], i) => { R.enter($(id), t, i === 0 ? t0 : a - 0.3, 0.35); $(id).classList.toggle("done", t >= a + 0.2); });
+  fin($("dg9"), t, t0 + 0.3, 0.4);
+  const paths = [...$("l9").querySelectorAll("path")];
+  p9.forEach((d, i) => {
+    const p = ph(t - t0, 1.5, i / 6), k = i % 3;
+    let P, o = 1;
+    if (p < 0.4) P = R.along(paths[k * 2], p / 0.4);
+    else if (p < 0.5) { P = { x: 470, y: [45, 150, 255][k] }; o = 0; }
+    else P = R.along(paths[k * 2 + 1], (p - 0.5) / 0.5);
+    at(d, P.x, P.y); d.style.opacity = t > t0 + 0.5 ? o : 0; dot(d, p < 0.45 ? COLS[i % 6] : "#3ddc84");
+  });
+}});
+
+// ---------- 10. your turn ----------
+const tk = pool("d10", 4, "sl-tok mini");
+tk.forEach((d) => (d.textContent = "TOKEN"));
+const l10 = [...$("l10").querySelectorAll("path")];
+R.scene("#s10", { from: FROM("turn"), update: (t) => {
+  const t0 = T("turn"), si = W("turn", "signed");
+  R.enter($("ph10"), t, t0 - 0.05, 0.35, 20);
+  ["n10a", "n10b", "n10c"].forEach((id, i) => R.enter($(id), t, t0 + 0.1 + i * 0.08, 0.35, 16));
+  const pt = rp(t, si - 0.1, si + 0.3, E.back);
+  $("tk10").style.opacity = cl((t - si + 0.1) / 0.12); $("tk10").style.transform = `scale(${L(0.7, 1, pt)})`;
+  $("l10").style.opacity = 0.6 * rp(t, t0 + 0.2, t0 + 0.5);
+  // every request carries the token; no server keeps anything
+  tk.forEach((d, i) => {
+    const p = ph(t - si, 1.4, i / 4), path = l10[i % 3];
+    if (t > si + 0.2 && p < 0.8) { const P = R.along(path, p / 0.8); at(d, P.x - 38, P.y - 14); d.style.opacity = 1; } else d.style.opacity = 0;
+  });
+  R.enter($("q10"), t, W("turn", "Now") - 0.1, 0.4);
+  $("x10").style.opacity = cl((t - W("turn", "out?")) / 0.15);
+  $("x10").style.transform = `translate(-50%,-50%) translateY(${Math.sin(t * 5) * 8}px)`;
+  R.enter($("cm10"), t, W("turn", "Tell") - 0.1, 0.35);
+  R.enter($("nx10"), t, W("turn", "comments.") - 0.2, 0.4);
+}});
+</script>
+</body></html>
