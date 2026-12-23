@@ -1,0 +1,25 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "ask", "text": "Your interviewer says: design a photo-sharing app. Nothing more.", "pause": 0.3},
+    {"id": "you", "text": "You start drawing: regions, shards, caches everywhere.", "pause": 0.3},
+    {"id": "slip", "text": "Then: how many users? Who will run it? You never asked.", "pause": 0.35},
+    {"id": "ig", "text": "Instagram, 2011: over 14 million users, in a little over a year.",
+     "say": "Instagram, twenty eleven: over fourteen million users, in a little over a year.", "pause": 0.25},
+    {"id": "team", "text": "More than 100 instances. Just 3 engineers.",
+     "say": "More than a hundred instances. Just three engineers.", "pause": 0.35},
+    {"id": "break", "text": "Is it scalable? Meaningless, until you know what must scale, how much, and who runs it.", "pause": 0.35},
+    {"id": "name", "text": "This is called requirements first. Ask before you draw.", "pause": 0.25},
+    {"id": "qs", "text": "How many users? What do they do most? What must be fast? What must never be lost? Who runs it? What will you leave out?", "pause": 0.35},
+    {"id": "rule", "text": "Instagram's post gives three principles: keep it very simple, don't reinvent the wheel, go with proven technology.", "pause": 0.3},
+    {"id": "read", "text": "It never says requirements. But read each choice as an answer.", "pause": 0.3},
+    {"id": "cloud", "text": "Three engineers? Run on Amazon's cloud, not their own servers.", "pause": 0.25},
+    {"id": "queue", "text": "Uploads must feel instant? Sharing and notifications go to a task queue, so uploads finish quickly.", "pause": 0.25},
+    {"id": "safe", "text": "Photos can't be lost? They go to Amazon S3. Databases run in pairs, with frequent snapshots.",
+     "say": "Photos can't be lost? They go to Amazon S three. Databases run in pairs, with frequent snapshots.", "pause": 0.35},
+    {"id": "cost", "text": "The cost? Someone else's cloud. Its disks couldn't seek fast enough, so data had to sit in memory.", "pause": 0.25},
+    {"id": "many", "text": "And simple still meant dozens of technologies.", "pause": 0.35},
+    {"id": "intv", "text": "In your interview: ask first, repeat the top two needs, then name the need behind each box.", "pause": 0.3},
+    {"id": "turn", "text": "Team size is a requirement that isn't about users. Name another. Tell me in the comments."}
+  ]
+}
