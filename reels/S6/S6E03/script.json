@@ -1,0 +1,21 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook", "text": "You drag a button left. At the same instant, your teammate turns it blue.", "pause": 0.3},
+    {"id": "hook2", "text": "A second later, both screens agree: blue, and moved left.", "pause": 0.35},
+    {"id": "ask", "text": "The interviewer asks: nobody locked the file. How does that work?", "pause": 0.25},
+    {"id": "you", "text": "You say: send the whole file. Last save wins.", "pause": 0.25},
+    {"id": "slip", "text": "Sounds simple. Here's where it slips.", "pause": 0.4},
+    {"id": "brk", "text": "Their save lands last, so your move is lost. Locks just make you take turns.", "pause": 0.4},
+    {"id": "ot", "text": "Google Docs uses operational transforms. Figma found them unnecessarily complex.", "pause": 0.4},
+    {"id": "name", "text": "Figma's answer is CRDT-inspired: keep every change small, and let one server decide the order.", "say": "Figma's answer is C R D T inspired: keep every change small, and let one server decide the order.", "pause": 0.4},
+    {"id": "arch", "text": "Each document gets one process on the server, and every editor connects there.", "pause": 0.35},
+    {"id": "prop", "text": "Each change is one object, one property, one value. Position and colour are different properties: zero conflicts.", "pause": 0.35},
+    {"id": "same", "text": "Same property? The last value to reach the server wins, with no timestamp needed.", "pause": 0.4},
+    {"id": "flick", "text": "Your edits show instantly. Clashing server updates are ignored until yours are confirmed.", "pause": 0.4},
+    {"id": "cost", "text": "The cost: text doesn't merge. If one person types AB and another BC, you get AB or BC, never ABC.", "say": "The cost: text doesn't merge. If one person types A-B, and another B-C, you get A-B or B-C, never A-B-C.", "pause": 0.35},
+    {"id": "cost2", "text": "Figma's view: it's a design tool, not a text editor.", "pause": 0.4},
+    {"id": "intv", "text": "In your interview: pick the unit of conflict. Pick OT, CRDTs or server order. Say what users lose.", "say": "In your interview: pick the unit of conflict. Pick O T, C R D T's, or server order. Say what users lose.", "pause": 0.4},
+    {"id": "turn", "text": "Your turn: two people type in the same sentence, Google Docs style. Is last writer wins still enough? Tell me in the comments."}
+  ]
+}

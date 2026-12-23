@@ -1,0 +1,23 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "type", "text": "You type a website's name and press Enter.", "pause": 0.25},
+    {"id": "ask", "text": "Your interviewer asks: what just happened?", "pause": 0.25},
+    {"id": "nums", "text": "Computers don't know names. They know numbers.", "pause": 0.3},
+    {"id": "you", "text": "You say: my laptop keeps a list of every name and its number.", "pause": 0.25},
+    {"id": "break", "text": "But new sites appear every minute. Old ones move. No single list keeps up.", "pause": 0.35},
+    {"id": "name", "text": "That's DNS. It has two sides: a resolver you ask, and an authoritative server that knows.", "pause": 0.25},
+    {"id": "flow", "text": "The resolver asks, brings the number back, and remembers it for a set time, its TTL.", "say": "The resolver asks, brings the number back, and remembers it for a set time, its T T L.", "pause": 0.3},
+    {"id": "proto", "text": "The question usually rides UDP: one small packet. Then TCP opens a reliable line, and HTTPS adds the lock.", "say": "The question usually rides U D P: one small packet. Then T C P opens a reliable line, and H T T P S adds the lock.", "pause": 0.3},
+    {"id": "catch", "text": "But your network usually picks your resolver.", "pause": 0.2},
+    {"id": "sees", "text": "Even behind the lock, it learns every site you visit.", "pause": 0.35},
+    {"id": "cf1", "text": "On April first, 2018, Cloudflare opened 1.1.1.1, a resolver anyone can use. Four ones, so 4/1.", "say": "On April first, twenty eighteen, Cloudflare opened one dot one dot one dot one, a resolver anyone can use. Four ones, so four one.", "pause": 0.25},
+    {"id": "cf2", "text": "In its own tests, it beat Google's resolver, 8.8.8.8.", "say": "In its own tests, it beat Google's resolver, eight dot eight dot eight dot eight.", "pause": 0.2},
+    {"id": "ms", "text": "DNSPerf put its average near 14 milliseconds.", "say": "D N S Perf put its average near fourteen milliseconds.", "pause": 0.25},
+    {"id": "cf3", "text": "Your IP is never written to disk. Logs are wiped within 24 hours. KPMG audits it every year.", "say": "Your I P is never written to disk. Logs are wiped within twenty-four hours. K P M G audits it every year.", "pause": 0.2},
+    {"id": "cf4", "text": "And the question itself can travel encrypted.", "pause": 0.3},
+    {"id": "cost", "text": "The cost? Those addresses attract a flood of junk traffic, and Cloudflare had to carry it.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview: resolve the name, connect, then send the request. And say what the lock doesn't hide.", "pause": 0.3},
+    {"id": "turn", "text": "So why couldn't Cloudflare give its resolver a catchy name? Tell me in the comments."}
+  ]
+}

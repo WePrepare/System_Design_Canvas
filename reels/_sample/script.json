@@ -1,0 +1,8 @@
+{
+  "voice": "af_heart", "speed": 1.0, "lead_in": 0.4, "tail": 1.0,
+  "lines": [
+    {"id": "ask", "text": "Interviewer: design a chat app for hundreds of millions of users.", "pause": 0.3},
+    {"id": "num", "text": "WhatsApp, 2014: 19 billion messages in, every day.", "say": "WhatsApp, twenty fourteen: nineteen billion messages in, every day.", "pause": 0.3},
+    {"id": "end", "text": "So how many servers is that?"}
+  ]
+}

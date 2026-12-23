@@ -1,0 +1,836 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S7E03 · Design video streaming: the delivery side</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s73-a { position: absolute; }
+  .s73-ic { display: block; flex: none; }
+  .s73-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s73-red { color: var(--red); } .tag.s73-green { color: var(--green); } .tag.s73-amber { color: var(--amber); }
+  .tag.s73-dim { color: #7d8aa0; } .tag.s73-cyan { color: var(--cyan); }
+  .tag.s73-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s73-sm { font-size: 20px; padding: 6px 14px; }
+  .tag.s73-xs { font-size: 16px; padding: 4px 11px; letter-spacing: .08em; }
+  .tag.s73-bg { background: rgba(4,7,13,.92); }
+  .s73-mk { font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+
+  /* the interview clock (S7E01's five phases, as in S7E02) */
+  .s73-clk { position: absolute; left: 0; top: 16px; width: 52px; height: 52px; color: var(--cyan); filter: drop-shadow(0 0 8px rgba(63,210,255,.5)); }
+  .s73-seg { position: absolute; top: 0; width: 170px; height: 84px; border-radius: 16px; border: 2px solid #22324a; background: #0b1424; overflow: hidden; }
+  .s73-seg b { position: absolute; left: 14px; top: 12px; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: #6f7d94; font-weight: 600; white-space: nowrap; }
+  .s73-seg span { position: absolute; left: 14px; top: 44px; font-family: var(--mono); font-size: 17px; letter-spacing: .08em; color: #4e5b70; }
+  .s73-seg i { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .s73-seg.on { border-color: var(--cyan); background: rgba(63,210,255,.08); box-shadow: 0 0 24px rgba(63,210,255,.22); }
+  .s73-seg.on b { color: var(--ink); } .s73-seg.on span { color: var(--cyan); }
+  .s73-seg.done { border-color: rgba(61,220,132,.5); }
+  .s73-seg.done b { color: #b9e8cc; } .s73-seg.done span { color: var(--green); }
+  .s73-seg.done i { background: var(--green); box-shadow: none; }
+
+  /* scope tiles */
+  .s73-tile { position: absolute; width: 460px; height: 100px; border-radius: 22px; background: #0d1626; border: 2px solid #26354d;
+    display: flex; align-items: center; gap: 18px; padding: 0 24px; font-size: 33px; font-weight: 760; opacity: 0; white-space: nowrap; }
+  .s73-tile .s73-ic { width: 44px; height: 44px; color: #8fa3c0; }
+  .s73-tile .s73-out { margin-left: auto; font-family: var(--mono); font-size: 16px; letter-spacing: .1em; color: #7d8aa0; font-weight: 500; opacity: 0; }
+  .s73-tile .s73-x { position: absolute; left: 80px; top: 50%; height: 3px; width: 0; background: #7d8aa0; }
+  .s73-tile.hot { border-color: var(--cyan); box-shadow: 0 0 30px rgba(63,210,255,.3); }
+  .s73-tile.hot .s73-ic { color: var(--cyan); }
+
+  /* a plain, generic video player (our own drawing) */
+  .s73-pl { position: absolute; border-radius: 26px; border: 3px solid #2c3d58; overflow: hidden;
+    background: radial-gradient(ellipse 70% 60% at 30% 35%, #15284a 0%, #0a1426 55%, #050a14 100%); }
+  .s73-pl .s73-blob { position: absolute; border-radius: 50%; filter: blur(30px); opacity: .5; }
+  .s73-pl .s73-sweep { position: absolute; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(160,210,255,.10), transparent); }
+  .s73-pbtn { position: absolute; border-radius: 50%; border: 4px solid var(--cyan); background: rgba(4,12,24,.75); box-shadow: 0 0 30px rgba(63,210,255,.45); }
+  .s73-pbtn svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .s73-spin { position: absolute; border-radius: 50%; border: 6px solid rgba(63,210,255,.18); border-top-color: var(--cyan); opacity: 0; }
+  .s73-track { position: absolute; height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .s73-track .s73-buf { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,255,255,.22); }
+  .s73-track .s73-play { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+  /* clarify rows */
+  .s73-req { position: absolute; left: 0; right: 0; height: 120px; border-radius: 22px; background: #0d1626; border: 2px solid #22324a;
+    display: flex; align-items: center; gap: 22px; padding: 0 26px; opacity: 0; }
+  .s73-req .s73-ic { width: 48px; height: 48px; color: #7f91ad; }
+  .s73-req b { display: block; font-size: 36px; font-weight: 760; white-space: nowrap; }
+  .s73-req i { display: block; font-style: normal; font-family: var(--mono); font-size: 19px; letter-spacing: .07em; color: var(--dim); margin-top: 6px; text-transform: uppercase; white-space: nowrap; }
+  .s73-req.on { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.22); }
+  .s73-req.on .s73-ic { color: var(--cyan); }
+  .s73-rv { position: absolute; right: 24px; top: 0; bottom: 0; display: flex; align-items: center; gap: 14px; }
+  .s73-dev { width: 46px; height: 46px; color: var(--cyan); opacity: 0; }
+  .s73-pdot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #233149; }
+
+  /* cards and sums */
+  .s73-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s73-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s73-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s73-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s73-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s73-num { position: absolute; font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; }
+  .s73-sv { position: absolute; width: 34px; height: 26px; border-radius: 6px; background: #1a2740; border: 2px solid #2c3d58; opacity: 0; }
+  .s73-sv.on { background: rgba(63,210,255,.25); border-color: var(--cyan); }
+  .s73-sv.bad { background: rgba(255,77,94,.25); border-color: var(--red); }
+
+  /* the whiteboard */
+  .s73-nd { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 5px;
+    background: #0d1626; border: 2px solid #26354d; border-radius: 22px; font-size: 27px; font-weight: 750; line-height: 1.1; opacity: 0; white-space: nowrap; }
+  .s73-nd small { display: block; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: var(--dim); font-weight: 500; }
+  .s73-nd .s73-ic { width: 36px; height: 36px; color: #8fa3c0; }
+  .s73-nd.row { flex-direction: row; gap: 14px; }
+  .s73-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+  .s73-nd.hot .s73-ic { color: var(--cyan); }
+  .s73-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s73-nd.bad .s73-ic { color: var(--red); }
+  .s73-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+  .s73-nd.good .s73-ic { color: var(--green); }
+  .s73-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); }
+  .s73-nd.warn .s73-ic { color: var(--amber); }
+  .s73-org { justify-content: flex-start; align-items: stretch; padding: 0; }
+  .s73-oh { position: absolute; left: 20px; top: 18px; display: flex; align-items: center; gap: 12px; font-size: 27px; }
+  .s73-oh small { margin-top: 2px; }
+  .s73-rl { position: absolute; left: 16px; width: 60px; font-family: var(--mono); font-size: 15px; letter-spacing: .06em; font-weight: 600; text-align: left; opacity: 0; }
+  .s73-sg { position: absolute; height: 34px; border-radius: 6px; opacity: 0; }
+  .s73-isp { position: absolute; border: 2px dashed #34496a; border-radius: 30px; opacity: 0; }
+  .s73-isp.hot { border-color: rgba(63,210,255,.75); box-shadow: inset 0 0 40px rgba(63,210,255,.08); }
+  .s73-ispl { position: absolute; font-family: var(--mono); font-size: 17px; letter-spacing: .12em; color: #7f91ad; white-space: nowrap; }
+  .s73-sh { position: absolute; border-radius: 22px; border: 2px solid #22324a; background: #0a111e; opacity: 0; }
+  svg.s73-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s73-links path, svg.s73-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+  .s73-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 16px var(--cyan); opacity: 0; }
+  .s73-dot.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .s73-dot.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .s73-sq { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 4px; background: var(--cyan); box-shadow: 0 0 12px rgba(63,210,255,.7); opacity: 0; }
+  .s73-badge { position: absolute; min-width: 46px; height: 46px; padding: 0 12px; border-radius: 23px; background: var(--amber); color: #1a1205; font-weight: 850;
+    font-size: 22px; font-family: var(--mono); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 18px rgba(255,176,32,.6); opacity: 0; white-space: nowrap; }
+  .s73-badge.red { background: var(--red); color: #fff; box-shadow: 0 0 18px rgba(255,77,94,.6); }
+  .s73-badge.green { background: var(--green); color: #04140b; box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s73-badge.cyan { background: var(--cyan); color: #061019; box-shadow: 0 0 18px rgba(63,210,255,.6); }
+  .s73-badge svg { width: 28px; height: 28px; }
+  .s73-chip { position: absolute; font-family: var(--mono); font-size: 19px; color: var(--amber); border: 2px solid rgba(255,176,32,.7); border-radius: 12px;
+    padding: 5px 12px; background: rgba(22,15,4,.95); white-space: nowrap; opacity: 0; }
+  .s73-chip.cyan { color: var(--cyan); border-color: rgba(63,210,255,.7); background: rgba(4,14,24,.95); }
+  .s73-chip.green { color: var(--green); border-color: rgba(61,220,132,.7); background: rgba(4,20,11,.95); }
+  .s73-qc { position: absolute; font-family: var(--mono); font-size: 17px; font-weight: 700; letter-spacing: .1em; padding: 3px 10px; border-radius: 8px; }
+  .s73-meter { position: absolute; height: 10px; border-radius: 5px; background: #1a2435; overflow: hidden; }
+  .s73-meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 5px; }
+  .s73-stamp { position: absolute; font-weight: 900; font-size: 50px; color: var(--red); border: 6px solid var(--red); border-radius: 18px; padding: 4px 24px 8px;
+    text-transform: uppercase; background: rgba(40,6,12,.78); white-space: nowrap; box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+
+  /* the panel under the board */
+  .s73-pan { position: absolute; left: 0; right: 0; top: 790px; height: 390px; opacity: 0; }
+  .s73-row { position: absolute; left: 0; right: 0; height: 86px; border-radius: 22px; background: #0d1626; border: 2px solid #22324a;
+    display: flex; align-items: center; gap: 20px; padding: 0 24px; opacity: 0; }
+  .s73-row b { display: block; font-size: 31px; font-weight: 760; white-space: nowrap; }
+  .s73-row i { display: block; font-style: normal; font-family: var(--mono); font-size: 17px; letter-spacing: .07em; color: var(--dim); text-transform: uppercase; margin-top: 5px; white-space: nowrap; }
+  .s73-row.on { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.2); }
+  .s73-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 24px rgba(61,220,132,.18); }
+  .s73-row.bad { border-color: rgba(255,77,94,.75); box-shadow: 0 0 24px rgba(255,77,94,.2); }
+  .s73-row.warn { border-color: rgba(255,176,32,.75); box-shadow: 0 0 24px rgba(255,176,32,.18); }
+  .s73-n { width: 44px; height: 44px; flex: none; border-radius: 50%; background: #16233a; color: var(--cyan); font-family: var(--mono); font-size: 21px;
+    display: flex; align-items: center; justify-content: center; }
+  .s73-row.ok .s73-n { background: var(--green); color: #04140b; }
+  .s73-chk { margin-left: auto; width: 52px; height: 52px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s73-row.ok .s73-chk { background: var(--green); border-color: var(--green); }
+  .s73-chk svg { width: 30px; height: 30px; }
+  .s73-ln { position: absolute; left: 30px; right: 30px; font-size: 30px; font-weight: 700; color: #c6cfdc; white-space: nowrap; opacity: 0; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- the interview clock: five phases (S7E01's names, the draft's minutes) -->
+<section class="scene" id="sClock">
+  <span class="s73-clk" id="kClk"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="4"/><line id="kHand" x1="26" y1="26" x2="26" y2="11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="26" r="3.5" fill="currentColor"/></svg></span>
+  <div class="s73-seg" id="k0" style="left:66px"><b>CLARIFY</b><span>4 MIN</span><i></i></div>
+  <div class="s73-seg" id="k1" style="left:240px"><b>ESTIMATE</b><span>3 MIN</span><i></i></div>
+  <div class="s73-seg" id="k2" style="left:414px"><b>DESIGN</b><span>10 MIN</span><i></i></div>
+  <div class="s73-seg" id="k3" style="left:588px"><b>SCALE</b><span>6 MIN</span><i></i></div>
+  <div class="s73-seg" id="k4" style="left:762px;width:178px"><b>FAILURES</b><span>4 MIN</span><i></i></div>
+</section>
+
+<!-- 1 · the question, the slice, the goal -->
+<section class="scene" id="sHook">
+  <div class="kicker s73-a" id="hK" style="left:0;top:0">Season 7 · interview mastery</div>
+  <div class="tag s73-dim s73-a" id="hK2" style="left:0;top:50px">a full walkthrough</div>
+  <div class="bubble them s73-a" id="hQ" style="left:0;top:110px;width:940px;height:150px"><span class="who">INTERVIEWER</span><span id="hQt"></span></div>
+  <div class="bubble you s73-a" id="hY" style="right:0;top:282px;width:740px;height:178px;font-size:38px"><span class="who">YOU</span><span id="hYt"></span></div>
+  <div class="s73-a s73-mk" id="hWhole" style="left:0;top:500px">the whole product</div>
+  <div class="tag s73-amber s73-sm s73-a" id="hBig" style="right:0;top:492px">too big for 45 minutes</div>
+  <div class="s73-tile" id="t0" style="left:0;top:540px"><span class="s73-ic" data-i="upload"></span>Upload<span class="s73-out">OUT OF SCOPE</span><span class="s73-x"></span></div>
+  <div class="s73-tile" id="t1" style="left:480px;top:540px"><span class="s73-ic" data-i="cog"></span>Encoding<span class="s73-out">OUT</span><span class="s73-x"></span></div>
+  <div class="s73-tile" id="t2" style="left:0;top:656px"><span class="s73-ic" data-i="star"></span>Recommendations<span class="s73-out">OUT</span><span class="s73-x"></span></div>
+  <div class="s73-tile" id="t3" style="left:480px;top:656px"><span class="s73-ic" data-i="play"></span>Delivery<span class="s73-out" id="t3o" style="color:var(--cyan)">THE SLICE</span></div>
+  <div class="tag s73-green s73-xs s73-bg s73-a" id="hAgree" style="left:700px;top:638px">✓ scope agreed</div>
+  <div class="s73-pl" id="hPl" style="left:130px;top:790px;width:680px;height:383px">
+    <div class="s73-blob" style="left:60px;top:40px;width:260px;height:200px;background:#1f4f8a"></div>
+    <div class="s73-blob" style="left:380px;top:150px;width:240px;height:180px;background:#3a2a6a"></div>
+    <div class="s73-sweep" id="hSw"></div>
+    <div class="s73-spin" id="hSpin" style="left:290px;top:142px;width:100px;height:100px"></div>
+    <div class="s73-pbtn" id="hBtn" style="left:280px;top:132px;width:120px;height:120px"><svg viewBox="0 0 120 120"><path d="M50 38 L84 60 L50 82 Z" fill="#3fd2ff"/></svg></div>
+    <div class="s73-track" style="left:30px;right:30px;bottom:34px"><i class="s73-buf" id="hBuf"></i><i class="s73-play" id="hPlay"></i></div>
+    <div class="tag s73-cyan s73-xs s73-bg s73-a" id="hFast" style="left:24px;top:22px">starts fast</div>
+    <div class="tag s73-green s73-xs s73-bg s73-a" id="hStall" style="left:180px;top:22px">never stalls</div>
+  </div>
+</section>
+
+<!-- 2 · clarify -->
+<section class="scene" id="sClar">
+  <div class="kicker s73-a" style="left:0;top:122px">Clarify · ask first</div>
+  <div class="tag s73-solid s73-a" style="right:0;top:114px">our assumptions</div>
+  <div class="s73-req" id="q0" style="top:200px"><span class="s73-ic" data-i="play"></span><span><b>Delivery only</b><i>not upload, encoding or recommendations</i></span></div>
+  <div class="s73-req" id="q1" style="top:336px"><span class="s73-ic" data-i="film"></span><span><b>On demand</b><i>+ a note on live peaks</i></span></div>
+  <div class="s73-req" id="q2" style="top:472px"><span class="s73-ic" data-i="tv"></span><span><b>Phones to TVs</b><i>several bitrates per title</i></span>
+    <span class="s73-rv"><span class="s73-dev s73-ic" id="dv0" data-i="phone"></span><span class="s73-dev s73-ic" id="dv1" data-i="tablet"></span><span class="s73-dev s73-ic" id="dv2" data-i="laptop"></span><span class="s73-dev s73-ic" id="dv3" data-i="tv" style="width:58px;height:58px"></span></span></div>
+  <div class="s73-req" id="q3" style="top:608px"><span class="s73-ic" data-i="users"></span><span><b>Tens of millions at once</b><i>concurrent streams at peak</i></span>
+    <span class="s73-a" id="qField" style="right:22px;top:14px;width:250px;height:90px"></span></div>
+  <div class="s73-req" id="q4" style="top:744px"><span class="s73-ic" data-i="globe"></span><span><b>Many countries</b><i>many ISPs</i></span>
+    <span class="s73-a" id="qPins" style="right:22px;top:10px;width:250px;height:96px"></span></div>
+  <div class="s73-card" id="qGoal" style="left:0;right:0;top:896px;height:270px">
+    <div class="s73-a s73-mk" style="left:30px;top:24px">the goal</div>
+    <div class="s73-pl" style="left:30px;top:64px;width:320px;height:180px;border-width:2px;border-radius:18px">
+      <div class="s73-blob" style="left:30px;top:20px;width:130px;height:100px;background:#1f4f8a"></div>
+      <div class="s73-sweep" id="gSw"></div>
+      <div class="s73-track" style="left:16px;right:16px;bottom:16px;height:6px"><i class="s73-buf" id="gBuf"></i><i class="s73-play" id="gPlay"></i></div>
+    </div>
+    <div class="s73-ln" id="g0" style="left:390px;top:66px;font-size:38px;color:var(--ink)">Start fast</div>
+    <div class="s73-ln" id="g1" style="left:390px;top:124px;font-size:38px;color:var(--ink)">Never stall</div>
+    <div class="s73-ln" id="g2" style="left:390px;top:182px;font-size:38px;color:var(--cyan)">Millions at once</div>
+  </div>
+</section>
+
+<!-- 3 · estimate -->
+<section class="scene" id="sEst">
+  <div class="kicker s73-a" style="left:0;top:122px">Estimate · practice figures</div>
+  <div class="tag s73-solid s73-a" style="right:0;top:114px">our arithmetic</div>
+  <div class="s73-card" id="e1" style="left:0;right:0;top:196px;height:240px">
+    <div class="s73-a s73-mk" style="left:30px;top:26px">peak egress</div>
+    <div class="s73-num" id="e1a" style="left:30px;top:68px;font-size:56px">10M streams</div>
+    <div class="s73-num" id="e1b" style="left:410px;top:68px;font-size:56px;color:#c6cfdc">× 5 Mbps</div>
+    <div class="s73-num" id="e1c" style="left:30px;top:136px;font-size:88px;color:var(--cyan);text-shadow:0 0 30px rgba(63,210,255,.35)">= 50 Tbps</div>
+    <div class="s73-a" id="e1p" style="left:520px;top:162px;width:380px;height:40px"></div>
+  </div>
+  <div class="s73-card" id="e2" style="left:0;right:0;top:460px;height:240px">
+    <div class="s73-a s73-mk" style="left:30px;top:26px">one server link</div>
+    <div class="s73-num" id="e2a" style="left:30px;top:66px;font-size:64px">10 Gbps</div>
+    <div class="s73-a mono" id="e2s" style="left:30px;top:142px;font-size:17px;letter-spacing:.08em;color:var(--dim);opacity:0">MAGLEV'S LINE RATE · ↩ S2E02</div>
+    <div class="s73-num" id="e2b" style="left:470px;top:66px;font-size:64px;color:var(--ink)">≈ 2,000</div>
+    <div class="s73-a mono" id="e2bs" style="left:470px;top:142px;font-size:17px;letter-spacing:.08em;color:var(--dim);opacity:0">STREAMS AT 5 MBPS</div>
+    <div class="s73-a" id="e2pipe" style="left:30px;top:186px;width:880px;height:26px;border-radius:13px;border:2px solid #2a3a55;overflow:hidden;opacity:0"></div>
+  </div>
+  <div class="s73-card" id="e3" style="left:0;right:0;top:724px;height:442px">
+    <div class="s73-a s73-mk" id="e3k" style="left:30px;top:26px;color:var(--cyan)">→ thousands of machines</div>
+    <div class="s73-a" id="e2box" style="left:30px;top:70px;width:400px;height:250px;border:2px dashed #34496a;border-radius:20px"></div>
+    <div class="s73-a mono" id="e2bl" style="left:48px;top:82px;font-size:17px;letter-spacing:.1em;color:#7f91ad">ONE PLACE?</div>
+    <div class="s73-a" id="e2grid" style="left:56px;top:118px;width:352px;height:180px"></div>
+    <svg class="s73-links" id="e3svg" width="940" height="442"></svg>
+    <div class="s73-a" id="e3v" style="left:0;top:0;width:940px;height:442px"></div>
+    <div class="s73-a mono" style="left:620px;top:350px;font-size:17px;letter-spacing:.1em;color:#7f91ad">VIEWERS, MANY COUNTRIES</div>
+    <div class="tag s73-red s73-xs s73-bg s73-a" id="e2r" style="left:30px;top:384px">long-haul links can't carry it all from one place</div>
+  </div>
+</section>
+
+<!-- 4 · the whiteboard: design, scale, failures, trade-offs, interview, your turn -->
+<section class="scene" id="sBoard">
+  <div class="kicker s73-a" id="bK" style="left:0;top:118px">The whiteboard</div>
+  <div class="tag s73-solid s73-sm s73-a" id="bOurs" style="right:0;top:112px">our model answer</div>
+  <div class="s73-isp" id="nIsp" style="left:340px;top:282px;width:600px;height:330px"><span class="s73-ispl" id="nIspL" style="left:22px;top:-12px;background:#070c16;padding:0 10px">THE VIEWER'S ISP</span></div>
+  <svg class="s73-links" width="940" height="1180">
+    <line id="lF1" x1="290" y1="370" x2="370" y2="370" style="stroke-dasharray:8 9"/>
+    <line id="lF2" x1="290" y1="510" x2="370" y2="510" style="stroke-dasharray:8 9"/>
+    <path id="lFX" d="M200 540 V 695 H 370" style="stroke-dasharray:8 9"/>
+    <path id="lCp" d="M808 320 V 210 H 590"/>
+    <line id="lS1" x1="590" y1="370" x2="690" y2="370"/>
+    <line id="lS2" x1="590" y1="510" x2="690" y2="510"/>
+    <path id="lSX" d="M590 695 H 808 V 590"/>
+    <path id="lLong" d="M120 540 V 768 H 880 V 590" style="stroke-dasharray:6 10"/>
+  </svg>
+  <!-- origin: the object store, holding segments at several bitrates -->
+  <div class="s73-nd s73-org" id="nOr" style="left:0;top:250px;width:290px;height:290px">
+    <div class="s73-oh"><span class="s73-ic" data-i="box"></span><span style="text-align:left">Object store<small>ORIGIN</small></span></div>
+    <div class="s73-rl" id="rlH" style="top:120px;color:var(--cyan)">HIGH</div>
+    <div class="s73-rl" id="rlM" style="top:170px;color:var(--teal)">MID</div>
+    <div class="s73-rl" id="rlL" style="top:220px;color:var(--amber)">LOW</div>
+    <div id="nSegs"></div>
+    <div class="s73-a mono" id="nCut" style="left:84px;top:262px;font-size:15px;letter-spacing:.08em;color:var(--dim);opacity:0">SMALL SEGMENTS</div>
+  </div>
+  <div class="s73-sh" id="e1s2" style="left:388px;top:336px;width:220px;height:100px"></div>
+  <div class="s73-sh" id="e1s1" style="left:379px;top:328px;width:220px;height:100px"></div>
+  <div class="s73-sh" id="e2s2" style="left:388px;top:476px;width:220px;height:100px"></div>
+  <div class="s73-sh" id="e2s1" style="left:379px;top:468px;width:220px;height:100px"></div>
+  <div class="s73-nd" id="nCp" style="left:370px;top:160px;width:220px;height:100px"><span class="s73-ic" data-i="server"></span>Control plane<small id="nCpS">APP SERVICE</small></div>
+  <div class="s73-nd" id="nE1" style="left:370px;top:320px;width:220px;height:100px"><span class="s73-ic" data-i="edge"></span>Edge server<small>ISP SITE 1</small></div>
+  <div class="s73-nd" id="nE2" style="left:370px;top:460px;width:220px;height:100px"><span class="s73-ic" data-i="edge"></span>Edge server<small>ISP SITE 2</small></div>
+  <div class="s73-nd" id="nIx" style="left:370px;top:650px;width:220px;height:90px"><span class="s73-ic" data-i="globe" style="width:30px;height:30px"></span>Internet exchange<small>PEERING · APPLIANCES</small></div>
+  <!-- the player -->
+  <div class="s73-nd" id="nPl" style="left:690px;top:320px;width:236px;height:270px;justify-content:flex-start;padding-top:12px">
+    <span style="display:flex;align-items:center;gap:10px;font-size:25px"><span class="s73-ic" data-i="play" style="width:28px;height:28px"></span>Player</span>
+    <div class="s73-pl" style="left:14px;top:56px;width:208px;height:117px;border-width:2px;border-radius:14px">
+      <div class="s73-blob" style="left:20px;top:10px;width:90px;height:70px;background:#1f4f8a"></div>
+      <div class="s73-blob" style="left:110px;top:50px;width:80px;height:60px;background:#3a2a6a"></div>
+      <div class="s73-sweep" id="pSw"></div>
+      <div class="s73-spin" id="pSpin" style="left:79px;top:33px;width:50px;height:50px;border-width:5px"></div>
+    </div>
+    <div class="s73-track" style="left:14px;width:208px;top:184px;height:7px"><i class="s73-buf" id="pBuf"></i><i class="s73-play" id="pPlay"></i></div>
+    <div class="s73-qc" id="pQ" style="left:14px;top:204px">HIGH</div>
+    <div class="s73-a mono" style="left:14px;top:244px;font-size:14px;letter-spacing:.1em;color:var(--dim)">SPEED</div>
+    <div class="s73-meter" style="left:80px;top:248px;width:142px"><i id="pMet"></i></div>
+  </div>
+  <div class="s73-badge" id="bX10" style="left:880px;top:296px">×10</div>
+  <div class="s73-badge" id="bMore" style="left:548px;top:300px">+ more</div>
+  <div class="s73-badge" id="bMoon" style="left:306px;top:410px" data-i="moon"></div>
+  <div class="s73-badge red" id="bE1x" style="left:556px;top:300px;font-size:26px">✕</div>
+  <div class="s73-badge red" id="bE2x" style="left:556px;top:440px;font-size:26px">✕</div>
+  <div class="s73-chip cyan" id="bAcc" style="left:390px;top:270px;font-size:17px;padding:3px 10px">✓ ACCOUNT</div>
+  <div class="s73-chip cyan" id="bMan" style="font-size:17px;padding:3px 10px">MANIFEST + EDGE 1</div>
+  <div class="s73-chip" id="bNew" style="left:612px;top:226px;font-size:17px;padding:3px 10px">NEW PLAY · WAITS</div>
+  <div class="s73-chip green" id="bStill" style="left:700px;top:600px;font-size:17px;padding:3px 10px">✓ STILL PLAYING</div>
+  <div class="s73-chip green" id="bNoSt" style="left:700px;top:600px;font-size:17px;padding:3px 10px">✓ NO STALL</div>
+  <div class="s73-chip" id="bBoth" style="left:400px;top:582px;font-size:17px;padding:3px 10px;color:var(--red);border-color:rgba(255,77,94,.7);background:rgba(30,5,9,.95)">BOTH DOWN</div>
+  <div class="tag s73-cyan s73-xs s73-bg s73-a" id="bOC" style="left:360px;top:598px">1,000+ isp partners</div>
+  <div class="tag s73-green s73-xs s73-bg s73-a" id="bStay" style="left:600px;top:598px">most bytes stay in the isp</div>
+  <div class="tag s73-red s73-xs s73-bg s73-a" id="bMiss" style="left:420px;top:752px">miss → a longer trip</div>
+  <div class="tag s73-amber s73-xs s73-bg s73-a" id="bReq" style="left:600px;top:598px">+ more requests</div>
+  <div id="bDots"></div>
+  <div class="s73-stamp" id="bDie" style="left:40px;top:600px">Edge dies</div>
+
+  <!-- panel: design -->
+  <div class="s73-pan" id="pD">
+    <div class="s73-row" id="pDa" style="top:0"><span class="s73-n">1</span><span><b>Object store = the origin</b><i>each title: small segments, several bitrates · ↩ S3E02</i></span></div>
+    <div class="s73-row" id="pDb" style="top:98px"><span class="s73-n">2</span><span><b>A control plane, on Play</b><i>checks the account → manifest + which edge</i></span></div>
+    <div class="s73-row" id="pDc" style="top:196px"><span class="s73-n">3</span><span><b>Edge servers near viewers</b><i>ideally inside isps · serve segments · ↩ S2E08</i></span></div>
+    <div class="s73-row" id="pDd" style="top:294px"><span class="s73-n">4</span><span><b>The player adapts</b><i>measured speed → bitrate · general background</i></span></div>
+  </div>
+  <!-- panel: what Netflix describes -->
+  <div class="s73-pan" id="pO">
+    <div class="s73-card" id="pOc" style="left:0;right:0;top:0;height:380px">
+      <div class="tag s73-cyan s73-sm s73-a" style="left:30px;top:22px">what netflix describes · open connect</div>
+      <div class="s73-a" id="pOt" style="left:30px;top:70px;font-size:46px;font-weight:800;letter-spacing:-.01em;opacity:0">Open Connect</div>
+      <div class="s73-num" id="pOn" style="left:30px;top:130px;font-size:84px;color:var(--cyan);text-shadow:0 0 30px rgba(63,210,255,.35)">1,000+</div>
+      <div class="s73-a" id="pOl" style="left:340px;top:138px;font-size:28px;font-weight:700;color:#c6cfdc;line-height:1.25;opacity:0">ISP partners with<br>appliances embedded inside</div>
+      <div class="s73-ln" id="pO1" style="top:236px;font-size:28px">Pre-filled for each location, before shipping</div>
+      <div class="s73-ln" id="pO2" style="top:280px;font-size:28px;color:var(--amber)">Nightly fills and updates</div>
+      <div class="s73-ln" id="pO3" style="top:324px;font-size:28px">Peering at Internet exchanges</div>
+    </div>
+  </div>
+  <!-- panel: scale -->
+  <div class="s73-pan" id="pS">
+    <div class="s73-a s73-mk" style="left:0;top:0;color:var(--cyan)">10× the subscribers</div>
+    <div class="s73-row" id="pSa" style="top:40px"><span class="s73-n">↗</span><span><b>More edges, deeper in networks</b><i>so most bytes never leave the isp</i></span></div>
+    <div class="s73-row" id="pSb" style="top:138px"><span class="s73-n" style="color:var(--amber)">☾</span><span><b>Predict, pre-fill in quiet hours</b><i>open connect does nightly fills</i></span></div>
+    <div class="s73-row" id="pSc" style="top:236px"><span class="s73-n" style="color:var(--amber)">!</span><span><b>Live: pre-warm before the event</b><i>scale on concurrency, not cpu · hotstar · ↩ S5E05</i></span></div>
+  </div>
+  <!-- panel: failures -->
+  <div class="s73-pan" id="pF">
+    <div class="s73-a s73-mk" style="left:0;top:0">as open connect's page shows · then ours</div>
+    <div class="s73-row" id="pFa" style="top:40px"><span class="s73-n">1</span><span><b>Edge dies → another site</b><i>the stream moves to the next copy</i></span></div>
+    <div class="s73-row" id="pFb" style="top:138px"><span class="s73-n">2</span><span><b>Both ISP sites → Internet exchange</b><i>a farther copy, still serving</i></span></div>
+    <div class="s73-row" id="pFc" style="top:236px"><span class="s73-n">3</span><span><b>Control plane slow → playing carries on</b><i>only new play presses wait · start low · ↩ S5E06</i></span></div>
+  </div>
+  <!-- panel: trade-offs -->
+  <div class="s73-pan" id="pT">
+    <div class="kicker amber s73-a" style="left:0;top:0">Say it out loud · the trade-offs</div>
+    <div class="s73-row" id="pTa" style="top:48px"><span class="s73-n" style="color:var(--amber)">?</span><span><b>Pre-filling spends storage on guesses</b><i>and bandwidth · a miss costs a longer trip</i></span></div>
+    <div class="s73-row" id="pTb" style="top:146px"><span class="s73-n" style="color:var(--amber)">⇄</span><span><b>Small segments switch faster</b><i>and cache well · but add request overhead</i></span></div>
+    <div class="s73-a" id="pTc" style="left:0;right:0;top:252px;height:120px;border-radius:20px;border:2px dashed rgba(255,176,32,.55);padding:16px 22px;opacity:0">
+      <div class="mono" style="font-size:17px;letter-spacing:.1em;color:var(--amber)">AND ONE MORE</div>
+      <div style="font-size:27px;font-weight:650;color:#c6cfdc;margin-top:8px;line-height:1.3;white-space:nowrap">Hardware inside partners' networks needs<br>agreements and support</div>
+    </div>
+  </div>
+  <!-- panel: in your interview -->
+  <div class="s73-pan" id="pI">
+    <div class="kicker s73-a" style="left:0;top:0">In your interview</div>
+    <div class="s73-row" id="pIa" style="top:50px;height:98px"><span><b>Name the slice</b><i>delivery, not all of netflix</i></span><span class="s73-chk" data-i="check"></span></div>
+    <div class="s73-row" id="pIb" style="top:160px;height:98px"><span><b>Get agreement</b><i>ask before you draw</i></span><span class="s73-chk" data-i="check"></span></div>
+    <div class="s73-row" id="pIc" style="top:270px;height:98px"><span><b>Go deep on it</b><i>segments · edges · the numbers</i></span><span class="s73-chk" data-i="check"></span></div>
+  </div>
+  <!-- panel: your turn -->
+  <div class="s73-pan" id="pY">
+    <div class="kicker amber s73-a" style="left:0;top:0">Your turn</div>
+    <div class="tag s73-solid s73-sm s73-a" style="right:0;top:-6px">practice question</div>
+    <div class="h2 s73-a" id="pYq" style="left:0;right:0;top:48px;font-size:42px">A new season drops tomorrow, <span class="c-amber">everywhere</span>.</div>
+    <div class="h2 s73-a" id="pYq2" style="left:0;right:0;top:108px;font-size:42px;color:var(--amber)">What do you pre-fill tonight, and where?</div>
+    <div class="tag s73-solid s73-a" id="pYc" style="left:0;top:184px">tell me in the comments</div>
+    <div class="s73-a" id="pYn" style="left:0;right:0;top:256px"><div class="kicker" style="font-size:21px;color:#8f9bb0">Next episode · S7E04</div><div style="font-size:38px;font-weight:750;margin-top:6px">Design ride-hailing</div></div>
+  </div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  play: SV('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"/>'),
+  upload: SV('<path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9"/><path d="M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/>'),
+  cog: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>'),
+  star: SV('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/>'),
+  film: SV('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7.5 4.5v15M16.5 4.5v15M3.5 9h4M3.5 15h4M16.5 9h4M16.5 15h4"/>'),
+  tv: SV('<rect x="2.5" y="4.5" width="19" height="12.5" rx="1.8"/><path d="M8 20.5h8M12 17v3.5"/>'),
+  phone: SV('<rect x="7" y="2.5" width="10" height="19" rx="2.3"/><path d="M10.5 18.5h3"/>'),
+  tablet: SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>'),
+  laptop: SV('<rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2.5 19h19l-1.5-3.5h-16z"/>'),
+  users: SV('<circle cx="6" cy="9" r="2.2"/><circle cx="12" cy="7.5" r="2.6"/><circle cx="18" cy="9" r="2.2"/><path d="M2.5 17c.5-2.3 1.9-3.6 3.5-3.6M21.5 17c-.5-2.3-1.9-3.6-3.5-3.6M7.5 18.5c.7-3 2.4-4.6 4.5-4.6s3.8 1.6 4.5 4.6"/>'),
+  globe: SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>'),
+  server: SV('<rect x="3.5" y="4" width="17" height="6.5" rx="1.5"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.5"/><path d="M7 7.2h.01M7 16.7h.01M11 7.2h6M11 16.7h6"/>'),
+  edge: SV('<rect x="3.5" y="9" width="17" height="10.5" rx="1.8"/><path d="M7 14.3h.01M11 14.3h6"/><path d="M8 5.5c2.4-2 5.6-2 8 0M10 7.3c1.2-.9 2.8-.9 4 0"/>'),
+  box: SV('<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>'),
+  moon: SV('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="currentColor"/>', 'stroke-width="1.4"'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function polyAt(pts, p) {
+  const seg = []; let L = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+  let s = R.clamp(p) * L;
+  for (let i = 0; i < seg.length; i++) {
+    if (s <= seg[i] || i === seg.length - 1) { const q = seg[i] ? R.clamp(s / seg[i]) : 0; return [R.lerp(pts[i][0], pts[i + 1][0], q), R.lerp(pts[i][1], pts[i + 1][1], q)]; }
+    s -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+function run(el, t, a, b, pts, ease = EIO, hold = 0.15) {
+  if (t < a || t > b + hold) { el.style.opacity = 0; return false; }
+  const p = R.ramp(t, a, b, ease);
+  const [x, y] = polyAt(pts, p); place(el, x, y);
+  el.style.opacity = t > b ? 1 - R.ramp(t, b, b + hold) : 1;
+  return true;
+}
+const flick = (t, a, hz = 3) => t > a && Math.floor((t - a) * hz) % 2 === 0;
+const QCOL = { HIGH: "var(--cyan)", MID: "var(--teal)", LOW: "var(--amber)" };
+function qchip(el, q) {
+  el.textContent = q;
+  el.style.color = "#061019";
+  el.style.background = QCOL[q];
+}
+
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+// =============== the interview clock ===============
+R.scene("#sClock", { from: T("clar", "start", -0.3), fadeIn: 0.3, update(t) {
+  const ph = [[T("clar"), T("est1")], [T("est1"), T("d1")], [T("d1"), T("scale")], [T("scale"), T("fail")], [T("fail"), T("trade")]];
+  const p0 = T("clar", "start", -0.3);
+  for (let i = 0; i < 5; i++) {
+    const s = $("#k" + i);
+    pop(s, t, p0 + i * 0.08, 0.3);
+    const [a, b] = ph[i];
+    const on = t >= a && t < b, done = t >= b;
+    s.classList.toggle("on", on);
+    s.classList.toggle("done", done);
+    s.querySelector("i").style.width = (100 * R.ramp(t, a, b, LIN)) + "%";
+    s.querySelector("b").textContent = (done ? "✓ " : "") + ["CLARIFY", "ESTIMATE", "DESIGN", "SCALE", "FAILURES"][i];
+  }
+  pop($("#kClk"), t, p0, 0.3);
+  $("#kHand").setAttribute("transform", `rotate(${Math.max(0, t - p0) * 150} 26 26)`);
+} });
+
+// =============== the question, the slice, the goal ===============
+const qText = "Design Netflix.";
+const yText = "Too big for 45 minutes. Can I take delivery?";
+R.scene("#sHook", { from: 0, to: T("clar", "start", 0.05), fadeIn: 0.2, update(t) {
+  const end = T("clar", "start", -0.3);
+  vis($("#hK"), t, 0.05, end, 0.3, 0.25, 10);
+  vis($("#hK2"), t, 0.2, end, 0.3, 0.25, 10);
+  vis($("#hQ"), t, 0.1, 1e9, 0.3, 0.2, 20);
+  const typ = $("#hQt");
+  const p = R.ramp(t, W("hook", "design", -0.05), T("hook", "end", -0.1), LIN);
+  R.type(typ, qText, p);
+  if (p === 0) typ.textContent = Math.floor(t * 3) % 2 ? "▍" : "";
+  // you: say so, and ask for one slice
+  const ys = W("slice", "say", -0.1), ye = W("slice", "delivery", 0.15);
+  vis($("#hY"), t, ys - 0.15, 1e9, 0.3, 0.2, 20);
+  R.type($("#hYt"), yText, R.ramp(t, ys, ye, LIN));
+  // the whole product: too big
+  const tb = W("slice", "too", -0.1), pk = W("slice", "pick", -0.05), dl = W("slice", "delivery", -0.1);
+  vis($("#hWhole"), t, tb, 1e9, 0.3, 0.2, 8);
+  pop($("#hBig"), t, tb + 0.35, 0.3);
+  for (let i = 0; i < 4; i++) {
+    const el = $("#t" + i);
+    pop(el, t, tb + 0.25 + 0.08 * i, 0.3);
+    const out = i < 3;
+    if (out) {
+      const d = R.ramp(t, pk + 0.1 * i, pk + 0.1 * i + 0.35);
+      el.style.opacity = parseFloat(el.style.opacity) * (1 - 0.6 * d);
+      el.querySelector(".s73-x").style.width = (i === 2 ? 270 : 140) * d + "px";
+      el.querySelector(".s73-out").style.opacity = d;
+    }
+  }
+  const t3 = $("#t3");
+  t3.classList.toggle("hot", t > pk + 0.2);
+  $("#t3o").style.opacity = R.ramp(t, pk + 0.3, pk + 0.6);
+  if (t > pk + 0.2 && t < pk + 0.8) t3.style.transform += ` scale(${1 + 0.04 * Math.sin(Math.PI * R.ramp(t, pk + 0.2, pk + 0.8, LIN))})`;
+  pop($("#hAgree"), t, dl + 0.5, 0.3);
+  // the player: idle, Play pressed, starts fast, keeps playing
+  const pl = $("#hPl");
+  vis(pl, t, 0.25, 1e9, 0.45, 0.2, 40, `translateY(${-330 * (1 - R.ramp(t, tb - 0.1, tb + 0.4, EIO))}px)`);
+  const pr = W("slice", "watching", -0.1), go = pr + 0.45;
+  const btn = $("#hBtn");
+  const press = R.ramp(t, pr, pr + 0.15) * (1 - R.ramp(t, pr + 0.15, pr + 0.3));
+  btn.style.opacity = t < pr + 0.3 ? 1 : 0;
+  btn.style.transform = `scale(${(1 - 0.12 * press) * (1 + 0.05 * Math.sin(t * 4) * (t < pr ? 1 : 0))})`;
+  const sp = $("#hSpin");
+  sp.style.opacity = t > pr + 0.25 && t < go ? 1 : 0;
+  sp.style.transform = `rotate(${t * 540}deg)`;
+  const playing = R.clamp((t - go) / 30);
+  $("#hPlay").style.width = (t > go ? 2 + playing * 100 : 0) + "%";
+  $("#hBuf").style.width = (t > pr + 0.25 ? Math.min(100, 6 + R.clamp((t - pr) / 12) * 100) : 0) + "%";
+  $("#hSw").style.left = t > go ? ((((t - go) * 0.45) % 1.4) * 100 - 40) + "%" : "-60%";
+  pop($("#hFast"), t, go + 0.15, 0.3);
+  pop($("#hStall"), t, dl + 0.05, 0.3);
+} });
+
+// =============== clarify ===============
+{ let h = ""; for (let r = 0; r < 4; r++) for (let c = 0; c < 14; c++) h += `<div class="s73-pdot" id="qd${r * 14 + c}" style="left:${c * 18 + 6}px;top:${r * 22 + 12}px"></div>`; $("#qField").innerHTML = h; }
+{ const pins = [[30, 30], [70, 62], [112, 22], [150, 70], [186, 40], [226, 64], [96, 80], [206, 16], [52, 84], [140, 44]];
+  $("#qPins").innerHTML = pins.map(([x, y], i) => `<div class="s73-pdot" id="qp${i}" style="left:${x}px;top:${y}px;width:14px;height:14px;margin:-7px 0 0 -7px"></div>`).join("") +
+    `<svg class="s73-a" style="left:0;top:0;overflow:visible" width="250" height="96"><path d="M5 48 C 60 10, 190 10, 245 48 M5 48 C 60 86, 190 86, 245 48" stroke="#22324a" stroke-width="2" fill="none"/></svg>`; }
+R.scene("#sClar", { from: T("clar", "start", -0.05), to: T("est1", "start", -0.05), update(t) {
+  const ws = [W("clar", "delivery", -0.15), W("clar", "demand", -0.35), W("clar", "phones", -0.15), W("clar", "tens", -0.15), W("clar", "watching", -0.05)];
+  ws.forEach((w, i) => {
+    const el = $("#q" + i);
+    vis(el, t, w, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, w, w + 0.35, EO)) * 60}px)`);
+    el.classList.toggle("on", t >= w && t < (ws[i + 1] || 1e9));
+  });
+  // devices: phone → TV
+  for (let k = 0; k < 4; k++) pop($("#dv" + k), t, ws[2] + 0.2 + k * 0.16, 0.3);
+  // tens of millions: dots light, then stay lit, pulsing
+  for (let k = 0; k < 56; k++) {
+    const d = $("#qd" + k), on = ws[3] + 0.2 + R.rand(k + 5) * 1.4;
+    const lit = t > on;
+    d.style.background = lit ? "var(--cyan)" : "#233149";
+    d.style.boxShadow = lit ? `0 0 ${5 + 5 * Math.sin(t * 4 + k)}px rgba(63,210,255,.8)` : "none";
+  }
+  for (let k = 0; k < 10; k++) {
+    const d = $("#qp" + k), on = ws[4] + 0.15 + k * 0.07;
+    d.style.background = t > on ? "var(--cyan)" : "#233149";
+    d.style.boxShadow = t > on ? "0 0 10px rgba(63,210,255,.8)" : "none";
+  }
+  // the goal, from the hook
+  const g0 = T("clar", "start", 0.2);
+  vis($("#qGoal"), t, g0, 1e9, 0.35, 0.2, 24);
+  [0, 1, 2].forEach((k) => vis($("#g" + k), t, g0 + 0.25 + k * 0.25, 1e9, 0.3, 0.2, 10));
+  $("#gPlay").style.width = R.clamp((t - g0) / 14) * 100 + "%";
+  $("#gBuf").style.width = R.clamp((t - g0 + 1.5) / 12) * 100 + "%";
+  $("#gSw").style.left = ((((t - g0) * 0.45) % 1.4) * 100 - 40) + "%";
+} });
+
+// =============== estimate ===============
+{ let h = ""; for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) h += `<div class="s73-sv" id="sv${r * 8 + c}" style="left:${c * 44}px;top:${r * 36}px"></div>`; $("#e2grid").innerHTML = h; }
+{ let h = ""; for (let k = 0; k < 7; k++) h += `<div class="s73-sq" id="ep${k}"></div>`; $("#e1p").innerHTML = h; }
+{ let h = ""; for (let k = 0; k < 16; k++) h += `<div class="s73-sq" id="pp${k}" style="width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%"></div>`; $("#e2pipe").innerHTML = h; }
+// viewers in four clusters, long-haul links from the one place to each
+const VC = [[690, 110], [850, 150], [700, 260], [860, 290]];
+{ let h = ""; VC.forEach(([x, y], g) => { for (let k = 0; k < 9; k++) h += `<div class="s73-pdot" id="vw${g * 9 + k}" style="left:${x + (k % 3 - 1) * 20}px;top:${y + (Math.floor(k / 3) - 1) * 20}px"></div>`; });
+  for (let k = 0; k < 8; k++) h += `<div class="s73-dot" id="lh${k}" style="width:12px;height:12px;margin:-6px 0 0 -6px"></div>`;
+  $("#e3v").innerHTML = h;
+  $("#e3svg").innerHTML = VC.map(([x, y], g) => `<path id="lhp${g}" d="M430 195 C 520 195, ${x - 120} ${y}, ${x - 34} ${y}"/>`).join(""); }
+R.scene("#sEst", { from: T("est1", "start", -0.05), to: T("d1", "start", -0.05), update(t) {
+  const E1 = T("est1"), E2 = T("est2");
+  vis($("#e1"), t, E1 + 0.05, 1e9, 0.3, 0.2, 20);
+  const n10 = W("est1", "ten", -0.1), n5 = W("est1", "five", -0.1), n50 = W("est1", "fifty", -0.1);
+  pop($("#e1a"), t, n10, 0.3); pop($("#e1b"), t, n5, 0.3); pop($("#e1c"), t, n50, 0.35);
+  $("#e1").classList.toggle("hot", t > n50 && t < E2);
+  for (let k = 0; k < 7; k++) {
+    const el = $("#ep" + k);
+    if (t < n50 + 0.3) { el.style.opacity = 0; continue; }
+    const ph = ((t - n50) * 0.7 + k / 7) % 1;
+    place(el, 10 + ph * 360, 20);
+    el.style.opacity = Math.sin(Math.PI * ph) * R.ramp(t, n50 + 0.3, n50 + 0.6);
+  }
+  // one link ≈ 2,000 streams
+  vis($("#e2"), t, E2 - 0.05, 1e9, 0.3, 0.2, 20);
+  const g10 = W("est2", "tengigabit", -0.1), two = W("est2", "two", -0.1);
+  pop($("#e2a"), t, g10, 0.3);
+  vis($("#e2s"), t, g10 + 0.3, 1e9, 0.3, 0.2, 6);
+  pop($("#e2b"), t, two, 0.3);
+  vis($("#e2bs"), t, two + 0.3, 1e9, 0.3, 0.2, 6);
+  vis($("#e2pipe"), t, g10 + 0.1, 1e9, 0.3, 0.2, 0);
+  const full = t > two;
+  for (let k = 0; k < 16; k++) {
+    const el = $("#pp" + k);
+    if (!full && k % 4) { el.style.opacity = 0; continue; }
+    const ph = ((t - g10) * 0.35 + k / 16) % 1;
+    place(el, ph * 880, 11);
+    el.style.opacity = R.ramp(t, g10 + 0.2, g10 + 0.5) * (full && k % 4 ? R.ramp(t, two, two + 0.3) : 1);
+  }
+  $("#e2").classList.toggle("hot", t > two && t < W("est2", "thousands", -0.15));
+  // thousands of machines in one place: too much for the long-haul links
+  const so = W("est2", "so", -0.15), th = W("est2", "thousands", -0.15), too = W("est2", "too", -0.1);
+  vis($("#e3"), t, so, 1e9, 0.3, 0.2, 20);
+  const bad = t > too;
+  $("#e2box").style.borderColor = bad ? "var(--red)" : "";
+  $("#e2box").style.borderStyle = bad ? "solid" : "dashed";
+  $("#e2bl").style.color = bad ? "var(--red)" : "";
+  $("#e3").classList.toggle("bad", bad);
+  for (let k = 0; k < 40; k++) {
+    const el = $("#sv" + k), on = th + R.rand(k + 11) * 0.8;
+    el.style.opacity = R.ramp(t, on, on + 0.12);
+    el.className = "s73-sv" + (t > on + 0.1 ? (bad ? " bad" : " on") : "");
+    el.style.transform = bad ? `translateX(${Math.sin(t * 40 + k) * 1.5}px)` : "";
+  }
+  for (let k = 0; k < 36; k++) {
+    const d = $("#vw" + k), on = so + 0.2 + R.rand(k + 40) * 0.8;
+    d.style.background = t > on ? "#9fb0c8" : "#233149";
+  }
+  VC.forEach((_, g) => {
+    const p = $("#lhp" + g);
+    p.style.opacity = R.ramp(t, th + 0.2 + g * 0.1, th + 0.5 + g * 0.1);
+    p.style.stroke = bad ? "#ff4d5e" : "#3fd2ff";
+    p.style.strokeWidth = bad ? 6 : 4;
+    p.style.strokeDasharray = bad ? "6 10" : "12 8";
+    p.style.strokeDashoffset = -t * 40;
+  });
+  for (let k = 0; k < 8; k++) {
+    const el = $("#lh" + k), g = k % 4;
+    if (t < th + 0.5) { el.style.opacity = 0; continue; }
+    const ph = ((t - th) * (bad ? 0.25 : 0.6) + Math.floor(k / 4) * 0.5) % 1;
+    const q = R.along($("#lhp" + g), ph);
+    place(el, q.x, q.y);
+    el.className = "s73-dot" + (bad ? " red" : "");
+    el.style.opacity = Math.sin(Math.PI * ph);
+  }
+  vis($("#e2r"), t, W("est2", "place", -0.4), 1e9, 0.3, 0.2, 8);
+  const dim = 1 - 0.45 * R.ramp(t, so, so + 0.4);
+  ["#e1", "#e2"].forEach((s) => ($(s).style.opacity = parseFloat($(s).style.opacity) * dim));
+} });
+
+// =============== the whiteboard ===============
+// segments in the origin: 3 rows x 6, the MID row first (one title), then cut, then copied up and down
+{ let h = ""; for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) h += `<div class="s73-sg" id="sg${r}_${c}"></div>`; $("#nSegs").innerHTML = h; }
+const P = {
+  S1: [[590, 370], [690, 370]], S2: [[590, 510], [690, 510]], SX: [[590, 695], [808, 695], [808, 590]],
+  CpUp: [[808, 320], [808, 210], [590, 210]], CpDn: [[590, 210], [808, 210], [808, 320]],
+  F1: [[290, 370], [370, 370]], F2: [[290, 510], [370, 510]], FX: [[200, 540], [200, 695], [370, 695]],
+  Long: [[120, 540], [120, 768], [880, 768], [880, 590]],
+};
+$("#bDots").innerHTML = [...Array(8).keys()].map((k) => `<div class="s73-sq" id="sq${k}"></div>`).join("") +
+  [...Array(6).keys()].map((k) => `<div class="s73-sq" id="fq${k}"></div>`).join("") +
+  `<div class="s73-dot" id="dReq"></div><div class="s73-dot red" id="dLong"></div>`;
+
+R.scene("#sBoard", { from: T("d1", "start", -0.05), update(t) {
+  const D1 = T("d1"), D2 = T("d2"), D3 = T("d3"), AB = T("abr"), OC = T("oc"), SC = T("scale"), F = T("fail"), TR = T("trade"), IV = T("intv"), YT = T("turn");
+  vis($("#bK"), t, D1, 1e9, 0.3, 0.2, 10);
+  vis($("#bOurs"), t, D1 + 0.1, 1e9, 0.3, 0.2, 10);
+  // ---- origin: an object store; one title, cut into segments, at several bitrates
+  const org = W("d1", "origin", -0.2), ttl = W("d1", "title", -0.1), cut = W("d1", "cut", -0.05), sev = W("d1", "several", -0.1);
+  pop($("#nOr"), t, org, 0.35);
+  $("#nOr").classList.toggle("hot", t > ttl && t < D2);
+  const gap = R.ramp(t, cut, cut + 0.45, EIO);
+  const spread = R.ramp(t, sev, sev + 0.5, EIO);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
+    const el = $(`#sg${r}_${c}`);
+    const w = R.lerp(31, 25, gap), x = 84 + c * R.lerp(31, 31, gap) + (31 - w) / 2;
+    const y = 170 + (r - 1) * 50 * (r === 1 ? 0 : spread);
+    el.style.left = x + "px"; el.style.top = y + "px"; el.style.width = w + "px";
+    el.style.borderRadius = gap > 0.1 ? "6px" : (c === 0 ? "6px 0 0 6px" : c === 5 ? "0 6px 6px 0" : "0");
+    const col = ["#3fd2ff", "#2fe0c0", "#ffb020"][r];
+    el.style.background = col;
+    el.style.boxShadow = gap > 0.5 ? `0 0 10px ${col}66` : "none";
+    const show = r === 1 ? R.ramp(t, ttl, ttl + 0.3) : spread;
+    el.style.opacity = show * (r === 1 ? 1 : 0.95);
+    // which segment is being sent right now (the playhead walks the row)
+    if (t > T("d3", "end") && r === qRow(t)) { const k = Math.floor((t * 1.2) % 6); if (k === c) el.style.boxShadow = `0 0 16px ${col}`; }
+  }
+  ["#rlH", "#rlM", "#rlL"].forEach((s, i) => ($(s).style.opacity = i === 1 ? R.ramp(t, sev, sev + 0.3) : spread));
+  vis($("#nCut"), t, cut + 0.3, 1e9, 0.3, 0.2, 6);
+  // ---- the player and the control plane: Play → account check → manifest + which edge
+  pop($("#nPl"), t, D2 - 0.1, 0.35);
+  pop($("#nCp"), t, W("d2", "control", -0.25), 0.35);
+  const ply = W("d2", "play", -0.15), acc = W("d2", "account", -0.1), man = W("d2", "manifest", -0.15), edg = W("d2", "edge", -0.15);
+  $("#lCp").style.opacity = R.ramp(t, W("d2", "control", -0.2), W("d2", "control", 0.1));
+  run($("#dReq"), t, Math.max(ply, W("d2", "control", 0)), W("d2", "checks", 0), P.CpUp, EIO, 0.1);
+  pop($("#bAcc"), t, acc, 0.3); if (t > D3) $("#bAcc").style.opacity = 1 - R.ramp(t, D3, D3 + 0.3);
+  const mc = $("#bMan");
+  if (t > man && t < D3 + 0.2) { const p = R.ramp(t, man, edg + 0.4, EIO); const [x, y] = polyAt(P.CpDn, p); place(mc, x - 40, y - 46); mc.style.opacity = R.clamp((t - man) / 0.2) * (1 - R.ramp(t, D3, D3 + 0.2)); }
+  else mc.style.opacity = 0;
+  $("#nCp").classList.toggle("hot", t > acc && t < D3);
+  // ---- edges near viewers, inside the ISP
+  pop($("#nE1"), t, edg, 0.35);
+  pop($("#nE2"), t, W("d3", "near", -0.1), 0.35);
+  const isp = W("d3", "inside", -0.15);
+  vis($("#nIsp"), t, isp, 1e9, 0.35, 0.2, 0);
+  $("#nIsp").classList.toggle("hot", (t > isp && t < isp + 1.2) || (t > W("scale", "deeper", -0.1) && t < W("scale", "prefilled", -0.1)));
+  const srv = W("d2", "edge", 0.45), srvW = W("d3", "serve", -0.15);
+  // which link serves the player
+  const dies = W("fail", "dies", -0.1), moves = W("fail", "traffic", -0.1), both = W("fail", "then", -0.1), ixs = W("fail", "internet", -0.1);
+  const route = t < dies || t >= TR ? 1 : t < moves ? 0 : t < both ? 2 : t < ixs ? 0 : 3;   // 0 = nothing
+  // the stream: segments flowing to the player
+  const drop = W("abr", "drops", -0.1), low = W("abr", "lower", -0.35);
+  const small = W("trade", "small", -0.1);
+  const rate = t > small && t < IV ? 2.2 : 1.0;
+  for (let k = 0; k < 8; k++) {
+    const el = $("#sq" + k);
+    if (t < srv || route === 0) { el.style.opacity = 0; continue; }
+    const nk = rate > 1 ? 8 : 4;
+    if (k >= nk) { el.style.opacity = 0; continue; }
+    const ph = ((t - srv) * 0.9 * rate + k / nk) % 1;
+    const pts = route === 1 ? P.S1 : route === 2 ? P.S2 : P.SX;
+    const [x, y] = polyAt(pts, ph); place(el, x, y);
+    const q = qAt(t + (1 - ph) * 0.4);
+    el.style.background = QCOL[q]; el.style.boxShadow = `0 0 12px ${QCOL[q]}`;
+    const sz = rate > 1 ? 0.6 : 1;
+    el.style.transform = `scale(${sz})`;
+    el.style.opacity = Math.sin(Math.PI * ph) * R.ramp(t, srv, srv + 0.3) * (t > drop && t < low + 0.5 && k % 2 ? 0 : 1);
+  }
+  ["#lS1", "#lS2", "#lSX"].forEach((s, i) => {
+    const el = $(s), mine = route === i + 1;
+    el.style.opacity = i === 0 ? R.ramp(t, edg + 0.2, edg + 0.5) : i === 1 ? R.ramp(t, W("d3", "near", 0.1), W("d3", "near", 0.4)) : R.ramp(t, T("oc", "end", -0.3), T("oc", "end", 0));
+    el.style.stroke = mine && t > srv ? (i === 0 && t > drop && t < low ? "#ff4d5e" : "#3fd2ff") : (i === 0 && route !== 1 && t > dies && t < TR ? "#5a2030" : "");
+    el.style.strokeDasharray = mine && t > srv ? "12 8" : (i === 0 && route !== 1 && t > dies && t < TR ? "4 12" : "none");
+    el.style.strokeDashoffset = -t * 40;
+    el.style.strokeWidth = i === 0 && t > drop && t < low ? 2 : i === 0 ? 4 + 4 * Math.sin(Math.PI * R.ramp(t, srvW, srvW + 0.7, LIN)) : 4;
+  });
+  // the player: starts at "serve"; never stalls
+  const go = srv + 0.35;
+  $("#pSpin").style.opacity = t > edg + 0.2 && t < go ? 1 : 0;
+  $("#pSpin").style.transform = `rotate(${t * 540}deg)`;
+  $("#pPlay").style.width = (t > go ? 2 + R.clamp((t - go) / 60) * 98 : 0) + "%";
+  $("#pBuf").style.width = (t > go ? 8 + R.clamp((t - go) / 50) * 92 : 0) + "%";
+  $("#pSw").style.left = t > go ? ((((t - go) * 0.5) % 1.4) * 100 - 40) + "%" : "-60%";
+  const q = qAt(t);
+  qchip($("#pQ"), q);
+  $("#pQ").style.opacity = t > go ? 1 : 0.25;
+  // speed meter: measured from "measures"; drops on "drops"
+  const ms = W("abr", "measures", -0.1);
+  const spd = t < ms ? 0 : t < drop ? 0.82 + 0.06 * Math.sin(t * 5) : t < OC ? 0.22 + 0.04 * Math.sin(t * 6) : t < SC ? R.lerp(0.22, 0.6, R.ramp(t, OC, SC)) + 0.04 * Math.sin(t * 5) : 0.8 + 0.06 * Math.sin(t * 4);
+  const met = $("#pMet");
+  met.style.width = (100 * R.clamp(spd) * R.ramp(t, ms, ms + 0.4)) + "%";
+  met.style.background = spd < 0.35 ? "var(--red)" : spd < 0.65 ? "var(--amber)" : "var(--green)";
+  $("#nPl").classList.toggle("hot", t > ms && t < drop);
+  $("#nPl").classList.toggle("bad", t > drop && t < low);
+  $("#nPl").classList.toggle("good", t > low + 0.2 && t < OC);
+  pop($("#bNoSt"), t, low + 0.5, 0.3); if (t > OC - 0.1) $("#bNoSt").style.opacity = 1 - R.ramp(t, OC - 0.1, OC + 0.2);
+  // ---- Open Connect: inside 1,000+ ISP partners, filled nightly; peering at Internet exchanges
+  const thou = W("oc", "thousand", -0.1), ngt = W("oc", "nightly", -0.15);
+  pop($("#bOC"), t, thou, 0.3); if (t > SC - 0.1) $("#bOC").style.opacity = 1 - R.ramp(t, SC - 0.1, SC + 0.2);
+  pop($("#nIx"), t, T("oc", "end", -0.4), 0.35);
+  // fills: amber segments, origin → edges (nightly, quiet hours, guesses, tonight)
+  const pre = W("scale", "prefilled", -0.1), gs = W("trade", "prefilling", -0.1), ton = W("turn", "prefill", -0.2);
+  const fillOn = (t > ngt && t < SC) || (t > pre && t < F) || (t > gs && t < small) || (t > ton);
+  const fillT0 = t > ton ? ton : t > gs ? gs : t > pre ? pre : ngt;
+  for (let k = 0; k < 6; k++) {
+    const el = $("#fq" + k);
+    if (!fillOn) { el.style.opacity = 0; continue; }
+    const pts = [P.F1, P.F2, P.FX][k % 3];
+    const ph = ((t - fillT0) * 0.8 + Math.floor(k / 3) * 0.5) % 1;
+    const [x, y] = polyAt(pts, ph); place(el, x, y);
+    el.style.background = "var(--amber)"; el.style.boxShadow = "0 0 12px var(--amber)";
+    el.style.opacity = Math.sin(Math.PI * ph) * R.ramp(t, fillT0, fillT0 + 0.3) * (k % 3 === 2 && t < T("oc", "end") ? 0 : 1);
+  }
+  ["#lF1", "#lF2", "#lFX"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = i < 2 ? R.ramp(t, ngt - 0.2, ngt + 0.1) : R.ramp(t, T("oc", "end", -0.3), T("oc", "end", 0));
+    el.style.stroke = fillOn ? "#b07a1a" : "";
+    el.style.strokeDashoffset = -t * 30;
+  });
+  const moonOn = (t > ngt && t < SC) || (t > pre && t < F) || t > ton;
+  $("#bMoon").style.opacity = moonOn ? R.ramp(t, fillT0, fillT0 + 0.3) : 0;
+  $("#bMoon").style.transform = `scale(${moonOn ? 0.6 + 0.4 * R.ramp(t, fillT0, fillT0 + 0.3, R.ease.back) : 0.6})`;
+  // ---- scale: x10, more edges deeper, most bytes stay in the ISP
+  const ten = W("scale", "ten", -0.1), more = W("scale", "more", -0.1), deep = W("scale", "deeper", -0.1);
+  pop($("#bX10"), t, ten, 0.3); if (t > F - 0.1) $("#bX10").style.opacity = 1 - R.ramp(t, F - 0.1, F + 0.2);
+  ["#e1s1", "#e2s1"].forEach((s) => vis($(s), t, more, 1e9, 0.3, 0.2, -10));
+  ["#e1s2", "#e2s2"].forEach((s) => vis($(s), t, more + 0.15, 1e9, 0.3, 0.2, -10));
+  pop($("#bMore"), t, more + 0.2, 0.3); if (t > F - 0.1) $("#bMore").style.opacity = 1 - R.ramp(t, F - 0.1, F + 0.2);
+  pop($("#bStay"), t, deep + 0.2, 0.3); if (t > F - 0.1) $("#bStay").style.opacity = 1 - R.ramp(t, F - 0.1, F + 0.2);
+  $("#nE1").classList.toggle("hot", (t > edg && t < D3 + 0.6) || (t > more && t < F) || (t > W("intv", "deep", 0.15) && t < YT));
+  $("#nE2").classList.toggle("hot", (t > more && t < F) || (t > W("intv", "deep", 0.3) && t < YT));
+  // ---- failures: an edge dies, another site, then an Internet exchange; the control plane slows
+  const e1 = $("#nE1"), e2 = $("#nE2");
+  const e1dead = t > dies && t < TR, e2dead = t > both && t < TR;
+  e1.classList.toggle("bad", e1dead); e2.classList.toggle("bad", e2dead);
+  e2.classList.toggle("good", t > moves + 0.2 && t < both);
+  $("#nIx").classList.toggle("good", t > ixs + 0.2 && t < TR);
+  if (e1dead && t < moves) e1.style.transform += ` translateX(${Math.sin(t * 38) * 5}px)`;
+  if (e2dead && t < ixs) e2.style.transform += ` translateX(${Math.sin(t * 38) * 5}px)`;
+  pop($("#bE1x"), t, dies, 0.25); if (t > TR - 0.1) $("#bE1x").style.opacity = 1 - R.ramp(t, TR - 0.1, TR + 0.2);
+  pop($("#bE2x"), t, both, 0.25); if (t > TR - 0.1) $("#bE2x").style.opacity = 1 - R.ramp(t, TR - 0.1, TR + 0.2);
+  pop($("#bBoth"), t, both + 0.2, 0.25); if (t > W("fail", "control", -0.2)) $("#bBoth").style.opacity = 1 - R.ramp(t, W("fail", "control", -0.2), W("fail", "control", 0.1));
+  stamp($("#bDie"), t, dies + 0.05, -5); if (t > moves - 0.1) $("#bDie").style.opacity = R.clamp(1 - R.ramp(t, moves - 0.1, moves + 0.15)) * parseFloat($("#bDie").style.opacity);
+  const slow = W("fail", "slows", -0.2), cont = W("fail", "playing", -0.1);
+  const cpSlow = t > slow && t < TR;
+  $("#nCp").classList.toggle("warn", cpSlow);
+  $("#nCpS").textContent = cpSlow ? "SLOW" : "APP SERVICE";
+  $("#nCpS").style.color = cpSlow ? "var(--amber)" : "";
+  pop($("#bNew"), t, slow + 0.2, 0.3); if (t > TR - 0.1) $("#bNew").style.opacity = 1 - R.ramp(t, TR - 0.1, TR + 0.2);
+  if (t > slow + 0.2 && t < TR) $("#bNew").textContent = "NEW PLAY · WAITS " + "◐◓◑◒"[Math.floor(t * 6) % 4];
+  pop($("#bStill"), t, cont, 0.3); if (t > TR - 0.1) $("#bStill").style.opacity = 1 - R.ramp(t, TR - 0.1, TR + 0.2);
+  $("#nPl").classList.toggle("good", (t > low + 0.2 && t < OC) || (t > cont && t < TR));
+  // ---- trade-offs: guesses, a miss costs a longer trip, more requests
+  run($("#dLong"), t, W("trade", "guesses", 0.1), W("trade", "guesses", 1.5), P.Long, EIO, 0.2);
+  $("#lLong").style.opacity = t > W("trade", "guesses", 0) && t < W("trade", "small", 0.2) ? R.ramp(t, W("trade", "guesses", 0), W("trade", "guesses", 0.3)) : 0;
+  $("#lLong").style.stroke = "#7a2a36";
+  pop($("#bMiss"), t, W("trade", "guesses", 0.3), 0.3); if (t > small) $("#bMiss").style.opacity = 1 - R.ramp(t, small, small + 0.3);
+  pop($("#bReq"), t, W("trade", "add", -0.1), 0.3); if (t > IV - 0.1) $("#bReq").style.opacity = 1 - R.ramp(t, IV - 0.1, IV + 0.2);
+  // ---- interview: name the slice (the ISP box), get agreement, go deep (every node lights in turn)
+  const iv1 = W("intv", "name", -0.1), ivA = W("intv", "agreement", -0.1), iv2 = W("intv", "deep", -0.15);
+  $("#nOr").classList.toggle("hot", (t > ttl && t < D2) || (t > iv2 && t < YT));
+  $("#nCp").classList.toggle("hot", (t > acc && t < D3) || (t > iv2 + 0.15 && t < YT));
+  $("#nIx").classList.toggle("hot", t > iv2 + 0.45 && t < YT);
+  $("#nPl").classList.toggle("hot", (t > ms && t < drop) || (t > iv2 + 0.6 && t < YT));
+  // ---- the panels under the board
+  const pans = [["#pD", D1, OC], ["#pO", OC, SC], ["#pS", SC, F], ["#pF", F, TR], ["#pT", TR, IV], ["#pI", IV, YT], ["#pY", YT, 1e9]];
+  pans.forEach(([s, a, b]) => vis($(s), t, a - 0.05, b - 0.02, 0.3, 0.22, 24));
+  const row = (s, a, b = 1e9, cls = "on") => { const el = $(s); vis(el, t, a, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, a, a + 0.35, EO)) * 50}px)`); el.classList.toggle(cls, t >= a && t < b); return el; };
+  row("#pDa", org, D2); row("#pDb", W("d2", "control", -0.2), D3); row("#pDc", W("d3", "edges", -0.1), AB); row("#pDd", ms, OC);
+  vis($("#pOt"), t, W("oc", "open", -0.1), 1e9, 0.3, 0.2, 10);
+  pop($("#pOn"), t, thou, 0.35);
+  vis($("#pOl"), t, thou + 0.25, 1e9, 0.3, 0.2, 8);
+  vis($("#pO1"), t, W("oc", "appliances", 0), 1e9, 0.3, 0.2, 8);
+  vis($("#pO2"), t, ngt, 1e9, 0.3, 0.2, 8);
+  vis($("#pO3"), t, T("oc", "end", -0.3), 1e9, 0.3, 0.2, 8);
+  row("#pSa", more, pre); row("#pSb", pre, T("scale", "end", -0.2)); row("#pSc", T("scale", "end", -0.25), F, "warn");
+  row("#pFa", dies, both, "bad"); const fb = row("#pFb", both, slow, "bad"); fb.classList.toggle("ok", t > ixs + 0.2 && t < slow); if (t > ixs + 0.2) fb.classList.remove("bad");
+  const fc = row("#pFc", slow, cont, "warn"); fc.classList.toggle("ok", t >= cont);
+  $("#pFa").classList.toggle("ok", t > moves + 0.2); if (t > moves + 0.2) $("#pFa").classList.remove("bad");
+  row("#pTa", gs - 0.1, small); row("#pTb", small, IV);
+  vis($("#pTc"), t, T("trade", "end", -0.3), 1e9, 0.3, 0.2, 10);
+  [["#pIa", iv1], ["#pIb", ivA], ["#pIc", iv2]].forEach(([s, a], i) => { const st = i ? a - 0.15 : IV + 0.15; const el = $(s); vis(el, t, st, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, st, st + 0.35, EO)) * 50}px)`); el.classList.toggle("ok", t >= a); });
+  $("#nIsp").classList.toggle("good", t > iv1 && t < YT);
+  vis($("#pYq"), t, YT, 1e9, 0.3, 0.2, 14);
+  vis($("#pYq2"), t, W("turn", "what", -0.1), 1e9, 0.3, 0.2, 14);
+  vis($("#pYc"), t, W("turn", "tell", -0.1), 1e9, 0.3, 0.2, 10);
+  vis($("#pYn"), t, W("turn", "comments", 0.1), 1e9, 0.3, 0.2, 14);
+  // your turn: the edges wait for tonight's fill
+  [e1, e2, $("#nIx")].forEach((n) => n.classList.toggle("warn", t > ton));
+} });
+
+// the bitrate the player is on: HIGH, then LOW after the drop, back up as speed recovers
+function qAt(t) {
+  const low = R.w("abr", "lower") - 0.35;
+  if (t < low) return "HIGH";
+  if (t < R.t("oc", "end")) return "LOW";
+  if (t < R.t("scale")) return "MID";
+  return "HIGH";
+}
+function qRow(t) { return { HIGH: 0, MID: 1, LOW: 2 }[qAt(t)]; }
+
+window.EPISODE = {
+  code: "S7E03",
+  asof: "17 Dec 2026",
+  source: "Netflix, Open Connect page; G. Kamboj (Hotstar), AWS re:Invent 2019. Walkthrough and estimates: ours.",
+  moods: [["hook", "amber"], [["slice", "pick", -0.1], "neutral"], [["est2", "too", -0.1], "problem"], ["d1", "neutral"],
+          [["abr", "drops", -0.1], "problem"], [["abr", "lower", -0.3], "fix"], ["oc", "neutral"],
+          [["fail", "dies", -0.1], "problem"], [["fail", "traffic", -0.1], "fix"], [["fail", "slows", -0.2], "amber"], [["fail", "playing", -0.1], "fix"],
+          ["trade", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+window.addEventListener("load", () => window.ready.then(() => { EPISODE.poster = T("intv", "end", -0.1); }));
+</script>
+</body></html>

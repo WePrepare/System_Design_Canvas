@@ -1,0 +1,848 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S1E03 · Why three ways to ask for the same data?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .abs { position: absolute; }
+  canvas.abs { left: 0; top: 0; }
+  .ico svg, svg.i { width: 100%; height: 100%; }
+  .tag.red { color: var(--red); } .tag.green { color: var(--green); } .tag.amber { color: var(--amber); } .tag.dim { color: #7d8aa0; }
+  .tag.cyan { color: var(--cyan); } .tag.violet { color: var(--violet); }
+  .tag.solid-amber { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .node.sm { font-size: 31px; padding: 18px 20px; gap: 14px; justify-content: center; }
+  .node.sm .ico { width: 46px; height: 46px; }
+  .node .ttl { display: flex; flex-direction: column; }
+  /* phone (our own drawing) */
+  .s3-phone { position: absolute; border-radius: 60px; border: 3px solid #2c3d58; background: linear-gradient(180deg, #0d1627, #070c17);
+    box-shadow: 0 0 70px rgba(63,210,255,.14); overflow: hidden; }
+  .s3-notch { position: absolute; left: 50%; top: 20px; width: 120px; height: 26px; margin-left: -60px; border-radius: 13px; background: #02050a; }
+  .s3-it { position: absolute; border-radius: 18px; border: 3px solid transparent; }
+  .s3-it.was { border-color: rgba(63,210,255,.38); }
+  .s3-it.on { border-color: var(--cyan); box-shadow: 0 0 28px rgba(63,210,255,.55); }
+  .s3-bar { position: absolute; height: 16px; border-radius: 8px; background: #2a3a55; }
+  .s3-badge { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: #0b1322;
+    border: 3px solid var(--cyan); color: var(--cyan); font-family: var(--mono); font-size: 25px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 0 18px rgba(63,210,255,.35); }
+  .s3-url { position: absolute; font-family: var(--mono); font-size: 25px; color: #c8d3e3; letter-spacing: .02em; white-space: nowrap; }
+  .s3-url b { color: var(--violet); font-weight: 600; }
+  .pkt.s3-ret { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: var(--green); box-shadow: 0 0 14px var(--green); }
+  /* rows */
+  .s3-row { position: absolute; display: flex; align-items: center; gap: 22px; padding: 22px 26px; border-radius: 24px;
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); }
+  .s3-row .ri { width: 64px; height: 64px; flex: none; color: var(--dim); }
+  .s3-row b { display: block; font-size: 38px; font-weight: 780; letter-spacing: -.01em; }
+  .s3-row i { display: block; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--dim); margin-top: 6px; }
+  .s3-row.cy { border-color: rgba(63,210,255,.75); box-shadow: 0 0 30px rgba(63,210,255,.2); } .s3-row.cy .ri { color: var(--cyan); }
+  .s3-row.red { border-color: rgba(255,77,94,.8); box-shadow: 0 0 30px rgba(255,77,94,.25); } .s3-row.red .ri, .s3-row.red i { color: var(--red); }
+  .s3-row.amber { border-color: rgba(255,176,32,.8); box-shadow: 0 0 34px rgba(255,176,32,.22); } .s3-row.amber .ri { color: var(--amber); }
+  .s3-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s3-row.big b { font-size: 46px; } .s3-row.big i { font-size: 22px; } .s3-row.big .ri { width: 76px; height: 76px; }
+  .s3-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center;
+    justify-content: center; color: #061019; }
+  .s3-row.ok .s3-chk { background: var(--green); border-color: var(--green); }
+  .s3-chk svg { width: 38px; height: 38px; }
+  /* quotes from the post */
+  .s3-quote { position: absolute; font-size: 36px; font-weight: 650; line-height: 1.25; color: #dfe6f0; padding: 22px 30px;
+    border-left: 6px solid var(--amber); background: rgba(30,22,8,.55); border-radius: 0 18px 18px 0; }
+  .s3-quote i { display: block; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .14em; color: var(--amber); margin-top: 10px; }
+  /* phone web view (scene 3) */
+  .s3-shell { position: absolute; border-radius: 16px; background: #111c2e; border: 3px solid #22324a; display: flex; align-items: center;
+    gap: 16px; padding: 0 20px; font-size: 30px; font-weight: 750; }
+  .s3-web { position: absolute; border-radius: 16px; background: #0a111d; border: 3px dashed #2a3a55; overflow: hidden; }
+  .s3-shell.on, .s3-web.on { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.45); }
+  .s3-addr { position: absolute; left: 14px; right: 14px; top: 14px; height: 44px; border-radius: 22px; background: #131e31;
+    font-family: var(--mono); font-size: 19px; letter-spacing: .08em; color: #8f9bb0; display: flex; align-items: center; padding-left: 20px; }
+  .s3-load { position: absolute; left: 14px; top: 64px; height: 7px; border-radius: 4px; background: var(--amber); width: 0; box-shadow: 0 0 10px var(--amber); }
+  /* code boxes */
+  .s3-box { position: absolute; font-family: var(--mono); font-size: 25px; line-height: 35px; background: #070d18; border: 2px solid #1a2638;
+    border-radius: 22px; padding: 18px 24px; color: #c8d3e3; white-space: pre; overflow: hidden; }
+  .s3-box .hd { font-size: 19px; letter-spacing: .14em; color: var(--dim); line-height: 30px; margin-bottom: 6px; }
+  .s3-box .f { color: var(--cyan); } .s3-box .v { color: var(--violet); } .s3-box .d { color: #5a6a82; } .s3-box .t { color: var(--teal); }
+  .s3-lab { font-family: var(--mono); font-size: 21px; letter-spacing: .14em; color: var(--dim); }
+  .s3-strike { position: absolute; height: 6px; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); width: 0; }
+  .s3-act { position: absolute; width: 14px; border-radius: 4px; background: var(--amber); box-shadow: 0 0 12px rgba(255,176,32,.6); }
+  /* three ways */
+  .s3-way .s3-wn { font-size: 62px; font-weight: 850; letter-spacing: -.02em; line-height: 1; display: flex; align-items: center; gap: 18px; }
+  .s3-way .s3-ws { font-size: 34px; font-weight: 650; margin-top: 16px; color: #c6cfdc; }
+  .s3-way .s3-ws b { font-weight: 800; }
+  .s3-way .s3-wm { font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: var(--dim); margin-top: 14px; line-height: 1.45; max-width: 480px; }
+  .s3-way canvas { position: absolute; left: 560px; top: 28px; }
+  /* schema rows */
+  .s3-f { font-family: var(--mono); font-size: 30px; line-height: 50px; color: #c8d3e3; padding-left: 40px; display: flex; align-items: center; gap: 18px; }
+  .s3-f .tag { font-size: 18px; padding: 4px 12px; }
+  .s3-app { position: absolute; width: 290px; height: 96px; border-radius: 22px; background: #0d1626; border: 2px solid #26354d; white-space: nowrap;
+    display: flex; align-items: center; gap: 14px; padding: 0 20px; font-family: var(--mono); font-size: 20px; letter-spacing: .06em; color: #c6cfdc; }
+  .s3-app .ico { width: 40px; height: 40px; color: var(--dim); flex: none; }
+  .s3-app .ok { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #061019; display: flex;
+    align-items: center; justify-content: center; flex: none; }
+  .s3-app .ok svg { width: 26px; height: 26px; }
+  .s3-big { font-size: 72px; font-weight: 850; letter-spacing: -.03em; line-height: 1; }
+  .s3-opt { position: absolute; height: 76px; border-radius: 22px; border: 3px solid #2a3a55; background: #0d1626; display: flex; align-items: center;
+    justify-content: center; font-size: 38px; font-weight: 780; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · the feed: five things on one screen -->
+<section class="scene" id="sFeed">
+  <div class="kicker abs" style="left:0;top:0">One screen · five things</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <line id="aL1" x1="716" y1="471" x2="668" y2="471" style="stroke:#3fd2ff;stroke-width:3;stroke-dasharray:6 7"/>
+    <line id="aL2" x1="716" y1="237" x2="618" y2="237" style="stroke:#3fd2ff;stroke-width:3;stroke-dasharray:6 7"/>
+    <line id="aL3" x1="186" y1="237" x2="272" y2="237" style="stroke:#3fd2ff;stroke-width:3;stroke-dasharray:6 7"/>
+    <line id="aL4" x1="226" y1="836" x2="270" y2="836" style="stroke:#3fd2ff;stroke-width:3;stroke-dasharray:6 7"/>
+    <line id="aL5" x1="716" y1="694" x2="668" y2="694" style="stroke:#3fd2ff;stroke-width:3;stroke-dasharray:6 7"/>
+  </svg>
+  <div class="s3-phone" id="aPhone" style="left:250px;top:80px;width:440px;height:900px">
+    <div class="s3-notch"></div>
+    <div class="abs mono" style="left:34px;top:62px;font-size:22px;letter-spacing:.16em;color:var(--dim)">FEED</div>
+    <div class="abs" id="aIn" style="left:0;top:0;right:0;bottom:0">
+      <div class="s3-it" id="aPhoto" style="left:26px;top:112px;width:92px;height:92px;border-radius:50%">
+        <div class="abs" style="left:6px;top:6px;width:74px;height:74px;border-radius:50%;background:linear-gradient(160deg,#2a5a7a,#1a2f4a);overflow:hidden;color:#9fd8ee">
+          <svg viewBox="0 0 24 24" class="i" fill="currentColor" stroke="none"><circle cx="12" cy="9.5" r="4.2"/><path d="M3.5 24c.8-5.2 4.2-8 8.5-8s7.7 2.8 8.5 8z"/></svg></div></div>
+      <div class="s3-it" id="aAuthor" style="left:128px;top:118px;width:236px;height:80px">
+        <div class="s3-bar" style="left:14px;top:16px;width:160px;height:20px;background:#b9c4d4"></div>
+        <div class="s3-bar" style="left:14px;top:48px;width:100px;height:13px"></div></div>
+      <div class="s3-it" id="aPost" style="left:22px;top:222px;width:392px;height:338px">
+        <div class="s3-bar" style="left:16px;top:16px;width:340px"></div>
+        <div class="s3-bar" style="left:16px;top:44px;width:250px"></div>
+        <div class="abs" style="left:16px;top:78px;width:354px;height:240px;border-radius:14px;background:linear-gradient(180deg,#1d3a5c,#0f2036);overflow:hidden">
+          <svg viewBox="0 0 354 240" width="354" height="240"><circle cx="270" cy="70" r="26" fill="#ffd27a" opacity=".8"/><path d="M0 240 L90 120 L150 190 L220 100 L354 240Z" fill="#2c5f86"/><path d="M0 240 L60 180 L120 230 L200 160 L300 240Z" fill="#3c7aa4"/></svg></div></div>
+      <div class="s3-it" id="aLikes" style="left:22px;top:576px;width:392px;height:76px">
+        <div class="abs" style="left:14px;top:18px;width:38px;height:38px;color:#ff6b78"><svg viewBox="0 0 24 24" class="i" fill="currentColor"><path d="M12 21s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.8a4.4 4.4 0 0 1 8 2.6C20 16.1 12 21 12 21z"/></svg></div>
+        <div class="abs" style="left:66px;top:22px;width:30px;height:30px;border-radius:50%;background:#2a5a7a;border:2px solid #0d1627"></div>
+        <div class="abs" style="left:88px;top:22px;width:30px;height:30px;border-radius:50%;background:#5a4a8a;border:2px solid #0d1627"></div>
+        <div class="abs" style="left:110px;top:22px;width:30px;height:30px;border-radius:50%;background:#7a5a3a;border:2px solid #0d1627"></div>
+        <div class="s3-bar" style="left:158px;top:30px;width:150px;height:14px"></div></div>
+      <div class="s3-it" id="aCom" style="left:22px;top:666px;width:392px;height:180px">
+        <div class="abs" style="left:14px;top:18px;width:46px;height:46px;border-radius:50%;background:#5a4a8a"></div>
+        <div class="s3-bar" style="left:76px;top:24px;width:240px;height:14px"></div>
+        <div class="s3-bar" style="left:76px;top:50px;width:180px;height:12px;background:#1f2c42"></div>
+        <div class="abs" style="left:14px;top:100px;width:46px;height:46px;border-radius:50%;background:#7a5a3a"></div>
+        <div class="s3-bar" style="left:76px;top:106px;width:210px;height:14px"></div>
+        <div class="s3-bar" style="left:76px;top:132px;width:150px;height:12px;background:#1f2c42"></div></div>
+    </div>
+  </div>
+  <div class="tag cyan abs" id="aT1" style="left:722px;top:448px;font-size:22px;background:#06101c">1 · post</div>
+  <div class="tag cyan abs" id="aT2" style="left:722px;top:214px;font-size:22px;background:#06101c">2 · author</div>
+  <div class="tag cyan abs" id="aT3" style="left:0;top:214px;font-size:22px;background:#06101c">3 · photo</div>
+  <div class="tag cyan abs" id="aT4" style="left:0;top:813px;font-size:22px;background:#06101c">4 · comments</div>
+  <div class="tag cyan abs" id="aT5" style="left:722px;top:671px;font-size:22px;background:#06101c">5 · likes</div>
+  <div class="abs mono" id="aSum" style="left:0;right:0;top:1030px;text-align:center;font-size:30px;letter-spacing:.1em;color:#8f9bb0">5 THINGS · 1 SCREEN · HOW MANY ASKS?</div>
+</section>
+
+<!-- 2 · the interview + the naive answer (REST) -->
+<section class="scene" id="sAsk">
+  <div class="bubble them abs" id="bQ" style="left:0;top:0;width:860px;min-height:190px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you abs" id="bY" style="right:0;top:226px;width:820px;min-height:150px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <line id="bQl" x1="210" y1="655" x2="730" y2="655" style="stroke-dasharray:12 14"/>
+    <line id="bR0" x1="210" y1="520" x2="730" y2="520"/><line id="bR1" x1="210" y1="610" x2="730" y2="610"/>
+    <line id="bR2" x1="210" y1="700" x2="730" y2="700"/><line id="bR3" x1="210" y1="790" x2="730" y2="790"/>
+  </svg>
+  <div class="node" id="bPh" style="left:0;top:450px;width:200px;height:410px;flex-direction:column;justify-content:center"><span class="ico" data-i="phone"></span>Phone</div>
+  <div class="node" id="bSv" style="left:740px;top:450px;width:200px;height:410px;flex-direction:column;justify-content:center"><span class="ico" data-i="server"></span>Server</div>
+  <div class="s3-url" id="bU0" style="left:318px;top:476px"><b>GET</b> /posts/42</div>
+  <div class="s3-url" id="bU1" style="left:318px;top:566px"><b>GET</b> /users/7</div>
+  <div class="s3-url" id="bU2" style="left:318px;top:656px"><b>GET</b> /posts/42/comments</div>
+  <div class="s3-url" id="bU3" style="left:318px;top:746px"><b>GET</b> /posts/42/likes</div>
+  <div class="pkt" id="bD0"></div><div class="pkt" id="bD1"></div><div class="pkt" id="bD2"></div><div class="pkt" id="bD3"></div>
+  <div class="pkt s3-ret" id="bE0"></div><div class="pkt s3-ret" id="bE1"></div><div class="pkt s3-ret" id="bE2"></div><div class="pkt s3-ret" id="bE3"></div>
+  <div class="s3-badge" id="bB1">1</div><div class="s3-badge" id="bB2">2</div><div class="s3-badge" id="bB3">3</div><div class="s3-badge" id="bB4">4</div><div class="s3-badge" id="bB5">5</div>
+  <div class="tag amber abs" id="bC1" style="left:250px;top:900px;font-size:30px">5 asks?</div>
+  <div class="tag amber abs" id="bC2" style="left:540px;top:900px;font-size:30px">or 1?</div>
+  <div class="tag cyan abs" id="bT1" style="left:0;top:900px">REST · one URL per resource</div>
+  <div class="tag green abs" id="bT2" style="left:0;top:966px">a good default</div>
+</section>
+
+<!-- 3 · Facebook, 2012: apps that wrapped the mobile website -->
+<section class="scene" id="sWrap">
+  <div class="kicker abs" style="left:0;top:0">Facebook · 2012</div>
+  <div class="tag dim abs" style="left:0;top:52px">as the 2015 post describes</div>
+  <div class="s3-phone" id="cPh" style="left:0;top:140px;width:420px;height:800px">
+    <div class="s3-notch"></div>
+    <div class="s3-shell" id="cShell" style="left:14px;right:14px;top:58px;height:76px"><span style="width:34px;height:34px;color:var(--dim)" data-i="menu" class="ico"></span>App</div>
+    <div class="s3-web" id="cWeb" style="left:14px;right:14px;top:146px;bottom:16px">
+      <div class="s3-addr">mobile website</div>
+      <div class="s3-load" id="cLoad"></div>
+      <div class="abs mono" id="cHtml" style="left:20px;top:92px;right:10px;font-size:21px;line-height:36px;color:#4e6a88;white-space:pre">&lt;div class="feed"&gt;
+ &lt;div class="story"&gt;
+  &lt;img …&gt;
+  &lt;p&gt;…&lt;/p&gt;
+ &lt;/div&gt;
+ &lt;div class="story"&gt;
+  &lt;img …&gt;
+  &lt;p&gt;…&lt;/p&gt;
+ &lt;/div&gt;
+ …</div>
+      <svg id="cSpin" class="abs" viewBox="0 0 100 100" style="left:139px;top:470px;width:100px;height:100px"><circle cx="50" cy="50" r="36" fill="none" stroke="#ffb020" stroke-width="8" stroke-linecap="round" stroke-dasharray="60 400"/></svg>
+      <div class="abs" id="cCrash" style="left:0;top:0;right:0;bottom:0;background:rgba(120,10,24,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
+        <div style="width:130px;height:130px"><svg viewBox="0 0 100 100" class="i"><path d="M18 18L82 82M82 18L18 82" stroke="#ff4d5e" stroke-width="14" stroke-linecap="round"/></svg></div>
+        <div class="mono" style="font-size:26px;letter-spacing:.14em;color:#ffd0d5">CRASHED</div></div>
+    </div>
+  </div>
+  <div class="s3-row" id="cR1" style="left:460px;top:150px;width:480px"><span class="ri" data-i="app"></span><span><b>App shell</b><i>A THIN WRAPPER</i></span></div>
+  <div class="s3-row" id="cR2" style="left:460px;top:340px;width:480px"><span class="ri" data-i="globe"></span><span><b>Mobile website</b><i>INSIDE IT, AS HTML</i></span></div>
+  <div class="s3-row red" id="cR3" style="left:460px;top:530px;width:480px"><span class="ri" data-i="hourglass"></span><span><b>Slow</b><i>POOR PERFORMANCE</i></span></div>
+  <div class="s3-row red" id="cR4" style="left:460px;top:720px;width:480px"><span class="ri" data-i="warn"></span><span><b>Crashed often</b><i>FREQUENTLY</i></span></div>
+  <div class="s3-quote" id="cQ" style="left:0;right:0;top:985px">“suffered poor performance and frequently crashed”<i>— THE 2015 POST</i></div>
+</section>
+
+<!-- 4 · native apps need data; REST means round trips -->
+<section class="scene" id="sTrips">
+  <div class="kicker abs" style="left:0;top:0">Rebuilt natively · News Feed as data</div>
+  <div class="s3-lab abs" id="dHl" style="left:0;top:56px">AS HTML</div>
+  <div class="s3-box" id="dHtml" style="left:0;top:92px;width:400px;height:156px"><span class="d">&lt;div class="story"&gt;
+  &lt;img …&gt; &lt;p&gt;…&lt;/p&gt;
+&lt;/div&gt;</span></div>
+  <div class="s3-strike" id="dHs" style="left:16px;top:168px"></div>
+  <svg class="abs" id="dArr" viewBox="0 0 100 50" style="left:420px;top:146px;width:100px;height:50px"><path id="dArrP" d="M6 25H86M70 10l16 15-16 15" fill="none" stroke="#2fe0c0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>
+  <div class="s3-lab abs" id="dDl" style="left:540px;top:56px;color:var(--teal)">AS DATA</div>
+  <div class="s3-box" id="dData" style="left:540px;top:92px;width:400px;height:156px;border-color:rgba(47,224,192,.6)"><span class="t">{ post, author,
+  comments,
+  likes }</span></div>
+  <div class="abs mono" id="dTried" style="left:0;top:280px;font-size:22px;letter-spacing:.08em;color:#8f9bb0">TRIED FIRST: REST RESOURCES · FQL, A SQL-LIKE API</div>
+  <div class="tag amber abs" id="dQ" style="left:0;top:320px;font-size:21px">the post: "may require multiple round-trips"</div>
+  <div class="node sm" id="dPh" style="left:0;top:392px;width:210px;height:90px"><span class="ico" data-i="phone"></span>Phone</div>
+  <div class="node sm" id="dSv" style="left:730px;top:392px;width:210px;height:90px"><span class="ico" data-i="server"></span>Server</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <line id="dLf1" x1="105" y1="482" x2="105" y2="1080" style="stroke-dasharray:10 12"/>
+    <line id="dLf2" x1="835" y1="482" x2="835" y2="1080" style="stroke-dasharray:10 12"/>
+    <g id="dTripLines"></g>
+  </svg>
+  <div id="dTripEls"></div>
+  <div class="tag solid-amber abs" id="dOurs" style="left:0;top:1108px">our reading</div>
+  <div class="abs mono" id="dOursT" style="left:250px;top:1116px;font-size:22px;letter-spacing:.08em;color:var(--amber)">EVERY TRIP = ONE WAIT, ON A PHONE NETWORK</div>
+</section>
+
+<!-- 5 · the concept named: GraphQL, one query, same shape -->
+<section class="scene" id="sGql">
+  <div class="kicker fix abs" style="left:0;top:0">This is called</div>
+  <div class="abs" id="eName" style="left:0;top:38px;font-size:112px;font-weight:850;letter-spacing:-.03em;line-height:1.05;color:#eafff3;text-shadow:0 0 40px rgba(61,220,132,.45);transform-origin:0 50%">GraphQL</div>
+  <div class="tag green abs" id="eTag" style="left:0;top:180px">built at Facebook · 2012</div>
+  <div class="s3-box" id="eQ" style="left:0;top:262px;width:440px;height:480px"><div class="hd">QUERY · ONE ASK</div><div id="eQl"></div></div>
+  <div class="s3-box" id="eA" style="left:500px;top:262px;width:440px;height:480px;border-color:rgba(61,220,132,.55)"><div class="hd" style="color:var(--green)">ANSWER · SAME SHAPE</div><div id="eAl"></div></div>
+  <div id="eDots"></div>
+  <div class="tag dim abs" id="eSk" style="left:0;top:756px;font-size:20px">our sketch · query and trips</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0"><line id="eLine" x1="210" y1="865" x2="730" y2="865"/></svg>
+  <div class="node sm" id="ePh" style="left:0;top:820px;width:200px;height:90px"><span class="ico" data-i="phone"></span>Phone</div>
+  <div class="node sm" id="eSv" style="left:740px;top:820px;width:200px;height:90px"><span class="ico" data-i="server"></span>Server</div>
+  <div class="abs mono" id="eL1" style="left:210px;width:520px;top:818px;text-align:center;font-size:21px;letter-spacing:.1em;color:var(--cyan)">ONE QUERY →</div>
+  <div class="abs mono" id="eL2" style="left:210px;width:520px;top:880px;text-align:center;font-size:21px;letter-spacing:.1em;color:var(--green)">← ONE ANSWER</div>
+  <div class="pkt" id="eP"></div>
+  <div class="abs" id="eBA" style="left:0;right:0;top:940px;display:flex;justify-content:center;align-items:center;gap:30px;font-size:46px;font-weight:800">
+    <span id="eOld" style="position:relative;color:#ff8a95">4 round trips<span class="s3-strike" id="eOs" style="left:-6px;top:28px"></span></span><span style="color:var(--dim)">→</span><span class="c-green">1 trip</span></div>
+  <div class="s3-quote" id="eQuote" style="left:0;right:0;top:1030px;border-left-color:var(--green);background:rgba(8,30,18,.55)">“GraphQL queries mirror their response.”<i style="color:var(--green)">— THE 2015 POST</i></div>
+</section>
+
+<!-- 6 · three ways to ask: who shapes the answer? -->
+<section class="scene" id="sThree">
+  <div class="kicker fix abs" style="left:0;top:0">Three ways to ask</div>
+  <div class="h1 abs" id="fH" style="left:0;right:0;top:46px;font-size:68px"></div>
+  <div class="card abs s3-way" id="fC1" style="left:0;right:0;top:170px;height:300px">
+    <div class="s3-wn" style="color:var(--cyan)">REST</div>
+    <div class="s3-ws">The <b id="fW1">server</b> shapes it.</div>
+    <div class="s3-wm">A FIXED MENU · EACH DISH COMES AS THE KITCHEN PLATES IT</div>
+    <canvas id="fV1" width="340" height="240"></canvas>
+  </div>
+  <div class="card abs s3-way" id="fC2" style="left:0;right:0;top:494px;height:300px">
+    <div class="s3-wn" style="color:var(--green)">GraphQL</div>
+    <div class="s3-ws">The <b id="fW2">client</b> shapes it.</div>
+    <div class="s3-wm">A FORM · TICK EXACTLY WHAT YOU WANT ON ONE PLATE</div>
+    <canvas id="fV2" width="340" height="240"></canvas>
+  </div>
+  <div class="card abs s3-way" id="fC3" style="left:0;right:0;top:818px;height:300px">
+    <div class="s3-wn" style="color:var(--violet)">gRPC <span class="tag solid-amber" style="font-size:18px;padding:5px 12px">our reading</span></div>
+    <div class="s3-ws">Typed calls <b id="fW3">between services.</b></div>
+    <div class="s3-wm">THE KITCHEN'S ORDER SLIP BETWEEN STATIONS<br><span style="color:var(--amber)">NOT IN THE 2015 POST</span></div>
+    <canvas id="fV3" width="340" height="240"></canvas>
+  </div>
+</section>
+
+<!-- 7 · how Facebook ran it: on top of existing code, no versions -->
+<section class="scene" id="sTop">
+  <div class="kicker abs" style="left:0;top:0">How Facebook ran it</div>
+  <div class="tag dim abs" style="left:0;top:52px">as the 2015 post describes</div>
+  <div class="node good" id="gQL" style="left:0;top:128px;width:940px;height:112px;justify-content:center"><span class="ico" data-i="layers"></span><span class="ttl">GraphQL<span class="sub">A PROTOCOL, NOT STORAGE</span></span></div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0"><line id="gK1" x1="145" y1="240" x2="145" y2="330"/><line id="gK2" x1="470" y1="240" x2="470" y2="330"/><line id="gK3" x1="795" y1="240" x2="795" y2="330"/></svg>
+  <canvas id="gCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node sm" id="gB1" style="left:0;top:330px;width:290px;height:110px;font-size:30px"><span class="ttl">Feed ranking<span class="sub">ALREADY THERE</span></span></div>
+  <div class="node sm" id="gB2" style="left:325px;top:330px;width:290px;height:110px;font-size:30px"><span class="ttl">Databases<span class="sub">ALREADY THERE</span></span></div>
+  <div class="node sm" id="gB3" style="left:650px;top:330px;width:290px;height:110px;font-size:30px"><span class="ttl">Business logic<span class="sub">ALREADY THERE</span></span></div>
+  <div class="card abs" id="gSch" style="left:0;right:0;top:490px;height:450px;padding:28px 36px">
+    <div class="tag dim abs" style="right:30px;top:26px;font-size:19px">our sketch</div>
+    <div class="mono" style="font-size:30px;line-height:50px;color:var(--violet)">type Post {</div>
+    <div class="s3-f">text</div>
+    <div class="s3-f">author</div>
+    <div class="s3-f">comments</div>
+    <div class="s3-f" id="gFold"><span id="gFoldN">oldField</span><span class="tag amber" id="gFoldT">deprecated</span><span class="tag green" id="gFoldW">still works</span></div>
+    <div class="s3-f" id="gFnew" style="color:var(--green)">+ newField<span class="tag green" id="gFnewT">added</span></div>
+    <div class="mono" style="font-size:30px;line-height:50px;color:var(--violet)">}</div>
+  </div>
+  <div class="s3-app" id="gA1" style="left:0;top:980px"><span class="ico" data-i="phone"></span>OLDER APP<span class="ok" data-i="check"></span></div>
+  <div class="s3-app" id="gA2" style="left:325px;top:980px"><span class="ico" data-i="phone"></span>NEWER APP<span class="ok" data-i="check"></span></div>
+  <div class="s3-app" id="gA3" style="left:650px;top:980px"><span class="ico" data-i="phone"></span>NEWEST APP<span class="ok" data-i="check"></span></div>
+</section>
+
+<!-- 8 · the scale, by 2015 -->
+<section class="scene" id="sScale">
+  <div class="kicker abs" style="left:0;top:0">By 2015</div>
+  <div class="tag dim abs" style="left:0;top:52px">as the post describes · 2015 figures</div>
+  <div class="card hot abs" id="hC1" style="left:0;right:0;top:128px;height:270px;overflow:hidden">
+    <canvas id="hV1" class="abs" width="940" height="270" style="left:-2px;top:-2px"></canvas>
+    <div class="abs" style="left:38px;top:44px"><div class="s3-big c-cyan" id="hN1"></div><div class="mono" id="hL1" style="font-size:28px;letter-spacing:.06em;color:#b4bfcf;margin-top:20px">GraphQL API calls a day</div></div>
+  </div>
+  <div class="card abs" id="hC2" style="left:0;right:0;top:428px;height:290px;border-color:rgba(169,139,255,.7);box-shadow:0 0 40px rgba(169,139,255,.22)">
+    <div class="abs" style="left:38px;top:36px">
+      <div class="mono" style="font-size:24px;letter-spacing:.16em;color:var(--violet)">NEARLY</div>
+      <div class="stat"><div class="num" style="color:var(--violet)"><span id="hN2"></span></div><div class="lbl">shipped app versions,<br>one API</div></div></div>
+    <canvas id="hV2" class="abs" width="400" height="232" style="left:500px;top:28px"></canvas>
+  </div>
+  <div class="card abs" id="hC3" style="left:0;right:0;top:748px;height:392px;border-color:rgba(47,224,192,.6);box-shadow:0 0 40px rgba(47,224,192,.18)">
+    <canvas id="hV3" class="abs" width="940" height="392" style="left:-2px;top:-2px"></canvas>
+    <div class="abs stat" style="left:38px;top:34px"><div class="num c-teal"><span id="hN3"></span><small>years</small></div><div class="lbl">of released apps,<br>on one API version</div></div>
+    <div class="node sm" id="hNode" style="left:520px;top:40px;width:360px;height:96px;border-color:var(--teal)"><span class="ttl">GraphQL API<span class="sub">ONE VERSION</span></span></div>
+  </div>
+</section>
+
+<!-- 9 · the cost (our reading) -->
+<section class="scene" id="sCost">
+  <div class="kicker amber abs" style="left:0;top:0">The cost</div>
+  <div class="tag solid-amber abs" style="right:0;top:-8px">our reading</div>
+  <div class="h2 abs" style="left:0;right:0;top:60px">The 2015 post lists no costs.</div>
+  <div class="s3-row big" id="iR1" style="left:0;right:0;top:200px"><span class="ri" data-i="tree"></span><span><b>One query can ask for a lot</b><i>THE SERVER RESOLVES EVERY FIELD</i></span></div>
+  <div class="s3-row big" id="iR2" style="left:0;right:0;top:420px"><span class="ri" data-i="shapes"></span><span><b>Caching gets harder</b><i>ONE ENDPOINT, MANY QUERY SHAPES</i></span></div>
+  <div class="s3-row big" id="iR3" style="left:0;right:0;top:640px"><span class="ri" data-i="doc"></span><span><b>The schema is a product</b><i>TYPES + INTROSPECTION TO KEEP UP</i></span></div>
+  <div class="body abs" id="iB" style="left:0;right:0;top:880px;font-size:40px">REST URLs cache neatly.<br><span class="c-amber">One flexible endpoint does not.</span></div>
+</section>
+
+<!-- 10 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker abs" style="left:0;top:0">In your interview</div>
+  <div class="h2 abs" style="left:0;right:0;top:64px;color:#c6cfdc;font-size:56px">"REST or GraphQL?"</div>
+  <div class="s3-row big" id="kR1" style="left:0;right:0;top:220px"><span class="s3-chk" data-i="check"></span><span><b>Ask who the clients are</b><i>MANY SCREENS? SLOW NETWORKS?</i></span></div>
+  <div class="s3-row big" id="kR2" style="left:0;right:0;top:440px"><span class="s3-chk" data-i="check"></span><span><b>Pick the style that fits</b><i>SCREENS → GRAPHQL · PUBLIC → REST<br>SERVICE TO SERVICE → gRPC</i></span></div>
+  <div class="s3-row big" id="kR3" style="left:0;right:0;top:690px"><span class="s3-chk" data-i="check"></span><span><b>Name one cost</b><i>OUT LOUD</i></span></div>
+</section>
+
+<!-- 11 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber abs" style="left:0;top:0">Your turn</div>
+  <div class="tag dim abs" style="right:0;top:-6px;font-size:19px">practice question · not from the source</div>
+  <div class="card abs" style="left:0;right:0;top:62px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="h2" style="font-size:48px">Your service calls another <span class="c-cyan">10,000 times a second</span>, inside one data centre.</div>
+    <div class="h2" id="lQ2" style="font-size:48px;margin-top:14px;color:var(--amber)">Which style first?</div>
+  </div>
+  <div class="abs" id="lDC" style="left:0;right:0;top:420px;height:300px;border:3px dashed #34465f;border-radius:28px">
+    <div class="abs mono" id="lDCl" style="left:28px;top:20px;font-size:21px;letter-spacing:.14em;color:#8f9bb0">ONE DATA CENTRE</div>
+  </div>
+  <div class="node" id="lS1" style="left:60px;top:530px;width:260px;height:120px;justify-content:center"><span class="ico" data-i="gear"></span>Service</div>
+  <div class="node" id="lS2" style="left:620px;top:530px;width:260px;height:120px;justify-content:center"><span class="ico" data-i="gear"></span>Service</div>
+  <canvas id="lCv" class="abs" width="940" height="1180"></canvas>
+  <div class="s3-opt" id="lO1" style="left:0;top:760px;width:290px;color:var(--cyan)">REST?</div>
+  <div class="s3-opt" id="lO2" style="left:325px;top:760px;width:290px;color:var(--green)">GraphQL?</div>
+  <div class="s3-opt" id="lO3" style="left:650px;top:760px;width:290px;color:var(--violet)">gRPC?</div>
+  <div class="tag solid-amber abs" id="lCm" style="left:0;top:880px">comment your answer</div>
+  <div class="abs" id="lNext" style="left:0;right:0;top:970px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S1E05</div><div style="font-size:40px;font-weight:750;margin-top:8px">How many messages is a lot?</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  phone: SV('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  globe: SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+  app: SV('<rect x="5.5" y="2.5" width="13" height="19" rx="2.5"/><path d="M5.5 7.5h13"/><rect x="8" y="10" width="8" height="8.5" rx="1" stroke-dasharray="2 2"/>'),
+  menu: SV('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  hourglass: SV('<path d="M7 3h10M7 21h10M8 3v2.5c0 2.5 4 4 4 6.5 0 2.5-4 4-4 6.5V21M16 3v2.5c0 2.5-4 4-4 6.5 0 2.5 4 4 4 6.5V21"/>'),
+  warn: SV('<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.3h.01"/>'),
+  layers: SV('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5M3 17l9 5 9-5"/>'),
+  tree: SV('<circle cx="12" cy="4.5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 6.5v10.5M12 11H5v6M12 11h7v6"/>'),
+  shapes: SV('<rect x="3" y="3" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="6.5" r="3.5"/><path d="M6.5 13.5l4 7h-8z"/><rect x="14" y="14" width="7" height="7" rx="3.5"/>'),
+  doc: SV('<path d="M6 2.5h8l4 4v15H6z"/><path d="M14 2.5v4h4M9 11h6M9 14.5h6M9 18h4"/>'),
+  gear: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+/** fade + rise in at a, fade out at b; returns visibility */
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function slideIn(el, t, a, dx = 110, d = 0.4) {
+  const p = R.ramp(t, a, a + d, EO);
+  el.style.opacity = p; el.style.transform = `translateX(${(1 - p) * dx}px)`;
+  return p;
+}
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+const ctx = (id) => $(id).getContext("2d");
+function dot(c, x, y, r, col, blur = 16) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = blur; c.fill(); c.shadowBlur = 0; }
+
+// =============== 1 · the feed ===============
+const FEED = [["#aPost", "post"], ["#aAuthor", "author"], ["#aPhoto", "photo"], ["#aCom", "comments"], ["#aLikes", "likes"]];
+R.scene("#sFeed", { from: 0, to: T("ask", "start", 0.15), fadeIn: 0.25, update(t) {
+  vis($("#aPhone"), t, 0.05, 1e9, 0.5, 0.2, 60);
+  const load = W("feed", "feed", -0.3);
+  const p = R.ramp(t, load, load + 0.6);
+  const inn = $("#aIn"); inn.style.opacity = p; inn.style.transform = `translateY(${(1 - p) * 90}px)`;
+  const times = FEED.map(([, w]) => W("feed", w, -0.08));
+  FEED.forEach(([sel], k) => {
+    const a = times[k], nx = k < 4 ? times[k + 1] : 1e9;
+    const el = $(sel);
+    el.classList.toggle("on", t >= a && t < nx);
+    el.classList.toggle("was", t >= nx);
+    pop($("#aT" + (k + 1)), t, a, 0.3);
+    $("#aL" + (k + 1)).style.opacity = R.ramp(t, a, a + 0.25);
+  });
+  vis($("#aSum"), t, T("feed", "end", -0.2), 1e9, 0.4);
+} });
+
+// =============== 2 · the interview + REST ===============
+const qText = "Does the phone ask five times, or once?";
+const yText = "One URL per thing, called one by one.";
+const bRows = [520, 610, 700, 790];
+const bLand = [[262, 494], [230, 584], [272, 584], [262, 674], [262, 764]];
+const bStart = [[330, 655], [400, 655], [470, 655], [540, 655], [610, 655]];
+const bRowOf = [0, 1, 1, 2, 3];
+R.scene("#sAsk", { from: "ask", to: "y2012", update(t) {
+  vis($("#bQ"), t, T("ask"), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", -0.05), T("ask", "end", -0.25), LIN));
+  pop($("#bPh"), t, T("ask", "start", 0.25)); pop($("#bSv"), t, T("ask", "start", 0.4));
+  const fly = W("you", "url", -0.15);
+  $("#bQl").style.opacity = R.ramp(t, T("ask", "start", 0.5), T("ask", "start", 0.8)) * (1 - R.ramp(t, fly, fly + 0.3));
+  for (let k = 0; k < 5; k++) {
+    const el = $("#bB" + (k + 1));
+    const ap = R.ramp(t, T("ask", "start", 0.55 + k * 0.1), T("ask", "start", 0.85 + k * 0.1), R.ease.back);
+    const fp = R.ramp(t, fly + k * 0.08, fly + k * 0.08 + 0.55, EIO);
+    const bob = (1 - fp) * Math.sin(t * 4 + k * 1.3) * 9;
+    el.style.left = R.lerp(bStart[k][0], bLand[k][0], fp) + "px";
+    el.style.top = (R.lerp(bStart[k][1], bLand[k][1], fp) + bob - 70 * Math.sin(Math.PI * fp)) + "px";
+    el.style.opacity = R.clamp(ap * 1.5); el.style.transform = `scale(${0.6 + 0.4 * ap})`;
+  }
+  // "5 asks?" / "or 1?" alternate while the question hangs
+  const cOut = T("you", "start", -0.1);
+  [["#bC1", W("ask", "five", -0.1)], ["#bC2", W("ask", "once", -0.1)]].forEach(([s, a], i) => {
+    const el = $(s);
+    const p = R.ramp(t, a, a + 0.3, R.ease.back);
+    el.style.opacity = R.clamp(p * 1.5) * (1 - R.ramp(t, cOut, cOut + 0.25));
+    const lit = t > W("ask", "once") && Math.floor(t * 2.6) % 2 === i;
+    el.style.background = lit ? "rgba(255,176,32,.22)" : "transparent";
+    el.style.transform = `scale(${(0.6 + 0.4 * p) * (lit ? 1.06 : 1)})`;
+  });
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, T("you", "start", 0.35), W("you", "that's", -0.25), LIN));
+  // the four URLs, then a request and a reply on each, one after another
+  for (let r = 0; r < 4; r++) {
+    const first = bRowOf.indexOf(r);
+    const a = fly + first * 0.08 + 0.45;
+    $("#bR" + r).style.opacity = R.ramp(t, a, a + 0.25);
+    $("#bR" + r).style.stroke = t > a ? "#2f4a6a" : "";
+    vis($("#bU" + r), t, a, 1e9, 0.3, 0.25, 12);
+  }
+  const base = W("you", "called", -0.05);
+  for (let k = 0; k < 4; k++) {
+    const d = $("#bD" + k), e = $("#bE" + k);
+    const loc = t - base - k * 0.42;
+    d.style.opacity = 0; e.style.opacity = 0;
+    if (loc < 0) continue;
+    const cyc = loc % 2.4;
+    const p = R.ramp(cyc, 0, 0.45, EIO), q = R.ramp(cyc, 0.55, 1.0, EIO);
+    if (cyc < 0.45) { d.style.left = R.lerp(214, 726, p) + "px"; d.style.top = bRows[k] + "px"; d.style.opacity = 1; }
+    else if (cyc > 0.55 && cyc < 1.0) { e.style.left = R.lerp(726, 214, q) + "px"; e.style.top = bRows[k] + "px"; e.style.opacity = 1; }
+  }
+  $("#bSv").classList.toggle("hot", t > base && t < T("you", "end", 0.3));
+  pop($("#bT1"), t, W("you", "rest", -0.1));
+  pop($("#bT2"), t, W("you", "default", -0.15));
+} });
+
+// =============== 3 · Facebook 2012: thin wrappers ===============
+R.scene("#sWrap", { from: "y2012", to: "native", update(t) {
+  vis($("#cPh"), t, T("y2012", "start", 0), 1e9, 0.45, 0.2, 50);
+  const w1 = W("y2012", "thin", -0.1), w2 = W("y2012", "mobile", -0.1), w3 = W("y2012", "slow", -0.1), w4 = W("y2012", "crashed", -0.1);
+  [w1, w2, w3, w4].forEach((a, i) => slideIn($("#cR" + (i + 1)), t, a));
+  $("#cR1").classList.toggle("cy", t >= w1 && t < w3);
+  $("#cR2").classList.toggle("cy", t >= w2 && t < w3);
+  $("#cShell").classList.toggle("on", t >= w1 && t < w2);
+  $("#cWeb").classList.toggle("on", t >= w2 && t < w3);
+  // slow: a loading bar that crawls, a spinner that keeps turning
+  const ld = $("#cLoad");
+  ld.style.width = (t > w3 ? 4 + 58 * R.ramp(t, w3, w3 + 3, EO) : 0) + "%";
+  const sp = $("#cSpin");
+  sp.style.opacity = R.ramp(t, w3, w3 + 0.3) * (1 - R.ramp(t, w4, w4 + 0.2));
+  sp.style.transform = `rotate(${t * 300}deg)`;
+  $("#cHtml").style.opacity = t > w3 ? 0.45 : 1;
+  // crashed: glitch, shake, red
+  const cp = R.ramp(t, w4, w4 + 0.2);
+  $("#cCrash").style.opacity = cp;
+  const shake = t > w4 && t < w4 + 0.5 ? Math.sin(t * 70) * 8 * (1 - (t - w4) / 0.5) : 0;
+  $("#cPh").style.transform += ` translateX(${shake}px)`;
+  const gl = t > w4 && t < w4 + 0.7 ? (R.rand(Math.floor(t * 30)) - 0.5) * 40 : 0;
+  $("#cHtml").style.transform = `translateX(${gl}px)`;
+  $("#cPh").style.borderColor = t > w4 ? "#ff4d5e" : "";
+  vis($("#cQ"), t, w3 + 0.15, 1e9, 0.4);
+} });
+
+// =============== 4 · data, not HTML; REST round trips ===============
+const D = { ys: [528, 670, 812, 954], urls: ["/posts/42", "/users/7", "/posts/42/comments", "/posts/42/likes"] };
+{
+  let g = "", h = "";
+  D.ys.forEach((y, k) => {
+    g += `<line id="dO${k}" pathLength="1" x1="115" y1="${y}" x2="825" y2="${y + 34}" style="stroke:#3fd2ff;stroke-width:4"/>`;
+    g += `<line id="dB${k}" pathLength="1" x1="825" y1="${y + 62}" x2="115" y2="${y + 96}" style="stroke:#3ddc84;stroke-width:4"/>`;
+    h += `<div class="s3-url" id="dU${k}" style="left:0;right:0;top:${y - 42}px;text-align:center;font-size:23px"><b>${k + 1} · GET</b> ${D.urls[k]}</div>`;
+    h += `<div class="s3-act" id="dA${k}" style="left:98px;top:${y}px;height:0"></div>`;
+    h += `<div class="abs mono" id="dW${k}" style="left:128px;top:${y + 30}px;font-size:20px;letter-spacing:.12em;color:var(--amber)">WAIT</div>`;
+    h += `<div class="pkt" id="dP${k}"></div>`;
+  });
+  $("#dTripLines").innerHTML = g; $("#dTripEls").innerHTML = h;
+}
+R.scene("#sTrips", { from: "native", to: "built", update(t) {
+  const t0 = T("native");
+  vis($("#dHtml"), t, t0 + 0.05, 1e9, 0.35); vis($("#dHl"), t, t0 + 0.05, 1e9, 0.35);
+  const dw = W("native", "data", -0.15);
+  pop($("#dData"), t, dw, 0.35); $("#dDl").style.opacity = R.ramp(t, dw, dw + 0.3);
+  const ap = R.ramp(t, dw - 0.25, dw + 0.1); $("#dArrP").style.strokeDasharray = `${ap} 1`; $("#dArr").style.opacity = ap > 0.01 ? 1 : 0;
+  $("#dHs").style.width = 360 * R.ramp(t, dw + 0.1, dw + 0.4) + "px";
+  $("#dHtml").style.opacity = Math.min(parseFloat($("#dHtml").style.opacity), 1 - 0.5 * R.ramp(t, dw + 0.1, dw + 0.4));
+  vis($("#dTried"), t, W("native", "news", -0.1), 1e9, 0.35, 0.25, 12);
+  pop($("#dQ"), t, W("native", "several", -0.1));
+  const nIn = T("native", "start", 0.5);
+  pop($("#dPh"), t, nIn); pop($("#dSv"), t, nIn + 0.08);
+  $("#dLf1").style.opacity = $("#dLf2").style.opacity = R.ramp(t, nIn, nIn + 0.3);
+  // four trips, one after another
+  const base = W("native", "rest", -0.05), end = T("built", "start", -0.45);
+  const step = (end - base) / 4, dO = Math.min(0.55, step * 0.4);
+  const ws = T("wait", "start", -0.1);
+  let busy = false;
+  for (let k = 0; k < 4; k++) {
+    const s = base + k * step;
+    const p = R.ramp(t, s, s + dO, EIO), q = R.ramp(t, s + dO + 0.08, s + 2 * dO + 0.08, EIO);
+    $("#dO" + k).style.strokeDasharray = `${p} 1`;
+    $("#dB" + k).style.strokeDasharray = `${q} 1`;
+    vis($("#dU" + k), t, s - 0.15, 1e9, 0.3, 0.25, 10);
+    const P = $("#dP" + k), y = D.ys[k];
+    if (p > 0 && p < 1) { P.style.left = R.lerp(115, 825, p) + "px"; P.style.top = R.lerp(y, y + 34, p) + "px"; P.style.opacity = 1; P.style.background = "#3fd2ff"; P.style.boxShadow = "0 0 16px #3fd2ff"; }
+    else if (q > 0 && q < 1) { P.style.left = R.lerp(825, 115, q) + "px"; P.style.top = R.lerp(y + 62, y + 96, q) + "px"; P.style.opacity = 1; P.style.background = "#3ddc84"; P.style.boxShadow = "0 0 16px #3ddc84"; }
+    else P.style.opacity = 0;
+    if (t > s && t < s + 2 * dO + 0.08) busy = true;
+    // our reading: each trip is a wait (shown from the "wait" line on)
+    const prog = R.ramp(t, s, s + 2 * dO + 0.08, LIN);
+    const show = R.ramp(t, ws + k * 0.12, ws + k * 0.12 + 0.25);
+    $("#dA" + k).style.height = 96 * prog + "px"; $("#dA" + k).style.opacity = show;
+    $("#dW" + k).style.opacity = show * (prog > 0 ? 1 : 0);
+  }
+  $("#dSv").classList.toggle("hot", busy);
+  $("#dPh").classList.toggle("bad", t > ws && busy);
+  pop($("#dOurs"), t, ws);
+  vis($("#dOursT"), t, ws + 0.15, 1e9, 0.35, 0.25, 10);
+} });
+
+// =============== 5 · GraphQL: one query, same shape ===============
+const QL = ["{", "  post(id: 42) {", "    text", "    author {", "      name", "      photo", "    }", "    comments { text }", "    likes", "  }", "}"];
+const AL = ["{", '  "post": {', '    "text": "…",', '    "author": {', '      "name": "…",', '      "photo": "…"', "    },", '    "comments": […],', '    "likes": …', "  }", "}"];
+const cls = (s) => (/^[\s{}\],]*$/.test(s) ? "d" : /post/.test(s) ? "v" : "f");
+{
+  $("#eQl").innerHTML = QL.map((s, k) => `<div class="${cls(s)}" id="eq${k}"></div>`).join("");
+  $("#eAl").innerHTML = AL.map((s, k) => `<div class="${cls(s)}" id="ea${k}">${s}</div>`).join("");
+  $("#eDots").innerHTML = QL.map((s, k) => `<div class="abs" id="ed${k}" style="left:462px;top:${262 + 20 + 36 + k * 35 + 11}px;width:14px;height:14px;border-radius:50%;background:#26354d"></div>`).join("");
+}
+const QN = QL.reduce((n, s) => n + s.length, 0);
+R.scene("#sGql", { from: "built", to: "who", update(t) {
+  const t0 = T("built", "start", -0.05);
+  const np = R.ramp(t, t0, t0 + 0.45, R.ease.back);
+  $("#eName").style.opacity = R.clamp(np * 1.5); $("#eName").style.transform = `scale(${0.8 + 0.2 * np})`;
+  vis($("#eTag"), t, t0 + 0.35, 1e9, 0.35, 0.25, 10);
+  // the query types itself out
+  const qa = W("built", "the", -0.15), qb = W("built", "and", -0.1);
+  vis($("#eQ"), t, qa - 0.25, 1e9, 0.3);
+  let n = Math.round(QN * R.ramp(t, qa, qb, LIN));
+  QL.forEach((s, k) => { const m = Math.max(0, Math.min(s.length, n)); n -= s.length; $("#eq" + k).textContent = s.slice(0, m) + (m > 0 && m < s.length ? "▍" : ""); });
+  // the answer comes back row by row, in the same shape
+  const aa = W("built", "answer", -0.1);
+  vis($("#eA"), t, qb - 0.2, 1e9, 0.3);
+  AL.forEach((s, k) => {
+    const a = aa + k * 0.13;
+    const p = R.ramp(t, a, a + 0.25, EO);
+    const el = $("#ea" + k); el.style.opacity = p; el.style.transform = `translateX(${(1 - p) * 30}px)`;
+    const d = $("#ed" + k); const on = t > a + 0.1;
+    d.style.background = on ? "#3ddc84" : "#26354d"; d.style.boxShadow = on ? "0 0 10px #3ddc84" : "none";
+    d.style.opacity = R.ramp(t, qb - 0.2, qb + 0.1);
+  });
+  vis($("#eSk"), t, qb, 1e9, 0.3, 0.25, 8);
+  // one trip
+  const ph = W("built", "phone", -0.2);
+  pop($("#ePh"), t, ph); pop($("#eSv"), t, ph + 0.08);
+  $("#eLine").style.opacity = R.ramp(t, ph, ph + 0.3);
+  const s1 = W("built", "sends", -0.05);
+  const P = $("#eP");
+  const out = R.ramp(t, s1, s1 + 0.6, EIO), back = R.ramp(t, aa, aa + 0.6, EIO);
+  // after the answer, the one trip repeats slowly so something keeps moving
+  const rep = t > aa + 0.8 ? ((t - aa - 0.8) % 1.8) / 1.8 : -1;
+  let x = null, col = "#3fd2ff";
+  if (rep >= 0) { if (rep < 0.4) x = R.lerp(214, 726, EIO(rep / 0.4)); else if (rep > 0.5 && rep < 0.9) { x = R.lerp(726, 214, EIO((rep - 0.5) / 0.4)); col = "#3ddc84"; } }
+  else if (out > 0 && out < 1) x = R.lerp(214, 726, out);
+  else if (back > 0 && back < 1) { x = R.lerp(726, 214, back); col = "#3ddc84"; }
+  else if (t > s1 + 0.6 && t < aa) x = 726;
+  P.style.opacity = x === null ? 0 : 1;
+  if (x !== null) { P.style.left = x + "px"; P.style.top = "865px"; P.style.background = col; P.style.boxShadow = `0 0 16px ${col}`; }
+  $("#eL1").style.opacity = R.ramp(t, s1, s1 + 0.3);
+  $("#eL2").style.opacity = R.ramp(t, aa, aa + 0.3);
+  const ba = W("built", "query", -0.1);
+  vis($("#eBA"), t, ba, 1e9, 0.3, 0.25, 12);
+  $("#eOs").style.width = 300 * R.ramp(t, ba + 0.3, ba + 0.6) + "px";
+  vis($("#eQuote"), t, aa + 0.4, 1e9, 0.4);
+} });
+
+// =============== 6 · three ways: who shapes the answer? ===============
+const F3 = { fonts: "600 15px 'JB Mono', monospace" };
+function drawRest(c, t, a) {
+  c.clearRect(0, 0, 340, 240);
+  const labs = ["/posts", "/users", "/comments"];
+  for (let i = 0; i < 3; i++) {
+    const p = R.ramp(t, a + 0.15 + i * 0.3, a + 0.5 + i * 0.3, EO);
+    if (p <= 0) continue;
+    const x = i * 118 + (1 - p) * 60;
+    c.globalAlpha = p;
+    rrect(c, x, 10, 104, 210, 16); c.fillStyle = "#0d1626"; c.fill(); c.lineWidth = 2.5; c.strokeStyle = "rgba(63,210,255,.7)"; c.stroke();
+    c.font = F3.fonts; c.fillStyle = "#3fd2ff"; c.fillText(labs[i], x + 10, 36);
+    for (let b = 0; b < 5; b++) {
+      const extra = (b + i) % 3 === 1;
+      const pulse = extra ? 0.35 + 0.3 * Math.max(0, Math.sin(t * 4 + i)) : 1;
+      rrect(c, x + 12, 56 + b * 30, extra ? 60 : 80, 14, 7);
+      c.fillStyle = extra ? `rgba(125,138,160,${pulse})` : "rgba(63,210,255,.75)"; c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  c.font = "500 14px 'JB Mono', monospace"; c.fillStyle = "#7d8aa0";
+  c.globalAlpha = R.ramp(t, a + 1.2, a + 1.5); c.fillText("GREY = EXTRA FIELDS", 0, 238); c.globalAlpha = 1;
+}
+function drawGql(c, t, a) {
+  c.clearRect(0, 0, 340, 240);
+  const f = ["text", "author", "photo", "comments", "likes"];
+  let ticked = 0;
+  f.forEach((s, i) => {
+    const y = 14 + i * 44;
+    const on = t > a + 0.25 + i * 0.22;
+    if (on) ticked++;
+    rrect(c, 0, y, 30, 30, 7); c.lineWidth = 2.5; c.strokeStyle = on ? "#3ddc84" : "#34465f"; c.stroke();
+    if (on) { c.fillStyle = "#3ddc84"; c.fill(); c.strokeStyle = "#061019"; c.lineWidth = 3.5; c.beginPath(); c.moveTo(7, y + 15); c.lineTo(13, y + 21); c.lineTo(23, y + 9); c.stroke(); }
+    c.font = "600 18px 'JB Mono', monospace"; c.fillStyle = on ? "#eef3fa" : "#5b6880"; c.fillText(s, 44, y + 22);
+  });
+  const glow = ticked === 5 ? 0.5 + 0.5 * Math.sin(t * 3) : 0;
+  rrect(c, 200, 10, 136, 220, 18); c.fillStyle = "#0d1626"; c.fill(); c.lineWidth = 2.5;
+  c.strokeStyle = `rgba(61,220,132,${0.6 + 0.4 * glow})`; c.shadowColor = "#3ddc84"; c.shadowBlur = 14 * glow; c.stroke(); c.shadowBlur = 0;
+  c.font = "600 15px 'JB Mono', monospace"; c.fillStyle = "#3ddc84"; c.fillText("ONE PLATE", 214, 36);
+  for (let b = 0; b < ticked; b++) { rrect(c, 214, 54 + b * 32, 104, 16, 8); c.fillStyle = "rgba(61,220,132,.85)"; c.fill(); }
+}
+function drawRpc(c, t, a) {
+  c.clearRect(0, 0, 340, 240);
+  const box = (x, lab) => { rrect(c, x, 70, 110, 90, 18); c.fillStyle = "#0d1626"; c.fill(); c.lineWidth = 2.5; c.strokeStyle = "rgba(169,139,255,.8)"; c.stroke();
+    c.font = "600 14px 'JB Mono', monospace"; c.fillStyle = "#a98bff"; c.fillText(lab, x + 6, 190); };
+  box(0, "SERVICE A"); box(230, "SERVICE B");
+  c.strokeStyle = "#2a3a55"; c.lineWidth = 3; c.beginPath(); c.moveTo(110, 100); c.lineTo(230, 100); c.moveTo(230, 132); c.lineTo(110, 132); c.stroke();
+  if (t < a + 0.2) return;
+  const ph = ((t - a - 0.2) % 0.9) / 0.9;
+  const slip = (x, y, txt, col) => { rrect(c, x - 58, y - 15, 116, 30, 8); c.fillStyle = col; c.fill(); c.font = "700 14px 'JB Mono', monospace"; c.fillStyle = "#061019"; c.textAlign = "center"; c.fillText(txt, x, y + 5); c.textAlign = "left"; };
+  if (ph < 0.45) slip(R.lerp(110, 230, EIO(ph / 0.45)), 100, "GetUser(7)", "#a98bff");
+  else if (ph > 0.5 && ph < 0.95) slip(R.lerp(230, 110, EIO((ph - 0.5) / 0.45)), 132, "User{…}", "#d9ceff");
+  c.font = "500 14px 'JB Mono', monospace"; c.fillStyle = "#7d8aa0"; c.fillText("TYPED · SAME SCHEMA BOTH SIDES", 0, 30);
+}
+R.scene("#sThree", { from: "who", to: "top", update(t) {
+  R.type($("#fH"), "Who shapes the answer?", R.ramp(t, T("who", "start", 0), W("who", "answer", 0.25), LIN));
+  const a1 = W("who", "rest", -0.15), a2 = W("who", "graphql", -0.15), a3 = T("grpc", "start", -0.05);
+  const allOn = T("grpc", "end", -0.7);
+  [[$("#fC1"), a1], [$("#fC2"), a2], [$("#fC3"), a3]].forEach(([el, a]) => slideIn(el, t, a, 140, 0.4));
+  const c1 = $("#fC1"), c2 = $("#fC2"), c3 = $("#fC3");
+  c1.classList.toggle("hot", (t >= a1 && t < a2) || t >= allOn);
+  c2.classList.toggle("good", (t >= a2 && t < a3) || t >= allOn);
+  const v3 = (t >= a3);
+  c3.style.borderColor = v3 ? "rgba(169,139,255,.85)" : ""; c3.style.boxShadow = v3 ? "0 0 40px rgba(169,139,255,.28)" : "";
+  $("#fW1").style.color = t > W("who", "server", -0.05) ? "var(--cyan)" : "";
+  $("#fW2").style.color = t > W("who", "client", -0.05) ? "var(--green)" : "";
+  $("#fW3").style.color = t > W("grpc", "typed", -0.05) ? "var(--violet)" : "";
+  drawRest(ctx("#fV1"), t, a1); drawGql(ctx("#fV2"), t, a2); drawRpc(ctx("#fV3"), t, W("grpc", "grpc", -0.1));
+} });
+
+// =============== 7 · on top of existing code; version free ===============
+R.scene("#sTop", { from: "top", to: "scale", update(t) {
+  const t0 = T("top");
+  vis($("#gQL"), t, t0 + 0.05, 1e9, 0.35);
+  const ex = W("top", "existing", -0.2);
+  ["#gB1", "#gB2", "#gB3"].forEach((s, i) => vis($(s), t, ex + i * 0.12, 1e9, 0.3));
+  ["#gK1", "#gK2", "#gK3"].forEach((s, i) => ($(s).style.opacity = R.ramp(t, ex + i * 0.12, ex + i * 0.12 + 0.3)));
+  const c = ctx("#gCv"); c.clearRect(0, 0, 940, 1180);
+  if (t > ex) {
+    c.globalAlpha = R.ramp(t, ex, ex + 0.4);
+    [145, 470, 795].forEach((x, i) => {
+      for (let k = 0; k < 2; k++) {
+        const ph = ((t - ex) * 1.3 + k * 0.5 + i * 0.21) % 1;
+        dot(c, x - 10, R.lerp(244, 326, ph), 6, "#3ddc84", 10);
+        dot(c, x + 10, R.lerp(326, 244, ph), 6, "#3fd2ff", 10);
+      }
+    });
+    c.globalAlpha = 1;
+  }
+  const nw = W("top", "new", -0.35);
+  vis($("#gSch"), t, nw, 1e9, 0.35);
+  const ad = W("top", "added", -0.2);
+  slideIn($("#gFnew"), t, ad, 80, 0.35); pop($("#gFnewT"), t, ad + 0.15);
+  const old = W("top", "old", -0.1), wk = W("top", "working", -0.15);
+  pop($("#gFoldT"), t, old); pop($("#gFoldW"), t, wk);
+  $("#gFoldN").style.color = t > old ? "#8f9bb0" : ""; $("#gFoldN").style.textDecoration = "none";
+  const kp = W("top", "kept", -0.15);
+  ["#gA1", "#gA2", "#gA3"].forEach((s, i) => {
+    vis($(s), t, kp + i * 0.1, 1e9, 0.3, 0.25, 16);
+    $(s).querySelector(".ok").style.transform = `scale(${R.ramp(t, wk + i * 0.1, wk + i * 0.1 + 0.3, R.ease.back)})`;
+  });
+} });
+
+// =============== 8 · by 2015 ===============
+const HT = { order: [] };
+{ const n = 1000; const o = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(R.rand(i + 11) * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } HT.rank = new Array(n); o.forEach((k, r) => (HT.rank[k] = r)); }
+R.scene("#sScale", { from: "scale", to: "cost", update(t) {
+  const t0 = T("scale"), a1 = W("scale", "hundreds", -0.2), a2 = W("scale", "nearly", -0.25), a3 = W("scale", "three", -0.25);
+  vis($("#hC1"), t, t0 + 0.05, 1e9, 0.35);
+  R.type($("#hN1"), "Hundreds of billions", R.ramp(t, a1, a1 + 0.8, LIN), false);
+  $("#hL1").style.opacity = R.ramp(t, a1 + 0.5, a1 + 0.9);
+  // a never-ending stream of calls behind the number
+  const c1 = ctx("#hV1"); c1.clearRect(0, 0, 940, 270);
+  const sa = R.ramp(t, a1, a1 + 0.6);
+  if (sa > 0) {
+    for (let k = 0; k < 90; k++) {
+      const sp = 260 + R.rand(k + 3) * 260;
+      const x = ((t * sp + R.rand(k) * 1000) % 1000) - 30, y = 200 + R.rand(k + 50) * 54;
+      c1.globalAlpha = sa * (0.3 + 0.45 * R.rand(k + 9));
+      c1.fillStyle = "#3fd2ff"; c1.beginPath(); c1.arc(x, y, 3.5, 0, 7); c1.fill();
+    }
+    c1.globalAlpha = 1;
+  }
+  // nearly 1,000 app versions
+  vis($("#hC2"), t, a2 - 0.1, 1e9, 0.35);
+  const cp = R.ramp(t, a2, a2 + 1.1, EO);
+  R.count($("#hN2"), 0, 1000, cp);
+  const c2 = ctx("#hV2"); c2.clearRect(0, 0, 400, 232);
+  const fill = cp * 982;
+  for (let k = 0; k < 1000; k++) {
+    if (HT.rank[k] >= fill) continue;
+    const i = k % 40, j = (k / 40) | 0;
+    const tw = R.rand(k * 7 + Math.floor(t * 2.5) * 31) > 0.97;
+    c2.fillStyle = tw ? "#e6dcff" : "rgba(169,139,255,.55)";
+    c2.fillRect(i * 10, j * 9.28, 7, 6.5);
+  }
+  // three years of apps on one API version
+  vis($("#hC3"), t, a3 - 0.1, 1e9, 0.35);
+  $("#hN3").textContent = t > a3 ? "3" : "";
+  const c3 = ctx("#hV3"); c3.clearRect(0, 0, 940, 392);
+  if (t > a3) {
+    const x0 = 40, x1 = 900, yb = 318, ybus = 262;
+    const tl = R.ramp(t, a3 + 0.1, a3 + 1.6, LIN);
+    c3.strokeStyle = "#2a3a55"; c3.lineWidth = 4; c3.beginPath(); c3.moveTo(x0, yb); c3.lineTo(x1, yb); c3.stroke();
+    c3.strokeStyle = "#2fe0c0"; c3.beginPath(); c3.moveTo(x0, yb); c3.lineTo(R.lerp(x0, x1, tl), yb); c3.stroke();
+    c3.font = "500 18px 'JB Mono', monospace"; c3.fillStyle = "#7d8aa0"; c3.textAlign = "center";
+    for (let y = 0; y < 3; y++) {
+      const xs = R.lerp(x0, x1, y / 3);
+      c3.fillRect(xs - 1, yb - 12, 2, 24);
+      c3.fillText(`YEAR ${y + 1}`, R.lerp(x0, x1, (y + 0.5) / 3), yb + 44);
+    }
+    c3.fillRect(x1 - 1, yb - 12, 2, 24); c3.textAlign = "left";
+    // the bus every release plugs into, up to the one API
+    c3.globalAlpha = R.ramp(t, a3 + 0.2, a3 + 0.5);
+    c3.strokeStyle = "rgba(47,224,192,.45)"; c3.lineWidth = 2.5;
+    c3.beginPath(); c3.moveTo(x0, ybus); c3.lineTo(x1, ybus); c3.moveTo(700, ybus); c3.lineTo(700, 138); c3.stroke();
+    c3.globalAlpha = 1;
+    for (let k = 0; k < 22; k++) {
+      const f = (k + 0.5) / 22 + (R.rand(k + 4) - 0.5) * 0.02;
+      if (f > tl) break;
+      const x = R.lerp(x0, x1, f);
+      c3.strokeStyle = "rgba(47,224,192,.5)"; c3.lineWidth = 2; c3.beginPath(); c3.moveTo(x, yb - 8); c3.lineTo(x, ybus); c3.stroke();
+      dot(c3, x, yb, 7, "#2fe0c0", 10);
+    }
+    // a pulse travels up the bus to the API, on a loop
+    const pp = ((t - a3) * 0.8) % 1;
+    dot(c3, R.lerp(x0, 700, Math.min(1, pp * 1.4)), ybus, 6, "#d6fff6", 12);
+  }
+  $("#hNode").style.boxShadow = t > a3 ? `0 0 ${20 + 14 * Math.sin(t * 4)}px rgba(47,224,192,.35)` : "";
+} });
+
+// =============== 9 · the cost ===============
+R.scene("#sCost", { from: "cost", to: "intv", update(t) {
+  const ws = [W("cost", "one", -0.15), W("cost", "caching", -0.15), W("cost", "schema", -0.3)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s); slideIn(el, t, ws[i], 120, 0.4);
+    const active = t >= ws[i] && (i === 2 || t < ws[i + 1]);
+    el.classList.toggle("amber", active);
+    el.querySelector(".ri").style.transform = active ? `rotate(${Math.sin(t * 14) * 6}deg)` : "";
+  });
+  vis($("#iB"), t, W("cost", "harder", 0), 1e9, 0.4);
+} });
+
+// =============== 10 · in your interview ===============
+R.scene("#sIntv", { from: "intv", to: "turn", update(t) {
+  const ws = [W("intv", "ask", -0.1), W("intv", "pick", -0.1), W("intv", "name", -0.1)];
+  ["#kR1", "#kR2", "#kR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.12), T("intv", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s3-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+} });
+
+// =============== 11 · your turn ===============
+R.scene("#sTurn", { from: "turn", update(t) {
+  const t0 = T("turn");
+  vis($("#lQ2"), t, W("turn", "which", -0.1), 1e9, 0.3, 0.2, 14);
+  vis($("#lDC"), t, t0 + 0.3, 1e9, 0.35);
+  $("#lDCl").style.opacity = R.ramp(t, W("turn", "inside", -0.1), W("turn", "inside", 0.2));
+  pop($("#lS1"), t, t0 + 0.4); pop($("#lS2"), t, t0 + 0.5);
+  // calls zip back and forth (a picture, not a measurement)
+  const c = ctx("#lCv"); c.clearRect(0, 0, 940, 1180);
+  const z = W("turn", "10,000", -0.2);
+  if (t > z) {
+    c.globalAlpha = R.ramp(t, z, z + 0.3);
+    for (let k = 0; k < 26; k++) {
+      const ph = ((t - z) * 2.4 + k / 26) % 1;
+      const fwd = k % 2 === 0;
+      const x = fwd ? R.lerp(330, 610, ph) : R.lerp(610, 330, ph);
+      const y = (fwd ? 572 : 608) + (R.rand(k + 5) - 0.5) * 14;
+      dot(c, x, y, 5, fwd ? "#3fd2ff" : "#3ddc84", 8);
+    }
+    c.globalAlpha = 1;
+  }
+  const oa = W("turn", "which", -0.05);
+  ["#lO1", "#lO2", "#lO3"].forEach((s, i) => {
+    const el = $(s);
+    const p = R.ramp(t, oa + i * 0.12, oa + i * 0.12 + 0.3, R.ease.back);
+    const tl = W("turn", "tell", -0.1);
+    const cyc = t > tl || (Math.floor((t - oa) * 2.2) % 3 === i && t > oa + 0.5);
+    el.style.opacity = R.clamp(p * 1.5);
+    el.style.transform = `scale(${(0.6 + 0.4 * p) * (cyc && t <= tl ? 1.05 : 1)})`;
+    el.style.borderColor = cyc ? "currentColor" : "";
+  });
+  pop($("#lCm"), t, W("turn", "tell", -0.1));
+  vis($("#lNext"), t, W("turn", "tell", 0.35), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S1E03",
+  asof: "14 Sep 2015",
+  source: 'Lee Byron, "GraphQL: A data query language", Engineering at Meta, 14 Sep 2015.',
+  poster: T("grpc", "end", -0.1),
+  moods: [["ask", "amber"], ["you", "neutral"], [["y2012", "slow"], "problem"], ["built", "fix"], ["top", "neutral"],
+          ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

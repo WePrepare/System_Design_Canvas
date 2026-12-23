@@ -1,0 +1,96 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.2,
+ "lines": [
+  {
+   "id": "hook1",
+   "text": "What's 47 times 23? Your friend works it out.",
+   "pause": 0.3,
+   "say": "What's forty-seven times twenty-three? Your friend works it out."
+  },
+  {
+   "id": "hook2",
+   "text": "Ask again. 1,081. Straight from memory.",
+   "pause": 0.4,
+   "say": "Ask again. One thousand and eighty-one. Straight from memory."
+  },
+  {
+   "id": "ask",
+   "text": "Your interviewer asks: how do you serve the same post, over and over?",
+   "pause": 0.3
+  },
+  {
+   "id": "you",
+   "text": "You say: read it from the database.",
+   "pause": 0.3
+  },
+  {
+   "id": "slip",
+   "text": "Then the follow-up: every time?",
+   "pause": 0.4
+  },
+  {
+   "id": "stat",
+   "text": "As of 2013, Facebook's cache handled over a billion requests a second, and held trillions of items.",
+   "pause": 0.3,
+   "say": "As of twenty thirteen, Facebook's cache handled over a billion requests a second, and held trillions of items."
+  },
+  {
+   "id": "break",
+   "text": "Most reads ask for data you just fetched. The database slows everything down.",
+   "pause": 0.4
+  },
+  {
+   "id": "name",
+   "text": "Give the app a notebook. That's a look-aside cache.",
+   "pause": 0.35
+  },
+  {
+   "id": "read",
+   "text": "Check it first. No post? That's a miss. Fetch it from the database, and cache a copy.",
+   "pause": 0.3
+  },
+  {
+   "id": "write",
+   "text": "Edit the post? Update the database. Then delete the post's cache key. Deleting twice is harmless.",
+   "pause": 0.4
+  },
+  {
+   "id": "herd",
+   "text": "Delete a popular post's cached copy. Thousands of requests miss at once, and hit the database. That's a thundering herd.",
+   "pause": 0.4
+  },
+  {
+   "id": "lease",
+   "text": "Facebook used leases. On a miss, one client gets a token to cache that post.",
+   "pause": 0.3
+  },
+  {
+   "id": "wait",
+   "text": "By default, one token per key every ten seconds. Others wait briefly, and retry.",
+   "pause": 0.35
+  },
+  {
+   "id": "result",
+   "text": "On those keys, peak database queries fell from 17,000 a second to 1,300.",
+   "pause": 0.4,
+   "say": "On those keys, peak database queries fell from seventeen thousand a second to thirteen hundred."
+  },
+  {
+   "id": "cost",
+   "text": "Some requests wait. Some apps accept slightly outdated data.",
+   "pause": 0.4
+  },
+  {
+   "id": "tips",
+   "text": "In your interview: cache on a miss, delete on an edit, and watch for a herd.",
+   "pause": 0.4
+  },
+  {
+   "id": "twist",
+   "text": "Two servers race to cache a post. The slower one writes old data last. What stops it? Tell me in the comments."
+  }
+ ]
+}

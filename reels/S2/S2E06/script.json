@@ -1,0 +1,28 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.2,
+ "lines": [
+  {"id": "hook", "text": "A driver opens the app: my trips in Bengaluru, last week.", "pause": 0.35},
+  {"id": "ask", "text": "Your interviewer asks: how do you make that fast?", "pause": 0.25},
+  {"id": "you", "text": "You say: one database, an index on driver and city. Done.", "pause": 0.35},
+  {"id": "stat", "text": "Sounds right. But in early 2014, Uber was running out of database space for trip data.",
+   "say": "Sounds right. But in early twenty fourteen, Uber was running out of database space for trip data.", "pause": 0.3},
+  {"id": "single", "text": "It all sat on one Postgres instance. Uber expected it to fail by year's end.",
+   "say": "It all sat on one Postgress instance. Uber expected it to fail by year's end.", "pause": 0.4},
+  {"id": "split", "text": "So split trips over many machines. Now a trip and its index entry may sit on different ones.", "pause": 0.3},
+  {"id": "sync", "text": "And keep both in step, in one transaction? Two machines coordinate on every write.", "pause": 0.4},
+  {"id": "name", "text": "Here's the idea: an index is a second copy you must keep in step.", "pause": 0.25},
+  {"id": "library", "text": "Like a catalogue card for every new book.", "pause": 0.3},
+  {"id": "trade", "text": "File the card at once, with two-phase commit: correct, but slow, and stuck if anyone's down. Or a moment later: fast, briefly behind.", "pause": 0.4},
+  {"id": "uber", "text": "Uber built Schemaless on sharded MySQL. Each index has a shard field, like the driver's ID: one lookup, one shard.",
+   "say": "Uber built Schemaless on sharded My S Q L. Each index has a shard field, like the driver's I D: one lookup, one shard.", "pause": 0.3},
+  {"id": "choice", "text": "Its indexes are eventually consistent: two-phase commit would add significant overhead.", "pause": 0.25},
+  {"id": "lag", "text": "The lag? Usually well below 20 milliseconds.",
+   "say": "The lag? Usually well below twenty milliseconds.", "pause": 0.4},
+  {"id": "cost", "text": "The cost: users may see stale data in the indexes.", "pause": 0.4},
+  {"id": "tips", "text": "In your interview: name the shard field. With the write, or after? If after, why is a short lag fine?", "pause": 0.4},
+  {"id": "turn", "text": "Shard an index by trip status: paid or unpaid. The post calls that detrimental. Why? Tell me in the comments."}
+ ]
+}

@@ -1,0 +1,925 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S3E05 · How do you say slow down?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s35-a { position: absolute; }
+  canvas.s35-a { left: 0; top: 0; }
+  .s35-ic { display: block; flex: none; }
+  .s35-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s35-red { color: var(--red); } .tag.s35-green { color: var(--green); } .tag.s35-amber { color: var(--amber); }
+  .tag.s35-dim { color: #7d8aa0; } .tag.s35-cyan { color: var(--cyan); } .tag.s35-violet { color: var(--violet); }
+  .tag.s35-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s35-bg { background: rgba(4,7,13,.9); }
+  .s35-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+
+  /* boxes and dots */
+  .s35-nd { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px;
+    background: #0d1626; border: 2px solid #26354d; border-radius: 22px; font-size: 29px; font-weight: 750; line-height: 1.1; }
+  .s35-nd small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; }
+  .s35-nd .s35-ic { width: 44px; height: 44px; color: #8fa3c0; }
+  .s35-nd.row { flex-direction: row; justify-content: flex-start; gap: 18px; padding: 0 22px; text-align: left; }
+  .s35-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+  .s35-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s35-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+  .s35-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); }
+  svg.s35-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s35-links path, svg.s35-links line { stroke: #2a3a55; stroke-width: 4; fill: none; stroke-linecap: round; }
+  .s35-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 14px var(--cyan); opacity: 0; }
+  .s35-dot.red { background: var(--red); box-shadow: 0 0 14px var(--red); }
+  .s35-dot.amber { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+  .s35-dot.green { background: var(--green); box-shadow: 0 0 14px var(--green); }
+  .s35-dot.violet { background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+  .s35-dot.gold { background: radial-gradient(circle at 35% 30%, #ffe08a, #ffb020 60%); border: 2px solid #ffd36b; box-shadow: 0 0 16px rgba(255,176,32,.8); }
+  .s35-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s35-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s35-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s35-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s35-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s35-bolt { position: absolute; width: 70px; height: 100px; margin: -50px 0 0 -35px; opacity: 0; filter: drop-shadow(0 0 14px rgba(255,77,94,.8)); }
+  .s35-sw { position: relative; display: inline-block; }
+  .s35-strike { position: absolute; left: -6px; top: 52%; height: 6px; width: 0; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .s35-big { font-size: 128px; font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s35-spin { width: 40px; height: 40px; border-radius: 50%; border: 5px solid rgba(255,176,32,.25); border-top-color: var(--amber); }
+
+  /* the token bucket (our own drawing) */
+  .s35-bk { position: absolute; }
+  .s35-bk svg { position: absolute; left: 0; top: 0; overflow: visible; }
+  .s35-bk .s35-bko { fill: rgba(63,210,255,.05); stroke: #4a6688; stroke-width: 5; stroke-linejoin: round; }
+  .s35-bk .s35-bkr { fill: #08101c; stroke: #4a6688; stroke-width: 5; }
+  .s35-bk.bad .s35-bko, .s35-bk.bad .s35-bkr { stroke: var(--red); }
+  .s35-bk.good .s35-bko, .s35-bk.good .s35-bkr { stroke: var(--green); }
+  .s35-tok { position: absolute; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe08a, #ffb020 55%, #b97700);
+    border: 3px solid #ffd36b; box-shadow: 0 0 14px rgba(255,176,32,.45); }
+  .s35-tok::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 2px solid rgba(120,70,0,.55); }
+  .s35-tok.off { background: transparent; border: 3px dashed #34465f; box-shadow: none; }
+  .s35-tok.off::after { display: none; }
+  .s35-tap { position: absolute; }
+  .s35-fall { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle at 35% 30%, #ffe08a, #ffb020 55%, #b97700); border: 3px solid #ffd36b; box-shadow: 0 0 16px rgba(255,176,32,.6); }
+  .s35-429 { position: absolute; font-family: var(--mono); font-weight: 700; font-size: 26px; color: var(--red); opacity: 0; text-shadow: 0 0 12px rgba(255,77,94,.6); }
+
+  /* hook */
+  .s35-cl { position: absolute; left: 0; width: 280px; height: 96px; border-radius: 20px; background: #0d1626; border: 2px solid #26354d;
+    display: flex; align-items: center; gap: 16px; padding: 0 20px; font-size: 30px; font-weight: 750; }
+  .s35-cl .s35-ic { width: 40px; height: 40px; color: #8fa3c0; }
+  .s35-cl small { display: block; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 4px; }
+  .s35-cl.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s35-cl.warn { border-color: rgba(255,176,32,.7); }
+  .s35-meter { position: absolute; left: 26px; right: 26px; bottom: 26px; height: 16px; border-radius: 8px; background: #1a2435; overflow: hidden; }
+  .s35-meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--cyan); border-radius: 8px; }
+  .s35-chip { position: absolute; top: 80px; width: 166px; height: 170px; border-radius: 20px; background: #0b1424; border: 2px solid #1e2b40;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 28px; font-weight: 750; }
+  .s35-chip small { font-family: var(--mono); font-size: 15px; letter-spacing: .1em; color: var(--dim); font-weight: 500; }
+
+  /* gates */
+  .s35-gate { position: absolute; top: 112px; width: 26px; height: 176px; margin-left: -13px; border-radius: 10px; background: #26354d; }
+  .s35-gate.on { background: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.6); }
+  .s35-gl { position: absolute; top: 300px; width: 220px; margin-left: -110px; text-align: center; font-family: var(--mono); font-size: 19px;
+    letter-spacing: .08em; color: #6b7890; text-transform: uppercase; line-height: 1.3; }
+  .s35-gl.on { color: var(--cyan); }
+  .s35-ph { position: absolute; left: 0; right: 0; top: 410px; height: 770px; }
+  .s35-hd { position: absolute; left: 34px; top: 30px; display: flex; align-items: center; gap: 18px; font-size: 42px; font-weight: 780; }
+  .s35-hd span { width: 56px; height: 56px; border-radius: 50%; background: #16233a; border: 2px solid var(--cyan); display: flex; align-items: center;
+    justify-content: center; font-family: var(--mono); font-size: 28px; color: var(--cyan); }
+  .s35-slot { position: absolute; width: 150px; height: 56px; border-radius: 14px; background: #0b1424; border: 2px solid #22324a; overflow: hidden; }
+  .s35-slot i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(63,210,255,.35); }
+  .s35-slot b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 18px; font-weight: 500; color: #9fb0c8; letter-spacing: .06em; }
+  .s35-lad { position: absolute; left: 30px; width: 400px; height: 46px; border-radius: 12px; background: #0b1424; border: 2px solid #22324a;
+    display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 26px; font-weight: 700; }
+  .s35-lad i { font-style: normal; font-family: var(--mono); font-size: 18px; color: #6b7890; width: 22px; }
+  .s35-lad.bad { border-color: var(--red); background: rgba(255,77,94,.12); color: #ffb3ba; }
+
+  /* rows (cost, checklist) */
+  .s35-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 24px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s35-row .s35-rt b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; }
+  .s35-row .s35-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 22px; letter-spacing: .06em; color: var(--dim); margin-top: 8px; text-transform: uppercase; line-height: 1.35; }
+  .s35-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s35-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s35-row.ok .s35-chk { background: var(--green); border-color: var(--green); }
+  .s35-chk svg { width: 38px; height: 38px; }
+  .s35-yn { position: absolute; width: 180px; height: 150px; border-radius: 26px; border: 3px solid #2a3a55; background: #0d1626;
+    display: flex; align-items: center; justify-content: center; font-size: 90px; font-weight: 850; color: #4e5b70; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: one API, one runaway script -->
+<section class="scene" id="sHook">
+  <div class="kicker s35-a" style="left:0;top:0">One payments API</div>
+  <div class="s35-mk s35-a" id="hBiz" style="left:0;top:66px">thousands of businesses</div>
+  <svg class="s35-links" width="940" height="1180" id="hSvg"></svg>
+  <div id="hCl"></div>
+  <div class="s35-nd hot" id="hApi" style="left:600px;top:330px;width:340px;height:230px;padding-bottom:30px"><span class="s35-ic" data-i="gate" style="width:54px;height:54px"></span>Payments API<small>LOAD</small><div class="s35-meter"><i id="hLoad"></i></div></div>
+  <div class="tag s35-red s35-bg s35-a" id="hOver" style="left:600px;top:584px">overloaded</div>
+  <div id="hDots"></div>
+  <div class="s35-card" id="hShare" style="left:0;right:0;top:880px;height:290px">
+    <div class="s35-a s35-mk" style="left:28px;top:26px">one API · shared by everyone</div>
+    <div class="s35-a mono" id="hFull" style="right:28px;top:22px;font-size:24px;font-weight:700;color:var(--red);letter-spacing:.1em">FULL</div>
+    <div class="s35-a" id="hBar" style="left:28px;top:84px;width:884px;height:76px;border-radius:16px;background:#0b1424;border:2px solid #22324a;overflow:hidden"></div>
+    <div class="s35-a mono" style="left:28px;top:188px;font-size:21px;letter-spacing:.06em;color:#c6cfdc;line-height:1.6"><span class="c-cyan">■</span> EVERYONE ELSE'S REQUESTS<br><span class="c-red">■</span> THE SCRIPT'S REQUESTS</div>
+  </div>
+  <div class="s35-card" id="hCard" style="left:0;right:0;top:880px;height:290px">
+    <div class="s35-a s35-mk" style="left:28px;top:26px">everyone else</div>
+    <div class="tag s35-green s35-a" id="hMust" style="right:22px;top:16px">still has to go through</div>
+    <div id="hChips"></div>
+  </div>
+</section>
+
+<!-- 2 · the interview, the naive answer, and where it breaks -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s35-a" id="bQ" style="left:0;top:0;width:860px;min-height:190px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="kicker problem s35-a" id="bK" style="left:0;top:30px">When “just add capacity” stops working</div>
+  <div class="tag s35-dim s35-a" id="bKs" style="left:0;top:86px">as the post lists</div>
+  <div class="bubble you s35-a" id="bY" style="right:0;top:220px;width:800px;min-height:200px"><span class="who">YOU</span>
+    <span class="s35-sw"><span id="bY1"></span><i class="s35-strike" id="bS1"></i></span><br><span class="s35-sw"><span id="bY2"></span><i class="s35-strike" id="bS2"></i></span></div>
+  <div class="tag s35-green s35-a" id="bOk" style="right:0;top:446px">✓ sounds fair</div>
+  <svg class="s35-links" width="940" height="1180" id="bSvg">
+    <path id="bL0" d="M170 582 C 215 582, 215 720, 260 720"/>
+    <path id="bL1" d="M170 682 C 215 682, 215 720, 260 720" style="stroke-width:24;stroke:rgba(63,210,255,.45)"/>
+    <path id="bL2" d="M170 782 C 215 782, 215 720, 260 720"/>
+    <path id="bL3" d="M170 882 C 215 882, 215 720, 260 720"/>
+    <line id="bC1" x1="450" y1="720" x2="510" y2="720" style="stroke:#3fd2ff;stroke-dasharray:8 8"/>
+    <line id="bC2" x1="700" y1="720" x2="750" y2="720" style="stroke:#3fd2ff;stroke-dasharray:8 8"/>
+    <path id="bRetry" d="M605 820 C 605 990, 85 990, 85 924" style="stroke:#ffb020;stroke-width:4;stroke-dasharray:10 10;opacity:0"/>
+  </svg>
+  <div class="s35-nd" id="bCl0" style="left:0;top:540px;width:170px;height:84px">Client</div>
+  <div class="s35-nd" id="bCl1" style="left:0;top:640px;width:170px;height:84px">Client</div>
+  <div class="s35-nd" id="bCl2" style="left:0;top:740px;width:170px;height:84px">Client</div>
+  <div class="s35-nd" id="bCl3" style="left:0;top:840px;width:170px;height:84px">Client</div>
+  <div class="s35-nd" id="bGw" style="left:260px;top:620px;width:190px;height:200px"><span class="s35-ic" data-i="gate"></span>API<br>gateway</div>
+  <div class="s35-nd" id="bSv3" style="left:542px;top:588px;width:190px;height:200px;opacity:0"></div>
+  <div class="s35-nd" id="bSv2" style="left:526px;top:604px;width:190px;height:200px;opacity:0"></div>
+  <div class="s35-nd" id="bSv" style="left:510px;top:620px;width:190px;height:200px"><span class="s35-ic" data-i="gear"></span>App<br>service</div>
+  <div class="s35-nd" id="bDb" style="left:750px;top:620px;width:190px;height:200px"><span class="s35-ic" data-i="db"></span>Database<small>RELATIONAL</small></div>
+  <div class="tag s35-cyan s35-a" id="bAdd" style="left:540px;top:534px">+ servers</div>
+  <div class="tag s35-red s35-bg s35-a" id="bHit" style="left:236px;top:846px">flood hits everyone</div>
+  <div class="tag s35-amber s35-bg s35-a" id="bRt" style="left:690px;top:870px">↻ retries</div>
+  <div id="bDots"></div>
+  <div class="s35-card" id="bQuote" style="left:0;right:0;top:1018px;height:160px;border-color:rgba(255,77,94,.5)">
+    <div class="s35-a" style="left:30px;right:30px;top:22px;font-size:29px;font-weight:650;line-height:1.3;color:#dfe6f0">“These retries add more demand to the already overloaded resource, slowing things down even more.”</div>
+    <div class="s35-a s35-mk" style="left:30px;top:118px;font-size:19px">— Stripe's post</div>
+  </div>
+</section>
+
+<!-- 3 · the real numbers -->
+<section class="scene" id="sStat">
+  <div class="kicker s35-a" style="left:0;top:0">Stripe · engineering blog</div>
+  <div class="tag s35-dim s35-a" style="left:0;top:52px">as the post describes</div>
+  <div class="s35-card hot" id="sC1" style="left:0;right:0;top:130px;height:300px">
+    <div class="s35-a s35-big c-cyan" id="sN4" style="left:50px;top:48px;font-size:200px">4</div>
+    <div class="s35-a" style="left:250px;top:82px;font-size:54px;font-weight:780;line-height:1.1">kinds of<br>limiters</div>
+    <div class="s35-a s35-mk" style="left:252px;top:224px">running in production</div>
+  </div>
+  <svg class="s35-links" width="940" height="1180"><line x1="0" y1="628" x2="940" y2="628" style="stroke:#1d2a40;stroke-width:6"/></svg>
+  <div id="sGl"></div>
+  <div id="sDots"></div>
+  <div class="s35-card" id="sC2" style="left:0;right:0;top:660px;height:510px">
+    <div class="s35-a s35-mk" style="left:30px;top:28px;color:var(--ink)">Rejected in one month</div>
+    <div class="s35-a s35-mk" style="left:30px;top:62px;font-size:18px">the month the post was written</div>
+    <div class="s35-a" id="sR1" style="left:30px;top:118px"><div class="s35-big c-red" id="sMil" style="font-size:112px">Millions</div><div class="s35-mk" style="margin-top:10px">by the request rate limiter</div></div>
+    <div class="s35-a" id="sR2" style="left:30px;top:330px"><div class="s35-big" id="sN12" style="font-size:64px">12,000</div><div class="s35-mk" style="margin-top:8px;font-size:19px">by the concurrency limiter</div></div>
+    <div class="s35-a" id="sR3" style="left:480px;top:330px"><div class="s35-big" style="font-size:64px">100</div><div class="s35-mk" style="margin-top:8px;font-size:19px">by the last-line load shedder</div></div>
+  </div>
+</section>
+
+<!-- 4 · rate limiting, the token bucket -->
+<section class="scene" id="sBucket">
+  <div class="kicker fix s35-a" style="left:0;top:10px">This is called</div>
+  <div class="s35-a" id="kH" style="left:0;top:58px;font-size:124px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--green);text-shadow:0 0 40px rgba(61,220,132,.35)">Rate limiting</div>
+  <div class="s35-a mono" id="kSub" style="left:4px;top:204px;font-size:36px;color:var(--amber);letter-spacing:.04em">with a token bucket</div>
+  <svg class="s35-links" width="940" height="1180"><path id="kPath" d="M240 885 C 340 885, 400 745, 470 745 C 540 745, 600 885, 700 885" style="stroke-dasharray:10 12"/></svg>
+  <div class="s35-tap" id="kTap" style="left:420px;top:300px"><svg width="100" height="70" viewBox="0 0 100 70"><path d="M0 14 H70 V50" style="fill:none;stroke:#4a6688;stroke-width:16;stroke-linejoin:round"/><rect x="58" y="44" width="24" height="16" rx="4" fill="#4a6688"/></svg></div>
+  <div class="tag s35-amber s35-a" id="kDrip" style="left:540px;top:318px">refill · steady rate</div>
+  <div id="kBk" class="s35-a" style="left:280px;top:390px"></div>
+  <div class="s35-mk s35-a" id="kBl" style="left:280px;top:704px;width:380px;text-align:center">user a's bucket</div>
+  <div class="s35-fall" id="kFall"></div>
+  <div class="s35-nd row" id="kUser" style="left:0;top:820px;width:240px;height:130px"><span class="s35-ic" data-i="user"></span>User A</div>
+  <div class="s35-nd row" id="kApi" style="left:700px;top:820px;width:240px;height:130px"><span class="s35-ic" data-i="gate"></span>API</div>
+  <div id="kDots"></div>
+  <div class="tag s35-amber s35-a" id="kCost" style="left:0;top:1010px">1 request = 1 token</div>
+  <div class="s35-a mono" id="kLeg" style="left:380px;top:1016px;font-size:22px;color:#8f9bb0;letter-spacing:.06em"><span class="c-cyan">●</span> request &nbsp; <span class="c-amber">●</span> request + its token</div>
+</section>
+
+<!-- 5 · one bucket per user: the script runs dry -->
+<section class="scene" id="sDry">
+  <div class="kicker fix s35-a" style="left:0;top:0">One bucket per user</div>
+  <div id="dCols"></div>
+  <div class="s35-nd" id="dApi" style="left:0;top:700px;width:940px;height:110px;flex-direction:row;gap:18px"><span class="s35-ic" data-i="gate"></span>API</div>
+  <div class="tag s35-red s35-bg s35-a" id="d429" style="left:270px;top:960px">429 · too many requests</div>
+</section>
+
+<!-- 6 · Stripe's four limiters -->
+<section class="scene" id="sGates">
+  <div class="kicker s35-a" style="left:0;top:0">Stripe's four limiters</div>
+  <div class="tag s35-dim s35-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s35-a" style="left:0;top:170px;width:940px;height:60px;border-radius:30px;background:#0b1424;border:2px solid #22324a"></div>
+  <div id="gGates"></div>
+  <div id="gDots"></div>
+  <div class="s35-a mono" style="left:0;top:362px;font-size:19px;letter-spacing:.06em;color:#8f9bb0"><span class="c-green">●</span> critical &nbsp; <span class="c-cyan">●</span> POST &nbsp; <span class="c-violet">●</span> GET &nbsp; <span class="c-amber">●</span> test mode &nbsp; <span class="c-red">●</span> turned away</div>
+  <!-- panel 1: request rate -->
+  <div class="s35-ph s35-card hot" id="gP1">
+    <div class="s35-hd"><span>1</span>Request rate limiter</div>
+    <div class="s35-a" style="left:34px;top:120px;display:flex;align-items:baseline;gap:22px"><span class="s35-big c-amber" id="gN" style="font-size:150px">N</span><span style="font-size:46px;font-weight:750">requests / second<br><span class="c-cyan">per user</span></span></div>
+    <div class="s35-a" style="left:34px;top:330px;width:420px;height:12px;border-radius:6px;background:#1a2435;overflow:hidden"><i id="gSec" style="position:absolute;left:0;top:0;bottom:0;width:0;background:var(--amber)"></i></div>
+    <div class="s35-a s35-mk" style="left:470px;top:322px;font-size:18px">each second</div>
+    <div class="tag s35-cyan s35-a" style="left:34px;top:376px">“by far the most important”</div>
+    <div class="s35-a body" style="left:34px;top:450px;width:860px;font-size:34px">Later, brief bursts above the cap were allowed, for events like flash sales.</div>
+    <div class="s35-a s35-mk" style="left:34px;top:592px">rejected in one month</div>
+    <div class="s35-a s35-big c-red" style="left:34px;top:630px;font-size:84px">millions</div>
+  </div>
+  <!-- panel 2: concurrent requests -->
+  <div class="s35-ph s35-card hot" id="gP2">
+    <div class="s35-hd"><span>2</span>Concurrent requests limiter</div>
+    <div class="s35-a" style="left:34px;top:112px;width:870px;font-size:36px;font-weight:650;line-height:1.3;color:#dfe6f0">“only <span class="c-amber">20</span> API requests in progress at the same time”</div>
+    <div id="gSlots" class="s35-a" style="left:34px;top:250px;width:806px;height:266px"></div>
+    <div class="s35-a mono" id="gWait" style="left:34px;top:536px;font-size:22px;letter-spacing:.06em;color:var(--amber)">● ● THE NEXT ONE WAITS FOR A FREE SLOT</div>
+    <div class="tag s35-green s35-a" style="left:34px;top:590px">“totally solved” contention on cpu-heavy endpoints</div>
+    <div class="s35-a" style="left:34px;top:660px;display:flex;align-items:baseline;gap:20px"><span class="s35-big c-red" style="font-size:64px">12,000</span><span class="s35-mk">rejected that month</span></div>
+  </div>
+  <!-- panel 3: the two load shedders -->
+  <div class="s35-ph" id="gP3">
+    <div class="s35-a" style="left:0;top:0;font-size:44px;font-weight:800">3 + 4 · Load shedders</div>
+    <div class="s35-a s35-mk" style="left:0;top:60px">they watch the whole system, not one user</div>
+    <div class="s35-card" id="gF" style="left:0;right:0;top:104px;height:270px">
+      <div class="s35-a" style="left:30px;top:24px;font-size:32px;font-weight:780">3 · Fleet usage load shedder</div>
+      <div class="tag s35-dim s35-a" style="right:22px;top:20px">the post's example</div>
+      <div class="s35-a" style="left:30px;top:88px;width:880px;height:66px;border-radius:14px;background:#0b1424;border:2px solid #22324a;overflow:hidden">
+        <i id="gFn" style="position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(169,139,255,.55)"></i>
+        <i style="position:absolute;left:80%;top:0;bottom:0;right:0;background:rgba(61,220,132,.35);border-left:3px solid var(--green)"></i>
+        <i id="gFx" style="position:absolute;left:80%;top:0;bottom:0;width:0;background:rgba(255,77,94,.8)"></i>
+      </div>
+      <div class="s35-a mono" id="g503" style="left:748px;top:164px;font-size:26px;font-weight:700;color:var(--red)">503</div>
+      <div class="s35-a mono" style="left:30px;top:170px;font-size:20px;letter-spacing:.04em;color:#c6cfdc;line-height:1.55"><span class="c-violet">■</span> NON-CRITICAL, E.G. LISTING CHARGES: UP TO 80%<br><span class="c-green">■</span> 20% RESERVED: CRITICAL, E.G. CREATING CHARGES</div>
+    </div>
+    <div class="s35-card" id="gW" style="left:0;right:0;top:400px;height:370px">
+      <div class="s35-a" style="left:30px;top:24px;font-size:32px;font-weight:780">4 · Worker utilization load shedder</div>
+      <div class="s35-a s35-mk" style="left:30px;top:68px;font-size:19px">last line of defence · ranked, sheds from the bottom</div>
+      <div class="s35-lad" id="gL0" style="top:112px"><i class="c-green">●</i>Critical methods</div>
+      <div class="s35-lad" id="gL1" style="top:168px"><i class="c-cyan">●</i>POSTs</div>
+      <div class="s35-lad" id="gL2" style="top:224px"><i class="c-violet">●</i>GETs</div>
+      <div class="s35-lad" id="gL3" style="top:280px"><i class="c-amber">●</i>Test mode</div>
+      <div class="tag s35-red s35-bg s35-a" id="gFirst" style="left:450px;top:282px">shed first</div>
+      <div class="s35-a" style="left:470px;top:112px;width:440px;font-size:26px;line-height:1.3;color:#c6cfdc">Brings traffic back <b class="c-cyan">slowly</b>, to avoid “flapping”.</div>
+      <div class="s35-a" style="left:470px;top:200px;display:flex;align-items:baseline;gap:16px"><span class="s35-big c-red" style="font-size:56px">100</span><span class="s35-mk" style="font-size:18px">rejected that month</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · how they built it -->
+<section class="scene" id="sBuilt">
+  <div class="kicker fix s35-a" style="left:0;top:0">How they built it</div>
+  <div class="tag s35-dim s35-a" style="right:0;top:-6px">as the post describes</div>
+  <svg class="s35-links" width="940" height="1180">
+    <path id="uL0" d="M150 420 C 150 360, 470 380, 470 314"/><path id="uL1" d="M470 420 L 470 314"/><path id="uL2" d="M790 420 C 790 360, 470 380, 470 314"/>
+    <path id="uD0" d="M150 540 L 150 700"/><path id="uD1" d="M470 540 L 470 700"/><path id="uD2" d="M790 540 L 790 700"/>
+  </svg>
+  <div class="s35-nd" id="uRedis" style="left:250px;top:84px;width:440px;height:230px;justify-content:flex-start;padding-top:22px">
+    <span style="display:flex;align-items:center;gap:14px"><span class="s35-ic" data-i="db"></span>Redis</span><small>A TOKEN BUCKET PER USER</small>
+    <div class="mono" style="font-size:21px;line-height:1.5;color:#9fb0c8;font-weight:500;margin-top:6px;text-align:left">user A <span class="c-amber">●●●●</span><span style="color:#34465f">○</span><br>user B <span style="color:#34465f">○○○○○</span><br>user C <span class="c-amber">●●●●●</span></div>
+  </div>
+  <div class="s35-bolt" id="uBolt" data-i="bolt" style="left:690px;top:110px"></div>
+  <div class="tag s35-red s35-bg s35-a" id="uDown" style="left:720px;top:250px">down</div>
+  <div class="s35-nd" id="uS0" style="left:0;top:420px;width:300px;height:120px"><span class="s35-ic" data-i="server"></span>API server</div>
+  <div class="s35-nd" id="uS1" style="left:320px;top:420px;width:300px;height:120px"><span class="s35-ic" data-i="server"></span>API server</div>
+  <div class="s35-nd" id="uS2" style="left:640px;top:420px;width:300px;height:120px"><span class="s35-ic" data-i="server"></span>API server</div>
+  <div class="s35-nd" id="uOut" style="left:0;top:700px;width:940px;height:120px;flex-direction:row;gap:18px"><span class="s35-ic" data-i="check"></span>Requests served</div>
+  <div id="uDots"></div>
+  <div class="s35-a" id="uFo" style="left:0;top:860px;font-size:96px;font-weight:850;letter-spacing:-.02em;color:var(--green);text-shadow:0 0 36px rgba(61,220,132,.35)">Fail open</div>
+  <div class="s35-a body" id="uFt" style="left:0;right:0;top:990px;font-size:36px">If the limiter code or Redis breaks, requests <b class="c-green">still go through</b>.</div>
+</section>
+
+<!-- 8 · the cost -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s35-a" style="left:0;top:0">The cost</div>
+  <div class="s35-card" id="cR1" style="left:0;right:0;top:80px;height:450px">
+    <div class="s35-a" style="left:30px;top:26px;font-size:44px;font-weight:780">Users must adapt</div>
+    <div class="s35-a" style="left:30px;top:96px;width:870px;font-size:31px;line-height:1.32;color:#dfe6f0">Stripe sometimes worked with customers “to change their code so that the new rate limit would work for them”.</div>
+    <div class="s35-a" style="left:30px;top:250px;width:880px;height:170px;border-radius:18px;background:#070d18;border:2px solid #1a2638"><canvas id="cCv" class="s35-a" width="880" height="170"></canvas></div>
+    <div class="tag s35-dim s35-bg s35-a" style="right:44px;top:262px">our sketch</div>
+  </div>
+  <div class="s35-card" id="cR2" style="left:0;right:0;top:560px;height:540px">
+    <div class="s35-a" style="left:30px;top:26px;font-size:44px;font-weight:780">Choosing who loses</div>
+    <div class="tag s35-solid s35-a" style="right:22px;top:24px">our reading</div>
+    <svg class="s35-a" width="940" height="320" style="left:0;top:100px;overflow:visible">
+      <path d="M470 300 L 430 300 L 470 120 L 510 300 Z" fill="#26354d"/>
+      <g id="cBeam"><line x1="190" y1="120" x2="750" y2="120" style="stroke:#8fa3c0;stroke-width:8;stroke-linecap:round"/>
+        <g id="cPanL"><line x1="190" y1="120" x2="190" y2="190" style="stroke:#4a6688;stroke-width:3"/><rect x="60" y="190" width="260" height="70" rx="16" fill="rgba(61,220,132,.16)" stroke="#3ddc84" stroke-width="3"/><text x="190" y="234" fill="#eef3fa" font-family="Inter" font-weight="750" font-size="28" text-anchor="middle">Creating charges</text></g>
+        <g id="cPanR"><line x1="750" y1="120" x2="750" y2="190" style="stroke:#4a6688;stroke-width:3"/><rect x="600" y="190" width="300" height="70" rx="16" fill="rgba(255,176,32,.12)" stroke="#ffb020" stroke-width="3"/><text x="750" y="234" fill="#eef3fa" font-family="Inter" font-weight="750" font-size="28" text-anchor="middle">Test mode, listing</text></g>
+      </g>
+      <circle cx="470" cy="120" r="12" fill="#c6cfdc"/>
+    </svg>
+    <div class="s35-a body" id="cR2t" style="left:30px;top:440px;width:880px;font-size:34px">A product decision, not just an engineering one.</div>
+  </div>
+</section>
+
+<!-- 9 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s35-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s35-a" style="left:0;right:0;top:56px;color:#c6cfdc;font-size:46px">“How do you protect your API?”</div>
+  <div class="s35-row" id="iR1" style="top:170px"><span class="s35-chk" data-i="check"></span><span class="s35-rt"><b>Token bucket per user</b><i>counters in a shared store, like Redis</i></span></div>
+  <div class="s35-row" id="iR2" style="top:400px"><span class="s35-chk" data-i="check"></span><span class="s35-rt"><b>Cap expensive work</b><i>a concurrency limit on heavy endpoints</i></span></div>
+  <div class="s35-row" id="iR3" style="top:630px"><span class="s35-chk" data-i="check"></span><span class="s35-rt"><b>Shed by priority</b><i>for emergencies: least important first</i></span></div>
+  <div class="s35-row" id="iR4" style="top:860px"><span class="s35-chk" data-i="check"></span><span class="s35-rt"><b>Say what the client sees</b><i>429 or 503, with retry advice ·<br>and what happens if the limiter fails</i></span></div>
+</section>
+
+<!-- 10 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s35-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s35-solid s35-a" style="right:0;top:-6px">practice question</div>
+  <div class="s35-tap" id="qTap" style="left:200px;top:96px"><svg width="100" height="70" viewBox="0 0 100 70"><path d="M0 14 H70 V50" style="fill:none;stroke:#4a6688;stroke-width:16;stroke-linejoin:round"/><rect x="58" y="44" width="24" height="16" rx="4" fill="#4a6688"/></svg></div>
+  <div class="tag s35-amber s35-a" id="qRef" style="left:320px;top:106px">refills 1 / second</div>
+  <div id="qBk" class="s35-a" style="left:40px;top:190px"></div>
+  <div class="s35-a mono" id="q10" style="left:40px;top:510px;width:400px;text-align:center;font-size:34px;color:var(--amber);letter-spacing:.06em">10 TOKENS</div>
+  <div id="qReq" class="s35-a" style="left:560px;top:230px;width:380px;height:240px"></div>
+  <div class="s35-a mono" id="q15" style="left:560px;top:510px;width:380px;text-align:center;font-size:34px;color:var(--cyan);letter-spacing:.06em">15 AT ONCE</div>
+  <div class="h2 s35-a" id="qH" style="left:0;right:0;top:590px;font-size:58px">How many succeed <span class="c-amber">immediately</span>?</div>
+  <div class="s35-yn" id="qQ" style="left:0;top:760px">?</div>
+  <div class="tag s35-solid s35-a" id="qCm" style="left:220px;top:816px">tell me in the comments</div>
+  <div class="s35-a" id="qNext" style="left:0;right:0;top:970px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S3E08</div><div style="font-size:44px;font-weight:750;margin-top:10px">From refreshing the page to live updates</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  user: SV('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.2-4 4-5.6 7.5-5.6s6.3 1.6 7.5 5.6"/>'),
+  store: SV('<path d="M3.5 9.5L5 4h14l1.5 5.5"/><path d="M3.5 9.5h17c0 1.7-1.3 2.8-2.8 2.8s-2.9-1.1-2.9-2.8c0 1.7-1.3 2.8-2.8 2.8S9.2 11.2 9.2 9.5c0 1.7-1.3 2.8-2.9 2.8S3.5 11.2 3.5 9.5z"/><path d="M5 12.5V20h14v-7.5"/>'),
+  code: SV('<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/><path d="M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/>'),
+  gate: SV('<path d="M4 20V8l8-4.5L20 8v12"/><path d="M8 20v-7h8v7M4 20h16"/>'),
+  gear: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  bolt: '<svg viewBox="0 0 40 60"><path d="M25 1 L5 34 H19 L13 59 L36 22 H21 Z" fill="#ff4d5e" stroke="#ffd0d5" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+const frac = (x) => x - Math.floor(x);
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function dots(host, n, cls = "") { let h = ""; for (let i = 0; i < n; i++) h += `<div class="s35-dot ${cls}"></div>`; host.innerHTML += h; return [...host.querySelectorAll(".s35-dot")].slice(-n); }
+function setCls(el, cls) { el.className = "s35-dot " + cls; }
+
+// ---------- the token bucket: drawing + a deterministic simulation ----------
+function tokPos(i, w, h, cap, cols, tk) {
+  const g = 8, r = Math.floor(i / cols), c = i % cols, cnt = Math.min(cols, cap - r * cols);
+  return { x: w / 2 + (c - (cnt - 1) / 2) * (tk + g) - tk / 2, y: h - 16 - tk - r * (tk + g) };
+}
+function makeBucket(host, w, h, cap, cols, tk) {
+  const bw = w * 0.76, off = (w - bw) / 2;
+  let s = `<div class="s35-bk" style="left:0;top:0;width:${w}px;height:${h}px"><svg width="${w}" height="${h}"><path class="s35-bko" d="M4 12 L${off} ${h - 4} L${w - off} ${h - 4} L${w - 4} 12"/><ellipse class="s35-bkr" cx="${w / 2}" cy="12" rx="${w / 2 - 4}" ry="9"/></svg>`;
+  for (let i = 0; i < cap; i++) { const p = tokPos(i, w, h, cap, cols, tk); s += `<div class="s35-tok" style="left:${p.x}px;top:${p.y}px;width:${tk}px;height:${tk}px"></div>`; }
+  host.innerHTML = s + "</div>";
+  const el = host.firstElementChild;
+  return { el, toks: [...el.querySelectorAll(".s35-tok")], pos: (i) => tokPos(i, w, h, cap, cols, tk), set(n) { this.toks.forEach((d, i) => d.classList.toggle("off", i >= n)); } };
+}
+/** Token bucket: refills one token every `refill` s from t0 (if not full); each arrival takes one or is turned away. */
+function simBucket(cap, t0, refill, arrivals, tEnd) {
+  const ev = [];
+  for (let k = 1; t0 + k * refill < tEnd; k++) ev.push({ t: t0 + k * refill, tick: true });
+  arrivals.forEach((a, i) => ev.push({ t: a, i }));
+  ev.sort((a, b) => a.t - b.t || (a.tick ? -1 : 1));
+  let n = cap;
+  const out = { ok: [], fills: [], ev: [] };
+  for (const e of ev) {
+    if (e.tick) { if (n < cap) { n++; out.fills.push({ t: e.t, slot: n - 1 }); } }
+    else { out.ok[e.i] = n > 0; if (n > 0) n--; }
+    out.ev.push({ t: e.t, n });
+  }
+  out.nAt = (t) => { let v = cap; for (const e of out.ev) { if (e.t <= t) v = e.n; else break; } return v; };
+  return out;
+}
+
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+// =============== 1 · hook ===============
+const HC = [["Shop", "store"], ["Café", "store"], ["Cinema", "store"], ["Customer script", "code"], ["Grocer", "store"], ["Taxi app", "store"]];
+const hcy = (i) => 168 + i * 124;
+{
+  let h = "", p = "";
+  HC.forEach(([n, ic], i) => {
+    h += `<div class="s35-cl" id="hc${i}" style="top:${120 + i * 124}px"><span class="s35-ic">${ICON[ic]}</span><span>${n}<small id="hs${i}">${i === 3 ? "API CALLS" : "CARD PAYMENTS"}</small></span></div>`;
+    p += `<path id="hp${i}" d="M280 ${hcy(i)} C 440 ${hcy(i)}, 440 445, 600 445"/>`;
+  });
+  $("#hCl").innerHTML = h;
+  $("#hSvg").innerHTML = p;
+  let c = "";
+  [0, 1, 2, 4, 5].forEach((k, j) => {
+    c += `<div class="s35-chip" id="hk${j}" style="left:${24 + j * 178}px"><span>${HC[k][0]}</span><div class="s35-spin" id="hsp${j}"></div><small>CARD PAYMENT</small></div>`;
+  });
+  $("#hChips").innerHTML = c;
+}
+const hN = dots($("#hDots"), 10), hS = dots($("#hDots"), 10, "red");
+$("#hBar").innerHTML = [0, 1, 2, 3, 4, 5].map((k) => `<i style="position:absolute;top:0;bottom:0;background:${k === 3 ? "var(--red)" : "rgba(63,210,255,.7)"}"></i>`).join("");
+const hSeg = [...$("#hBar").children];
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0.05), fadeIn: 0.25, update(t) {
+  const ls = W("hook1", "script", -0.05), ov = W("hook1", "loop", 0.3);
+  vis($("#hBiz"), t, 0.2, 1e9, 0.4, 0.2, 12);
+  HC.forEach((_, i) => vis($("#hc" + i), t, 0.1 + i * 0.1, 1e9, 0.35, 0.2, 20));
+  vis($("#hApi"), t, 0.5, 1e9, 0.35);
+  for (let i = 0; i < 6; i++) $("#hp" + i).style.opacity = R.ramp(t, 0.3 + i * 0.1, 0.7 + i * 0.1);
+  // ordinary callers: steady dots; they crawl once the API is swamped
+  const sT = t < ov ? t : ov + (t - ov) * 0.28;
+  let n = 0;
+  [0, 1, 2, 4, 5].forEach((i) => {
+    for (let j = 0; j < 2; j++) {
+      const D = hN[n++];
+      const p = frac((sT + R.rand(i + 3) * 1.5 + j * 0.75) / 1.5);
+      const pt = R.along($("#hp" + i), p);
+      place(D, pt.x, pt.y);
+      D.style.opacity = t < 0.6 ? 0 : Math.min(1, p * 10, (1 - p) * 10);
+      setCls(D, t > ov ? "amber" : "");
+    }
+  });
+  // the script: normal at first, then a tight loop of red requests
+  const sp = $("#hp3");
+  sp.style.stroke = t > ls ? "#ff4d5e" : "";
+  sp.style.strokeWidth = t > ls ? 4 + 8 * R.ramp(t, ls, ls + 0.6) : "";
+  hS.forEach((D, j) => {
+    if (t < ls) {
+      if (j > 1) { D.style.opacity = 0; return; }
+      const p = frac((t + R.rand(9) * 1.5 + j * 0.75) / 1.5);
+      const pt = R.along(sp, p); place(D, pt.x, pt.y);
+      D.style.opacity = t < 0.6 ? 0 : Math.min(1, p * 10, (1 - p) * 10);
+      setCls(D, "");
+      return;
+    }
+    const st = ls + j * 0.06;
+    if (t < st) { D.style.opacity = 0; return; }
+    const p = frac((t - st) / 0.6);
+    const pt = R.along(sp, p); place(D, pt.x, pt.y);
+    D.style.opacity = Math.min(1, (1 - p) * 10);
+    setCls(D, "red");
+  });
+  $("#hc3").classList.toggle("bad", t > ls);
+  $("#hs3").textContent = t > ls ? "↻ TIGHT LOOP" : "API CALLS";
+  $("#hs3").style.color = t > ls ? "var(--red)" : "";
+  // the API fills up
+  const ld = R.ramp(t, ls, ls + 1.5, EIO);
+  $("#hLoad").style.width = (22 + 78 * ld + (t > ls ? 0 : 3 * Math.sin(t * 3))) + "%";
+  $("#hLoad").style.background = ld > 0.5 ? "var(--red)" : ld > 0.2 ? "var(--amber)" : "var(--cyan)";
+  const api = $("#hApi");
+  api.classList.toggle("hot", t < ls + 0.9);
+  api.classList.toggle("bad", t >= ls + 0.9);
+  api.style.transform += ` translateX(${t > ls + 0.9 ? Math.sin(t * 38) * 3 : 0}px)`;
+  pop($("#hOver"), t, ls + 1.1);
+  // the shared capacity: the script's share swallows it
+  const h2 = T("hook2", "start", -0.15);
+  vis($("#hShare"), t, 1.0, h2 + 0.1, 0.4, 0.3);
+  const shS = R.lerp(0.06, 0.86, ld), each = R.lerp(0.06, 0.028, ld);
+  let x0 = 0;
+  hSeg.forEach((g, k) => {
+    const w = k === 3 ? shS : each;
+    g.style.left = x0 * 100 + "%"; g.style.width = Math.max(0, w * 100 - 0.4) + "%"; x0 += w;
+    if (k !== 3) g.style.opacity = 0.75 + 0.25 * Math.sin(t * 3 + k);
+  });
+  $("#hFull").style.opacity = ld > 0.95 ? 0.6 + 0.4 * Math.sin(t * 8) : 0;
+  // everyone else: their card payments still have to go through
+  vis($("#hCard"), t, h2, 1e9, 0.35);
+  for (let j = 0; j < 5; j++) {
+    vis($("#hk" + j), t, h2 + 0.15 + j * 0.08, 1e9, 0.3, 0.2, 18);
+    $("#hsp" + j).style.transform = `rotate(${t * 300 + j * 50}deg)`;
+  }
+  [0, 1, 2, 4, 5].forEach((i) => $("#hc" + i).classList.toggle("warn", t > h2));
+  pop($("#hMust"), t, W("hook2", "still", -0.1));
+  $("#hMust").style.boxShadow = t > W("hook2", "through", -0.1) ? `0 0 ${16 + 8 * Math.sin(t * 6)}px rgba(61,220,132,.45)` : "";
+} });
+
+// =============== 2 · interview, naive answer, the break ===============
+const qText = "How do you tell one caller to slow down?";
+const bDn = dots($("#bDots"), 6), bDs = dots($("#bDots"), 9, "red"), bDr = dots($("#bDots"), 5, "amber");
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("stat", "start", -0.05), update(t) {
+  const bk = T("break", "start", -0.05), but = W("break", "but", -0.05);
+  vis($("#bQ"), t, T("ask", "start", -0.05), bk + 0.3, 0.3, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, W("ask", "how", -0.1), T("ask", "end", -0.15), LIN));
+  vis($("#bK"), t, bk + 0.3, 1e9, 0.35, 0.2, 14);
+  vis($("#bKs"), t, bk + 0.5, 1e9, 0.3, 0.2, 10);
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bY1"), "Accept everything.", R.ramp(t, W("you", "accept", -0.1), W("you", "everything", 0.35), LIN));
+  R.type($("#bY2"), "Add servers as traffic grows.", R.ramp(t, W("you", "add", -0.1), W("you", "grows", 0.25), LIN));
+  vis($("#bOk"), t, W("you", "sounds", -0.05), 1e9, 0.25, 0.2, 14);
+  // the obvious design, built during the question
+  const d0 = W("ask", "tell", -0.2);
+  ["#bCl0", "#bCl1", "#bCl2", "#bCl3"].forEach((s, i) => pop($(s), t, d0 + i * 0.08));
+  ["#bGw", "#bSv", "#bDb"].forEach((s, i) => pop($(s), t, d0 + 0.35 + i * 0.15));
+  ["#bL0", "#bL1", "#bL2", "#bL3"].forEach((s) => ($(s).style.opacity = R.ramp(t, d0 + 0.2, d0 + 0.6)));
+  ["#bC1", "#bC2"].forEach((s) => { $(s).style.opacity = R.ramp(t, d0 + 0.6, d0 + 0.9); $(s).style.strokeDashoffset = -t * 50; });
+  // "add servers": more copies of the service
+  const sv = W("you", "servers", -0.1);
+  [["#bSv2", sv], ["#bSv3", sv + 0.2]].forEach(([s, a]) => { const el = $(s); el.style.opacity = R.ramp(t, a, a + 0.3) * 0.9; });
+  pop($("#bAdd"), t, sv + 0.1);
+  $("#bAdd").style.opacity = t > but ? 0.3 : $("#bAdd").style.opacity;
+  // traffic: three ordinary callers + one caller with a thick arrow
+  const fl = W("break", "flood", -0.1), hits = W("break", "hits", -0.05), ev = W("break", "everyone", -0.05);
+  const sT = t < hits ? t : hits + (t - hits) * 0.25;
+  [0, 2, 3].forEach((i, k) => {
+    for (let j = 0; j < 2; j++) {
+      const D = bDn[k * 2 + j];
+      const p = frac((sT + R.rand(i + 20) * 1.4 + j * 0.7) / 1.4);
+      const pt = R.along($("#bL" + i), p); place(D, pt.x, pt.y);
+      D.style.opacity = t < d0 + 0.6 ? 0 : Math.min(1, p * 10, (1 - p) * 10);
+      setCls(D, t > hits ? "amber" : "");
+    }
+  });
+  const fast = t > fl;
+  bDs.forEach((D, j) => {
+    const per = fast ? 0.5 : 1.4;
+    const p = frac((t + j * (fast ? 0.055 : 0.7)) / per);
+    const show = fast || j < 2;
+    const pt = R.along($("#bL1"), p); place(D, pt.x, pt.y + (fast ? Math.sin(j * 2.1) * 6 : 0));
+    D.style.opacity = !show || t < d0 + 0.6 ? 0 : Math.min(1, p * 10, (1 - p) * 10);
+    setCls(D, fast ? "red" : "");
+  });
+  $("#bL1").style.stroke = fast ? "rgba(255,77,94,.55)" : "rgba(63,210,255,.45)";
+  // where it breaks
+  ["#bS1", "#bS2"].forEach((s, i) => ($(s).style.width = `${104 * R.ramp(t, but + i * 0.15, but + 0.3 + i * 0.15)}%`));
+  $("#bY").style.borderColor = t > but ? "rgba(255,77,94,.75)" : "";
+  $("#bOk").style.opacity = t > but ? 0.3 : $("#bOk").style.opacity;
+  $("#bGw").classList.toggle("bad", t > hits);
+  ["#bSv", "#bSv2", "#bSv3", "#bDb"].forEach((s) => $(s).classList.toggle("bad", t > ev));
+  ["#bCl0", "#bCl2", "#bCl3"].forEach((s) => $(s).classList.toggle("warn", t > hits));
+  $("#bCl1").classList.toggle("bad", t > fl);
+  ["#bC1", "#bC2"].forEach((s) => ($(s).style.stroke = t > ev ? "#ff4d5e" : "#3fd2ff"));
+  pop($("#bHit"), t, ev);
+  // retries pile on
+  const rt = W("break", "retried", -0.3);
+  $("#bRetry").style.opacity = R.ramp(t, rt, rt + 0.3);
+  $("#bRetry").style.strokeDashoffset = t * 40;
+  bDr.forEach((D, j) => {
+    const p = frac((t - rt) / 1.3 + j / 5);
+    if (t < rt + j * 0.26) { D.style.opacity = 0; return; }
+    const pt = R.along($("#bRetry"), p); place(D, pt.x, pt.y);
+    D.style.opacity = Math.min(1, p * 8, (1 - p) * 8);
+  });
+  pop($("#bRt"), t, rt + 0.2);
+  vis($("#bQuote"), t, W("break", "piling", -0.2), 1e9, 0.4);
+  const ovl = t > W("break", "overloaded", -0.1);
+  const shake = ` translateX(${ovl ? Math.sin(t * 40) * 3 : 0}px)`;
+  $("#bSv").style.transform += shake;
+  ["#bSv2", "#bSv3"].forEach((s) => ($(s).style.transform = shake));
+} });
+
+// =============== 3 · the numbers ===============
+const GN = ["Request rate", "Concurrent requests", "Fleet usage shedder", "Worker utilization shedder"];
+{
+  let h = "";
+  GN.forEach((n, i) => (h += `<div class="s35-nd" id="sg${i}" style="left:${i * 240}px;top:474px;width:220px;height:122px;font-size:24px;padding:0 12px">${n}</div>`));
+  $("#sGl").innerHTML = h;
+}
+const sD = dots($("#sDots"), 6);
+R.scene("#sStat", { from: T("stat", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const a = T("stat", "start");
+  vis($("#sC1"), t, a - 0.05, 1e9, 0.35);
+  const f = W("stat", "four", -0.15);
+  pop($("#sN4"), t, f, 0.35);
+  GN.forEach((_, i) => pop($("#sg" + i), t, f + 0.15 + i * 0.12));
+  sD.forEach((D, j) => {
+    const p = frac((t - f) / 2.2 + j / 6);
+    place(D, R.lerp(-10, 950, p), 628);
+    D.style.opacity = t < f + 0.6 ? 0 : 0.85 * Math.min(1, p * 12, (1 - p) * 12);
+    setCls(D, ["green", "", "violet", "amber", "", "green"][j]);
+  });
+  const m = W("stat", "month", -0.2), mil = W("stat", "millions", -0.12), rj = W("stat", "rejected", -0.1);
+  vis($("#sC2"), t, Math.min(m, f + 0.9), 1e9, 0.35);
+  const mp = R.ramp(t, mil, mil + 0.35, R.ease.back);
+  $("#sR1").style.opacity = R.clamp(mp * 1.5);
+  $("#sR1").style.transform = `scale(${1.3 - 0.3 * mp})`;
+  $("#sR1").style.transformOrigin = "0 50%";
+  vis($("#sR2"), t, mil + 0.3, 1e9, 0.3, 0.2, 14);
+  vis($("#sR3"), t, mil + 0.5, 1e9, 0.3, 0.2, 14);
+  R.count($("#sN12"), 0, 12000, R.ramp(t, mil + 0.3, mil + 0.7));
+  void rj;
+} });
+
+// =============== 4 · rate limiting: the token bucket ===============
+const KB = makeBucket($("#kBk"), 380, 300, 8, 4, 60);
+const kD = dots($("#kDots"), 9);
+let KS = null, KR = [];
+function kInit() {
+  if (KS) return;
+  const t0 = W("bucket", "every", -0.4);
+  for (let i = 0; i < 9; i++) KR.push(t0 + i * 0.72);
+  KS = simBucket(8, T("name", "start"), 1.0, KR.map((s) => s + 0.55), T("dry", "start") + 1);
+}
+R.scene("#sBucket", { from: T("name", "start", -0.05), to: T("dry", "start", -0.05), update(t) {
+  kInit();
+  const nm = W("name", "rate", -0.15);
+  vis($("#kH"), t, nm, 1e9, 0.4, 0.2, 40);
+  $("#kH").style.transform += ` scale(${0.94 + 0.06 * R.ramp(t, nm, nm + 0.5, R.ease.back)})`;
+  $("#kH").style.transformOrigin = "0 50%";
+  vis($("#kSub"), t, W("name", "token", -0.15), 1e9, 0.35, 0.2, 14);
+  const b0 = nm + 0.5;
+  vis($("#kBk"), t, b0, 1e9, 0.4, 0.2, 30);
+  vis($("#kBl"), t, b0 + 0.2, 1e9, 0.3, 0.2, 10);
+  vis($("#kTap"), t, b0 + 0.1, 1e9, 0.3, 0.2, 10);
+  vis($("#kUser"), t, T("bucket", "start", -0.1), 1e9, 0.3);
+  vis($("#kApi"), t, T("bucket", "start", 0.1), 1e9, 0.3);
+  $("#kPath").style.opacity = R.ramp(t, T("bucket", "start"), T("bucket", "start", 0.4));
+  $("#kPath").style.strokeDashoffset = -t * 40;
+  KB.set(KS.nAt(t));
+  KB.el.classList.toggle("good", t > b0 + 0.4);
+  // requests: each one takes a token on its way past the bucket
+  kD.forEach((D, i) => {
+    const s = KR[i], at = s + 0.55, e = at + 0.6;
+    if (t < s || t > e) { D.style.opacity = 0; return; }
+    const p = t < at ? R.ramp(t, s, at, LIN) * 0.5 : 0.5 + R.ramp(t, at, e, LIN) * 0.5;
+    const pt = R.along($("#kPath"), p); place(D, pt.x, pt.y);
+    D.style.opacity = Math.min(1, (e - t) * 8);
+    setCls(D, t >= at && KS.ok[i] ? "gold" : t >= at ? "red" : "");
+  });
+  // a token drips in at each refill
+  const fall = $("#kFall");
+  const f = KS.fills.find((x) => t > x.t - 0.45 && t <= x.t);
+  if (f) { const p = R.ramp(t, f.t - 0.45, f.t, R.ease.in); const q = KB.pos(f.slot); place(fall, R.lerp(490, 280 + q.x + 30, p), R.lerp(362, 390 + q.y + 30, p)); fall.style.opacity = 1; }
+  else fall.style.opacity = 0;
+  pop($("#kCost"), t, W("bucket", "costs", -0.1));
+  vis($("#kLeg"), t, W("bucket", "costs", 0.3), 1e9, 0.3, 0.2, 10);
+  pop($("#kDrip"), t, W("bucket", "drip", -0.1));
+} });
+
+// =============== 5 · one bucket per user ===============
+const DC = [{ n: "User A", s: "steady", per: 1.25, off: 0.2, ok: "never notices" },
+            { n: "Script", s: "hammering", per: 0.22, off: 0.0, ok: "slowed down" },
+            { n: "User C", s: "steady", per: 1.6, off: 0.7, ok: "unaffected" }];
+{
+  let h = "";
+  DC.forEach((c, i) => {
+    const x = i * 330;
+    h += `<div class="s35-nd row" id="dU${i}" style="left:${x}px;top:70px;width:280px;height:100px"><span class="s35-ic">${ICON[i === 1 ? "code" : "user"]}</span><span>${c.n}<small style="margin-top:4px">${c.s.toUpperCase()}</small></span></div>
+      <div id="dB${i}" class="s35-a" style="left:${x}px;top:280px"></div>
+      <div class="tag ${i === 1 ? "s35-red" : "s35-green"} s35-a" id="dS${i}" style="left:${x}px;top:850px;width:280px;text-align:center">${c.ok}</div>
+      <div id="dP${i}"></div>`;
+  });
+  $("#dCols").innerHTML = h;
+}
+const DB = DC.map((_, i) => makeBucket($("#dB" + i), 280, 240, 5, 3, 62));
+const DDots = DC.map((_, i) => dots($("#dP" + i), 24));
+const D4 = DC.map((_, i) => { const host = $("#dP" + i); let h = ""; for (let k = 0; k < 24; k++) h += `<div class="s35-429">429</div>`; host.innerHTML += h; return [...host.querySelectorAll(".s35-429")]; });
+let DS = null, DA = [];
+function dInit() {
+  if (DS) return;
+  const a = T("dry", "start", 0.05), end = T("four", "start");
+  DS = DC.map((c, i) => {
+    const arr = [];
+    for (let k = 0; k < 24; k++) { const s = a + c.off + k * c.per; if (s < end) arr.push(s); }
+    DA[i] = arr;
+    return simBucket(5, a - 0.3, 1.0, arr.map((s) => s + 0.35), end + 1);
+  });
+}
+R.scene("#sDry", { from: T("dry", "start", -0.05), to: T("four", "start", -0.05), update(t) {
+  dInit();
+  const a = T("dry", "start");
+  DC.forEach((c, i) => {
+    const x = i * 330 + 140;
+    vis($("#dU" + i), t, a - 0.05 + i * 0.08, 1e9, 0.3);
+    vis($("#dB" + i), t, a + i * 0.08, 1e9, 0.3);
+    DB[i].set(DS[i].nAt(t));
+    const dry = DS[i].nAt(t) === 0;
+    DB[i].el.classList.toggle("bad", dry);
+    DDots[i].forEach((D, k) => {
+      const s = DA[i][k];
+      const lab = D4[i][k];
+      if (s === undefined || t < s) { D.style.opacity = 0; lab.style.opacity = 0; return; }
+      const at = s + 0.35;
+      if (t < at) { place(D, x, R.lerp(175, 282, R.ramp(t, s, at, LIN))); D.style.opacity = 1; setCls(D, i === 1 ? "red" : ""); lab.style.opacity = 0; return; }
+      if (DS[i].ok[k]) {
+        const p = R.ramp(t, at, at + 0.5, LIN);
+        place(D, x, R.lerp(530, 700, p)); D.style.opacity = p < 1 ? 1 : 0; setCls(D, "gold"); lab.style.opacity = 0;
+      } else {
+        const p = R.ramp(t, at, at + 0.6, EO);
+        const side = k % 2 ? 1 : -1;
+        place(D, x + side * 120 * p, 282 - 60 * p); D.style.opacity = 1 - p; setCls(D, "red");
+        place(lab, x + side * 120 * p - 26, 232 - 80 * p); lab.style.opacity = 1 - R.ramp(t, at + 0.3, at + 0.7);
+      }
+    });
+  });
+  const st = W("dry", "stays", -0.1), dr = W("dry", "dry", -0.1);
+  pop($("#dS1"), t, dr);
+  pop($("#dS0"), t, st); pop($("#dS2"), t, st + 0.1);
+  pop($("#d429"), t, dr + 0.2);
+  vis($("#dApi"), t, a + 0.1, 1e9, 0.3);
+  $("#dU1").classList.toggle("bad", t > a + 0.2);
+  ["#dU0", "#dU2"].forEach((s) => $(s).classList.toggle("good", t > st));
+} });
+
+// =============== 6 · the four limiters ===============
+const GX = [170, 390, 610, 830], GL = ["1 · rate", "2 · concurrent", "3 · fleet", "4 · worker"];
+{
+  let h = "";
+  GX.forEach((x, i) => (h += `<div class="s35-gate" id="gg${i}" style="left:${x}px"></div><div class="s35-gl" id="ggl${i}" style="left:${x}px">${GL[i]}</div>`));
+  $("#gGates").innerHTML = h;
+  let s = "";
+  for (let k = 0; k < 20; k++) s += `<div class="s35-slot" id="gs${k}" style="left:${(k % 5) * 164}px;top:${Math.floor(k / 5) * 70}px"><i></i><b>IN PROGRESS</b></div>`;
+  $("#gSlots").innerHTML = s;
+}
+const gD = dots($("#gDots"), 90);
+const GCAT = gD.map((_, k) => { const r = R.rand(k * 3.1 + 7); return r < 0.3 ? "green" : r < 0.58 ? "" : r < 0.8 ? "violet" : "amber"; });
+R.scene("#sGates", { from: T("four", "start", -0.05), to: T("built", "start", -0.05), update(t) {
+  const a = T("four", "start"), p2 = W("four", "the", -0.15), p3 = T("shed", "start", -0.1), test = W("shed", "test", -0.2);
+  const phase = t < p2 ? 0 : t < p3 ? 1 : t < test ? 2 : 3;
+  GX.forEach((_, i) => {
+    const on = i === phase || (phase === 2 && i === 3 && false);
+    $("#gg" + i).classList.toggle("on", on);
+    $("#ggl" + i).classList.toggle("on", on);
+  });
+  // a stream of mixed requests through the four gates
+  const V = 300;
+  gD.forEach((D, k) => {
+    const sp = a - 3.4 + k * 0.2;
+    const cat = GCAT[k];
+    let te = t - sp;
+    // concurrency: some wait at gate 2 for a free slot
+    const ta2 = sp + (GX[1] + 20) / V;
+    const waits = R.rand(k + 80) < 0.3 && ta2 >= p2 && ta2 < p3;
+    if (waits) te -= R.clamp(t - ta2, 0, 0.7);
+    let x = te * V - 20, y = 200;
+    let gone = -1;
+    for (let g = 0; g < 4; g++) {
+      const ta = sp + (GX[g] + 20) / V + (waits && g > 1 ? 0.7 : 0);
+      const ph = ta < p2 ? 0 : ta < p3 ? 1 : ta < test ? 2 : 3;
+      let bounce = false;
+      if (g === 0 && ph === 0 && R.rand(k + 50) < 0.3) bounce = true;
+      if (g === 2 && ph === 2 && cat === "violet" && R.rand(k + 120) < 0.6) bounce = true;
+      if (g === 3 && ph === 3 && cat === "amber") bounce = true;
+      if (bounce) { gone = ta; x = Math.min(x, GX[g] - 14); if (t > ta) { const p = R.ramp(t, ta, ta + 0.7, EO); x = GX[g] - 14 - 70 * p; y = 200 - 100 * p; D.style.opacity = 1 - p; setCls(D, "red"); place(D, x, y); } break; }
+    }
+    if (gone >= 0 && t > gone) return;
+    place(D, x, y);
+    D.style.opacity = x < -10 || x > 950 ? 0 : 1;
+    setCls(D, waits && t > ta2 && t < ta2 + 0.7 ? "amber" : cat);
+    if (waits && t > ta2 && t < ta2 + 0.7) D.style.boxShadow = "0 0 0 4px rgba(255,176,32,.35)"; else D.style.boxShadow = "";
+  });
+  // the detail panels
+  vis($("#gP1"), t, a, p2 + 0.1, 0.35, 0.25, 30);
+  vis($("#gP2"), t, p2, p3 + 0.1, 0.35, 0.25, 30);
+  vis($("#gP3"), t, p3, 1e9, 0.35, 0.25, 30);
+  $("#gN").style.transform = `scale(${1 + 0.06 * (1 - R.ramp(t, Math.floor(t), Math.floor(t) + 0.3))})`;
+  $("#gN").style.transformOrigin = "50% 80%";
+  $("#gSec").style.width = frac(t) * 100 + "%";
+  for (let k = 0; k < 20; k++) {
+    const per = 1.1 + R.rand(k + 9) * 1.5, q = frac((t + R.rand(k) * 3) / per);
+    const sl = $("#gs" + k);
+    sl.firstElementChild.style.width = q * 100 + "%";
+    sl.style.borderColor = q < 0.08 ? "var(--green)" : "";
+    sl.style.opacity = R.ramp(t, p2 + 0.1 + k * 0.02, p2 + 0.3 + k * 0.02);
+  }
+  $("#gWait").style.opacity = R.ramp(t, W("four", "progress", -0.2), W("four", "progress", 0.1)) * (0.6 + 0.4 * Math.sin(t * 6));
+  // shedders: the fleet bar fills, non-critical overflow gets a 503
+  const fp = R.ramp(t, p3 + 0.2, p3 + 1.2, EIO);
+  $("#gFn").style.width = 80 * fp + "%";
+  const over = t > p3 + 1.2;
+  const ox = over ? 3 + 3 * Math.sin(t * 9) : 0;
+  $("#gFx").style.width = ox + "%";
+  $("#g503").style.opacity = over ? 0.6 + 0.4 * Math.sin(t * 9) : 0;
+  vis($("#gF"), t, p3 + 0.1, 1e9, 0.3, 0.2, 18);
+  vis($("#gW"), t, W("shed", "watching", -0.1), 1e9, 0.3, 0.2, 18);
+  ["#gL0", "#gL1", "#gL2", "#gL3"].forEach((s, i) => vis($(s), t, W("shed", "watching", 0.1) + i * 0.1, 1e9, 0.25, 0.2, 10));
+  $("#gL3").classList.toggle("bad", t > test);
+  pop($("#gFirst"), t, test + 0.1);
+  $("#gW").classList.toggle("warn", t > test);
+  $("#gF").classList.toggle("good", t > W("shed", "charges", -0.1));
+} });
+
+// =============== 7 · how they built it ===============
+const uD = dots($("#uDots"), 9);
+R.scene("#sBuilt", { from: T("built", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("built", "start"), br = W("built", "breaks", -0.15), fo = W("built", "fail", -0.1);
+  vis($("#uRedis"), t, a - 0.05, 1e9, 0.35);
+  ["#uS0", "#uS1", "#uS2"].forEach((s, i) => vis($(s), t, a + 0.1 + i * 0.08, 1e9, 0.3));
+  vis($("#uOut"), t, a + 0.3, 1e9, 0.3);
+  const broke = t > br;
+  $("#uRedis").classList.toggle("hot", !broke);
+  $("#uRedis").classList.toggle("bad", broke);
+  $("#uRedis").style.transform += ` translateX(${broke && t < br + 0.5 ? Math.sin(t * 50) * 6 : 0}px)`;
+  pop($("#uBolt"), t, br, 0.25);
+  $("#uBolt").style.transform += ` rotate(${Math.sin(t * 24) * 4}deg)`;
+  pop($("#uDown"), t, br + 0.2);
+  ["#uL0", "#uL1", "#uL2"].forEach((s) => ($(s).style.stroke = broke ? "#5a2630" : ""));
+  ["#uD0", "#uD1", "#uD2"].forEach((s) => ($(s).style.stroke = t > fo ? "#3ddc84" : ""));
+  uD.forEach((D, j) => {
+    const i = j % 3, r = Math.floor(j / 3);
+    const L = $("#uL" + i), Dn = $("#uD" + i);
+    if (t < fo) {
+      // check the bucket in Redis, come back, then serve
+      const per = 1.5, ph = frac((t - a + R.rand(j) * per + r * 0.5) / per) * per;
+      if (t < a + 0.4) { D.style.opacity = 0; return; }
+      if (ph < 0.45) {
+        const p = ph / 0.45;
+        if (broke && p > 0.6) { D.style.opacity = 0; return; }
+        const pt = R.along(L, p); place(D, pt.x, pt.y); D.style.opacity = 1; setCls(D, broke ? "red" : "");
+      } else if (ph < 0.9 && !broke) { const pt = R.along(L, 1 - (ph - 0.45) / 0.45); place(D, pt.x, pt.y); D.style.opacity = 1; setCls(D, "gold"); }
+      else if (ph >= 0.9 && ph < 1.3 && !broke) { const pt = R.along(Dn, (ph - 0.9) / 0.4); place(D, pt.x, pt.y); D.style.opacity = 1; setCls(D, "green"); }
+      else D.style.opacity = 0;
+    } else {
+      // fail open: straight through, no check
+      const p = frac((t - fo) / 0.7 + r / 3 + R.rand(i) * 0.3);
+      const pt = R.along(Dn, p); place(D, pt.x, pt.y); D.style.opacity = Math.min(1, (1 - p) * 8, (t - fo) * 4); setCls(D, "green");
+    }
+  });
+  $("#uOut").classList.toggle("good", t > fo);
+  vis($("#uFo"), t, fo, 1e9, 0.35, 0.2, 30);
+  vis($("#uFt"), t, fo + 0.4, 1e9, 0.35);
+} });
+
+// =============== 8 · the cost ===============
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("intv", "start", -0.05), update(t) {
+  const a = T("cost", "start"), ch = W("cost", "change", -0.1), so = W("cost", "someone", -0.15);
+  vis($("#cR1"), t, a - 0.05, 1e9, 0.35);
+  // our sketch: a client's request rate, spiky above the limit, then smoothed under it
+  const c = $("#cCv").getContext("2d"); c.clearRect(0, 0, 880, 170);
+  const lim = 70, m = R.ramp(t, ch, ch + 1.2, EIO);
+  c.setLineDash([10, 10]); c.strokeStyle = "rgba(255,176,32,.8)"; c.lineWidth = 3; c.beginPath(); c.moveTo(20, lim); c.lineTo(860, lim); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#c79a3c"; c.font = "500 18px 'JB Mono'"; c.fillText("RATE LIMIT", 24, lim - 12);
+  const sweep = 20 + 840 * R.ramp(t, a + 0.2, a + 1.6, LIN);
+  c.lineWidth = 4; c.strokeStyle = m > 0.5 ? "#3ddc84" : "#ff4d5e"; c.beginPath();
+  for (let x = 20; x <= sweep; x += 8) {
+    const spiky = 95 - 60 * Math.abs(Math.sin(x * 0.045 + t * 2)) * (0.6 + 0.4 * R.rand(Math.floor(x / 8)));
+    const calm = 112 + 6 * Math.sin(x * 0.05 + t * 2);
+    const y = R.lerp(spiky, calm, m);
+    x === 20 ? c.moveTo(x, y) : c.lineTo(x, y);
+  }
+  c.stroke();
+  c.fillStyle = "#6b7890"; c.fillText("A CLIENT'S REQUESTS", 24, 156);
+  // choosing who loses
+  vis($("#cR2"), t, so - 0.1, 1e9, 0.35);
+  const tilt = -9 * R.ramp(t, so + 0.3, so + 1.1, R.ease.back) + Math.sin(t * 2) * 0.6;
+  $("#cBeam").setAttribute("transform", `rotate(${tilt} 470 120)`);
+  $("#cPanL").setAttribute("transform", `rotate(${-tilt} 190 120)`);
+  $("#cPanR").setAttribute("transform", `rotate(${-tilt} 750 120)`);
+  vis($("#cR2t"), t, W("cost", "matter", -0.2), 1e9, 0.35, 0.2, 12);
+  $("#cR1").classList.toggle("warn", t < so);
+  $("#cR2").classList.toggle("warn", t >= so);
+} });
+
+// =============== 9 · in your interview ===============
+R.scene("#sIntv", { from: T("intv", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  const ws = [W("intv", "token", -0.1), W("intv", "cap", -0.1), W("intv", "priority", -0.15), W("intv", "client", -0.15)];
+  ["#iR1", "#iR2", "#iR3", "#iR4"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.1), T("intv", "start", 0.4 + i * 0.1))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s35-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+} });
+
+// =============== 10 · your turn ===============
+const QB = makeBucket($("#qBk"), 400, 300, 10, 5, 52);
+{
+  let h = "";
+  for (let k = 0; k < 15; k++) h += `<div class="s35-dot" id="qd${k}" style="left:${40 + (k % 5) * 75}px;top:${40 + Math.floor(k / 5) * 80}px;width:34px;height:34px;margin:-17px 0 0 -17px"></div>`;
+  $("#qReq").innerHTML = h;
+}
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const bk = W("turn", "bucket", -0.15), ten = W("turn", "10", -0.1), rf = W("turn", "refills", -0.1), f15 = W("turn", "15", -0.15);
+  vis($("#qBk"), t, bk, 1e9, 0.35, 0.2, 24);
+  QB.set(10);
+  QB.toks.forEach((d, i) => (d.style.opacity = R.ramp(t, ten - 0.2 + i * 0.04, ten + i * 0.04)));
+  vis($("#q10"), t, ten, 1e9, 0.3, 0.2, 12);
+  vis($("#qTap"), t, rf, 1e9, 0.3, 0.2, 12);
+  pop($("#qRef"), t, rf + 0.1);
+  for (let k = 0; k < 15; k++) {
+    const d = $("#qd" + k);
+    const p = R.ramp(t, f15 + k * 0.03, f15 + 0.25 + k * 0.03, R.ease.back);
+    d.style.opacity = R.clamp(p * 1.5);
+    d.style.transform = `scale(${(0.5 + 0.5 * p) * (1 + 0.08 * Math.sin(t * 7 + k))})`;
+  }
+  vis($("#q15"), t, f15 + 0.2, 1e9, 0.3, 0.2, 12);
+  vis($("#qH"), t, W("turn", "how", -0.15), 1e9, 0.35);
+  const q = $("#qQ");
+  pop(q, t, W("turn", "immediately", 0));
+  const on = Math.floor(t * 2.2) % 2 === 0;
+  q.style.color = on ? "var(--amber)" : "#4e5b70";
+  q.style.borderColor = on ? "var(--amber)" : "#2a3a55";
+  q.style.boxShadow = on ? "0 0 30px rgba(255,176,32,.3)" : "";
+  pop($("#qCm"), t, W("turn", "tell", -0.1));
+  vis($("#qNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S3E05",
+  asof: "the post's date",
+  source: "Stripe, “Scaling your API with rate limiters”, Stripe Blog.",
+  poster: W("bucket", "costs", 0.5),
+  moods: [["hook1", "neutral"], [["hook1", "script"], "problem"], ["ask", "amber"], ["you", "neutral"], ["break", "problem"],
+          ["stat", "neutral"], ["name", "fix"], ["four", "neutral"], ["built", "fix"], [["built", "breaks"], "amber"], [["built", "fail"], "fix"],
+          ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

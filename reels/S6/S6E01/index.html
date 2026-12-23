@@ -1,0 +1,1008 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S6E01 · Who's in charge?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s61-a { position: absolute; }
+  .s61-ic { display: block; flex: none; }
+  .s61-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s61-red { color: var(--red); } .tag.s61-green { color: var(--green); } .tag.s61-amber { color: var(--amber); }
+  .tag.s61-dim { color: #7d8aa0; } .tag.s61-cyan { color: var(--cyan); }
+  .tag.s61-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s61-bg { background: rgba(4,7,13,.92); }
+  .s61-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+  .s61-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s61-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s61-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s61-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s61-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s61-quote { font-size: 32px; font-weight: 650; line-height: 1.3; color: #dfe6f0; }
+  svg.s61-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s61-links path, svg.s61-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+
+  /* a ring of five servers */
+  .s61-ring { position: absolute; left: 0; top: 0; width: 940px; height: 1180px; }
+  .s61-srv { position: absolute; width: 210px; height: 140px; border-radius: 22px; background: #0d1626; border: 2px solid #26354d; }
+  .s61-srv > .s61-ic { position: absolute; left: 18px; top: 18px; width: 42px; height: 42px; color: #8fa3c0; }
+  .s61-srv b { position: absolute; left: 70px; top: 12px; font-size: 34px; font-weight: 800; }
+  .s61-srv .s61-role { position: absolute; left: 72px; top: 56px; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: var(--dim); white-space: nowrap; }
+  .s61-srv .s61-log { position: absolute; left: 16px; top: 92px; height: 32px; display: flex; gap: 6px; }
+  .s61-log i { flex: none; width: 30px; height: 30px; border-radius: 7px; background: #131e31; border: 2px solid #22324a; font-style: normal;
+    font-family: var(--mono); font-size: 15px; color: #061019; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  .s61-log i.on { background: var(--cyan); border-color: var(--cyan); }
+  .s61-log i.v { background: var(--violet); border-color: var(--violet); }
+  .s61-log i.t { background: var(--teal); border-color: var(--teal); }
+  .s61-log i.g { background: var(--green); border-color: var(--green); }
+  .s61-log i.r { background: var(--red); border-color: var(--red); color: #fff; }
+  .s61-srv .s61-tm { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; transform: rotate(-90deg); opacity: 0; }
+  .s61-tm circle { fill: none; stroke-width: 5; } .s61-tm .b { stroke: #1e2b40; } .s61-tm .f { stroke: var(--cyan); stroke-linecap: round; }
+  .s61-srv .s61-crown { position: absolute; left: 71px; top: -50px; width: 68px; height: 48px; opacity: 0; filter: drop-shadow(0 0 12px rgba(255,176,32,.7)); }
+  .s61-srv .s61-badge { right: -14px; top: -16px; }
+  .s61-srv .s61-think { position: absolute; left: 50%; top: 150px; white-space: nowrap; font-family: var(--mono); font-size: 18px; letter-spacing: .1em;
+    padding: 6px 14px; border-radius: 999px; border: 2px solid currentColor; background: rgba(4,7,13,.94); opacity: 0; color: var(--amber); text-transform: uppercase; }
+  .s61-srv.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.28); }
+  .s61-srv.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.3); }
+  .s61-srv.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s61-srv.warn { border-color: var(--amber); box-shadow: 0 0 28px rgba(255,176,32,.32); }
+  .s61-srv.dead { opacity: .4; }
+
+  .s61-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 16px var(--cyan); opacity: 0; }
+  .s61-dot.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .s61-dot.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .s61-dot.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .s61-dot.violet { background: var(--violet); box-shadow: 0 0 16px var(--violet); }
+  .s61-dot.teal { background: var(--teal); box-shadow: 0 0 16px var(--teal); }
+  .s61-dot.hb { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #9ee9ff; box-shadow: 0 0 0 5px rgba(63,210,255,.25), 0 0 18px var(--cyan); }
+  .s61-badge { position: absolute; width: 50px; height: 50px; border-radius: 50%; color: #061019; font-weight: 900; font-size: 30px;
+    display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .s61-badge svg { width: 30px; height: 30px; }
+  .s61-badge.ok { background: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s61-badge.no { background: var(--red); box-shadow: 0 0 18px rgba(255,77,94,.6); color: #fff; }
+  .s61-badge.q { background: var(--amber); box-shadow: 0 0 18px rgba(255,176,32,.6); color: #1a1205; }
+  .s61-stamp { position: absolute; font-weight: 900; font-size: 64px; letter-spacing: .01em; color: var(--red); border: 6px solid var(--red);
+    border-radius: 18px; padding: 6px 30px 10px; text-transform: uppercase; background: rgba(40,6,12,.82); white-space: nowrap;
+    box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+  .s61-chipw { position: absolute; height: 54px; padding: 0 22px; border-radius: 27px; display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 22px; letter-spacing: .06em; font-weight: 700; white-space: nowrap; opacity: 0; }
+
+  /* copies panel */
+  .s61-cr { position: absolute; left: 30px; right: 30px; height: 96px; border-radius: 20px; background: #0b1424; border: 2px solid #1e2b40;
+    display: flex; align-items: center; padding: 0 24px; gap: 14px; }
+  .s61-cr b { width: 260px; font-size: 32px; font-weight: 780; white-space: nowrap; }
+  .s61-cr .s61-log { display: flex; gap: 10px; }
+  .s61-cr .s61-log i { width: 54px; height: 54px; border-radius: 12px; font-size: 24px; }
+  .s61-cr.bad { border-color: rgba(255,77,94,.75); }
+
+  /* name */
+  .s61-chip { position: absolute; width: 156px; height: 110px; border-radius: 20px; background: #0d1626; border: 2px solid #26354d;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 30px; font-weight: 780; }
+  .s61-chip .s61-ic { width: 40px; height: 40px; color: #8fa3c0; }
+  .s61-chip.good { border-color: var(--green); box-shadow: 0 0 24px rgba(61,220,132,.28); }
+  .s61-chip.bad { border-color: var(--red); box-shadow: 0 0 24px rgba(255,77,94,.3); opacity: .55; }
+  .s61-chip.warn { border-color: var(--amber); box-shadow: 0 0 24px rgba(255,176,32,.3); }
+  .s61-chip .s61-badge { right: -14px; top: -16px; width: 44px; height: 44px; }
+  .s61-chip .s61-badge svg { width: 26px; height: 26px; }
+  .s61-brk { position: absolute; height: 24px; border: 4px solid var(--green); border-top: none; border-radius: 0 0 14px 14px; }
+  .s61-brk.up { border-top: 4px solid var(--amber); border-bottom: none; border-radius: 14px 14px 0 0; }
+  .s61-big { font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+
+  /* election */
+  .s61-term { position: absolute; right: 0; top: 40px; width: 200px; height: 112px; border-radius: 22px; background: #0d1626; border: 2px solid #2a3a55;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .s61-term small { font-family: var(--mono); font-size: 20px; letter-spacing: .16em; color: var(--dim); }
+  .s61-term b { font-family: var(--mono); font-size: 62px; font-weight: 800; line-height: 1; display: block; }
+  .s61-pip { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 4px solid #2a3a55; background: #0d1626;
+    display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s61-pip svg { width: 64px; height: 64px; }
+  .s61-pip.on { background: var(--green); border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.5); }
+
+  /* random timers */
+  .s61-lane { position: absolute; left: 0; right: 0; height: 96px; }
+  .s61-lane b { position: absolute; left: 34px; top: 34px; font-size: 36px; font-weight: 800; }
+  .s61-trk { position: absolute; left: 170px; width: 700px; top: 44px; height: 40px; border-radius: 12px; background: #0b1424; border: 2px solid #1e2b40; }
+  .s61-bar { position: absolute; left: 172px; top: 46px; height: 36px; width: 0; border-radius: 10px; background: rgba(63,210,255,.75); box-shadow: 0 0 14px rgba(63,210,255,.4); }
+  .s61-end { position: absolute; top: 36px; width: 6px; height: 56px; margin-left: -3px; border-radius: 3px; background: rgba(255,176,32,.45); }
+  .s61-lst { position: absolute; left: 172px; top: 6px; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+  .s61-step { position: absolute; top: 70px; width: 270px; height: 280px; border-radius: 24px; background: #0d1626; border: 2px solid #26354d;
+    display: flex; flex-direction: column; align-items: center; padding-top: 34px; gap: 22px; text-align: center; font-size: 31px; font-weight: 760; line-height: 1.15; }
+  .s61-step .s61-ic { width: 64px; height: 64px; color: #8fa3c0; }
+  .s61-step.on { border-color: var(--green); box-shadow: 0 0 28px rgba(61,220,132,.3); }
+  .s61-step.on .s61-ic { color: var(--green); }
+  .s61-step.first.on { border-color: var(--amber); box-shadow: 0 0 28px rgba(255,176,32,.3); }
+  .s61-step.first.on .s61-ic { color: var(--amber); }
+  .s61-step.hbs.on { border-color: var(--cyan); box-shadow: 0 0 28px rgba(63,210,255,.3); }
+  .s61-step.hbs.on .s61-ic { color: var(--cyan); }
+
+  /* github + cost */
+  .s61-site { position: absolute; border: 3px dashed #2a3a55; border-radius: 28px; background: rgba(11,18,32,.6); }
+  .s61-site.good { border-color: rgba(61,220,132,.75); background: rgba(61,220,132,.05); }
+  .s61-site.bad { border-color: rgba(255,77,94,.6); }
+  .s61-nd { position: absolute; display: flex; align-items: center; gap: 16px; padding: 0 22px; background: #0d1626; border: 2px solid #26354d; border-radius: 20px;
+    font-size: 32px; font-weight: 780; white-space: nowrap; }
+  .s61-nd .s61-ic { width: 44px; height: 44px; color: #8fa3c0; }
+  .s61-nd small { display: block; font-family: var(--mono); font-size: 16px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 4px; }
+  .s61-nd .s61-cw { margin-left: auto; width: 56px; height: 40px; opacity: 0; filter: drop-shadow(0 0 10px rgba(255,176,32,.7)); }
+  .s61-nd.hot { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.25); }
+  .s61-nd.good { border-color: var(--green); box-shadow: 0 0 24px rgba(61,220,132,.28); }
+  .s61-nd.bad { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.32); }
+  .s61-nd.dead { opacity: .45; }
+  .s61-bolt { position: absolute; width: 60px; height: 88px; margin: -44px 0 0 -30px; opacity: 0; filter: drop-shadow(0 0 14px rgba(255,77,94,.8)); }
+
+  /* rows */
+  .s61-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 26px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s61-row .s61-rt b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; }
+  .s61-row .s61-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 22px; letter-spacing: .07em; color: var(--dim); margin-top: 8px; text-transform: uppercase; }
+  .s61-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s61-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s61-row.ok .s61-chk { background: var(--green); border-color: var(--green); }
+  .s61-chk svg { width: 38px; height: 38px; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: five servers, one boss; the boss crashes -->
+<section class="scene" id="sHook">
+  <div class="kicker s61-a" id="hK" style="left:0;top:0">Five servers · the same data</div>
+  <div class="s61-ring" id="hRing"></div>
+  <div class="s61-chipw" id="hC3" style="color:var(--violet);border:2px solid var(--violet);background:rgba(4,7,13,.92)">+ change 3</div>
+  <div class="s61-chipw" id="hC4" style="color:var(--teal);border:2px solid var(--teal);background:rgba(4,7,13,.92)">+ change 4</div>
+  <div class="s61-a" id="hSame" style="left:0;width:940px;top:536px;text-align:center"><span class="tag s61-cyan s61-bg">same order on every copy</span></div>
+  <div class="s61-a" id="hDown" style="left:0;width:940px;top:536px;text-align:center"><span class="tag s61-red s61-bg">the boss is gone · who's in charge?</span></div>
+</section>
+
+<!-- 2 · the interview -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s61-a" id="bQ" style="left:0;top:0;width:820px;min-height:206px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s61-a" id="bY" style="right:0;top:232px;width:720px;min-height:150px;font-size:40px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <div class="tag s61-green s61-a" id="bOk" style="right:0;top:404px">✓ sounds right</div>
+  <div class="s61-ring" id="aRing"></div>
+  <div class="tag s61-red s61-bg s61-a" id="bIf" style="left:0;top:1128px;width:940px;text-align:center">and if two notice “first”?</div>
+</section>
+
+<!-- 3 · where it breaks: split brain -->
+<section class="scene" id="sBrk">
+  <div class="kicker problem s61-a" style="left:0;top:0">Where it breaks</div>
+  <div class="tag s61-solid s61-a" style="right:0;top:-6px">our explanation</div>
+  <div class="s61-ring" id="bRing"></div>
+  <div class="s61-a" id="bLost" style="left:440px;top:296px;width:60px;height:60px"><span class="s61-badge no" id="bLostX" style="left:5px;top:5px;opacity:1"></span></div>
+  <div class="tag s61-red s61-bg s61-a" id="bLostT" style="left:0;width:940px;top:372px;text-align:center;border:none;background:none">messages lost</div>
+  <div class="s61-chipw" id="bWA" style="color:var(--green);border:2px solid var(--green);background:rgba(4,7,13,.92)">write A</div>
+  <div class="s61-chipw" id="bWB" style="color:var(--violet);border:2px solid var(--violet);background:rgba(4,7,13,.92)">write B</div>
+  <div class="s61-card" id="bCp" style="left:0;right:0;top:730px;height:300px">
+    <div class="s61-a s61-mk" style="left:30px;top:24px">what the copies say</div>
+    <div class="s61-cr" id="bCr0" style="top:66px"><b>S2 and S3</b><div class="s61-log" style="position:static"><i class="on">1</i><i class="on">2</i><i class="on">3</i><i class="on">4</i><i id="bCA"></i></div></div>
+    <div class="s61-cr" id="bCr1" style="top:178px"><b>S4 and S5</b><div class="s61-log" style="position:static"><i class="on">1</i><i class="on">2</i><i class="on">3</i><i class="on">4</i><i id="bCB"></i></div></div>
+    <div class="s61-a" id="bNe" style="left:780px;top:118px;font-size:96px;font-weight:900;color:var(--red);text-shadow:0 0 24px rgba(255,77,94,.6)">≠</div>
+  </div>
+  <div class="s61-stamp" id="bStamp" style="left:250px;top:1060px">split brain</div>
+</section>
+
+<!-- 4 · the concept named -->
+<section class="scene" id="sName">
+  <div class="kicker fix s61-a" id="nK" style="left:0;top:0">This is called</div>
+  <div class="s61-a" id="nH" style="left:-4px;top:46px;font-size:128px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--green);text-shadow:0 0 40px rgba(61,220,132,.35)">Consensus</div>
+  <div class="s61-a s61-mk" id="nSub" style="left:2px;top:196px;font-size:24px;color:#c6cfdc">Raft · Ongaro &amp; Ousterhout · 2014 paper</div>
+  <div class="s61-card" id="nMaj" style="left:0;right:0;top:262px;height:320px">
+    <div class="s61-a s61-mk" style="left:34px;top:26px">a leader needs votes from a majority</div>
+    <div id="nRow1"></div>
+    <div class="s61-brk" id="nBr" style="left:40px;top:200px;width:508px"></div>
+    <div class="s61-a s61-mk" id="nBrL" style="left:40px;top:244px;color:var(--green)">more than half · 3 of 5</div>
+  </div>
+  <div class="s61-card" id="nFail" style="left:0;right:0;top:620px;height:520px">
+    <div class="tag s61-dim s61-a" style="right:30px;top:26px">a typical cluster · the paper</div>
+    <div class="s61-a" id="nL1" style="left:40px;top:40px;display:flex;align-items:baseline;gap:22px"><span class="s61-big c-cyan" id="nN5" style="font-size:124px">5</span><span style="font-size:52px;font-weight:780">servers</span></div>
+    <div class="s61-a" id="nL2" style="left:40px;top:172px;display:flex;align-items:baseline;gap:22px"><span style="font-size:52px;font-weight:780">survive</span><span class="s61-big c-red" id="nN2" style="font-size:124px">2</span><span style="font-size:52px;font-weight:780">failures</span></div>
+    <div id="nRow2"></div>
+    <div class="s61-a s61-mk" id="nLeft" style="left:40px;top:470px;color:var(--green)">3 still up · still a majority ✓</div>
+  </div>
+</section>
+
+<!-- 5 · how Raft elects a leader -->
+<section class="scene" id="sElect">
+  <div class="kicker fix s61-a" style="left:0;top:0">How Raft picks a leader</div>
+  <div class="tag s61-dim s61-a" style="left:0;top:52px">as the paper describes</div>
+  <div class="s61-term" id="eTerm"><small>TERM</small><b id="eTermN">1</b></div>
+  <div class="s61-ring" id="eRing"></div>
+  <div class="s61-card" id="eVote" style="left:0;right:0;top:840px;height:320px">
+    <div class="s61-a s61-mk" style="left:34px;top:26px;color:var(--ink)">votes for S3 · term 2</div>
+    <div id="ePips"></div>
+    <div class="s61-a s61-mk" id="eMaj" style="left:34px;top:254px;color:var(--green)">a majority → S3 leads term 2</div>
+  </div>
+  <div class="s61-card" id="eWhy" style="left:0;right:0;top:840px;height:320px">
+    <div class="s61-a s61-mk" style="left:34px;top:22px;color:var(--ink)">why two can't both win</div>
+    <div class="tag s61-solid s61-a" style="right:24px;top:16px;font-size:20px">our explanation</div>
+    <div class="s61-brk up" id="eBrA" style="left:40px;top:86px;width:508px"></div>
+    <div class="s61-a s61-mk" style="left:40px;top:58px;font-size:18px;color:var(--amber)">a majority</div>
+    <div id="eRowW"></div>
+    <div class="s61-brk" id="eBrB" style="left:392px;top:200px;width:508px;border-color:var(--violet)"></div>
+    <div class="s61-a s61-mk" style="left:700px;top:232px;font-size:18px;color:var(--violet)">another majority</div>
+    <div class="s61-a s61-mk" id="eShared" style="left:120px;top:274px;font-size:20px;color:var(--ink)">they share a server · it votes once</div>
+  </div>
+</section>
+
+<!-- 6 · random election timers -->
+<section class="scene" id="sRand">
+  <div class="kicker fix s61-a" style="left:0;top:0">Random election timers</div>
+  <div class="tag s61-cyan s61-a" id="rTag" style="left:0;top:50px">example range · the paper</div>
+  <div class="s61-card" id="rChart" style="left:0;right:0;top:110px;height:620px">
+    <div class="s61-a" id="rBand" style="left:520px;width:350px;top:56px;height:478px;background:rgba(63,210,255,.07);border-left:2px dashed rgba(63,210,255,.45);border-right:2px dashed rgba(63,210,255,.45)"></div>
+    <div id="rLanes"></div>
+    <div class="s61-a" id="rSweep" style="left:170px;top:56px;width:3px;height:478px;background:#c6cfdc;box-shadow:0 0 10px rgba(255,255,255,.5)"></div>
+    <div class="s61-a" style="left:170px;top:542px;width:700px;height:3px;background:#2a3a55"></div>
+    <div class="s61-a mono" id="rL150" style="left:470px;width:100px;top:556px;text-align:center;font-size:26px;color:var(--cyan)">150 ms</div>
+    <div class="s61-a mono" id="rL300" style="left:820px;width:100px;top:556px;text-align:center;font-size:26px;color:var(--cyan)">300 ms</div>
+    <div class="s61-a s61-mk" style="left:34px;top:22px;font-size:19px">each follower's timeout · random</div>
+  </div>
+  <div class="s61-card" id="rSteps" style="left:0;right:0;top:770px;height:380px">
+    <div class="s61-a s61-mk" style="left:34px;top:24px">usually</div>
+    <div class="s61-step first" id="rS0" style="left:30px"><span class="s61-ic" data-i="clock"></span>One times out first</div>
+    <div class="s61-a" style="left:303px;top:186px;font-size:34px;color:#4e5b70">→</div>
+    <div class="s61-step" id="rS1" style="left:335px"><span class="s61-ic" data-i="ballot"></span>It wins the vote</div>
+    <div class="s61-a" style="left:608px;top:186px;font-size:34px;color:#4e5b70">→</div>
+    <div class="s61-step hbs" id="rS2" style="left:640px"><span class="s61-ic" data-i="heart"></span>Heartbeats start before others try</div>
+  </div>
+</section>
+
+<!-- 7 · GitHub, 2018 -->
+<section class="scene" id="sGh">
+  <div class="kicker s61-a" style="left:0;top:0">GitHub · 2018</div>
+  <div class="tag s61-dim s61-a" style="right:0;top:-6px">as github's post describes</div>
+  <div class="s61-card" id="gOrc" style="left:0;right:0;top:60px;height:240px">
+    <div class="s61-a" style="left:34px;top:26px;font-size:50px;font-weight:820">Orchestrator</div>
+    <div class="s61-a s61-mk" style="left:36px;top:96px;font-size:20px">manages mysql topologies + automated failover</div>
+    <div class="s61-a s61-quote" id="gQ0" style="left:34px;top:146px;font-size:34px">“…is built on top of <span id="gRaft">Raft</span> for consensus”</div>
+  </div>
+  <div class="s61-site" id="gL" style="left:0;top:340px;width:380px;height:460px"></div>
+  <div class="s61-site" id="gR" style="left:560px;top:340px;width:380px;height:460px"></div>
+  <div class="s61-a s61-mk" id="gLl" style="left:24px;top:356px;font-size:19px">one site</div>
+  <div class="s61-a s61-mk" id="gRl" style="left:584px;top:356px;font-size:19px">the other sites</div>
+  <svg class="s61-links" width="940" height="1180" id="gSvg">
+    <path id="gX0" d="M320 480 L 620 440"/><path id="gX1" d="M320 480 L 620 580"/><path id="gX2" d="M320 650 L 620 580"/><path id="gX3" d="M320 650 L 620 720"/>
+    <path id="gI0" d="M190 530 L 190 600"/><path id="gI1" d="M750 490 L 750 530"/><path id="gI2" d="M750 630 L 750 670"/>
+    <path id="gCut" d="M470 352 L 446 410 L 494 470 L 446 530 L 494 590 L 446 650 L 494 710 L 462 790" style="stroke:#ff4d5e;stroke-width:6;opacity:0;stroke-dasharray:900;filter:drop-shadow(0 0 8px rgba(255,77,94,.8))"/>
+  </svg>
+  <div class="s61-nd" id="gO0" style="left:60px;top:430px;width:260px;height:100px"><span class="s61-ic" data-i="server"></span><span>O1<small>RAFT NODE</small></span><span class="s61-cw" data-i="crown"></span></div>
+  <div class="s61-nd" id="gO1" style="left:60px;top:600px;width:260px;height:100px"><span class="s61-ic" data-i="server"></span><span>O2<small>RAFT NODE</small></span><span class="s61-cw" data-i="crown"></span></div>
+  <div class="s61-nd" id="gO2" style="left:620px;top:390px;width:260px;height:100px"><span class="s61-ic" data-i="server"></span><span>O3<small>RAFT NODE</small></span><span class="s61-cw" data-i="crown"></span></div>
+  <div class="s61-nd" id="gO3" style="left:620px;top:530px;width:260px;height:100px"><span class="s61-ic" data-i="server"></span><span>O4<small>RAFT NODE</small></span><span class="s61-cw" data-i="crown"></span></div>
+  <div class="s61-nd" id="gO4" style="left:620px;top:670px;width:260px;height:100px"><span class="s61-ic" data-i="server"></span><span>O5<small>RAFT NODE</small></span><span class="s61-cw" data-i="crown"></span></div>
+  <div id="gDots"></div>
+  <div class="s61-card bad" id="g43" style="left:378px;top:500px;width:184px;height:150px;border-radius:22px">
+    <div class="s61-a s61-big" style="left:0;width:184px;top:18px;text-align:center;font-size:66px;color:var(--red)">43 s</div>
+    <div class="s61-a s61-mk" style="left:0;width:184px;top:94px;text-align:center;font-size:16px;color:#ff8a95">network split</div>
+    <div class="s61-a" style="left:22px;top:124px;width:140px;height:8px;border-radius:4px;background:#2a1520"><i id="g43b" style="position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:var(--red)"></i></div>
+  </div>
+  <div class="tag s61-red s61-bg s61-a" id="gStop" style="left:24px;top:726px;font-size:20px">stops deciding</div>
+  <div class="s61-a s61-mk" id="gIll" style="left:0;top:814px;font-size:18px">our diagram · five nodes for illustration</div>
+  <div class="s61-card good" id="gQ1" style="left:0;right:0;top:858px;height:130px">
+    <div class="s61-a s61-quote" style="left:32px;top:24px;font-size:32px">“…were able to establish a quorum”</div>
+    <div class="s61-a s61-mk" style="left:32px;top:84px;font-size:18px">— the majority side</div>
+  </div>
+  <div class="s61-card bad" id="gQ2" style="left:0;right:0;top:1004px;height:160px">
+    <div class="s61-a s61-quote" style="left:32px;top:20px;right:32px;font-size:30px">“…began a process of leadership deselection, according to Raft consensus”</div>
+    <div class="s61-a s61-mk" style="left:32px;top:120px;font-size:18px">— the cut-off side</div>
+  </div>
+</section>
+
+<!-- 8 · the catch -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s61-a" style="left:0;top:0">The catch</div>
+  <div class="tag s61-dim s61-a" style="right:0;top:-6px">as github's post describes</div>
+  <div class="s61-site" id="cL" style="left:0;top:80px;width:400px;height:460px"></div>
+  <div class="s61-site" id="cR" style="left:540px;top:80px;width:400px;height:460px"></div>
+  <div class="s61-a s61-mk" style="left:24px;top:98px;font-size:19px">one coast</div>
+  <div class="s61-a s61-mk" style="left:564px;top:98px;font-size:19px">another coast</div>
+  <svg class="s61-links" width="940" height="1180">
+    <path id="cArc" d="M200 352 C 300 200, 640 200, 740 352" style="stroke:#ffb020;stroke-dasharray:12 12;opacity:0"/>
+    <path id="cReq" d="M360 215 C 470 215, 470 435, 580 435" style="stroke-dasharray:12 12;opacity:0"/>
+  </svg>
+  <div class="s61-nd" id="cApp" style="left:40px;top:160px;width:320px;height:110px"><span class="s61-ic" data-i="app"></span><span>Apps<small id="cAppS">TALK TO THE PRIMARY</small></span></div>
+  <div class="s61-nd" id="cDb0" style="left:40px;top:380px;width:320px;height:110px"><span class="s61-ic" data-i="db"></span><span>Database<small id="cDb0S">PRIMARY</small></span></div>
+  <div class="s61-nd" id="cDb1" style="left:580px;top:380px;width:320px;height:110px"><span class="s61-ic" data-i="db"></span><span>Database<small id="cDb1S">REPLICA</small></span></div>
+  <div class="s61-a" id="cCrown" style="width:68px;height:48px;margin:-24px 0 0 -34px;filter:drop-shadow(0 0 12px rgba(255,176,32,.7))" data-i="crown"></div>
+  <div class="s61-a" id="cAcross" style="left:0;width:940px;top:296px;text-align:center"><span class="tag s61-amber s61-bg">promoted across the country</span></div>
+  <div class="s61-dot red" id="cD0"></div><div class="s61-dot red" id="cD1"></div><div class="s61-dot red" id="cD2"></div>
+  <div class="s61-badge no" id="cAppX" style="left:336px;top:142px"></div>
+  <div class="s61-a" id="cCope" style="left:40px;top:500px"><span class="tag s61-red s61-bg">the apps couldn't handle it</span></div>
+  <div class="s61-card" id="cLes" style="left:0;right:0;top:590px;height:300px">
+    <div class="s61-a" style="left:470px;top:40px;width:2px;height:220px;background:#1e2b40"></div>
+    <div class="s61-a" id="cW0" style="left:36px;top:40px;width:400px">
+      <div style="font-size:46px;font-weight:800">Who leads?</div>
+      <div style="display:flex;align-items:center;gap:16px;margin-top:30px"><span class="s61-badge ok" style="position:static;opacity:1" data-i="check"></span><span style="font-size:34px;font-weight:720;color:var(--green)">consensus decides</span></div>
+    </div>
+    <div class="s61-a" id="cW1" style="left:506px;top:40px;width:400px">
+      <div style="font-size:46px;font-weight:800">Is it wise?</div>
+      <div style="display:flex;align-items:center;gap:16px;margin-top:30px"><span class="s61-badge q" style="position:static;opacity:1">!</span><span style="font-size:34px;font-weight:720;color:var(--amber)">your own rules</span></div>
+    </div>
+  </div>
+  <div class="s61-card warn" id="cFix" style="left:0;right:0;top:930px;height:220px">
+    <div class="s61-a s61-mk" style="left:34px;top:26px;color:var(--amber)">github's fix · configuration</div>
+    <div class="s61-a s61-quote" style="left:34px;top:72px;right:34px;font-size:32px">“prevent the promotion of database primaries across regional boundaries”</div>
+  </div>
+</section>
+
+<!-- 9 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s61-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s61-a" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:46px">Your design needs one leader:</div>
+  <div class="s61-row" id="iR1" style="top:190px"><span class="s61-chk" data-i="check"></span><span class="s61-rt"><b>Consensus, not first to notice</b><i>raft-based, e.g. etcd, or zookeeper</i></span></div>
+  <div class="s61-row" id="iR2" style="top:410px"><span class="s61-chk" data-i="check"></span><span class="s61-rt"><b>Three or five servers</b><i>say how many failures it survives</i></span></div>
+  <div class="s61-row" id="iR3" style="top:630px"><span class="s61-chk" data-i="check"></span><span class="s61-rt"><b>Writes during an election</b><i>and on the minority side of a split</i></span></div>
+</section>
+
+<!-- 10 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s61-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s61-solid s61-a" style="right:0;top:-6px">practice question</div>
+  <div class="s61-ring" id="qRing"></div>
+  <div class="s61-a" id="qCrown" style="left:410px;top:360px;width:120px;height:86px"><span class="s61-ic" data-i="crown" style="width:120px;height:86px;opacity:.85"></span>
+    <span class="s61-a" style="left:0;width:120px;top:14px;text-align:center;font-size:50px;font-weight:900;color:#1a1205">?</span></div>
+  <div class="s61-a s61-mk" id="qSet" style="left:0;top:712px;font-size:24px;color:#c6cfdc">five servers · one down · two votes each</div>
+  <div class="s61-a" id="qH" style="left:0;top:756px;font-size:84px;font-weight:850;letter-spacing:-.02em;color:var(--amber)">Who's in charge?</div>
+  <div class="tag s61-solid s61-a" id="qCm" style="left:0;top:890px">tell me in the comments</div>
+  <div class="s61-a" id="qNext" style="left:0;right:0;top:990px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S6E02</div><div style="font-size:44px;font-weight:750;margin-top:10px">Agreeing without a boss</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/><path d="M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/>'),
+  app: SV('<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/>'),
+  clock: SV('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),
+  heart: SV('<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0112 7.6 4.2 4.2 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/>'),
+  ballot: SV('<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 12.5l3 3 5-6"/>'),
+  crown: '<svg viewBox="0 0 48 34"><path d="M4 31 L2 8 L14 18 L24 3 L34 18 L46 8 L44 31 Z" fill="#ffb020" stroke="#ffe3a6" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="22" r="3" fill="#fff3d0"/></svg>',
+  bolt: '<svg viewBox="0 0 40 60"><path d="M25 1 L5 34 H19 L13 59 L36 22 H21 Z" fill="#ff4d5e" stroke="#ffd0d5" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  cross: SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 'stroke-width="3.2"'),
+};
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function badge(el, t, a, kind) {
+  if (t < a) { el.style.opacity = 0; return; }
+  el.className = "s61-badge " + kind;
+  el.innerHTML = kind === "ok" ? ICON.check : kind === "no" ? ICON.cross : "?";
+  pop(el, t, a, 0.3);
+}
+function jolt(t, a, amt = 8, dur = 0.5) { return t > a && t < a + dur ? Math.sin(t * 50) * amt * (1 - (t - a) / dur) : 0; }
+
+// ---------- a ring of five servers ----------
+function makeRing(id, cx, cy, r) {
+  const host = document.getElementById(id);
+  const pos = [0, 1, 2, 3, 4].map((k) => { const a = (-90 + 72 * k) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+  let h = `<svg class="s61-links" width="940" height="1180">`;
+  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++)
+    h += `<path id="${id}L${i}${j}" d="M${pos[i][0].toFixed(1)} ${pos[i][1].toFixed(1)} L ${pos[j][0].toFixed(1)} ${pos[j][1].toFixed(1)}"/>`;
+  h += `</svg>`;
+  pos.forEach(([x, y], k) => {
+    h += `<div class="s61-srv" id="${id}N${k}" style="left:${(x - 105).toFixed(1)}px;top:${(y - 70).toFixed(1)}px">` +
+      `<span class="s61-ic">${ICON.server}</span><b>S${k + 1}</b><small class="s61-role"></small>` +
+      `<div class="s61-log">${"<i></i>".repeat(5)}</div>` +
+      `<svg class="s61-tm" viewBox="0 0 44 44"><circle class="b" cx="22" cy="22" r="17"/><circle class="f" cx="22" cy="22" r="17"/></svg>` +
+      `<span class="s61-crown">${ICON.crown}</span><span class="s61-badge"></span><span class="s61-think"></span></div>`;
+  });
+  for (let d = 0; d < 12; d++) h += `<div class="s61-dot" id="${id}D${d}"></div>`;
+  host.innerHTML = h;
+  return {
+    pos,
+    N: (k) => document.getElementById(`${id}N${k}`),
+    L: (i, j) => document.getElementById(`${id}L${Math.min(i, j)}${Math.max(i, j)}`),
+    D: (d) => document.getElementById(`${id}D${d}`),
+  };
+}
+function fly(rg, d, i, j, p, cls = "") {
+  const el = rg.D(d);
+  if (!(p > 0 && p < 1)) { el.style.opacity = 0; return; }
+  const [x0, y0] = rg.pos[i], [x1, y1] = rg.pos[j];
+  const L = Math.hypot(x1 - x0, y1 - y0), m = Math.min(0.4, 92 / L);
+  const q = m + (1 - 2 * m) * p;
+  place(el, R.lerp(x0, x1, q), R.lerp(y0, y1, q));
+  el.className = "s61-dot " + cls;
+  el.style.opacity = 1;
+}
+function setLog(rg, k, items) {
+  rg.N(k).querySelectorAll(".s61-log i").forEach((el, n) => {
+    const it = items[n];
+    el.textContent = it ? it[0] : "";
+    el.className = it ? (it[1] || "on") : "";
+  });
+}
+function role(rg, k, txt) { rg.N(k).querySelector(".s61-role").textContent = txt; }
+function setCls(rg, k, c) { rg.N(k).className = "s61-srv" + (c ? " " + c : ""); }
+function crown(rg, k, t, a, b = 1e9, mode = "fade") {
+  const el = rg.N(k).querySelector(".s61-crown");
+  const pin = R.ramp(t, a, a + 0.35, R.ease.back);
+  let o = R.clamp(pin * 1.5), y = (1 - pin) * -30, rot = 0;
+  if (t > b) {
+    const q = R.ramp(t, b, b + 0.6, R.ease.in);
+    if (mode === "fall") { y = q * 110; rot = q * 50; o *= 1 - R.ramp(t, b + 0.3, b + 0.6); }
+    else o *= 1 - q * (mode === "dim" ? 0.7 : 1);
+  }
+  el.style.opacity = o;
+  el.style.transform = `translateY(${y}px) rotate(${rot}deg)`;
+}
+function think(rg, k, t, wins) {
+  const el = rg.N(k).querySelector(".s61-think");
+  const w = wins.find(([a, b]) => t >= a && t < b + 0.25);
+  if (!w) { el.style.opacity = 0; return; }
+  const [a, b, txt, col] = w;
+  el.textContent = txt;
+  el.style.color = col || "var(--amber)";
+  const p = R.ramp(t, a, a + 0.3, R.ease.back), q = 1 - R.ramp(t, b, b + 0.25);
+  el.style.opacity = R.clamp(p * 1.5) * q;
+  el.style.transform = `translateX(-50%) scale(${0.6 + 0.4 * p})`;
+}
+function timer(rg, k, frac, op) {
+  const s = rg.N(k).querySelector(".s61-tm");
+  s.style.opacity = op;
+  const f = s.querySelector(".f");
+  f.style.strokeDasharray = `${(106.8 * R.clamp(frac)).toFixed(1)} 200`;
+  f.style.stroke = frac < 0.25 ? "var(--amber)" : "var(--cyan)";
+}
+function linkStyle(rg, base, fn) {
+  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+    const L = rg.L(i, j);
+    const s = fn ? fn(i, j) : null;
+    L.style.opacity = s && s.o !== undefined ? s.o : base;
+    L.style.stroke = s && s.c ? s.c : "#2a3a55";
+    L.style.strokeDasharray = s && s.dash ? s.dash : "";
+    L.style.strokeDashoffset = s && s.off !== undefined ? s.off : 0;
+  }
+}
+function seg(el, x0, y0, x1, y1, p, cls) {
+  if (!(p > 0 && p < 1)) { el.style.opacity = 0; return; }
+  place(el, R.lerp(x0, x1, p), R.lerp(y0, y1, p));
+  el.className = "s61-dot " + cls;
+  el.style.opacity = 1;
+}
+
+// =============== 1 · hook ===============
+const H = makeRing("hRing", 470, 560, 330);
+R.scene("#sHook", { from: 0, to: T("ask", "start", -0.05), fadeIn: 0.25, update(t) {
+  const a = T("hook", "start");
+  vis($("#hK"), t, 0.05, 1e9, 0.4);
+  const cp = W("hook", "copies", -0.1), boss = W("hook", "boss", -0.15);
+  const c3 = W("hook", "order", -0.35), c4 = W("hook", "change", -0.35);
+  const cr = W("crash", "crashes", -0.05);
+  const dead = t > cr;
+  linkStyle(H, 0.35 * R.ramp(t, a + 0.4, a + 0.9), (i, j) => i === 0 ? {
+    o: R.ramp(t, a + 0.4, a + 0.9) * (t > boss ? 0.95 : 0.4) * (dead ? 0.45 : 1),
+    c: t > boss && !dead ? "#3d628f" : dead ? "#5a2a36" : "#2a3a55",
+    dash: dead ? "10 12" : "" } : null);
+  // a change chip goes into the boss, which sends it to every copy in the same order
+  const chip = (el, at) => {
+    const p = R.ramp(t, at, at + 0.4, EIO);
+    place(el, R.lerp(10, 190, p), 206);
+    el.style.opacity = R.ramp(t, at, at + 0.15) * (1 - R.ramp(t, at + 0.35, at + 0.5));
+  };
+  chip($("#hC3"), c3); chip($("#hC4"), c4);
+  for (let k = 0; k < 5; k++) {
+    const N = H.N(k);
+    pop(N, t, a + 0.05 + k * 0.1, 0.35);
+    N.style.transform += ` translateX(${k === 0 ? jolt(t, cr) : 0}px)`;
+    const l3 = k === 0 ? c3 + 0.45 : c3 + 1.1, l4 = k === 0 ? c4 + 0.45 : c4 + 1.1;
+    const items = [["1"], ["2"]];
+    if (t > l3) items.push(["3", "v"]);
+    if (t > l4) items.push(["4", "t"]);
+    setLog(H, k, items);
+    N.querySelector(".s61-log").style.filter = t > cp && t < cp + 0.9 ? "drop-shadow(0 0 8px rgba(63,210,255,.9))" : "";
+    setCls(H, k, k === 0 ? (dead ? "bad" : t > boss ? "hot" : "") : "");
+    role(H, k, k === 0 ? (dead ? "CRASHED" : t > boss ? "BOSS" : "COPY") : "COPY");
+    if (k > 0) {
+      fly(H, k - 1, 0, k, R.ramp(t, c3 + 0.45, c3 + 1.1, EIO), "violet");
+      fly(H, k + 3, 0, k, R.ramp(t, c4 + 0.45, c4 + 1.1, EIO), "teal");
+      const qb = N.querySelector(".s61-badge");
+      badge(qb, t, dead ? cr + 0.3 + k * 0.1 : 1e9, "q");
+      if (dead) qb.style.transform += ` translateY(${Math.sin(t * 5 + k) * 4}px)`;
+    }
+  }
+  crown(H, 0, t, boss, cr, "fall");
+  badge(H.N(0).querySelector(".s61-badge"), t, dead ? cr + 0.05 : 1e9, "no");
+  vis($("#hSame"), t, c3 + 1.0, cr, 0.3, 0.2, 10);
+  vis($("#hDown"), t, cr + 0.45, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 2 · the interview ===============
+const A = makeRing("aRing", 470, 850, 230);
+const qText = "How do the other four pick a new boss?";
+const yText = "Whoever notices first takes over.";
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("brk", "start", -0.05), update(t) {
+  vis($("#bQ"), t, T("ask", "start", -0.05), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, W("ask", "how", -0.05), T("ask", "end", -0.15), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "whoever", -0.1), T("you", "end", -0.1), LIN));
+  const r0 = W("ask", "other", -0.1);
+  const nt = W("you", "notices", -0.1), fs = W("you", "first", 0.05), tk = W("you", "takes", -0.05);
+  const so = W("slip", "sounds", -0.05), sl = W("slip", "slips", -0.1);
+  linkStyle(A, 0.35 * R.ramp(t, r0, r0 + 0.4), (i, j) => i === 0 ? { o: 0.25 * R.ramp(t, r0, r0 + 0.4), dash: "10 12", c: "#5a2a36" } : null);
+  for (let k = 0; k < 5; k++) {
+    pop(A.N(k), t, r0 + k * 0.08, 0.3);
+    setLog(A, k, [["1"], ["2"], ["3", "v"], ["4", "t"]]);
+  }
+  setCls(A, 0, "bad dead"); role(A, 0, "CRASHED");
+  badge(A.N(0).querySelector(".s61-badge"), t, r0 + 0.1, "no");
+  // the followers' timers run; S2's runs out first, then S5's
+  const ends = { 1: fs, 2: r0 + 9, 3: r0 + 8, 4: sl };
+  for (const k of [1, 2, 3, 4]) {
+    const frac = 1 - R.ramp(t, r0, ends[k], LIN);
+    timer(A, k, frac, R.ramp(t, r0 + 0.2, r0 + 0.5) * (frac <= 0 ? 0.6 : 1));
+    const boss = (k === 1 && t > tk) || (k === 4 && t > sl);
+    setCls(A, k, t > sl && (k === 1 || k === 4) ? "bad" : k === 1 && t > fs ? "hot" : "");
+    role(A, k, boss ? "BOSS?" : "FOLLOWER");
+    A.N(k).querySelector(".s61-badge").style.opacity = 0;
+  }
+  crown(A, 1, t, tk);
+  crown(A, 4, t, sl);
+  think(A, 1, t, [[fs, 1e9, "i noticed first", "var(--cyan)"]]);
+  think(A, 4, t, [[sl, 1e9, "so did i", "var(--red)"]]);
+  if (t > sl) A.N(1).querySelector(".s61-think").style.color = "var(--red)";
+  vis($("#bOk"), t, so, 1e9, 0.25, 0.2, 14);
+  $("#bOk").style.opacity = t > sl ? 0.35 : $("#bOk").style.opacity;
+  vis($("#bIf"), t, sl + 0.1, 1e9, 0.3, 0.2, 12);
+  $("#bY").style.borderColor = t > sl ? "rgba(255,77,94,.7)" : "";
+} });
+
+// =============== 3 · where it breaks ===============
+const B = makeRing("bRing", 470, 400, 240);
+R.scene("#sBrk", { from: T("brk", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const a = T("brk", "start");
+  const un = W("brk", "unreliable", -0.2), dc = W("brk", "decide", -0.1), cw = W("brk", "crown", -0.1);
+  const tw = W("brk2", "take", -0.25), ap = W("brk2", "apart", -0.1), sb = W("brk2", "split", -0.1);
+  const cut = t > un;
+  linkStyle(B, 0.35, (i, j) => {
+    if (i === 0) return { o: 0.22, dash: "10 12", c: "#5a2a36" };
+    if (i === 1 && j === 4 && cut) return { o: 0.9, c: "#ff4d5e", dash: "14 12", off: -t * 30 };
+    if ((i === 1 && j === 2) || (i === 3 && j === 4)) return { o: t > tw ? 0.9 : 0.35, c: t > tw ? (i === 1 ? "#2f8f5c" : "#6e5aa8") : "#2a3a55" };
+    return null;
+  });
+  for (let k = 0; k < 5; k++) setLog(B, k, [["1"], ["2"], ["3", "v"], ["4", "t"]]);
+  setCls(B, 0, "bad dead"); role(B, 0, "CRASHED");
+  badge(B.N(0).querySelector(".s61-badge"), t, a - 0.2, "no");
+  // S2 and S5 try to reach each other; the messages are lost
+  const lost = [];
+  if (cut) {
+    const ph = ((t - un) % 1.1) / 1.1;
+    fly(B, 0, 1, 4, ph < 0.5 ? ph : 0, "amber");
+    fly(B, 1, 4, 1, ph < 0.5 ? ph : 0, "amber");
+    lost.push(ph >= 0.45 && ph < 0.9);
+  } else { B.D(0).style.opacity = 0; B.D(1).style.opacity = 0; }
+  const lx = $("#bLost");
+  lx.style.opacity = cut ? (lost[0] ? 1 : 0.35) : 0;
+  lx.style.transform = `scale(${cut && lost[0] ? 1.1 : 0.9})`;
+  vis($("#bLostT"), t, un + 0.3, 1e9, 0.3, 0.2, 8);
+  if ($("#bLostX").innerHTML === "") $("#bLostX").innerHTML = ICON.cross;
+  // both decide the boss is dead and crown themselves
+  for (const k of [1, 4]) {
+    const c0 = cw + (k === 4 ? 0.2 : 0);
+    think(B, k, t, [[dc + (k === 4 ? 0.15 : 0), c0, "boss is dead", "var(--amber)"], [c0, 1e9, "i'm the boss", t > ap ? "var(--red)" : "var(--amber)"]]);
+    crown(B, k, t, c0);
+    setCls(B, k, t > ap ? "bad" : t > c0 ? "warn" : "");
+    role(B, k, t > c0 ? "BOSS" : "FOLLOWER");
+    B.N(k).style.transform = `translateX(${jolt(t, ap)}px)`;
+  }
+  for (const k of [2, 3]) { setCls(B, k, ""); role(B, k, "FOLLOWER"); }
+  // two writes, two histories
+  const wa = $("#bWA"), wb = $("#bWB");
+  const pa = R.ramp(t, tw, tw + 0.5, EIO), pb = R.ramp(t, tw + 0.15, tw + 0.65, EIO);
+  place(wa, R.lerp(820, 770, pa), R.lerp(80, 150, pa)); wa.style.opacity = R.ramp(t, tw - 0.1, tw + 0.1) * (1 - R.ramp(t, tw + 0.45, tw + 0.6));
+  place(wb, R.lerp(-20, 20, pb), R.lerp(80, 150, pb)); wb.style.opacity = R.ramp(t, tw + 0.05, tw + 0.25) * (1 - R.ramp(t, tw + 0.6, tw + 0.75));
+  const la = tw + 0.5, lb = tw + 0.65, la2 = tw + 1.25, lb2 = tw + 1.4;
+  fly(B, 2, 1, 2, R.ramp(t, la, la2, EIO), "green");
+  fly(B, 3, 4, 3, R.ramp(t, lb, lb2, EIO), "violet");
+  const logA = [["1"], ["2"], ["3", "v"], ["4", "t"], ["A", t > ap ? "r" : "g"]], logB = [["1"], ["2"], ["3", "v"], ["4", "t"], ["B", t > ap ? "r" : "v"]];
+  if (t > la) setLog(B, 1, logA);
+  if (t > la2) setLog(B, 2, logA);
+  if (t > lb) setLog(B, 4, logB);
+  if (t > lb2) setLog(B, 3, logB);
+  vis($("#bCp"), t, W("brk2", "copies", -0.35), 1e9, 0.35, 0.2, 30);
+  const A5 = $("#bCA"), B5 = $("#bCB");
+  A5.textContent = t > la2 ? "A" : ""; A5.className = t > la2 ? (t > ap ? "r" : "g") : "";
+  B5.textContent = t > lb2 ? "B" : ""; B5.className = t > lb2 ? (t > ap ? "r" : "v") : "";
+  $("#bCr0").classList.toggle("bad", t > ap); $("#bCr1").classList.toggle("bad", t > ap);
+  pop($("#bNe"), t, ap + 0.05, 0.3);
+  $("#bCp").classList.toggle("bad", t > ap);
+  stamp($("#bStamp"), t, sb, -5);
+} });
+
+// =============== 4 · consensus ===============
+{
+  let h = "", g = "", w = "";
+  for (let k = 0; k < 5; k++) {
+    const x = 40 + k * 176;
+    h += `<div class="s61-chip" id="nA${k}" style="left:${x}px;top:80px"><span class="s61-ic">${ICON.server}</span>S${k + 1}<span class="s61-badge"></span></div>`;
+    g += `<div class="s61-chip" id="nB${k}" style="left:${x}px;top:330px"><span class="s61-ic">${ICON.server}</span>S${k + 1}<span class="s61-badge"></span></div>`;
+    w += `<div class="s61-chip" id="eW${k}" style="left:${x}px;top:104px;height:84px;flex-direction:row;gap:10px;font-size:28px"><span class="s61-ic" style="width:32px;height:32px">${ICON.server}</span>S${k + 1}</div>`;
+  }
+  $("#nRow1").innerHTML = h; $("#nRow2").innerHTML = g; $("#eRowW").innerHTML = w;
+}
+R.scene("#sName", { from: T("name", "start", -0.05), to: T("hb", "start", -0.05), update(t) {
+  const a = T("name", "start");
+  const cs = Math.min(W("name", "consensus", -0.2), a + 0.5);
+  vis($("#nK"), t, a - 0.05, 1e9, 0.3);
+  vis($("#nH"), t, cs, 1e9, 0.4, 0.2, 40);
+  $("#nH").style.transform += ` scale(${0.94 + 0.06 * R.ramp(t, cs, cs + 0.5, R.ease.back)})`;
+  $("#nH").style.transformOrigin = "0 50%";
+  const rf = W("name", "raft", -0.15), mj = W("name", "majority", -0.15);
+  vis($("#nSub"), t, rf, 1e9, 0.3, 0.2, 10);
+  vis($("#nMaj"), t, rf + 0.05, 1e9, 0.35, 0.2, 30);
+  for (let k = 0; k < 5; k++) {
+    const c = $("#nA" + k), at = mj + k * 0.15;
+    c.classList.toggle("good", k < 3 && t > at);
+    badge(c.querySelector(".s61-badge"), t, k < 3 && t > at ? at : 1e9, "ok");
+  }
+  const bp = R.ramp(t, mj + 0.45, mj + 0.8, EO);
+  $("#nBr").style.opacity = bp; $("#nBr").style.transform = `scaleX(${0.6 + 0.4 * bp})`; $("#nBr").style.transformOrigin = "0 0";
+  vis($("#nBrL"), t, mj + 0.55, 1e9, 0.3, 0.2, 8);
+  const fv = W("name", "five", -0.15), sv = W("name", "survive", -0.15), tw = W("name", "two", -0.1);
+  vis($("#nFail"), t, W("name", "so", -0.2), 1e9, 0.35, 0.2, 30);
+  vis($("#nL1"), t, fv, 1e9, 0.3, 0.2, 14);
+  pop($("#nN5"), t, fv, 0.35);
+  vis($("#nL2"), t, sv, 1e9, 0.3, 0.2, 14);
+  $("#nN2").style.visibility = t > tw ? "visible" : "hidden";
+  pop($("#nN2"), t, tw, 0.35);
+  for (let k = 0; k < 5; k++) {
+    const c = $("#nB" + k);
+    vis(c, t, fv + 0.1 + k * 0.06, 1e9, 0.3, 0.2, 16);
+    const down = k >= 3 && t > tw + 0.1 + (k - 3) * 0.15;
+    c.classList.toggle("bad", down);
+    c.classList.toggle("good", k < 3 && t > tw + 0.45);
+    badge(c.querySelector(".s61-badge"), t, down ? tw + 0.1 + (k - 3) * 0.15 : k < 3 && t > tw + 0.45 ? tw + 0.45 : 1e9, down ? "no" : "ok");
+  }
+  vis($("#nLeft"), t, tw + 0.6, 1e9, 0.3, 0.2, 8);
+} });
+
+// =============== 5 · the election ===============
+const E = makeRing("eRing", 470, 470, 265);
+{
+  let h = ""; for (let i = 0; i < 5; i++) h += `<div class="s61-pip" id="eP${i}" style="left:${34 + i * 150}px;top:86px"></div>`;
+  $("#ePips").innerHTML = h;
+}
+function lastArr(t, h0, per, fl, stop) {
+  if (t < h0 + fl) return null;
+  const nmax = Math.floor((stop - h0 - 1e-6) / per);
+  const n = Math.min(Math.floor((t - h0 - fl) / per), nmax);
+  return n >= 0 ? h0 + n * per + fl : null;
+}
+const PER = 0.9, FL = 0.45;
+function electTimes() {
+  const h0 = T("hb", "start") - 0.05;
+  const sil = W("hb", 4, -0.15);
+  const tout = W("hb", "times", -0.05);
+  const termT = W("hb", "term", -0.1);
+  const ask = W("hb", "asks", -0.1);
+  const rs0 = Math.max(ask + 0.6, T("vote", "start") - 0.15);
+  const rStart = [rs0, rs0 + 0.35, rs0 + 0.7];
+  const win = rStart[2] + FL;
+  return { h0, sil, tout, termT, ask, rStart, win, so: W("vote", "so", -0.1) };
+}
+R.scene("#sElect", { from: T("hb", "start", -0.05), to: T("rand", "start", -0.05), update(t) {
+  const { h0, sil, tout, termT, ask, rStart, win, so } = electTimes();
+  const voters = [1, 3, 4];
+  const lead3 = t > win;
+  linkStyle(E, 0.3, (i, j) => {
+    if (i === 0 && t < sil) return { o: 0.9, c: "#3d628f" };
+    if (i === 0) return { o: 0.25, dash: "10 12" };
+    if ((i === 2 || j === 2) && t > ask) return { o: 0.9, c: lead3 ? "#2f8f5c" : "#8a6a2a" };
+    return null;
+  });
+  for (let k = 0; k < 5; k++) setLog(E, k, [["1"], ["2"], ["3", "v"], ["4", "t"]]);
+  // S1 leads term 1 and sends heartbeats, then goes silent
+  setCls(E, 0, t > sil ? "dead" : "hot");
+  role(E, 0, t > sil ? "SILENT" : "LEADER");
+  crown(E, 0, t, h0 - 1, sil, "dim");
+  if (t > win) E.N(0).querySelector(".s61-crown").style.opacity = 0.3 * (1 - R.ramp(t, win, win + 0.4));
+  timer(E, 0, 0, 0);
+  const lastS1 = lastArr(1e9, h0, PER, FL, sil);
+  for (let k = 1; k < 5; k++) {
+    const n = Math.floor((t - h0) / PER), st = h0 + n * PER;
+    if (t > h0 && st < sil) fly(E, k - 1, 0, k, (t - st) / FL, "hb"); else E.D(k - 1).style.opacity = 0;
+  }
+  // followers' election timers
+  const drainEnd = { 1: tout + 0.7, 2: tout, 3: tout + 0.5, 4: tout + 0.9 };
+  const reqLand = ask + 0.5;
+  for (let k = 1; k < 5; k++) {
+    let frac;
+    const la = lastArr(t, h0, PER, FL, sil);
+    if (t < lastS1 || la === null) frac = la === null ? 1 - 0.5 * R.clamp((t - h0) / PER) : 1 - 0.5 * (t - la) / PER;
+    else frac = 1 - (t - lastS1) / Math.max(0.5, drainEnd[k] - lastS1);
+    if (k !== 2 && t > reqLand) {
+      // voted: the timer is reset; after the win, S3's heartbeats keep resetting it
+      const l3 = t > win + 0.2 + FL ? win + 0.2 + Math.floor((t - win - 0.2 - FL) / PER) * PER + FL : reqLand;
+      frac = 1 - 0.5 * R.clamp((t - l3) / PER);
+    }
+    const op = k === 2 ? (t < tout + 0.5 ? 1 : 1 - R.ramp(t, tout + 0.5, tout + 0.8)) : 1;
+    timer(E, k, frac, op * R.ramp(t, h0, h0 + 0.3));
+  }
+  // S3 times out, starts term 2, asks for votes
+  setCls(E, 2, lead3 ? "good" : t > tout ? "warn" : "");
+  role(E, 2, lead3 ? "LEADER" : t > tout ? "CANDIDATE" : "FOLLOWER");
+  E.N(2).style.transform = `scale(${t > tout && t < tout + 0.4 ? 1 + 0.06 * Math.sin(Math.PI * R.ramp(t, tout, tout + 0.4, LIN)) : 1})`;
+  think(E, 2, t, [[tout, ask, "timed out", "var(--amber)"], [ask, win, "term 2 · vote for me?", "var(--amber)"], [win, 1e9, "leader · term 2", "var(--green)"]]);
+  crown(E, 2, t, win);
+  for (let k of [0, 1, 3, 4]) {
+    const d = 8 + [0, 1, 3, 4].indexOf(k);
+    fly(E, d, 2, k, R.ramp(t, ask, ask + 0.5, EIO), "amber");
+  }
+  // votes come back from S2, S4, S5
+  voters.forEach((k, i) => {
+    const d = 4 + i;
+    if (t < win + 0.15) fly(E, d, k, 2, R.ramp(t, rStart[i], rStart[i] + FL, EIO), "green");
+    setCls(E, k, t > rStart[i] ? "good" : "");
+    role(E, k, "FOLLOWER");
+    think(E, k, t, [[rStart[i], 1e9, "voted s3 · term 2", "var(--green)"]]);
+  });
+  // the new leader's heartbeats
+  [0, 1, 3, 4].forEach((k, i) => {
+    const d = 4 + i;
+    if (t >= win + 0.15) {
+      const n = Math.floor((t - win - 0.2) / PER), st = win + 0.2 + n * PER;
+      fly(E, d, 2, k, t > win + 0.2 ? (t - st) / FL : 0, "hb");
+    }
+  });
+  // term number
+  const tf = R.ramp(t, termT, termT + 0.3, LIN);
+  $("#eTermN").textContent = t > termT + 0.15 ? "2" : "1";
+  $("#eTermN").style.transform = `scaleY(${Math.abs(Math.cos(Math.PI * tf))})`;
+  $("#eTerm").style.borderColor = t > termT && t < termT + 1.2 ? "var(--amber)" : t > win ? "rgba(61,220,132,.7)" : "";
+  $("#eTermN").style.color = t > termT ? (t > win ? "var(--green)" : "var(--amber)") : "";
+  // the tally, then why two can't both win
+  vis($("#eVote"), t, ask + 0.1, so, 0.35, 0.25, 30);
+  for (let i = 0; i < 5; i++) {
+    const p = $("#eP" + i), on = i < 3 && t > rStart[i] + FL;
+    p.classList.toggle("on", on);
+    p.innerHTML = on ? ICON.check : "";
+    p.style.transform = `scale(${on ? 0.8 + 0.2 * R.ramp(t, rStart[i] + FL, rStart[i] + FL + 0.3, R.ease.back) : 1})`;
+  }
+  vis($("#eMaj"), t, win, 1e9, 0.3, 0.2, 8);
+  vis($("#eWhy"), t, so, 1e9, 0.35, 0.2, 30);
+  const ba = R.ramp(t, so + 0.3, so + 0.6, EO), bb = R.ramp(t, so + 0.6, so + 0.9, EO);
+  $("#eBrA").style.opacity = ba; $("#eBrB").style.opacity = bb;
+  for (let k = 0; k < 5; k++) $("#eW" + k).classList.toggle("warn", k === 2 && t > so + 0.9);
+  $("#eW2").style.transform = `scale(${t > so + 0.9 ? 1 + 0.05 * Math.sin(t * 6) : 1})`;
+  vis($("#eShared"), t, so + 1.0, 1e9, 0.3, 0.2, 8);
+} });
+
+// =============== 6 · random timers ===============
+const RANDS = [[240, 285, 172, 226], [262, 158, 231, 290], [181, 247, 270, 214]];
+const XS = (ms) => 170 + ms / 300 * 700;
+{
+  let h = "";
+  for (let i = 0; i < 4; i++) h += `<div class="s61-lane" style="top:${66 + i * 118}px"><b>S${i + 2}</b><div class="s61-trk"></div><div class="s61-bar" id="rB${i}"></div><div class="s61-end" id="rE${i}"></div><div class="s61-lst" id="rT${i}"></div></div>`;
+  $("#rLanes").innerHTML = h;
+}
+R.scene("#sRand", { from: T("rand", "start", -0.05), to: T("gh", "start", -0.05), update(t) {
+  const r0 = T("rand", "start") - 0.05, RD = 2.3, SW = 1.5;
+  const local = Math.max(0, t - r0), n = Math.floor(local / RD) % 3, lt = local % RD;
+  const ends = RANDS[n];
+  const first = ends.indexOf(Math.min(...ends));
+  const fT = ends[first] / 300 * SW, rst = fT + 0.55;
+  const ms = R.clamp(lt / SW) * 300;
+  for (let i = 0; i < 4; i++) {
+    const bar = $("#rB" + i), lab = $("#rT" + i), end = $("#rE" + i);
+    end.style.left = XS(ends[i]) + "px";
+    end.style.opacity = R.ramp(lt, 0, 0.2);
+    let v = Math.min(ms, ends[i]);
+    let col = "rgba(63,210,255,.75)", txt = "", tc = "var(--dim)";
+    if (i === first && lt > fT) { col = "var(--amber)"; txt = lt > fT + 0.4 ? "→ wins · leader" : "times out first"; tc = lt > fT + 0.4 ? "var(--green)" : "var(--amber)"; if (lt > fT + 0.4) col = "var(--green)"; }
+    if (i !== first && lt > rst) { v = 0; txt = "♥ heartbeat · reset"; tc = "var(--cyan)"; }
+    bar.style.width = Math.max(0, XS(v) - 172) + "px";
+    bar.style.background = col;
+    bar.style.boxShadow = i === first && lt > fT ? "0 0 18px rgba(255,176,32,.5)" : "";
+    lab.textContent = txt; lab.style.color = tc;
+    lab.style.opacity = txt ? R.ramp(lt, i === first ? fT : rst, (i === first ? fT : rst) + 0.15) : 0;
+  }
+  const sw = $("#rSweep");
+  sw.style.left = XS(Math.min(ms, ends[first])) + "px";
+  sw.style.opacity = lt < fT ? 0.9 : 0.9 * (1 - R.ramp(lt, fT, fT + 0.2));
+  const w150 = W("rand", "150", -0.1), w300 = W("rand", "300", -0.1);
+  $("#rBand").style.opacity = R.ramp(t, w150, w150 + 0.3);
+  vis($("#rL150"), t, w150, 1e9, 0.25, 0.2, 8);
+  vis($("#rL300"), t, w300, 1e9, 0.25, 0.2, 8);
+  pop($("#rTag"), t, w150 + 0.1, 0.3);
+  vis($("#rSteps"), t, W("rand", "usually", -0.3), 1e9, 0.35, 0.2, 30);
+  $("#rS0").classList.toggle("on", lt > fT);
+  $("#rS1").classList.toggle("on", lt > fT + 0.4);
+  $("#rS2").classList.toggle("on", lt > rst);
+} });
+
+// =============== 7 · GitHub ===============
+{
+  let h = ""; for (let d = 0; d < 10; d++) h += `<div class="s61-dot" id="gD${d}"></div>`; $("#gDots").innerHTML = h;
+}
+const GN = [[190, 480], [190, 650], [750, 440], [750, 580], [750, 720]];
+const GE = { L: [320, 0], R: [620, 0] };
+R.scene("#sGh", { from: T("gh", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("gh", "start");
+  vis($("#gOrc"), t, a - 0.05, 1e9, 0.35);
+  const rf = W("gh", "raft", -0.1);
+  $("#gRaft").style.color = t > rf ? "var(--cyan)" : ""; $("#gRaft").style.textShadow = t > rf ? "0 0 16px rgba(63,210,255,.6)" : "";
+  const d0 = W("gh", "tool", 0);
+  const sp = W("gh", "split", -0.15), w43 = W("gh", "43", -0.1);
+  const mj = W("gh2", "majority", -0.15), qu = W("gh2", "quorum", -0.15), tk = W("gh2", "took", -0.1);
+  const co = W("gh2", "cut", -0.15), stp = W("gh2", "stepped", -0.15);
+  ["#gL", "#gR", "#gLl", "#gRl", "#gIll"].forEach((s) => vis($(s), t, d0, 1e9, 0.35, 0.2, 20));
+  ["#gX0", "#gX1", "#gX2", "#gX3", "#gI0", "#gI1", "#gI2"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = R.ramp(t, d0 + 0.2, d0 + 0.5) * (i < 4 && t > sp ? 0.5 : 1);
+    el.style.stroke = i < 4 && t > sp ? "#5a2a36" : i >= 5 && t > mj ? "#2f8f5c" : i === 4 && t > stp ? "#3a2a36" : "#2a3a55";
+    el.style.strokeDasharray = i < 4 && t > sp ? "10 12" : "";
+  });
+  const cut = $("#gCut");
+  cut.style.opacity = t > sp ? 1 : 0;
+  cut.style.strokeDashoffset = 900 * (1 - R.ramp(t, sp, sp + 0.4, EO));
+  for (let k = 0; k < 5; k++) {
+    const el = $("#gO" + k);
+    pop(el, t, d0 + 0.1 + k * 0.08, 0.3);
+    const left = k < 2;
+    el.className = "s61-nd" + (left ? (t > stp ? " dead" : t > sp ? " bad" : k === 0 ? " hot" : "") : (t > mj ? " good" : ""));
+    const cw = el.querySelector(".s61-cw");
+    if (k === 0) { cw.style.opacity = R.ramp(t, d0 + 0.3, d0 + 0.6) * (1 - R.ramp(t, stp, stp + 0.5)); cw.style.transform = `translateY(${R.ramp(t, stp, stp + 0.5) * 30}px)`; }
+    else if (k === 2) { const p = R.ramp(t, tk, tk + 0.35, R.ease.back); cw.style.opacity = R.clamp(p * 1.5); cw.style.transform = `scale(${0.6 + 0.4 * p})`; }
+    else cw.style.opacity = 0;
+  }
+  $("#gL").className = "s61-site" + (t > stp ? " bad" : "");
+  $("#gR").className = "s61-site" + (t > mj ? " good" : "");
+  $("#gLl").textContent = t > co ? "cut off · 2 of 5" : "one site";
+  vis($("#gStop"), t, co + 0.2, 1e9, 0.3, 0.2, 10);
+  $("#gLl").style.color = t > co ? "#ff8a95" : "";
+  $("#gRl").textContent = t > mj ? "majority · 3 of 5" : "the other sites";
+  $("#gRl").style.color = t > mj ? "var(--green)" : "";
+  // heartbeats from O1 before the split; after it, messages die in the gap; the majority side then talks among itself
+  const X = [[0, 2], [0, 3], [1, 3], [1, 4]];
+  X.forEach(([i, j], n) => {
+    const el = $("#gD" + n);
+    const ph = ((t - d0 - 0.5 + n * 0.15) % 1.0) / 1.0;
+    const x0 = GE.L[0], y0 = GN[i][1], x1 = GE.R[0], y1 = GN[j][1];
+    if (t < d0 + 0.5) { el.style.opacity = 0; return; }
+    if (t < sp) { seg(el, x0, y0, x1, y1, ph < 0.6 ? ph / 0.6 : 0, "hb"); return; }
+    if (t < sp + 1.6) { const p = ph < 0.6 ? ph / 0.6 : 0; seg(el, x0, y0, x1, y1, p < 0.4 ? p : 0, "red"); return; }
+    el.style.opacity = 0;
+  });
+  // inside the majority side: decisions pass O3 → O4 → O5 and back
+  const dm = $("#gD4"), dm2 = $("#gD5");
+  if (t > tk + 0.2) {
+    const ph = ((t - tk - 0.2) % 1.2) / 1.2;
+    seg(dm, 750, 490, 750, 530, ph < 0.4 ? ph / 0.4 : 0, "green");
+    seg(dm2, 750, 630, 750, 670, ph >= 0.4 && ph < 0.8 ? (ph - 0.4) / 0.4 : 0, "green");
+  } else { dm.style.opacity = 0; dm2.style.opacity = 0; }
+  for (let d = 6; d < 10; d++) $("#gD" + d).style.opacity = 0;
+  // 43 seconds, shown as it is said
+  pop($("#g43"), t, w43, 0.3);
+  $("#g43b").style.width = 140 * R.ramp(t, w43 + 0.2, w43 + 1.6, LIN) + "px";
+  vis($("#gQ1"), t, qu, 1e9, 0.35, 0.2, 30);
+  vis($("#gQ2"), t, stp, 1e9, 0.35, 0.2, 30);
+} });
+
+// =============== 8 · the catch ===============
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("intv", "start", -0.05), update(t) {
+  const a = T("cost", "start");
+  ["#cL", "#cR"].forEach((s, i) => vis($(s), t, a - 0.05 + i * 0.1, 1e9, 0.35, 0.2, 20));
+  ["#cApp", "#cDb0", "#cDb1"].forEach((s, i) => pop($(s), t, a + 0.05 + i * 0.1, 0.3));
+  const pr = W("cost", "promoted", -0.15), cc = W("cost", "couldn't", -0.15);
+  const cs = W("cost", "consensus", -0.15), wh = W("cost", "who", -0.1), wi = W("cost", "wise", -0.15);
+  const arc = $("#cArc");
+  arc.style.opacity = R.ramp(t, pr, pr + 0.3);
+  arc.style.strokeDashoffset = -t * 30;
+  const p = R.ramp(t, pr + 0.1, pr + 0.9, EIO);
+  const pt = R.along(arc, p);
+  const cr = $("#cCrown");
+  place(cr, pt.x, pt.y);
+  cr.style.opacity = R.ramp(t, a + 0.2, a + 0.5);
+  cr.style.transform = `rotate(${Math.sin(Math.PI * p) * -14}deg) scale(${1 + 0.15 * Math.sin(Math.PI * p)})`;
+  const moved = p >= 1;
+  $("#cDb0S").textContent = moved ? "REPLICA" : "PRIMARY";
+  $("#cDb1S").textContent = moved ? "PRIMARY" : "REPLICA";
+  $("#cDb1").className = "s61-nd" + (moved ? " good" : "");
+  $("#cDb0").className = "s61-nd" + (moved ? "" : " hot");
+  vis($("#cAcross"), t, pr + 0.2, 1e9, 0.3, 0.2, 10);
+  // the apps now talk to a primary across the country
+  const rq = $("#cReq");
+  rq.style.opacity = moved ? 1 : 0;
+  rq.style.stroke = t > cc ? "#ff4d5e" : "#4a5f80";
+  rq.style.strokeDashoffset = -t * 30;
+  for (let k = 0; k < 3; k++) {
+    const D = $("#cD" + k);
+    if (moved) {
+      const ph = ((t - pr - 0.9 + k * 0.4) % 1.2) / 1.2;
+      const q = R.along(rq, ph);
+      place(D, q.x, q.y);
+      D.className = "s61-dot " + (t > cc ? "red" : "");
+      D.style.opacity = ph > 0.02 && ph < 0.95 ? 1 : 0;
+    } else D.style.opacity = 0;
+  }
+  $("#cApp").className = "s61-nd" + (t > cc ? " bad" : "");
+  $("#cApp").style.transform += ` translateX(${jolt(t, cc)}px)`;
+  $("#cAppS").textContent = t > cc ? "COULDN'T HANDLE IT" : "TALK TO THE PRIMARY";
+  badge($("#cAppX"), t, t > cc ? cc : 1e9, "no");
+  vis($("#cCope"), t, cc + 0.15, 1e9, 0.3, 0.2, 10);
+  vis($("#cLes"), t, cs, 1e9, 0.35, 0.2, 30);
+  vis($("#cW0"), t, wh, 1e9, 0.3, 0.2, 14);
+  vis($("#cW1"), t, wi, 1e9, 0.3, 0.2, 14);
+  vis($("#cFix"), t, wh + 0.3, 1e9, 0.35, 0.2, 30);
+} });
+
+// =============== 9 · in your interview ===============
+R.scene("#sIntv", { from: T("intv", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  const ws = [W("intv", "consensus", -0.15), W("intv", "three", -0.15), W("intv", "writes", -0.15)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.12), T("intv", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s61-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+    const latest = t > ws[i] && (i === 2 || t < ws[i + 1]);
+    el.style.boxShadow = latest ? `0 0 ${22 + 16 * Math.sin(t * 4)}px rgba(61,220,132,${0.22 + 0.12 * Math.sin(t * 4)})` : "";
+  });
+} });
+
+// =============== 10 · your turn ===============
+const Q = makeRing("qRing", 470, 380, 225);
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const fv = W("turn", "five", -0.15), dn = W("turn", "down", -0.1), cd = W("turn", "candidates", -0.15), vt = W("turn", "votes", -0.1);
+  const wh = W("turn", "who's", -0.15);
+  linkStyle(Q, 0.3 * R.ramp(t, fv, fv + 0.3), (i, j) => {
+    if (i === 0) return { o: t > dn ? 0.15 : 0.3 * R.ramp(t, fv, fv + 0.3), dash: t > dn ? "10 12" : "" };
+    if ((i === 1 && j === 2) || (i === 3 && j === 4)) return { o: t > vt ? 0.9 : 0.3, c: t > vt ? "#2f8f5c" : "#2a3a55" };
+    return null;
+  });
+  for (let k = 0; k < 5; k++) {
+    pop(Q.N(k), t, fv + k * 0.08, 0.3);
+    setLog(Q, k, [["1"], ["2"], ["3", "v"], ["4", "t"]]);
+  }
+  setCls(Q, 0, t > dn ? "bad dead" : ""); role(Q, 0, t > dn ? "DOWN" : "FOLLOWER");
+  badge(Q.N(0).querySelector(".s61-badge"), t, t > dn ? dn : 1e9, "no");
+  for (const k of [1, 4]) {
+    setCls(Q, k, t > cd ? "warn" : ""); role(Q, k, t > cd ? "CANDIDATE" : "FOLLOWER");
+    think(Q, k, t, [[vt, 1e9, "2 votes", "var(--amber)"]]);
+  }
+  for (const k of [2, 3]) { setCls(Q, k, ""); role(Q, k, "FOLLOWER"); }
+  // the votes keep landing: S3 → S2, S4 → S5
+  if (t > vt) {
+    const ph = ((t - vt) % 1.3) / 1.3;
+    fly(Q, 0, 2, 1, ph < 0.5 ? ph / 0.5 : 0, "green");
+    fly(Q, 1, 3, 4, ph < 0.5 ? ph / 0.5 : 0, "green");
+  } else { Q.D(0).style.opacity = 0; Q.D(1).style.opacity = 0; }
+  const qc = $("#qCrown");
+  const cp = R.ramp(t, wh, wh + 0.35, R.ease.back);
+  qc.style.opacity = R.clamp(cp * 1.5);
+  qc.style.transform = `translateX(${Math.sin(t * 2.2) * 44}px) rotate(${Math.sin(t * 2.2) * 12}deg) scale(${0.6 + 0.4 * cp})`;
+  vis($("#qSet"), t, fv, 1e9, 0.3, 0.2, 10);
+  vis($("#qH"), t, wh, 1e9, 0.35, 0.2, 30);
+  pop($("#qCm"), t, W("turn", "tell", -0.1));
+  vis($("#qNext"), t, W("turn", "tell", 0.25), 1e9, 0.4);
+} });
+
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+window.EPISODE = {
+  code: "S6E01",
+  asof: "2014 and 2018",
+  source: "Ongaro & Ousterhout, \u201cIn Search of an Understandable Consensus Algorithm\u201d; GitHub, \u201cOctober 21 post-incident analysis\u201d.",
+  poster: Math.min(electTimes().win + 0.4, electTimes().so - 0.3),
+  moods: [["hook", "neutral"], ["crash", "problem"], ["ask", "amber"], ["you", "neutral"], [["slip", "slips"], "problem"],
+          ["name", "fix"], ["gh", "neutral"], ["gh2", "fix"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

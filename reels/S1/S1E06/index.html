@@ -1,0 +1,990 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S1E06 · What does 99.9% really cost you?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .abs { position: absolute; }
+  canvas.abs { left: 0; top: 0; }
+  .ico svg, svg.i { width: 100%; height: 100%; }
+  .tag.red { color: var(--red); } .tag.green { color: var(--green); } .tag.amber { color: var(--amber); } .tag.dim { color: #7d8aa0; }
+  .tag.cyan { color: var(--cyan); } .tag.violet { color: var(--violet); }
+  .tag.solid-amber { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.solid-red { color: #1a0507; background: var(--red); border-color: var(--red); }
+  .node.sm { font-size: 31px; padding: 18px 20px; gap: 14px; }
+  .node.sm .ico { width: 46px; height: 46px; }
+  .node .ttl { display: flex; flex-direction: column; }
+  .s6-lab { font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: #8f9bb0; }
+  /* phones (our own drawing) */
+  .s6-phone { position: absolute; border-radius: 46px; border: 3px solid #2c3d58; background: linear-gradient(180deg, #0d1627, #070c17);
+    box-shadow: 0 0 60px rgba(63,210,255,.12); overflow: hidden; }
+  .s6-notch { position: absolute; left: 50%; top: 16px; width: 96px; height: 22px; margin-left: -48px; border-radius: 11px; background: #02050a; }
+  .s6-app { position: absolute; left: 22px; top: 52px; font-family: var(--mono); font-size: 19px; letter-spacing: .16em; color: var(--dim); }
+  .s6-spin { position: absolute; right: 20px; top: 48px; width: 30px; height: 30px; }
+  .s6-tile { position: absolute; border-radius: 14px; overflow: hidden; border: 3px solid transparent; }
+  .s6-tile .img { position: absolute; inset: 0; }
+  .s6-tile .brk { position: absolute; inset: 0; background: #1a0c12; display: flex; align-items: center; justify-content: center; color: var(--red); opacity: 0; }
+  .s6-tile .brk svg { width: 46%; height: 46%; }
+  .s6-tile.bad { border-color: rgba(255,77,94,.8); }
+  .s6-bar { position: absolute; height: 14px; border-radius: 7px; background: #2a3a55; }
+  /* rows */
+  .s6-row { position: absolute; display: flex; align-items: center; gap: 22px; padding: 22px 26px; border-radius: 24px;
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); }
+  .s6-row .ri { width: 64px; height: 64px; flex: none; color: var(--dim); }
+  .s6-row b { display: block; font-size: 40px; font-weight: 780; letter-spacing: -.01em; }
+  .s6-row i { display: block; font-style: normal; font-family: var(--mono); font-size: 21px; letter-spacing: .1em; color: var(--dim); margin-top: 8px; line-height: 1.4; }
+  .s6-row.amber { border-color: rgba(255,176,32,.8); box-shadow: 0 0 34px rgba(255,176,32,.22); } .s6-row.amber .ri { color: var(--amber); }
+  .s6-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s6-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center;
+    justify-content: center; color: #061019; }
+  .s6-row.ok .s6-chk { background: var(--green); border-color: var(--green); }
+  .s6-chk svg { width: 38px; height: 38px; }
+  .s6-quote { position: absolute; font-size: 38px; font-weight: 650; line-height: 1.25; color: #dfe6f0; padding: 22px 30px;
+    border-left: 6px solid var(--amber); background: rgba(30,22,8,.55); border-radius: 0 18px 18px 0; }
+  .s6-quote i { display: block; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .14em; color: var(--amber); margin-top: 10px; }
+  .s6-big { font-size: 150px; font-weight: 850; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s6-term { position: absolute; font-family: var(--mono); font-size: 29px; line-height: 46px; background: #070d18; border: 2px solid #1a2638;
+    border-radius: 22px; padding: 22px 28px; color: #c8d3e3; white-space: pre; }
+  .s6-term .c { color: #4e5b70; } .s6-term .p { color: var(--green); }
+  .s6-in { display: inline-block; padding: 0 14px; border-radius: 10px; border: 2px solid var(--cyan); color: var(--cyan); line-height: 40px; }
+  .s6-in.bad { border-color: var(--red); color: #fff; background: rgba(255,77,94,.35); }
+  .s6-sub { display: block; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 6px; white-space: normal; line-height: 1.35; }
+  .s6-box { position: absolute; border-radius: 24px; border: 2px solid #26354d; background: #0d1626; }
+  .s6-box.bad { border-color: var(--red); box-shadow: 0 0 34px rgba(255,77,94,.35); }
+  .s6-box.hot { border-color: var(--cyan); box-shadow: 0 0 30px rgba(63,210,255,.3); }
+  .s6-box h4 { font-size: 44px; font-weight: 800; letter-spacing: -.01em; }
+  .s6-chip { position: absolute; height: 56px; margin-top: -28px; padding: 0 18px; border-radius: 14px; font-family: var(--mono); font-size: 24px;
+    font-weight: 700; letter-spacing: .06em; display: flex; align-items: center; gap: 10px; color: #061019; background: var(--cyan); white-space: nowrap; }
+  .s6-prog { position: absolute; height: 14px; border-radius: 7px; background: #1a2435; overflow: hidden; }
+  .s6-prog i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  /* timeline */
+  .s6-tl { position: absolute; left: 0; right: 0; height: 120px; }
+  .s6-tl .tm { position: absolute; left: 0; width: 210px; text-align: right; top: 14px; font-family: var(--mono); font-size: 34px; font-weight: 700; color: #5b6880; }
+  .s6-tl .dt { position: absolute; left: 236px; top: 22px; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; background: #0b1322; border: 4px solid #2a3a55; }
+  .s6-tl .lb { position: absolute; left: 290px; right: 0; top: 10px; font-size: 36px; font-weight: 720; color: #5b6880; }
+  .s6-tl .lb i { display: block; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: #44506a; margin-top: 6px; font-weight: 500; }
+  /* table */
+  .s6-tr { position: absolute; left: 0; right: 0; height: 96px; display: flex; align-items: center; border-radius: 20px; border: 2px solid transparent; }
+  .s6-tr span { font-family: var(--mono); font-size: 36px; font-weight: 700; color: #c8d3e3; }
+  .s6-tr .a { position: absolute; left: 30px; } .s6-tr .b { position: absolute; left: 380px; } .s6-tr .c { position: absolute; left: 650px; }
+  .s6-tr .a small { display: block; font-size: 18px; letter-spacing: .12em; color: var(--green); margin-top: 2px; font-weight: 500; }
+  .s6-tr.on { border-color: rgba(61,220,132,.8); background: rgba(14,40,26,.7); box-shadow: 0 0 34px rgba(61,220,132,.25); }
+  .s6-tr.on span { color: #eafff3; }
+  .s6-mo { position: absolute; width: 140px; height: 150px; border-radius: 18px; border: 2px solid #2a3a55; background: #0d1626; overflow: hidden; }
+  .s6-mo .f { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(180deg, rgba(255,77,94,.55), rgba(255,77,94,.3)); }
+  .s6-mo b { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font-family: var(--mono); font-size: 18px; letter-spacing: .12em; color: #8f9bb0; font-weight: 500; }
+  .s6-mo em { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font-style: normal; font-family: var(--mono); font-size: 32px; font-weight: 700; color: #c8d3e3; }
+  .s6-mul { position: absolute; left: 480px; width: 460px; text-align: right; font-family: var(--mono); font-size: 58px; font-weight: 700; color: #c8d3e3; }
+  .s6-pc { position: absolute; right: 24px; top: 50%; margin-top: -22px; font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--green); }
+  .s6-opt { position: absolute; height: 76px; border-radius: 22px; border: 3px solid #2a3a55; background: #0d1626; display: flex; align-items: center;
+    justify-content: center; font-size: 38px; font-weight: 780; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · one morning: apps stop loading -->
+<section class="scene" id="sHook">
+  <div class="kicker abs" style="left:0;top:0">One morning</div>
+  <div class="s6-phone" id="aP0" style="left:0;top:60px;width:280px;height:700px"><div class="s6-notch"></div><div class="s6-app">PHOTOS</div><svg class="s6-spin" id="aS0" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#ffb020" stroke-width="4" stroke-linecap="round" stroke-dasharray="24 200"/></svg><div id="aT0"></div></div>
+  <div class="s6-phone" id="aP1" style="left:330px;top:60px;width:280px;height:700px"><div class="s6-notch"></div><div class="s6-app">FILES</div><svg class="s6-spin" id="aS1" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#ffb020" stroke-width="4" stroke-linecap="round" stroke-dasharray="24 200"/></svg><div id="aT1"></div></div>
+  <div class="s6-phone" id="aP2" style="left:660px;top:60px;width:280px;height:700px"><div class="s6-notch"></div><div class="s6-app">CHAT</div><svg class="s6-spin" id="aS2" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#ffb020" stroke-width="4" stroke-linecap="round" stroke-dasharray="24 200"/></svg><div id="aT2"></div></div>
+  <div class="tag red abs" id="aX1" style="left:0;top:800px;font-size:28px">✕ pictures</div>
+  <div class="tag red abs" id="aX2" style="left:250px;top:800px;font-size:28px">✕ files</div>
+  <div class="tag red abs" id="aX3" style="left:440px;top:800px;font-size:28px">✕ all at once</div>
+  <div class="card abs" id="aCard" style="left:0;right:0;top:900px;height:230px;display:flex;align-items:center;gap:34px">
+    <div style="width:120px;height:120px;flex:none;color:var(--green)" data-i="shield"></div>
+    <div><div style="font-size:54px;font-weight:800;letter-spacing:-.01em">Nobody hacked anything.</div>
+      <div class="mono" style="font-size:24px;letter-spacing:.12em;color:#8f9bb0;margin-top:14px">NOT AN ATTACK · SO WHAT BROKE?</div></div>
+  </div>
+</section>
+
+<!-- 2 · the interview + the naive answer -->
+<section class="scene" id="sAsk">
+  <div class="bubble them abs" id="bQ" style="left:0;top:0;width:860px;min-height:180px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble them abs" id="bF" style="left:0;top:0;width:860px;min-height:180px;border-color:rgba(255,176,32,.6)"><span class="who">INTERVIEWER · FOLLOW-UP</span><span id="bFt"></span></div>
+  <div class="bubble you abs" id="bY" style="right:0;top:210px;width:880px;max-width:880px;min-height:150px;font-size:40px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <div class="card abs" id="bR" style="left:0;right:0;top:400px;height:250px;padding:0">
+    <div class="abs s6-big" id="bN" style="left:36px;top:40px;font-size:128px">??.?%</div>
+    <div class="abs s6-lab" id="bNl" style="left:40px;top:186px">AVAILABLE · SHARE OF TIME UP</div>
+    <div class="abs s6-lab" style="left:560px;top:40px">ONE YEAR</div>
+    <div class="abs" id="bYr" style="left:560px;top:84px;width:340px;height:64px;border-radius:14px;background:#13203a;overflow:hidden">
+      <div class="abs" id="bYf" style="left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#1f8a55,#3ddc84)"></div>
+      <div class="abs" id="bYs" style="right:0;top:0;bottom:0;width:5px;background:var(--red);box-shadow:0 0 10px var(--red)"></div></div>
+    <div class="abs mono" id="bYq" style="left:560px;top:164px;font-size:30px;font-weight:700;color:var(--amber)">DOWN = ? HOURS</div>
+  </div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <path id="bL0" d="M145 800 C145 860 400 860 400 930"/><path id="bL1" d="M470 800 L470 930"/><path id="bL2" d="M795 800 C795 860 540 860 540 930"/>
+  </svg>
+  <canvas id="bCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node sm" id="bA0" style="left:0;top:700px;width:290px;height:100px;justify-content:center"><span class="ico" data-i="globe"></span>Web app</div>
+  <div class="node sm" id="bA1" style="left:325px;top:700px;width:290px;height:100px;justify-content:center"><span class="ico" data-i="phone"></span>Phone app</div>
+  <div class="node sm" id="bA2" style="left:650px;top:700px;width:290px;height:100px;justify-content:center"><span class="ico" data-i="gear"></span>Admin</div>
+  <div class="node" id="bSt" style="left:220px;top:930px;width:500px;height:120px;justify-content:center"><span class="ico" data-i="bucket"></span><span class="ttl">Cloud storage<span class="sub">ONE OBJECT STORE</span></span></div>
+  <div class="tag green abs" id="bOk" style="left:0;right:0;top:1090px;margin:0 auto;width:max-content;font-size:26px">✓ doesn't go down</div>
+</section>
+
+<!-- 3 · the command and the typo -->
+<section class="scene" id="sCmd">
+  <div class="kicker abs" style="left:0;top:0">AWS S3 · US-EAST-1 · 28 Feb 2017</div>
+  <div class="tag dim abs" style="left:0;top:52px;font-size:20px">as AWS's summary describes</div>
+  <div class="abs mono" id="cClk" style="right:0;top:44px;font-size:40px;font-weight:700;color:var(--ink)">9:37 AM <span style="font-size:22px;color:#8f9bb0">PST</span></div>
+  <div class="abs mono" id="cCtx" style="left:0;top:124px;font-size:22px;letter-spacing:.08em;color:#8f9bb0;line-height:1.55">S3 TEAM · DEBUGGING A SLOW BILLING SYSTEM<br>FOLLOWING AN ESTABLISHED PLAYBOOK</div>
+  <div class="s6-term" id="cTerm" style="left:0;right:0;top:220px;height:250px"><div class="mono" style="font-size:18px;letter-spacing:.14em;color:#5b6880;line-height:28px;margin-bottom:8px">OUR SKETCH · NOT THE REAL COMMAND</div><span class="c" id="cL1"></span>
+<span class="c" id="cL2"></span>
+<span class="p" id="cL3"></span><span class="s6-in" id="cIn">a few</span></div>
+  <canvas id="cCv" class="abs" width="940" height="1180"></canvas>
+  <div class="tag cyan abs" id="cT1" style="left:0;top:1066px;font-size:22px">meant: a small number of servers</div>
+  <div class="tag red abs" id="cT2" style="left:0;top:1066px;font-size:22px">removed: a larger set than intended</div>
+  <div class="tag solid-red abs" id="cT3" style="left:0;top:486px;font-size:21px;white-space:nowrap">one input · entered wrong</div>
+  <div class="abs mono" id="cT4" style="right:0;top:1126px;font-size:18px;letter-spacing:.12em;color:#5b6880">OUR SKETCH · NOT TO SCALE</div>
+</section>
+
+<!-- 4 · index + placement: full restart -->
+<section class="scene" id="sIndex">
+  <div class="kicker problem abs" style="left:0;top:0">What those servers held up</div>
+  <div class="card abs" id="dCard" style="left:0;right:0;top:60px;height:580px;padding:0">
+    <div class="abs s6-lab" style="left:30px;top:24px">S3 · US-EAST-1</div>
+    <div class="s6-box" id="dIdx" style="left:28px;top:70px;width:540px;height:480px">
+      <div class="abs" style="left:30px;top:24px"><h4>Index</h4><span class="s6-sub">METADATA + LOCATION<br>OF EVERY OBJECT</span></div>
+      <canvas id="dMap" class="abs" width="480" height="210" style="left:30px;top:170px"></canvas>
+      <div class="abs mono" id="dOps" style="left:30px;top:396px;font-size:22px;letter-spacing:.08em;color:#8f9bb0">GET · LIST · PUT · DELETE<br><span style="color:var(--cyan)">EVERY ONE NEEDS IT</span></div>
+      <div class="s6-prog" id="dP1" style="left:30px;right:30px;top:448px"><i></i></div>
+    </div>
+    <div class="s6-box" id="dPlc" style="left:592px;top:70px;width:290px;height:480px">
+      <div class="abs" style="left:26px;top:24px;right:20px"><h4 style="font-size:38px">Placement</h4><span class="s6-sub">STORAGE FOR<br>NEW OBJECTS</span></div>
+      <div class="abs mono" style="left:26px;top:250px;font-size:20px;letter-spacing:.08em;color:var(--violet);line-height:1.45">← NEEDS<br>THE INDEX</div>
+      <div class="s6-prog" id="dP2" style="left:26px;right:26px;top:448px"><i></i></div>
+    </div>
+    <div class="tag solid-red abs" id="dRs" style="left:30px;top:520px;font-size:22px">full restart · both</div>
+  </div>
+  <div class="node sm" id="dApps" style="left:0;top:690px;width:180px;height:380px;flex-direction:column;justify-content:center"><span class="ico" data-i="globe"></span>Apps</div>
+  <div class="node sm" id="dS3" style="left:800px;top:690px;width:140px;height:380px;flex-direction:column;justify-content:center"><span class="ico" data-i="bucket"></span>S3</div>
+  <div id="dChips"></div>
+  <div class="tag solid-red abs" id="dNo" style="left:0;right:0;top:1100px;margin:0 auto;width:max-content;font-size:26px">S3 can't serve requests</div>
+</section>
+
+<!-- 5 · everything built on it goes down, even the status page -->
+<section class="scene" id="sDown">
+  <div class="kicker problem abs" style="left:0;top:0">Everything built on it · US-EAST-1</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <path id="eL0" d="M300 175 C318 175 312 250 330 250"/><path id="eL1" d="M300 405 C318 405 312 330 330 330"/>
+    <path id="eL2" d="M640 175 C622 175 628 250 610 250"/><path id="eL3" d="M640 405 C622 405 628 330 610 330"/>
+    <path id="eL4" d="M470 600 L470 380"/>
+  </svg>
+  <canvas id="eCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node sm" id="eS0" style="left:0;top:100px;width:300px;height:150px;white-space:normal"><span class="ico" data-i="window"></span><span class="ttl">S3 console<span class="sub">CONSOLE</span></span></div>
+  <div class="node sm" id="eS1" style="left:0;top:330px;width:300px;height:150px;white-space:normal"><span class="ico" data-i="server"></span><span class="ttl">EC2<span class="sub">NEW LAUNCHES</span></span></div>
+  <div class="node sm" id="eS2" style="left:640px;top:100px;width:300px;height:150px;white-space:normal"><span class="ico" data-i="disk"></span><span class="ttl">EBS<span class="sub">VOLUMES FROM S3 SNAPSHOTS</span></span></div>
+  <div class="node sm" id="eS3" style="left:640px;top:330px;width:300px;height:150px;white-space:normal"><span class="ico" data-i="fn"></span><span class="ttl">Lambda<span class="sub">FUNCTIONS</span></span></div>
+  <div class="node bad" id="eS3n" style="left:330px;top:200px;width:280px;height:180px;justify-content:center;flex-direction:column;gap:8px"><span class="ico" data-i="bucket"></span><span class="ttl" style="align-items:center">S3<span class="sub">RESTARTING</span></span></div>
+  <div class="s6-box" id="ePg" style="left:60px;top:600px;width:820px;height:340px;overflow:hidden">
+    <div class="abs" style="left:0;right:0;top:0;height:58px;background:#111c2e;display:flex;align-items:center;gap:12px;padding-left:24px">
+      <i style="width:14px;height:14px;border-radius:50%;background:#3a4558"></i><i style="width:14px;height:14px;border-radius:50%;background:#3a4558"></i><i style="width:14px;height:14px;border-radius:50%;background:#3a4558"></i>
+      <span class="mono" style="margin-left:18px;font-size:20px;letter-spacing:.12em;color:#8f9bb0">STATUS PAGE · AWS'S OWN</span></div>
+    <div id="eRows" class="abs" style="left:28px;top:78px;right:28px"></div>
+    <div class="abs" id="eLock" style="left:0;right:0;top:58px;bottom:0;background:rgba(40,8,14,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+      <div style="width:70px;height:70px;color:var(--red)" data-i="lock"></div>
+      <div style="font-size:42px;font-weight:800">Can't update</div>
+      <div class="mono" style="font-size:22px;letter-spacing:.12em;color:#ffb3bb">UNTIL 11:37 AM</div></div>
+  </div>
+  <div class="tag red abs" id="eWhy" style="left:0;right:0;top:980px;margin:0 auto;width:max-content;font-size:23px;background:#14070b">its console depended on S3</div>
+</section>
+
+<!-- 6 · the timeline -->
+<section class="scene" id="sBack">
+  <div class="kicker abs" style="left:0;top:0">The timeline · PST</div>
+  <div class="tag dim abs" style="left:0;top:52px;font-size:20px">from AWS's summary</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0"><line x1="236" y1="168" x2="236" y2="808"/><line id="fFill" x1="236" y1="168" x2="236" y2="168" style="stroke:#3ddc84;stroke-width:6"/></svg>
+  <div class="s6-tl" id="fR0" style="top:130px"><div class="tm">9:37 AM</div><div class="dt"></div><div class="lb">Command run<i>CAPACITY REMOVED</i></div></div>
+  <div class="s6-tl" id="fR1" style="top:290px"><div class="tm">11:37 AM</div><div class="dt"></div><div class="lb">Status page can update<i>PER-SERVICE STATUS AGAIN</i></div></div>
+  <div class="s6-tl" id="fR2" style="top:450px"><div class="tm">12:26 PM</div><div class="dt"></div><div class="lb">Index serves again<i>GET · LIST · DELETE</i></div></div>
+  <div class="s6-tl" id="fR3" style="top:610px"><div class="tm">1:18 PM</div><div class="dt"></div><div class="lb">Index fully recovered</div></div>
+  <div class="s6-tl" id="fR4" style="top:770px"><div class="tm">1:54 PM</div><div class="dt"></div><div class="lb">S3 normal again<i>PLACEMENT (FOR PUT) DONE</i></div></div>
+  <div class="card abs" id="fCard" style="left:0;right:0;top:930px;height:220px;padding:0">
+    <div class="abs s6-big" id="fDur" style="left:36px;top:30px;font-size:104px;color:var(--amber)"></div>
+    <div class="tag solid-amber abs" style="right:30px;top:30px;font-size:20px">our arithmetic</div>
+    <div class="abs mono" style="left:40px;top:160px;font-size:22px;letter-spacing:.08em;color:#8f9bb0">1:54 PM − 9:37 AM · COMMAND → FULL RECOVERY</div>
+  </div>
+</section>
+
+<!-- 7 · three numbers: the toll plaza -->
+<section class="scene" id="sPlaza">
+  <div class="kicker fix abs" style="left:0;top:0">Three numbers for "working"</div>
+  <div class="tag dim abs" id="gAn" style="right:0;top:-6px;font-size:19px">an analogy</div>
+  <canvas id="gCv" class="abs" width="940" height="620" style="top:60px;border-radius:26px"></canvas>
+  <div class="card abs" id="gC0" style="left:0;top:720px;width:296px;height:270px;padding:26px 24px">
+    <div class="kicker" style="font-size:22px">Latency</div><div style="font-size:36px;font-weight:780;margin-top:14px;line-height:1.15">One car's delay</div>
+    <canvas id="gV0" class="abs" width="248" height="60" style="left:24px;top:184px"></canvas></div>
+  <div class="card abs" id="gC1" style="left:322px;top:720px;width:296px;height:270px;padding:26px 24px">
+    <div class="kicker" style="font-size:22px;color:var(--violet)">Throughput</div><div style="font-size:36px;font-weight:780;margin-top:14px;line-height:1.15">Cars per hour</div>
+    <canvas id="gV1" class="abs" width="248" height="60" style="left:24px;top:184px"></canvas></div>
+  <div class="card abs" id="gC2" style="left:644px;top:720px;width:296px;height:270px;padding:26px 24px">
+    <div class="kicker fix" style="font-size:22px">Availability</div><div style="font-size:36px;font-weight:780;margin-top:14px;line-height:1.15">Open at all?</div>
+    <div class="abs mono" id="gSw" style="left:24px;top:192px;font-size:30px;font-weight:700;color:var(--green)">OPEN</div></div>
+  <div class="abs" id="gLine" style="left:0;right:0;top:1030px;font-size:44px;font-weight:780;line-height:1.2">Fast and wide is useless <span class="c-red">if it's closed.</span></div>
+</section>
+
+<!-- 8 · what the nines allow, and that morning against it -->
+<section class="scene" id="sNines">
+  <div class="kicker fix abs" style="left:0;top:0">What the nines allow</div>
+  <div class="tag solid-amber abs" style="right:0;top:-8px;font-size:20px">our arithmetic</div>
+  <div class="abs mono" style="left:0;top:50px;font-size:20px;letter-spacing:.12em;color:#8f9bb0">365-DAY YEAR · 30-DAY MONTH</div>
+  <div class="card abs" id="hTab" style="left:0;right:0;top:100px;height:540px;padding:0">
+    <div class="abs mono" style="left:30px;top:26px;font-size:20px;letter-spacing:.14em;color:#8f9bb0">UP</div>
+    <div class="abs mono" style="left:380px;top:26px;font-size:20px;letter-spacing:.14em;color:#8f9bb0">DOWN / YEAR</div>
+    <div class="abs mono" style="left:650px;top:26px;font-size:20px;letter-spacing:.14em;color:#8f9bb0">DOWN / MONTH</div>
+    <div class="s6-tr" id="hR0" style="top:70px;margin:0 14px"><span class="a">99%</span><span class="b">≈ 3.65 days</span><span class="c">≈ 7.2 h</span></div>
+    <div class="s6-tr" id="hR1" style="top:178px;margin:0 14px;height:116px"><span class="a">99.9%<small>THREE NINES</small></span><span class="b">≈ 8.8 h</span><span class="c" id="hM">≈ 43 min</span></div>
+    <div class="s6-tr" id="hR2" style="top:306px;margin:0 14px"><span class="a">99.99%</span><span class="b">≈ 53 min</span><span class="c">≈ 4.3 min</span></div>
+    <div class="s6-tr" id="hR3" style="top:414px;margin:0 14px"><span class="a">99.999%</span><span class="b">≈ 5.3 min</span><span class="c">≈ 26 s</span></div>
+  </div>
+  <div class="kicker amber abs" id="hK2" style="left:0;top:690px;font-size:24px">That morning vs a 99.9% budget</div>
+  <div id="hMos"></div>
+  <div class="abs mono" id="hBurn" style="left:0;top:920px;font-size:22px;letter-spacing:.1em;color:var(--red)">≈ 4 H 17 MIN · ONE MORNING</div>
+  <div class="abs" id="hRes" style="left:0;right:0;top:968px;font-size:58px;font-weight:820;letter-spacing:-.02em;color:var(--amber)">≈ 6 months' allowance</div>
+  <div class="abs mono" id="hIf" style="left:0;top:1056px;font-size:21px;letter-spacing:.1em;color:#8f9bb0;line-height:1.5">IF YOUR TARGET WERE 99.9% · 6 × 43 MIN ≈ 4 H 18 MIN<br>NOT AN AWS PROMISE OR FIGURE</div>
+</section>
+
+<!-- 9 · dependencies multiply -->
+<section class="scene" id="sMult">
+  <div class="kicker amber abs" style="left:0;top:0">Dependencies multiply</div>
+  <div class="tag solid-amber abs" style="right:0;top:-8px;font-size:20px">our arithmetic</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0">
+    <path id="iSp" d="M60 190 L60 760"/>
+    <path id="iB0" d="M60 360 L100 360"/><path id="iB1" d="M60 560 L100 560"/><path id="iB2" d="M60 760 L100 760"/>
+  </svg>
+  <canvas id="iCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node hot" id="iApp" style="left:0;top:80px;width:420px;height:110px"><span class="ico" data-i="phone"></span><span class="ttl">Your app<span class="sub">NEEDS ALL THREE</span></span></div>
+  <div class="node sm" id="iD0" style="left:100px;top:300px;width:380px;height:120px"><span class="ico" data-i="bucket"></span>Storage<span class="s6-pc">99.9%</span></div>
+  <div class="node sm" id="iD1" style="left:100px;top:500px;width:380px;height:120px"><span class="ico" data-i="db"></span>Database<span class="s6-pc">99.9%</span></div>
+  <div class="node sm" id="iD2" style="left:100px;top:700px;width:380px;height:120px"><span class="ico" data-i="key"></span>Login<span class="s6-pc">99.9%</span></div>
+  <div class="s6-mul" id="iM0" style="top:325px">0.999</div>
+  <div class="s6-mul" id="iM1" style="top:525px">× 0.999</div>
+  <div class="s6-mul" id="iM2" style="top:725px">× 0.999</div>
+  <div class="abs" id="iRule" style="left:560px;width:380px;top:822px;height:4px;border-radius:2px;background:#8f9bb0"></div>
+  <div class="s6-mul" id="iM3" style="top:840px;color:var(--amber)">≈ 0.997</div>
+  <div class="card abs" id="iRes" style="left:0;right:0;top:950px;height:200px;padding:0;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="abs mono" style="left:36px;top:30px;font-size:24px;letter-spacing:.14em;color:var(--amber)">AT MOST</div>
+    <div class="abs s6-big" style="left:36px;top:64px;font-size:100px;color:var(--amber)">≈ 99.7%</div>
+    <div class="abs mono" style="right:36px;top:80px;font-size:22px;letter-spacing:.1em;color:#8f9bb0;text-align:right;line-height:1.5">EVERY DEPENDENCY<br>TAKES A BITE</div>
+  </div>
+</section>
+
+<!-- 10 · how AWS changed it -->
+<section class="scene" id="sFix">
+  <div class="kicker fix abs" style="left:0;top:0">How AWS changed it</div>
+  <div class="tag dim abs" style="left:0;top:52px;font-size:20px">as AWS's summary describes</div>
+  <div class="card abs" id="jA" style="left:0;right:0;top:120px;height:330px;padding:0">
+    <div class="abs" style="left:34px;top:26px;font-size:44px;font-weight:800">A slower, safer tool</div>
+    <div class="abs mono" style="left:34px;top:88px;font-size:20px;letter-spacing:.1em;color:#8f9bb0">REMOVES CAPACITY MORE SLOWLY · NEVER BELOW A MINIMUM</div>
+    <canvas id="jCap" class="abs" width="872" height="130" style="left:34px;top:136px"></canvas>
+    <div class="abs mono" style="left:34px;top:282px;font-size:19px;letter-spacing:.1em;color:#5b6880">OTHER TOOLS AUDITED FOR SIMILAR CHECKS</div>
+    <div class="tag solid-red abs" id="jNo" style="right:34px;top:30px;font-size:22px">refused · below minimum</div>
+  </div>
+  <div class="card abs" id="jB" style="left:0;right:0;top:480px;height:420px;padding:0">
+    <div class="abs" style="left:34px;top:26px;font-size:44px;font-weight:800">Smaller cells</div>
+    <div class="abs mono" style="left:34px;top:88px;font-size:20px;letter-spacing:.1em;color:#8f9bb0">INDEX: FURTHER PARTITIONING · MOVED UP TO START AT ONCE</div>
+    <canvas id="jCell" class="abs" width="872" height="230" style="left:34px;top:132px"></canvas>
+    <div class="abs mono" id="jBl" style="left:34px;top:372px;font-size:21px;letter-spacing:.1em;color:var(--green)">ONE CELL FAILS · THE REST KEEP SERVING · SMALLER BLAST RADIUS</div>
+  </div>
+  <div class="card abs" id="jC" style="left:0;right:0;top:930px;height:200px;padding:0">
+    <div class="abs" style="left:34px;top:30px;font-size:40px;font-weight:800">Status page</div>
+    <div class="abs mono" style="left:34px;top:90px;font-size:20px;letter-spacing:.1em;color:#8f9bb0;line-height:1.5">ITS ADMIN CONSOLE NOW RUNS<br>ACROSS MULTIPLE AWS REGIONS</div>
+    <canvas id="jReg" class="abs" width="300" height="140" style="left:580px;top:30px"></canvas>
+  </div>
+</section>
+
+<!-- 11 · the cost -->
+<section class="scene" id="sCost">
+  <div class="kicker amber abs" style="left:0;top:0">The cost</div>
+  <div class="s6-row" id="kR1" style="left:0;right:0;top:120px;padding:34px 30px"><span class="ri" data-i="hourglass"></span><span><b style="font-size:46px">Routine work slows down</b><i>ON PURPOSE · SO A TYPO ISN'T AN OUTAGE</i></span></div>
+  <div class="s6-row" id="kR2" style="left:0;right:0;top:390px;padding:34px 30px"><span class="ri" data-i="grid"></span><span><b style="font-size:46px">Cells add design work</b><i>MORE PIECES TO ROUTE, DEPLOY, WATCH · OUR READING</i></span></div>
+  <div class="s6-quote" id="kQ" style="left:0;right:0;top:690px;font-size:46px;padding:30px 34px">"took longer than expected"<i>— AWS'S SUMMARY, ON THE FULL RESTART<br>(NOT DONE IN LARGER REGIONS "FOR MANY YEARS")</i></div>
+</section>
+
+<!-- 12 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker abs" style="left:0;top:0">In your interview</div>
+  <div class="h2 abs" style="left:0;right:0;top:64px;color:#c6cfdc;font-size:56px">"How available should this be?"</div>
+  <div class="s6-row" id="lR1" style="left:0;right:0;top:220px"><span class="s6-chk" data-i="check"></span><span><b>Turn nines into minutes</b><i>99.9% ≈ 43 MIN A MONTH · OUR ARITHMETIC</i></span></div>
+  <div class="s6-row" id="lR2" style="left:0;right:0;top:440px"><span class="s6-chk" data-i="check"></span><span><b>Multiply dependencies</b><i>EVERYTHING ON THE CRITICAL PATH</i></span></div>
+  <div class="s6-row" id="lR3" style="left:0;right:0;top:660px"><span class="s6-chk" data-i="check"></span><span><b>Ask what fails with each</b><i>IS THE STATUS PAGE ONE OF THEM?</i></span></div>
+</section>
+
+<!-- 13 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber abs" style="left:0;top:0">Your turn</div>
+  <div class="tag dim abs" style="right:0;top:-6px;font-size:19px">practice question · not from the source</div>
+  <div class="card abs" style="left:0;right:0;top:62px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="h2" style="font-size:50px">Your service needs two others, each <span class="c-cyan">99.9%</span>.</div>
+    <div class="h2" id="mQ2" style="font-size:50px;margin-top:14px;color:var(--amber)">What's the most it can promise?</div>
+  </div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0"><path id="mL0" d="M400 520 C400 580 230 580 230 640"/><path id="mL1" d="M540 520 C540 580 710 580 710 640"/></svg>
+  <canvas id="mCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node hot" id="mS" style="left:250px;top:410px;width:440px;height:110px;justify-content:center"><span class="ico" data-i="gear"></span>Your service</div>
+  <div class="node sm" id="mA" style="left:40px;top:640px;width:380px;height:110px"><span class="ico" data-i="server"></span>Service A<span class="s6-pc">99.9%</span></div>
+  <div class="node sm" id="mB" style="left:520px;top:640px;width:380px;height:110px"><span class="ico" data-i="server"></span>Service B<span class="s6-pc">99.9%</span></div>
+  <div class="abs s6-big" id="mQ" style="left:0;right:0;top:790px;text-align:center;font-size:110px;color:var(--amber)">≈ ??.?%</div>
+  <div class="tag solid-amber abs" id="mCm" style="left:0;top:940px">comment your answer</div>
+  <div class="abs" id="mNext" style="left:0;right:0;top:1020px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S1E07</div><div style="font-size:40px;font-weight:750;margin-top:8px">Can one database pair run a stock broker?</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  phone: SV('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  globe: SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+  gear: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  bucket: SV('<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5l1.8 13c.2 1.4 2.9 2.5 6.2 2.5s6-1.1 6.2-2.5L20 5.5"/><path d="M5 11c1.6.9 4.1 1.5 7 1.5s5.4-.6 7-1.5"/>'),
+  db: SV('<ellipse cx="12" cy="5" rx="7.5" ry="2.5"/><path d="M4.5 5v14c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5V5M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>'),
+  key: SV('<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3.5M21 12v2.5"/>'),
+  shield: SV('<path d="M12 2.8l7.5 3v5.6c0 4.6-3.1 8.4-7.5 9.8-4.4-1.4-7.5-5.2-7.5-9.8V5.8z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  window: SV('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8.5h18M6 6.3h.01M8.5 6.3h.01M7 12.5h10M7 16h6"/>'),
+  disk: SV('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>'),
+  fn: SV('<path d="M7 20c2.5 0 3-2 3.5-5l1.5-8c.5-2.5 1.2-4 3.5-4M8 10.5h7"/>'),
+  lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>'),
+  hourglass: SV('<path d="M7 3h10M7 21h10M8 3v2.5c0 2.5 4 4 4 6.5 0 2.5-4 4-4 6.5V21M16 3v2.5c0 2.5-4 4-4 6.5 0 2.5 4 4 4 6.5V21"/>'),
+  grid: SV('<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'),
+  image: SV('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/>'),
+  broken: SV('<path d="M3 6a2 2 0 0 1 2-2h7l-2 5 3 2-2 5 2 4H5a2 2 0 0 1-2-2z"/><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3l2-4-3-2 2-5z"/>'),
+  file: SV('<path d="M6 2.5h8l4 4v15H6z"/><path d="M14 2.5v4h4"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function slideIn(el, t, a, dx = 110, d = 0.4) {
+  const p = R.ramp(t, a, a + d, EO);
+  el.style.opacity = p; el.style.transform = `translateX(${(1 - p) * dx}px)`;
+  return p;
+}
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+const ctx = (id) => $(id).getContext("2d");
+function dot(c, x, y, r, col, blur = 16) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = blur; c.fill(); c.shadowBlur = 0; }
+function setLink(el, col, w = 4) { el.style.stroke = col; el.style.strokeWidth = w; }
+
+// =============== 1 · one morning: apps stop loading ===============
+const TILE_GRAD = ["linear-gradient(160deg,#1d3a5c,#0f2036)", "linear-gradient(160deg,#3a2a5c,#1a1236)", "linear-gradient(160deg,#1d4a4a,#0f2626)", "linear-gradient(160deg,#4a3a1d,#261a0f)"];
+const MTN = '<svg viewBox="0 0 100 100" width="100%" height="100%" preserveAspectRatio="none"><circle cx="74" cy="28" r="10" fill="#ffd27a" opacity=".75"/><path d="M0 100 L30 52 L52 80 L74 46 L100 100Z" fill="#3c7aa4" opacity=".8"/></svg>';
+const TILES = [];
+{
+  // photos: 2 x 3 grid
+  let h = "";
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) {
+    const k = TILES.length; TILES.push({ ph: 0, id: "aTi" + k });
+    h += `<div class="s6-tile" id="aTi${k}" style="left:${20 + c * 124}px;top:${96 + r * 146}px;width:114px;height:134px"><div class="img" style="background:${TILE_GRAD[(r + c) % 4]}">${MTN}</div><div class="brk">${ICON.broken}</div></div>`;
+  }
+  $("#aT0").innerHTML = h;
+  // files: 6 rows
+  h = "";
+  for (let r = 0; r < 7; r++) {
+    const k = TILES.length; TILES.push({ ph: 1, id: "aTi" + k });
+    h += `<div class="s6-tile" id="aTi${k}" style="left:16px;top:${96 + r * 80}px;width:242px;height:68px;background:#0f1828"><div class="img"><div class="abs" style="left:12px;top:12px;width:40px;height:44px;color:#5e7da0">${ICON.file}</div><div class="s6-bar" style="left:66px;top:18px;width:${120 + (r * 37) % 50}px"></div><div class="s6-bar" style="left:66px;top:40px;width:80px;height:10px;background:#1f2c42"></div></div><div class="brk" style="justify-content:flex-start;padding-left:14px;gap:10px;font-family:var(--mono);font-size:18px;letter-spacing:.1em"><span style="width:34px;height:34px;display:inline-block">${ICON.broken}</span>FAILED</div></div>`;
+  }
+  $("#aT1").innerHTML = h;
+  // chat: two bubbles + a picture message
+  h = `<div class="abs" style="left:18px;top:100px;width:170px;height:56px;border-radius:18px;background:#16233a"></div>`;
+  const k1 = TILES.length; TILES.push({ ph: 2, id: "aTi" + k1 });
+  h += `<div class="s6-tile" id="aTi${k1}" style="left:80px;top:176px;width:180px;height:200px"><div class="img" style="background:${TILE_GRAD[0]}">${MTN}</div><div class="brk">${ICON.broken}</div></div>`;
+  h += `<div class="abs" style="left:18px;top:396px;width:200px;height:56px;border-radius:18px;background:#16233a"></div>`;
+  h += `<div class="abs" style="left:110px;top:596px;width:150px;height:56px;border-radius:18px;background:#1a2f4a"></div>`;
+  const k2 = TILES.length; TILES.push({ ph: 2, id: "aTi" + k2 });
+  h += `<div class="s6-tile" id="aTi${k2}" style="left:18px;top:472px;width:150px;height:100px"><div class="img" style="background:${TILE_GRAD[2]}">${MTN}</div><div class="brk">${ICON.broken}</div></div>`;
+  $("#aT2").innerHTML = h;
+  // a seeded order for the failures
+  TILES.forEach((tl, k) => (tl.r = R.rand(k * 3 + 7)));
+}
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0.1), fadeIn: 0.2, update(t) {
+  [0, 1, 2].forEach((i) => vis($("#aP" + i), t, 0.05 + i * 0.08, 1e9, 0.45, 0.2, 50));
+  const stop = W("hook", "stop", -0.05), span = W("hook", "files", 0.25) - stop;
+  TILES.forEach((tl, k) => {
+    const el = $("#" + tl.id);
+    const load = R.ramp(t, 0.2 + k * 0.04, 0.5 + k * 0.04);
+    const f = stop + tl.r * span;
+    const fp = R.ramp(t, f, f + 0.18);
+    el.querySelector(".img").style.opacity = load * (1 - fp);
+    el.querySelector(".brk").style.opacity = fp;
+    el.classList.toggle("bad", t > f);
+    const shake = t > f && t < f + 0.3 ? Math.sin(t * 80) * 4 * (1 - (t - f) / 0.3) : 0;
+    el.style.transform = `translateX(${shake}px)`;
+  });
+  [0, 1, 2].forEach((i) => { const s = $("#aS" + i); s.style.opacity = R.ramp(t, stop, stop + 0.3); s.style.transform = `rotate(${t * 320 + i * 40}deg)`; });
+  [0, 1, 2].forEach((i) => ($("#aP" + i).style.borderColor = t > stop + span * 0.6 ? "rgba(255,77,94,.7)" : ""));
+  pop($("#aX1"), t, W("hook", "pictures", -0.1));
+  pop($("#aX2"), t, W("hook", "files", -0.1));
+  pop($("#aX3"), t, W("hook", "files", 0.45));
+  vis($("#aCard"), t, W("hook", "nobody", -0.15), 1e9, 0.4);
+} });
+
+// =============== 2 · the interview + the naive answer ===============
+const qText = "How available should your app be?";
+const fText = "How much downtime is that?";
+const yText = "99.9%. Cloud storage doesn't go down.";
+R.scene("#sAsk", { from: "ask", to: "cmd", update(t) {
+  const sl = T("slip", "start", -0.1);
+  vis($("#bQ"), t, T("ask"), sl + 0.25, 0.3, 0.25, 26);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", -0.05), T("ask", "end", -0.2), LIN));
+  vis($("#bF"), t, sl, 1e9, 0.3, 0.25, -26);
+  R.type($("#bFt"), fText, R.ramp(t, sl + 0.15, T("slip", "end", -0.1), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, T("you", "start", 0.25), W("you", "down", 0.1), LIN));
+  $("#bY").style.opacity = parseFloat($("#bY").style.opacity) * (t > sl ? 1 - 0.55 * R.ramp(t, sl, sl + 0.4) : 1);
+  // the readout: rolling digits while the question hangs, then 99.9%
+  vis($("#bR"), t, T("ask", "start", 0.5), 1e9, 0.35);
+  const n9 = W("you", "99.9%", -0.05);
+  const N = $("#bN");
+  if (t < n9) {
+    const v = 90 + R.rand(Math.floor(t * 12)) * 9.9;
+    N.textContent = t > W("ask", "available", -0.1) ? v.toFixed(1) + "%" : "??.?%";
+    N.style.color = "var(--amber)"; N.style.opacity = 0.75;
+  } else {
+    N.textContent = "99.9%"; N.style.opacity = 1;
+    N.style.color = t > sl ? (Math.floor(t * 3) % 2 ? "var(--amber)" : "var(--ink)") : "var(--cyan)";
+  }
+  $("#bYf").style.width = (340 * R.ramp(t, n9, n9 + 0.8, EO)) + "px";
+  $("#bYs").style.opacity = R.ramp(t, n9 + 0.8, n9 + 1.0);
+  const sp = R.ramp(t, W("slip", "downtime", -0.1), W("slip", "downtime", 0.25));
+  $("#bYq").style.opacity = sp;
+  $("#bYs").style.width = (5 + 10 * sp * (0.6 + 0.4 * Math.sin(t * 8))) + "px";
+  $("#bNl").style.opacity = R.ramp(t, T("ask", "start", 0.7), T("ask", "start", 1.0));
+  // the naive design: three apps on one store
+  const dA = W("ask", "available", -0.1);
+  ["#bA0", "#bA1", "#bA2"].forEach((s, i) => pop($(s), t, dA + i * 0.08));
+  pop($("#bSt"), t, W("you", "storage", -0.15));
+  ["#bL0", "#bL1", "#bL2"].forEach((s, i) => ($(s).style.opacity = R.ramp(t, W("you", "storage", 0), W("you", "storage", 0.3))));
+  const ok = $("#bOk");
+  pop(ok, t, W("you", "doesn't", -0.1));
+  const q = t > sl;
+  ok.textContent = q ? "? doesn't go down" : "✓ doesn't go down";
+  ok.style.color = q ? "var(--amber)" : "";
+  $("#bSt").classList.toggle("good", t > W("you", "doesn't") && !q);
+  const c = ctx("#bCv"); c.clearRect(0, 0, 940, 1180);
+  const fl = W("you", "storage", 0.2);
+  if (t > fl) {
+    c.globalAlpha = R.ramp(t, fl, fl + 0.3);
+    ["#bL0", "#bL1", "#bL2"].forEach((s, i) => {
+      const P = $(s);
+      for (let k = 0; k < 2; k++) {
+        const ph = ((t - fl) * 0.9 + k * 0.5 + i * 0.17) % 1;
+        const p = R.along(P, ph); dot(c, p.x, p.y, 7, "#3fd2ff", 12);
+      }
+    });
+    c.globalAlpha = 1;
+  }
+} });
+
+// =============== 3 · the command and the typo ===============
+const SG = { cols: 14, rows: 7, s: 56, g: 10, x0: 0, y0: 582 };
+const inBill = (c, r) => c < 2 && r < 2;
+const inBig = (c, r) => c < 8;
+R.scene("#sCmd", { from: "cmd", to: "index", update(t) {
+  const t0 = T("cmd");
+  vis($("#cClk"), t, t0 + 0.1, 1e9, 0.35, 0.25, 10);
+  $("#cClk").querySelector("span").style.opacity = 1;
+  vis($("#cCtx"), t, W("cmd", "someone", -0.3), 1e9, 0.35, 0.25, 10);
+  vis($("#cTerm"), t, W("cmd", "runs", -0.35), 1e9, 0.3);
+  const ta = W("cmd", "runs", -0.1), tb = W("cmd", "servers", 0.1);
+  const L1 = "# remove a small number of servers", L2 = "# from a billing subsystem", L3 = "$ remove-servers  ";
+  const tot = L1.length + L2.length + L3.length;
+  let n = Math.round(tot * R.ramp(t, ta, tb, LIN));
+  [["#cL1", L1], ["#cL2", L2], ["#cL3", L3]].forEach(([s, txt]) => { const m = Math.max(0, Math.min(txt.length, n)); n -= txt.length; $(s).textContent = txt.slice(0, m); });
+  const typed = R.ramp(t, ta, tb, LIN) >= 1;
+  const wr = W("typo", "wrong", -0.15);
+  const inp = $("#cIn");
+  inp.style.opacity = typed ? 1 : 0;
+  inp.classList.toggle("bad", t > wr);
+  if (t > wr) {
+    const gl = t < wr + 0.6 ? R.rand(Math.floor(t * 30)) : 1;
+    inp.textContent = gl > 0.5 ? "a few" : "▮▮▮";
+    inp.style.transform = t < wr + 0.6 ? `translateX(${(R.rand(Math.floor(t * 30) + 3) - 0.5) * 14}px)` : "";
+    inp.style.textDecoration = t > wr + 0.6 ? "line-through" : "none";
+  } else { inp.textContent = "a few"; inp.style.transform = ""; inp.style.textDecoration = "none"; }
+  pop($("#cT3"), t, wr + 0.1, 0.3);
+  // the server grid
+  const gIn = T("cmd", "start", 0.4);
+  const c = ctx("#cCv"); c.clearRect(0, 0, 940, 1180);
+  const ga = R.ramp(t, gIn, gIn + 0.5);
+  const sel = W("cmd", "remove", -0.05);
+  const big = W("typo", "larger", -0.1), gone = W("typo", "removed", -0.1);
+  if (ga > 0) {
+    c.globalAlpha = ga;
+    c.font = "500 19px 'JB Mono', monospace"; c.fillStyle = "#8f9bb0"; c.fillText("S3 SERVERS · US-EAST-1", SG.x0, SG.y0 - 22);
+    for (let r = 0; r < SG.rows; r++) for (let cc = 0; cc < SG.cols; cc++) {
+      const x = SG.x0 + cc * (SG.s + SG.g), y = SG.y0 + r * (SG.s + SG.g);
+      const bill = inBill(cc, r);
+      const sweep = R.ramp(t, big + cc * 0.04, big + cc * 0.04 + 0.12);
+      const inB = inBig(cc, r) && sweep > 0;
+      const fall = inBig(cc, r) ? R.ramp(t, gone + (cc * 7 + r) * 0.011, gone + (cc * 7 + r) * 0.011 + 0.45, R.ease.in) : 0;
+      if (fall >= 1) { rrect(c, x + 2, y + 2, SG.s - 4, SG.s - 4, 10); c.strokeStyle = "rgba(255,77,94,.25)"; c.lineWidth = 2; c.setLineDash([5, 6]); c.stroke(); c.setLineDash([]); continue; }
+      c.save(); c.globalAlpha = ga * (1 - fall); c.translate(0, fall * 60);
+      rrect(c, x, y, SG.s, SG.s, 10);
+      let fill = "#0f1a2b", stroke = "#26354d";
+      if (inB) { fill = "#3a0f18"; stroke = "#ff4d5e"; }
+      else if (bill && t > sel) { fill = "#0b2a3a"; stroke = "#3fd2ff"; }
+      c.fillStyle = fill; c.fill(); c.lineWidth = 2.5; c.strokeStyle = stroke; c.stroke();
+      // two blinking LEDs
+      for (let l = 0; l < 2; l++) {
+        const on = R.rand(cc * 31 + r * 7 + l * 3 + Math.floor(t * 3 + R.rand(cc + r * 14) * 3)) > 0.35;
+        c.fillStyle = inB ? "#ff4d5e" : on ? "#3ddc84" : "#1f3a2c";
+        c.fillRect(x + 12 + l * 14, y + SG.s - 16, 8, 5);
+      }
+      c.fillStyle = inB ? "rgba(255,77,94,.5)" : "#24344c"; c.fillRect(x + 12, y + 14, SG.s - 24, 5); c.fillRect(x + 12, y + 24, SG.s - 30, 5);
+      c.restore();
+    }
+    // the selection outline: a small group first, then the larger set
+    const selP = R.ramp(t, sel, sel + 0.3);
+    if (selP > 0) {
+      const wB = R.lerp(2, 8, R.ramp(t, big, big + 0.35, EO)), hB = R.lerp(2, 7, R.ramp(t, big, big + 0.35, EO));
+      const bad = t > big;
+      c.globalAlpha = ga * selP * (1 - R.ramp(t, gone + 0.6, gone + 0.9));
+      c.setLineDash([12, 8]); c.lineDashOffset = -t * 40;
+      rrect(c, SG.x0 - 8, SG.y0 - 8, wB * (SG.s + SG.g) - SG.g + 16, hB * (SG.s + SG.g) - SG.g + 16, 16);
+      c.strokeStyle = bad ? "#ff4d5e" : "#3fd2ff"; c.lineWidth = 4; c.shadowColor = c.strokeStyle; c.shadowBlur = 14; c.stroke();
+      c.setLineDash([]); c.shadowBlur = 0;
+    }
+    c.globalAlpha = 1;
+  }
+  vis($("#cT1"), t, sel + 0.15, big, 0.3, 0.15, 10);
+  vis($("#cT2"), t, big + 0.2, 1e9, 0.3, 0.25, 10);
+  vis($("#cT4"), t, big + 0.4, 1e9, 0.3, 0.25, 6);
+} });
+
+// =============== 4 · index + placement: full restart ===============
+const OPS = ["GET", "LIST", "PUT", "DELETE"];
+{
+  let h = "";
+  OPS.forEach((o, k) => { h += `<div class="s6-chip" id="dC${k}_0"><span class="op">${o}</span><span class="mk"></span></div>`; });
+  $("#dChips").innerHTML = h;
+}
+R.scene("#sIndex", { from: "index", to: "down", update(t) {
+  const t0 = T("index");
+  vis($("#dCard"), t, t0, 1e9, 0.35);
+  const wi = W("index", "index", -0.15), wm = W("index", "map", -0.1), we = W("index", "every", -0.05);
+  const rs = W("index", "restarts", -0.1), cs = W("index", "can't", -0.1);
+  $("#dIdx").classList.toggle("hot", t > wi && t < rs);
+  $("#dIdx").classList.toggle("bad", t >= rs);
+  $("#dPlc").classList.toggle("bad", t >= rs + 0.2);
+  // the map: every object has a place
+  const c = ctx("#dMap"); c.clearRect(0, 0, 480, 210);
+  const mp = R.ramp(t, wm, wm + 0.5);
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 12; k++) {
+    const x = 20 + k * 40, y = 20 + r * 42;
+    const i = r * 12 + k;
+    const lit = R.ramp(t, we + R.rand(i + 5) * 0.5, we + R.rand(i + 5) * 0.5 + 0.2);
+    const dark = R.ramp(t, rs + R.rand(i + 9) * 0.4, rs + R.rand(i + 9) * 0.4 + 0.2);
+    c.globalAlpha = mp;
+    const col = dark > 0.5 ? "#3a1a22" : lit > 0.5 ? "#3fd2ff" : "#2a3a55";
+    dot(c, x, y, 7, col, lit > 0.5 && dark < 0.5 ? 10 : 0);
+    if (i % 7 === 3 && mp > 0 && dark < 0.5) { c.strokeStyle = "rgba(63,210,255,.35)"; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40 * ((i % 3) - 1), y + 42); c.stroke(); }
+  }
+  c.globalAlpha = 1;
+  $("#dOps").style.opacity = R.ramp(t, we, we + 0.3) * (1 - R.ramp(t, rs, rs + 0.2));
+  [["#dP1", 0], ["#dP2", 0.2]].forEach(([s, o]) => {
+    const el = $(s); el.style.opacity = R.ramp(t, rs + o, rs + o + 0.25);
+    el.querySelector("i").style.width = (4 + 30 * R.ramp(t, rs + o, rs + o + 3.5, LIN) + 2 * Math.sin(t * 5)) + "%";
+  });
+  pop($("#dRs"), t, rs + 0.3);
+  $("#dRs").style.left = "300px"; $("#dRs").style.top = "14px";
+  // requests: answered until the restart, then refused
+  pop($("#dApps"), t, t0 + 0.4); pop($("#dS3"), t, t0 + 0.5);
+  $("#dS3").classList.toggle("bad", t >= rs);
+  OPS.forEach((o, k) => {
+    for (let j = 0; j < 1; j++) {
+      const el = $(`#dC${k}_${j}`);
+      const y = 750 + k * 90;
+      const st = t0 + 0.6 + k * 0.38;
+      const loc = t - st;
+      if (loc < 0) { el.style.opacity = 0; continue; }
+      const cyc = loc % 2.0, born = st + Math.floor(loc / 2.0) * 2.0;
+      const arr = born + 0.8;
+      const fail = arr > rs + 0.2;
+      let x, col = "var(--cyan)", mk = "", op = 1;
+      if (cyc < 0.8) { x = R.lerp(200, 650, EIO(cyc / 0.8)); }
+      else if (!fail) { x = R.lerp(650, 200, EIO(R.clamp((cyc - 1.0) / 0.8))); col = "var(--green)"; mk = "✓"; op = cyc > 1.8 ? 1 - R.clamp((cyc - 1.8) / 0.3) : 1; }
+      else { const b = R.clamp((cyc - 0.8) / 0.5); x = 650 - 90 * EO(b) + (cyc < 1.0 ? Math.sin(t * 70) * 6 : 0); col = "var(--red)"; mk = "✕"; op = 1 - R.clamp((cyc - 1.4) / 0.4); }
+      el.style.left = x + "px"; el.style.top = y + "px"; el.style.background = col; el.style.opacity = op;
+      el.querySelector(".mk").textContent = mk;
+    }
+  });
+  pop($("#dNo"), t, cs);
+} });
+
+// =============== 5 · everything built on it goes down ===============
+const SVCN = ["S3 console", "EC2", "EBS", "Lambda"];
+{
+  $("#eRows").innerHTML = SVCN.map((s, i) => `<div style="display:flex;align-items:center;gap:16px;height:60px;font-size:26px;font-weight:650;color:#8f9bb0"><i style="width:18px;height:18px;border-radius:50%;background:#3a4558;display:inline-block"></i>${s}<span style="margin-left:auto;font-family:var(--mono);font-size:19px;letter-spacing:.1em;color:#5b6880">— —</span></div>`).join("");
+}
+R.scene("#sDown", { from: "down", to: "back", update(t) {
+  const t0 = T("down");
+  vis($("#eS3n"), t, t0, 1e9, 0.3);
+  $("#eS3n").style.boxShadow = `0 0 ${24 + 16 * Math.sin(t * 6)}px rgba(255,77,94,.45)`;
+  const dn = [W("down", "built", -0.1), W("down", "on", -0.05), W("down", "goes", -0.1), W("down", "down", -0.05)];
+  for (let i = 0; i < 4; i++) {
+    const el = $("#eS" + i);
+    vis(el, t, t0 + 0.05 + i * 0.07, 1e9, 0.3, 0.25, 16);
+    el.classList.toggle("bad", t > dn[i] + 0.25);
+    const L = $("#eL" + i);
+    setLink(L, t > dn[i] ? "#ff4d5e" : "#2a3a55");
+    L.style.opacity = R.ramp(t, t0 + 0.1, t0 + 0.4);
+  }
+  const c = ctx("#eCv"); c.clearRect(0, 0, 940, 1180);
+  for (let i = 0; i < 4; i++) {
+    if (t < dn[i]) continue;
+    const P = $("#eL" + i);
+    for (let k = 0; k < 2; k++) { const ph = ((t - dn[i]) * 0.9 + k * 0.5) % 1; const p = R.along(P, 1 - ph); dot(c, p.x, p.y, 7, "#ff4d5e", 12); }
+  }
+  const sp = W("down", "status", -0.25), cu = W("down", "can't", -0.1), dp = W("down", "depends", -0.15);
+  vis($("#ePg"), t, sp, 1e9, 0.35, 0.25, 50);
+  $("#ePg").classList.toggle("bad", t > cu);
+  $("#eLock").style.opacity = R.ramp(t, cu, cu + 0.25);
+  const L4 = $("#eL4"); L4.style.opacity = R.ramp(t, dp, dp + 0.2); setLink(L4, "#ff4d5e", 5);
+  L4.style.strokeDasharray = "14 10"; L4.style.strokeDashoffset = -t * 40;
+  vis($("#eWhy"), t, dp + 0.1, 1e9, 0.3, 0.25, 10);
+} });
+
+// =============== 6 · the timeline ===============
+R.scene("#sBack", { from: "back", to: "plaza", update(t) {
+  const t0 = T("back"), w154 = W("back", "1:54", 0);
+  const fillP = R.ramp(t, t0 + 0.15, w154, EIO);
+  const y = R.lerp(168, 808, fillP);
+  const F = $("#fFill"); F.setAttribute("y2", y);
+  for (let i = 0; i < 5; i++) {
+    const el = $("#fR" + i);
+    vis(el, t, t0 + i * 0.08, 1e9, 0.3, 0.25, 14);
+    const ry = 168 + i * 160;
+    const on = y >= ry - 2;
+    const fin = i === 4 && on;
+    el.querySelector(".tm").style.color = on ? (i === 0 ? "var(--red)" : fin ? "var(--green)" : "var(--ink)") : "";
+    el.querySelector(".lb").style.color = on ? "var(--ink)" : "";
+    el.querySelector(".lb i") && (el.querySelector(".lb i").style.color = on ? "#8f9bb0" : "");
+    const d = el.querySelector(".dt");
+    d.style.borderColor = on ? (i === 0 ? "var(--red)" : "var(--green)") : "";
+    d.style.background = on ? (i === 0 ? "var(--red)" : "var(--green)") : "";
+    d.style.boxShadow = fin ? `0 0 ${16 + 10 * Math.sin(t * 6)}px var(--green)` : "";
+  }
+  vis($("#fCard"), t, W("back", "about", -0.3), 1e9, 0.3);
+  const a = W("back", "about", -0.05), b = W("back", "minutes", 0.2);
+  const m = Math.round(257 * R.ramp(t, a, b, EO));
+  $("#fDur").textContent = t < a ? "" : `≈ ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+} });
+
+// =============== 7 · the toll plaza ===============
+const PZ = { lanes: 4, lw: 235, A: 0.85, D: 0.8, stopY: 196, carH: 104, carW: 74, P0: 1.9, dP: 0.14 };
+const CAR_COL = ["#3fd2ff", "#a98bff", "#ffb020", "#2fe0c0", "#c8d3e3", "#ff8a95"];
+function carY(t, s, tc, q) {
+  // q: queue rank if stuck at a closed barrier, else -1
+  const ap = R.ramp(t, s, s + PZ.A, EO);
+  const yA = R.lerp(-140, PZ.stopY, ap);
+  if (q >= 0) return Math.min(yA, PZ.stopY - q * 140);
+  const dp = R.ramp(t, s + PZ.A + PZ.D, s + PZ.A + PZ.D + 1.0, R.ease.in);
+  return t < s + PZ.A + PZ.D ? yA : R.lerp(PZ.stopY, 720, dp);
+}
+function drawPlaza(c, t, tc, latA, latB, thrA, thrB) {
+  c.clearRect(0, 0, 940, 620);
+  rrect(c, 0, 0, 940, 620, 26); c.fillStyle = "#080d17"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#1b2638"; c.stroke();
+  c.save(); rrect(c, 0, 0, 940, 620, 26); c.clip();
+  // lane lines
+  c.strokeStyle = "#26354d"; c.lineWidth = 4; c.setLineDash([26, 22]); c.lineDashOffset = 0;
+  for (let i = 1; i < PZ.lanes; i++) { c.beginPath(); c.moveTo(i * PZ.lw, 0); c.lineTo(i * PZ.lw, 270); c.moveTo(i * PZ.lw, 380); c.lineTo(i * PZ.lw, 620); c.stroke(); }
+  c.setLineDash([]);
+  c.font = "600 18px 'JB Mono', monospace"; c.fillStyle = "#5b6880"; c.fillText("TOLL BOOTHS", 718, 404);
+  const closed = t > tc;
+  let passed = 0;
+  for (let L = 0; L < PZ.lanes; L++) {
+    const P = PZ.P0 + PZ.dP * L, off = L * 0.41;
+    const cx = L * PZ.lw + PZ.lw / 2;
+    const k0 = Math.floor((t - 3.2 - off) / P), k1 = Math.floor((t - off) / P);
+    const kStuck = Math.ceil((tc - PZ.A - PZ.D - off) / P + 1e-6);
+    for (let k = k0; k <= k1; k++) {
+      const s = off + k * P;
+      const stuck = closed && s + PZ.A + PZ.D > tc;
+      const y = carY(t, s, tc, stuck ? k - kStuck : -1);
+      if (y > 640 || y < -150) continue;
+      const col = CAR_COL[Math.floor(R.rand(k * 5 + L * 17 + 100) * CAR_COL.length)];
+      rrect(c, cx - PZ.carW / 2, y, PZ.carW, PZ.carH, 16); c.fillStyle = "#121c2e"; c.fill(); c.lineWidth = 3; c.strokeStyle = col; c.stroke();
+      rrect(c, cx - PZ.carW / 2 + 10, y + PZ.carH - 34, PZ.carW - 20, 18, 6); c.fillStyle = col; c.globalAlpha = 0.45; c.fill(); c.globalAlpha = 1;
+      // latency: one car at the booth in lane 1, with a wait ring
+      if (L === 1 && t > latA && t < latB && t > s + PZ.A - 0.05 && t < s + PZ.A + PZ.D + 0.05 && !stuck && t < tc) {
+        const wp = R.clamp((t - s - PZ.A) / PZ.D);
+        c.beginPath(); c.arc(cx, y + PZ.carH / 2, 70, -Math.PI / 2, -Math.PI / 2 + wp * Math.PI * 2);
+        c.strokeStyle = "#3fd2ff"; c.lineWidth = 6; c.shadowColor = "#3fd2ff"; c.shadowBlur = 14; c.stroke(); c.shadowBlur = 0;
+      }
+      if (t > s + PZ.A + PZ.D + 0.55 && !stuck) passed++;
+    }
+    // booth + barrier arm (raised while open, down when closed)
+    const bx = L * PZ.lw + 6;
+    rrect(c, bx, 282, 46, 100, 10); c.fillStyle = "#16243c"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#2c3d58"; c.stroke();
+    c.fillStyle = closed ? "#ff4d5e" : "#3fd2ff"; c.fillRect(bx, 282, 46, 8);
+    rrect(c, bx + 10, 304, 26, 22, 4); c.fillStyle = "rgba(63,210,255,.25)"; c.fill();
+    const cp = closed ? R.ramp(t, tc, tc + 0.3, EO) : 0;
+    c.save(); c.translate(bx + 46, 340); c.rotate(-Math.PI / 2 * (1 - cp) * 0.92);
+    for (let s = 0; s < 6; s++) { c.fillStyle = s % 2 ? (closed ? "#ff4d5e" : "#3a4d6a") : "#d9e2ee"; c.fillRect(s * 30, -5, 30, 10); }
+    c.restore();
+    // latency: mark the booth where one car waits
+    if (L === 1 && t > latA && t < latB) {
+      c.setLineDash([10, 8]); c.lineDashOffset = -t * 20; rrect(c, L * PZ.lw + 60, 180, 160, 150, 18); c.strokeStyle = "rgba(63,210,255,.8)"; c.lineWidth = 3; c.stroke(); c.setLineDash([]);
+      c.font = "700 20px 'JB Mono', monospace"; c.fillStyle = "#3fd2ff"; c.fillText("WAIT", L * PZ.lw + 116, 172);
+    }
+  }
+  // throughput: the exit line counts cars through
+  if (t > thrA) {
+    const a = R.ramp(t, thrA, thrA + 0.3) * (t < thrB ? 1 : 0.35);
+    c.globalAlpha = a; c.strokeStyle = "#a98bff"; c.lineWidth = 4; c.setLineDash([14, 10]); c.lineDashOffset = -t * 30;
+    c.beginPath(); c.moveTo(0, 520); c.lineTo(940, 520); c.stroke(); c.setLineDash([]);
+    c.font = "600 20px 'JB Mono', monospace"; c.fillStyle = "#a98bff"; c.fillText("EXIT · COUNT EVERY CAR", 18, 552); c.globalAlpha = 1;
+  }
+  if (closed) {
+    const a = R.ramp(t, tc + 0.2, tc + 0.5);
+    c.globalAlpha = a; rrect(c, 330, 424, 280, 64, 16); c.fillStyle = "rgba(60,8,16,.92)"; c.fill(); c.strokeStyle = "#ff4d5e"; c.lineWidth = 3; c.stroke();
+    c.font = "700 32px 'JB Mono', monospace"; c.fillStyle = "#ff4d5e"; c.textAlign = "center"; c.fillText("CLOSED", 470, 468); c.textAlign = "left"; c.globalAlpha = 1;
+  }
+  c.restore();
+  return passed;
+}
+R.scene("#sPlaza", { from: "plaza", to: "nines", update(t) {
+  const t0 = T("plaza");
+  const cv = $("#gCv"); cv.style.opacity = R.ramp(t, t0, t0 + 0.4);
+  const latA = W("plaza", "latency", -0.1), thrA = W("plaza", "throughput", -0.1), avA = W("plaza", "availability", -0.1);
+  const tc = W("plaza", "open", -0.05);
+  // the plaza runs on its own clock so cars are already flowing when it appears
+  const pt = t - t0 + 3.2;
+  drawPlaza(ctx("#gCv"), pt, tc - t0 + 3.2, latA - t0 + 3.2, thrA - t0 + 3.2, thrA - t0 + 3.2, avA - t0 + 3.2);
+  pop($("#gAn"), t, t0 + 0.2);
+  [[$("#gC0"), latA], [$("#gC1"), thrA], [$("#gC2"), avA]].forEach(([el, a], i) => {
+    vis(el, t, a, 1e9, 0.3, 0.25, 30);
+  });
+  $("#gC0").classList.toggle("hot", t > latA && t < thrA);
+  $("#gC1").style.borderColor = t > thrA && t < avA ? "rgba(169,139,255,.8)" : "";
+  $("#gC1").style.boxShadow = t > thrA && t < avA ? "0 0 40px rgba(169,139,255,.25)" : "";
+  $("#gC2").classList.toggle("good", t > avA && t < tc);
+  $("#gC2").classList.toggle("bad", t >= tc);
+  // latency: a wait bar that fills and resets
+  const c0 = ctx("#gV0"); c0.clearRect(0, 0, 248, 60);
+  if (t > latA) { const ph = ((t - latA) * 1.4) % 1; rrect(c0, 0, 20, 248, 20, 10); c0.fillStyle = "#1a2435"; c0.fill(); rrect(c0, 0, 20, 248 * ph, 20, 10); c0.fillStyle = "#3fd2ff"; c0.fill(); }
+  // throughput: one tally dot per car through the exit (a picture, not a count)
+  const c1 = ctx("#gV1"); c1.clearRect(0, 0, 248, 60);
+  if (t > thrA) { const n = Math.min(30, carsThrough(thrA - t0 + 3.2, Math.min(pt, tc - t0 + 3.2 + 0.55))); for (let k = 0; k < n; k++) dot(c1, 10 + (k % 15) * 16.5, 18 + Math.floor(k / 15) * 24, 6, "#a98bff", 6); }
+  const sw = $("#gSw");
+  sw.textContent = t >= tc ? "CLOSED" : "OPEN";
+  sw.style.color = t >= tc ? "var(--red)" : "var(--green)";
+  vis($("#gLine"), t, tc + 0.35, 1e9, 0.4);
+} });
+// cars through the exit between two plaza times (all lanes), so the tally starts at zero on the word
+function carsThrough(pa, pb) {
+  if (pb <= pa) return 0;
+  let n = 0;
+  for (let L = 0; L < PZ.lanes; L++) { const P = PZ.P0 + PZ.dP * L, off = L * 0.41, d = off + PZ.A + PZ.D + 0.55; n += Math.floor((pb - d) / P) - Math.floor((pa - d) / P); }
+  return n;
+}
+
+// =============== 8 · the nines, and that morning ===============
+{
+  let h = "";
+  for (let i = 0; i < 6; i++) h += `<div class="s6-mo" id="hMo${i}" style="left:${i * 160}px;top:745px"><div class="f"></div><b>MONTH ${i + 1}</b><em>43 min</em></div>`;
+  $("#hMos").innerHTML = h;
+}
+R.scene("#sNines", { from: "nines", to: "mult", update(t) {
+  const t0 = T("nines");
+  for (let i = 0; i < 4; i++) slideIn($("#hR" + i), t, t0 + 0.05 + i * 0.12, 80, 0.35);
+  vis($("#hTab"), t, t0, 1e9, 0.3);
+  const n3 = W("nines", "nines", -0.15);
+  $("#hR1").classList.toggle("on", t > n3);
+  const m43 = W("nines", "43", -0.1);
+  const mp = R.ramp(t, m43, m43 + 0.3, R.ease.back);
+  $("#hM").style.transform = `scale(${t > m43 ? 1 + 0.25 * (1 - Math.abs(2 * R.clamp((t - m43) / 0.5) - 1)) : 1})`;
+  $("#hM").style.display = "inline-block"; $("#hM").style.transformOrigin = "0 50%";
+  $("#hM").style.color = t > m43 ? "var(--green)" : "";
+  const six = T("six"), dimP = R.ramp(t, six - 0.1, six + 0.3);
+  [0, 2, 3].forEach((i) => ($("#hR" + i).style.opacity = Math.min(parseFloat($("#hR" + i).style.opacity), 1 - 0.65 * dimP)));
+  vis($("#hK2"), t, m43 + 0.1, 1e9, 0.3, 0.25, 10);
+  $("#hK2").textContent = t < six - 0.1 ? "One month's budget at 99.9%" : "That morning vs a 99.9% budget";
+  const bu = W("six", "use", -0.1), sx = W("six", "six", -0.05);
+  for (let i = 0; i < 6; i++) {
+    const el = $("#hMo" + i);
+    vis(el, t, i === 0 ? m43 + 0.1 : six + i * 0.06, 1e9, 0.3, 0.25, 20);
+    if (i === 0) { el.style.borderColor = t < bu ? "rgba(61,220,132,.85)" : ""; el.style.boxShadow = t < bu ? "0 0 26px rgba(61,220,132,.3)" : ""; }
+    const f = R.ramp(t, bu + i * 0.2, bu + i * 0.2 + 0.22, LIN);
+    el.querySelector(".f").style.width = (100 * f * (i === 5 ? 0.98 : 1)) + "%";
+    if (f > 0.02 || i > 0) el.style.borderColor = f > 0.98 ? "rgba(255,77,94,.85)" : "";
+    el.querySelector("em").style.color = f > 0.98 ? "#ffd0d5" : "";
+  }
+  vis($("#hBurn"), t, bu, 1e9, 0.3, 0.25, 8);
+  const rp = R.ramp(t, sx, sx + 0.35, R.ease.back);
+  $("#hRes").style.opacity = R.clamp(rp * 1.5); $("#hRes").style.transform = `scale(${0.85 + 0.15 * rp})`; $("#hRes").style.transformOrigin = "0 50%";
+  vis($("#hIf"), t, sx + 0.25, 1e9, 0.35, 0.25, 8);
+} });
+
+// =============== 9 · dependencies multiply ===============
+R.scene("#sMult", { from: "mult", to: "guard", update(t) {
+  const t0 = T("mult");
+  pop($("#iApp"), t, t0 + 0.05);
+  const sp = $("#iSp"); sp.style.opacity = R.ramp(t, t0 + 0.3, t0 + 0.6);
+  const ws = [W("mult", "three", -0.15), W("mult", "of", 0), W("mult", "99.9%", -0.1)];
+  const deps = [ws[0], ws[0] + 0.35, ws[0] + 0.7];
+  for (let i = 0; i < 3; i++) {
+    slideIn($("#iD" + i), t, deps[i], 90, 0.35);
+    $("#iB" + i).style.opacity = R.ramp(t, deps[i], deps[i] + 0.3);
+    vis($("#iM" + i), t, deps[i] + 0.15, 1e9, 0.3, 0.25, 12);
+  }
+  const am = W("mult", "at", -0.15), r = W("mult", "99.7%", -0.15);
+  $("#iRule").style.opacity = R.ramp(t, am, am + 0.25);
+  $("#iRule").style.transform = `scaleX(${R.ramp(t, am, am + 0.3, EO)})`; $("#iRule").style.transformOrigin = "100% 50%";
+  pop($("#iM3"), t, am + 0.2);
+  vis($("#iRes"), t, r - 0.1, 1e9, 0.35);
+  // a request walks the spine and visits each dependency
+  const c = ctx("#iCv"); c.clearRect(0, 0, 940, 1180);
+  if (t > deps[0]) {
+    const n = t > deps[2] ? 3 : t > deps[1] ? 2 : 1;
+    for (let k = 0; k < 2; k++) {
+      const ph = ((t - deps[0]) * 0.55 + k * 0.5) % 1;
+      const yEnd = 360 + (n - 1) * 200;
+      const y = R.lerp(190, yEnd, ph);
+      dot(c, 60, y, 8, "#3fd2ff", 12);
+    }
+    for (let i = 0; i < n; i++) { const pp = ((t - deps[i]) * 1.2) % 1; dot(c, R.lerp(60, 100, pp), 360 + i * 200, 6, "#3ddc84", 10); }
+  }
+  ["#iD0", "#iD1", "#iD2"].forEach((s, i) => $(s).classList.toggle("hot", t > deps[i] && t < am));
+  $("#iRes").style.boxShadow = t > r ? `0 0 ${30 + 16 * Math.sin(t * 5)}px rgba(255,176,32,.3)` : "";
+} });
+
+// =============== 10 · how AWS changed it ===============
+R.scene("#sFix", { from: "guard", to: "cost", update(t) {
+  const t0 = T("guard");
+  vis($("#jA"), t, t0, 1e9, 0.35);
+  $("#jA").classList.toggle("good", t < T("cells", "start", -0.1));
+  const ta = W("guard", "tool", -0.05), ts = W("guard", "stops", 0), tm = W("guard", "minimum", -0.1);
+  const N = 30, MIN = 12;
+  const removed = t < ta ? 0 : Math.min(N - MIN, Math.floor((t - ta) / ((ts - ta) / (N - MIN))));
+  const c = ctx("#jCap"); c.clearRect(0, 0, 872, 130);
+  const sw = 872 / N;
+  for (let i = 0; i < N; i++) {
+    const gone = i >= N - removed;
+    const last = i === N - removed && removed > 0;
+    rrect(c, i * sw + 2, 20, sw - 6, 70, 6);
+    if (gone) { c.strokeStyle = "rgba(125,138,160,.35)"; c.lineWidth = 2; c.setLineDash([4, 5]); c.stroke(); c.setLineDash([]); }
+    else { c.fillStyle = i < MIN ? "#1f8a55" : "#3ddc84"; c.fill(); }
+  }
+  // the floor
+  const fx = MIN * sw - 2;
+  c.strokeStyle = "#ffb020"; c.lineWidth = 4; c.beginPath(); c.moveTo(fx, 6); c.lineTo(fx, 104); c.stroke();
+  c.font = "600 18px 'JB Mono', monospace"; c.fillStyle = "#ffb020"; c.fillText("MINIMUM REQUIRED", fx + 10, 122);
+  // the removal cursor, slow
+  if (t > ta && removed < N - MIN) {
+    const x = (N - removed) * sw;
+    c.fillStyle = "rgba(255,176,32,.9)"; c.beginPath(); c.moveTo(x - 6, 0); c.lineTo(x + 6, 0); c.lineTo(x, 12); c.fill();
+  }
+  const refused = t > tm;
+  pop($("#jNo"), t, tm);
+  if (refused) { const sh = t < tm + 0.3 ? Math.sin(t * 70) * 5 : 0; c.save(); c.translate(sh, 0); rrect(c, (MIN - 1) * sw + 2, 20, sw - 6, 70, 6); c.strokeStyle = "#ff4d5e"; c.lineWidth = 4; c.stroke(); c.restore(); }
+  // cells
+  const tc = T("cells"), sp = W("cells", "splitting", -0.1), fl = W("cells", "failure", -0.1), st = W("cells", "hits", -0.1);
+  vis($("#jB"), t, t0 + 0.12, 1e9, 0.35);
+  $("#jB").style.opacity = parseFloat($("#jB").style.opacity) * (0.38 + 0.62 * R.ramp(t, tc - 0.1, tc + 0.2));
+  $("#jB").classList.toggle("good", t > tc - 0.1 && t < st);
+  const c2 = ctx("#jCell"); c2.clearRect(0, 0, 872, 230);
+  const split = R.ramp(t, sp, sp + 0.6, EIO);
+  const COLS = 6, ROWS = 2, gap = 18 * split;
+  const cw = (872 - gap * (COLS - 1)) / COLS, ch = (220 - gap * (ROWS - 1)) / ROWS;
+  const bad = { c: 3, r: 1 };
+  for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) {
+    const x = k * (cw + gap), y = r * (ch + gap);
+    const isBad = t > fl && k === bad.c && r === bad.r;
+    rrect(c2, x, y, cw, ch, split > 0.05 ? 14 : 6);
+    c2.fillStyle = isBad ? "rgba(255,77,94,.25)" : split > 0.5 ? "rgba(61,220,132,.12)" : "#0f1a2b"; c2.fill();
+    c2.lineWidth = split > 0.05 ? 3 : 0;
+    c2.strokeStyle = isBad ? "#ff4d5e" : "rgba(61,220,132,.7)";
+    if (split > 0.05) c2.stroke();
+    if (isBad) {
+      const pr = ((t - fl) * 1.2) % 1;
+      c2.globalAlpha = 1 - pr; c2.beginPath(); c2.arc(x + cw / 2, y + ch / 2, 20 + pr * 60, 0, 7); c2.strokeStyle = "#ff4d5e"; c2.lineWidth = 3; c2.stroke(); c2.globalAlpha = 1;
+      c2.font = "700 24px 'JB Mono', monospace"; c2.fillStyle = "#ff4d5e"; c2.textAlign = "center"; c2.fillText("✕", x + cw / 2, y + ch / 2 + 9); c2.textAlign = "left";
+    } else if (split > 0.5) {
+      for (let d = 0; d < 3; d++) { const ph = ((t * 0.9 + d / 3 + R.rand(k + r * 9) ) % 1); dot(c2, x + 16 + ph * (cw - 32), y + ch / 2 + (d - 1) * 16, 4, "#3ddc84", 6); }
+    }
+  }
+  if (split < 0.5) {
+    rrect(c2, 0, 0, 872, 220, 14); c2.lineWidth = 3; c2.strokeStyle = "#3fd2ff"; c2.globalAlpha = 1 - split * 2; c2.stroke();
+    c2.font = "800 52px Inter, sans-serif"; c2.fillStyle = "#eef3fa"; c2.textAlign = "center"; c2.fillText("Index", 436, 128); c2.textAlign = "left"; c2.globalAlpha = 1;
+  }
+  vis($("#jBl"), t, fl + 0.2, 1e9, 0.3, 0.25, 8);
+  // status page across regions
+  vis($("#jC"), t, t0 + 0.24, 1e9, 0.35);
+  $("#jC").style.opacity = parseFloat($("#jC").style.opacity) * (0.38 + 0.62 * R.ramp(t, st, st + 0.3));
+  $("#jC").classList.toggle("good", t > st);
+  const c3 = ctx("#jReg"); c3.clearRect(0, 0, 300, 140);
+  if (t > st) {
+    const pts = [[50, 70], [150, 30], [250, 80]];
+    c3.strokeStyle = "rgba(61,220,132,.45)"; c3.lineWidth = 3; c3.beginPath(); c3.moveTo(...pts[0]); c3.lineTo(...pts[1]); c3.lineTo(...pts[2]); c3.lineTo(...pts[0]); c3.stroke();
+    pts.forEach(([x, y], i) => { dot(c3, x, y, 14 + 3 * Math.sin(t * 4 + i * 2), "#3ddc84", 14); });
+    c3.font = "600 16px 'JB Mono', monospace"; c3.fillStyle = "#8f9bb0"; c3.fillText("REGION", 18, 118); c3.fillText("REGION", 118, 72 - 50 + 92); c3.fillText("REGION", 218, 128);
+  }
+} });
+
+// =============== 11 · the cost ===============
+R.scene("#sCost", { from: "cost", to: "intv", update(t) {
+  const a1 = W("cost", "routine", -0.25), a2 = W("cost", "slows", -0.1), a3 = W("cost", "purpose", -0.1);
+  slideIn($("#kR1"), t, T("cost", "start", 0), 120, 0.35); $("#kR1").classList.toggle("amber", t > a1);
+  $("#kR1").querySelector(".ri").style.transform = t > a1 ? `rotate(${(t * 90) % 180}deg)` : "";
+  slideIn($("#kR2"), t, a2, 120, 0.35);
+  vis($("#kQ"), t, a3, 1e9, 0.35);
+} });
+
+// =============== 12 · in your interview ===============
+R.scene("#sIntv", { from: "intv", to: "turn", update(t) {
+  const ws = [W("intv", "turn", -0.1), W("intv", "multiply", -0.1), W("intv", "ask", -0.1)];
+  ["#lR1", "#lR2", "#lR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.12), T("intv", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s6-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+} });
+
+// =============== 13 · your turn ===============
+R.scene("#sTurn", { from: "turn", update(t) {
+  const t0 = T("turn");
+  vis($("#mQ2"), t, W("turn", "what's", -0.1), 1e9, 0.3, 0.2, 14);
+  pop($("#mS"), t, t0 + 0.3);
+  pop($("#mA"), t, W("turn", "two", -0.1)); pop($("#mB"), t, W("turn", "others", -0.1));
+  $("#mL0").style.opacity = R.ramp(t, W("turn", "two", 0), W("turn", "two", 0.3));
+  $("#mL1").style.opacity = R.ramp(t, W("turn", "others", 0), W("turn", "others", 0.3));
+  const c = ctx("#mCv"); c.clearRect(0, 0, 940, 1180);
+  const fl = W("turn", "others", 0.2);
+  if (t > fl) {
+    ["#mL0", "#mL1"].forEach((s, i) => { for (let k = 0; k < 2; k++) { const ph = ((t - fl) * 0.9 + k * 0.5 + i * 0.25) % 1; const p = R.along($(s), ph); dot(c, p.x, p.y, 7, "#3fd2ff", 12); } });
+  }
+  const qa = W("turn", "what's", 0.1);
+  const q = $("#mQ");
+  q.style.opacity = R.ramp(t, qa, qa + 0.3);
+  q.style.textShadow = `0 0 ${20 + 18 * Math.sin(t * 4)}px rgba(255,176,32,.45)`;
+  pop($("#mCm"), t, W("turn", "tell", -0.1));
+  vis($("#mNext"), t, W("turn", "tell", 0.3), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S1E06",
+  asof: "28 Feb 2017",
+  source: 'AWS, "Summary of the Amazon S3 Service Disruption in the Northern Virginia (US-EAST-1) Region", event of 28 Feb 2017.',
+  poster: T("six", "end", 0.1),
+  moods: [[["hook", "stop"], "problem"], ["ask", "amber"], ["you", "neutral"], ["slip", "amber"], ["cmd", "neutral"],
+          [["typo", "wrong"], "problem"], ["plaza", "fix"], ["six", "amber"], ["guard", "fix"], ["cost", "amber"],
+          ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

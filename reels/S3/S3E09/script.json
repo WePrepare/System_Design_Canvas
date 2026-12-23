@@ -1,0 +1,24 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.6,
+  "lines": [
+    {"id": "hook1", "text": "You open a pull request. A comment your teammate deleted is still there.", "pause": 0.3},
+    {"id": "hook2", "text": "You refresh, and it's gone. Refresh again: it's back.", "pause": 0.45},
+    {"id": "ask", "text": "The interviewer asks: design the database for a site like GitHub.", "pause": 0.25},
+    {"id": "you", "text": "You say: one big server, for every read and write.", "pause": 0.3},
+    {"id": "brk", "text": "But reads crowd out the writes. And if that box dies, everything stops.", "pause": 0.45},
+    {"id": "stat", "text": "GitHub, 2018: MySQL clusters of up to nearly five terabytes, each with up to dozens of read replicas.",
+     "say": "GitHub, twenty eighteen: My S Q L clusters of up to nearly five terabytes, each with up to dozens of read replicas.", "pause": 0.5},
+    {"id": "name", "text": "This is replication. One primary takes every write, and logs it.", "pause": 0.2},
+    {"id": "copy", "text": "Replicas copy that log, usually a little behind, and serve the reads.", "pause": 0.3},
+    {"id": "gh", "text": "GitHub sent writes to each cluster's primary, and most reads to a subset of replicas.", "pause": 0.4},
+    {"id": "lag", "text": "The catch is lag. In one 2018 incident, dozens of replicas fell hours behind.",
+     "say": "The catch is lag. In one twenty eighteen incident, dozens of replicas fell hours behind.", "pause": 0.25},
+    {"id": "stale", "text": "Each request had a good chance of hitting one. Users saw inconsistent data, like your ghost comment.", "pause": 0.4},
+    {"id": "catch", "text": "Catching up was slower than predicted, until they added replicas to cut each one's load.", "pause": 0.45},
+    {"id": "cost", "text": "The cost? Copies can disagree. 954 writes on one busy cluster never reached the other coast.",
+     "say": "The cost? Copies can disagree. Nine hundred and fifty-four writes on one busy cluster never reached the other coast.", "pause": 0.3},
+    {"id": "backup", "text": "And a replica isn't a backup. GitHub kept separate backups, every four hours.", "pause": 0.45},
+    {"id": "intv", "text": "In your interview: writes to the primary, reads to replicas. Say what lag means, and read your own writes from the primary.", "pause": 0.4},
+    {"id": "turn", "text": "Your turn. Replicas spread the reads, but every write still hits one primary. When writes are the bottleneck, then what? Tell me in the comments."}
+  ]
+}

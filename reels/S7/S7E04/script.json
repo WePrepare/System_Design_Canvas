@@ -1,0 +1,27 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 2.2,
+  "lines": [
+    {"id": "hook", "text": "The interviewer asks: design Uber.", "pause": 0.3},
+    {"id": "slice", "text": "Too big for 45 minutes. Take the core loop: find a driver, agree a trip, bill once.",
+     "say": "Too big for forty-five minutes. Take the core loop: find a driver, agree a trip, bill once.", "pause": 0.3},
+    {"id": "clar", "text": "Clarify: many cities, surge pricing, and never a driver on two trips.", "pause": 0.25},
+    {"id": "est", "text": "Estimate: ask for drivers, and seconds between updates. Divide: location writes a second.", "pause": 0.2},
+    {"id": "est2", "text": "Two kinds of data: high-volume, short-lived locations, and low-volume, permanent trips.", "pause": 0.3},
+    {"id": "d1", "text": "Design. Drivers stream locations into cells, held in memory. Uber's H3 makes them hexagons.",
+     "say": "Design. Drivers stream locations into cells, held in memory. Uber's H three makes them hexagons.", "pause": 0.25},
+    {"id": "d2", "text": "A rider requests: search their cell and neighbours, rank drivers, offer the trip.", "pause": 0.2},
+    {"id": "d3", "text": "Surge? Count supply and demand per hexagon.", "pause": 0.25},
+    {"id": "d4", "text": "Trips: a durable store, sharded by trip ID. Finishing a trip fires the bill.",
+     "say": "Trips: a durable store, sharded by trip I D. Finishing a trip fires the bill.", "pause": 0.3},
+    {"id": "scale", "text": "Scale: shard locations by region. A concert ends? Split that hot cell finer.", "pause": 0.2},
+    {"id": "limit", "text": "Uber's old stack handled only 20 online drivers or couriers per core.",
+     "say": "Uber's old stack handled only twenty online drivers or couriers per core.", "pause": 0.3},
+    {"id": "fail", "text": "Failures. Expect this one: a driver accepts two trips at once.", "pause": 0.25},
+    {"id": "fail2", "text": "Failed sagas could leave states needing manual fixes. So Uber moved fulfillment to Cloud Spanner.", "pause": 0.25},
+    {"id": "bill", "text": "Billing: an idempotency key, so a retry never charges twice.", "pause": 0.3},
+    {"id": "trade", "text": "Trade-offs: strong consistency costs latency. Trip history can lag. Locations can be lossy; trips can't.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview: say early what needs strong consistency, and what doesn't.", "pause": 0.3},
+    {"id": "turn", "text": "Your turn: the rider cancels as the driver accepts. Which wins? Tell me in the comments.", "pause": 0.35},
+    {"id": "end", "text": "That's the series."}
+  ]
+}

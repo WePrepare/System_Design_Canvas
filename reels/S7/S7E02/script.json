@@ -1,0 +1,20 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "The interviewer asks: design a messaging app like WhatsApp.", "pause": 0.25},
+    {"id": "plan", "text": "Here's a full answer, phase by phase, on the clock.", "pause": 0.25},
+    {"id": "clar", "text": "Clarify: one-to-one chats, groups, offline delivery, receipts, media, and order.", "pause": 0.25},
+    {"id": "est1", "text": "Estimate, with WhatsApp's 2014 numbers: nineteen billion messages in a day, forty billion out.", "say": "Estimate, with WhatsApp's twenty fourteen numbers: nineteen billion messages in a day, forty billion out.", "pause": 0.25},
+    {"id": "est2", "text": "On average, about two hundred twenty thousand a second in, four hundred sixty thousand out.", "pause": 0.25},
+    {"id": "conn", "text": "Connections size the chat servers: a hundred and forty-seven million, open at once.", "pause": 0.25},
+    {"id": "dsgn", "text": "Design: each phone holds a persistent connection to a chat server. A session map tracks which.", "pause": 0.25},
+    {"id": "send", "text": "Recipient online? Forward the message. Offline? Store it, and send a push.", "pause": 0.25},
+    {"id": "rest", "text": "Then groups, media, and a message ID for order and duplicates.", "pause": 0.25},
+    {"id": "scale", "text": "Scale: ten times the traffic. At about a million connections each, that's around fifteen hundred chat servers.", "pause": 0.25},
+    {"id": "bott", "text": "The bottleneck WhatsApp named: writing to offline mailboxes. Most messages are picked up quickly, so a write-back cache can absorb overloads.", "pause": 0.25},
+    {"id": "fail", "text": "Failures: a chat server dies. Its users reconnect elsewhere and resend with the same ID, so nothing doubles.", "pause": 0.25},
+    {"id": "trade", "text": "Say the trade-off out loud: millions of connections make servers stateful, and failures cause reconnection storms.", "pause": 0.25},
+    {"id": "intv", "text": "In your interview: connections size the chat tier. A session map routes. Offline storage and push catch absent users.", "pause": 0.25},
+    {"id": "turn", "text": "Your turn: one message, a group of a few hundred, most of them offline. What gets stored, and where? Tell me in the comments."}
+  ]
+}

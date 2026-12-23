@@ -1,0 +1,901 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S3E06 · One front door for a thousand devices</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s36-a { position: absolute; }
+  canvas.s36-a { display: block; }
+  .s36-ic { display: block; flex: none; }
+  .s36-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s36-red { color: var(--red); } .tag.s36-green { color: var(--green); } .tag.s36-amber { color: var(--amber); }
+  .tag.s36-dim { color: #7d8aa0; } .tag.s36-cyan { color: var(--cyan); } .tag.s36-violet { color: var(--violet); }
+  .tag.s36-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s36-bg { background: rgba(4,7,13,.92); }
+  .s36-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .s36-big { font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+
+  /* boxes, chips, dots */
+  .s36-nd { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px;
+    background: #0d1626; border: 2px solid #26354d; border-radius: 22px; font-size: 29px; font-weight: 750; line-height: 1.1; }
+  .s36-nd small { display: block; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: var(--dim); font-weight: 500; }
+  .s36-nd .s36-ic { width: 44px; height: 44px; color: #8fa3c0; }
+  .s36-nd.row { flex-direction: row; justify-content: flex-start; gap: 16px; padding: 0 18px; text-align: left; }
+  .s36-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+  .s36-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s36-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+  .s36-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); }
+  .s36-nd.vio { border-color: var(--violet); box-shadow: 0 0 26px rgba(169,139,255,.3); }
+  .s36-nd.ghost { opacity: .25; }
+  svg.s36-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s36-links path, svg.s36-links line { stroke: #2a3a55; stroke-width: 4; fill: none; stroke-linecap: round; }
+  .s36-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 14px var(--cyan); opacity: 0; }
+  .s36-dot.red { background: var(--red); box-shadow: 0 0 14px var(--red); }
+  .s36-dot.amber { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+  .s36-dot.green { background: var(--green); box-shadow: 0 0 14px var(--green); }
+  .s36-dot.violet { background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+  .s36-dot.dim { background: #5d7896; box-shadow: none; }
+  .s36-dot.hero { width: 34px; height: 34px; margin: -17px 0 0 -17px; background: #fff; box-shadow: 0 0 0 6px rgba(63,210,255,.35), 0 0 26px var(--cyan); }
+  .s36-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.95), rgba(10,17,30,.95)); border: 2px solid var(--line); border-radius: 28px; }
+  .s36-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s36-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s36-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s36-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s36-card.vio { border-color: rgba(169,139,255,.8); box-shadow: 0 0 36px rgba(169,139,255,.2); }
+  .s36-sw { position: relative; display: inline-block; }
+  .s36-strike { position: absolute; left: -6px; top: 52%; height: 6px; width: 0; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .s36-chip { position: absolute; font-family: var(--mono); font-size: 18px; letter-spacing: .06em; font-weight: 600; padding: 7px 12px; border-radius: 10px;
+    background: #0b1424; border: 2px solid #2a3a55; color: #c6cfdc; white-space: nowrap; text-transform: uppercase; }
+  .s36-chip.c { border-color: var(--cyan); color: var(--cyan); } .s36-chip.v { border-color: var(--violet); color: var(--violet); }
+  .s36-chip.g { border-color: var(--green); color: var(--green); } .s36-chip.r { border-color: var(--red); color: var(--red); }
+  .s36-chip.am { border-color: var(--amber); color: var(--amber); }
+
+  /* hook */
+  .s36-dev { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #0d1626;
+    border: 2px solid #26354d; border-radius: 24px; font-size: 28px; font-weight: 750; }
+  .s36-dev .s36-ic { width: 76px; height: 76px; color: var(--cyan); }
+
+  /* the break: each service's own copies */
+  .s36-svc { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 16px;
+    background: #0d1626; border: 2px solid #26354d; border-radius: 20px; }
+  .s36-svc .s36-hd { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 750; }
+  .s36-svc .s36-hd .s36-ic { width: 38px; height: 38px; color: #8fa3c0; }
+  .s36-svc .s36-bd { display: flex; gap: 6px; height: 30px; }
+  .s36-mini { font-family: var(--mono); font-size: 18px; letter-spacing: .04em; font-weight: 700; padding: 3px 7px; border-radius: 7px; border: 2px solid currentColor; opacity: 0; }
+  .s36-svc.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.32); }
+  .s36-svc.ghost { opacity: .25; }
+
+  /* zuul stages */
+  .s36-stg { position: absolute; border-radius: 20px; border: 2px solid #26354d; background: rgba(13,22,38,.92); }
+  .s36-stg b { position: absolute; left: 18px; top: 14px; font-family: var(--mono); font-size: 32px; font-weight: 700; letter-spacing: .06em; }
+  .s36-stg.on { box-shadow: 0 0 34px rgba(63,210,255,.25); }
+  .s36-bar { position: absolute; width: 10px; height: 44px; margin: -22px 0 0 -5px; border-radius: 5px; background: #2e4060; }
+
+  /* live: the filter file and the server */
+  .s36-fld { position: absolute; left: 28px; right: 28px; height: 44px; display: flex; align-items: center; gap: 18px; font-family: var(--mono);
+    font-size: 21px; letter-spacing: .08em; color: #9fb0c8; }
+  .s36-fld i { display: block; height: 14px; border-radius: 7px; background: #26354d; }
+  .s36-file { position: absolute; width: 54px; height: 66px; margin: -33px 0 0 -27px; color: var(--violet); opacity: 0; filter: drop-shadow(0 0 12px rgba(169,139,255,.7)); }
+  .s36-wait { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; opacity: 0; }
+
+  /* rows (interview) */
+  .s36-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 24px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s36-row .s36-rt b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; }
+  .s36-row .s36-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 22px; letter-spacing: .06em; color: var(--dim); margin-top: 8px; text-transform: uppercase; line-height: 1.35; }
+  .s36-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s36-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s36-row.ok .s36-chk { background: var(--green); border-color: var(--green); }
+  .s36-chk svg { width: 38px; height: 38px; }
+
+  /* your turn */
+  .s36-q { position: absolute; width: 480px; height: 100px; display: flex; align-items: center; gap: 20px; padding: 0 26px; border-radius: 24px;
+    background: #101a2b; border: 2px solid rgba(255,176,32,.6); font-size: 36px; font-weight: 750; }
+  .s36-q .s36-ic { width: 48px; height: 48px; color: var(--amber); }
+  .s36-bin { position: absolute; height: 190px; border-radius: 28px; border: 3px dashed #3a4a63; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 12px; font-size: 40px; font-weight: 780; color: #c6cfdc; }
+  .s36-bin .s36-ic { width: 56px; height: 56px; color: #8fa3c0; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook + the scale -->
+<section class="scene" id="sHook">
+  <div class="kicker s36-a" style="left:0;top:0">Netflix</div>
+  <div class="tag s36-dim s36-a" style="right:0;top:-6px">the post · 12 Jun 2013</div>
+  <div id="hDev"></div>
+  <canvas id="hCv" class="s36-a" width="940" height="640" style="left:0;top:540px"></canvas>
+  <div class="s36-card hot" id="hA" style="left:0;right:0;top:300px;height:210px">
+    <div class="s36-big c-cyan s36-a" id="hN1" style="left:36px;top:42px;font-size:124px">1,000+</div>
+    <div class="s36-a" style="left:560px;top:46px;font-size:38px;font-weight:750;line-height:1.15">different<br>device types</div>
+    <div class="s36-mk s36-a" style="left:562px;top:148px;font-size:18px">supported by the Netflix API</div>
+  </div>
+  <div class="s36-card warn" id="hB" style="left:0;right:0;top:540px;height:210px">
+    <div class="s36-big c-amber s36-a" id="hN2" style="left:36px;top:42px;font-size:124px">50,000+</div>
+    <div class="s36-a" style="left:560px;top:46px;font-size:38px;font-weight:750;line-height:1.15">requests<br>per second</div>
+    <div class="s36-mk s36-a" style="left:562px;top:148px;font-size:18px;color:var(--amber)">at peak</div>
+  </div>
+</section>
+
+<!-- 2 · the interview, the naive answer, where it breaks -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s36-a" id="bQ" style="left:0;top:0;width:900px;min-height:196px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="kicker problem s36-a" id="bK" style="left:0;top:40px">Where it breaks</div>
+  <div class="tag s36-solid s36-a" id="bKs" style="left:0;top:96px">our reading</div>
+  <div class="bubble you s36-a" id="bY" style="right:0;top:222px;width:800px;min-height:196px"><span class="who">YOU</span>
+    <span class="s36-sw"><span id="bY1"></span><i class="s36-strike" id="bS1"></i></span><br><span class="s36-sw"><span id="bY2"></span><i class="s36-strike" id="bS2"></i></span></div>
+  <svg class="s36-links" width="940" height="1180" id="bSvg"></svg>
+  <div id="bDev"></div>
+  <div id="bSvc"></div>
+  <div id="bDots"></div>
+  <div class="tag s36-red s36-bg s36-a" id="bT1" style="left:0;top:1110px">same work, rebuilt in every service</div>
+  <div class="tag s36-amber s36-bg s36-a" id="bT2" style="left:0;top:1110px">one device → changes in many services</div>
+</section>
+
+<!-- 3 · the concept: an API gateway -->
+<section class="scene" id="sName">
+  <div class="kicker fix s36-a" style="left:0;top:0">This is called</div>
+  <div class="s36-a" id="nH" style="left:0;top:50px;font-size:104px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--green);text-shadow:0 0 40px rgba(61,220,132,.35)">An API gateway</div>
+  <div class="s36-a mono" id="nSub" style="left:4px;top:176px;font-size:30px;color:var(--amber);letter-spacing:.03em">one front door · every request checked first</div>
+  <svg class="s36-links" width="940" height="1180" id="nSvg"></svg>
+  <div id="nDev"></div>
+  <div class="s36-nd good" id="nGw" style="left:350px;top:300px;width:240px;height:430px;justify-content:flex-start;padding-top:24px;gap:10px">
+    <span class="s36-ic" data-i="door" style="width:50px;height:50px;color:var(--green)"></span><span>API<br>gateway</span>
+    <div id="nJobs" style="display:flex;flex-direction:column;gap:9px;margin-top:8px;align-items:center"></div>
+  </div>
+  <div class="s36-a" id="nOk" style="left:326px;top:497px;width:48px;height:48px;border-radius:50%;background:var(--green);color:#061019;display:flex;align-items:center;justify-content:center"><span class="s36-ic" data-i="check" style="width:30px;height:30px"></span></div>
+  <div class="tag s36-solid s36-a" id="nOurs" style="left:356px;top:748px">our summary</div>
+  <div id="nSvc"></div>
+  <div id="nDots"></div>
+  <div class="s36-card" id="nQ" style="left:0;right:0;top:850px;height:300px">
+    <div class="s36-a s36-mk" style="left:30px;top:26px">What Netflix needed, in the post's words</div>
+    <div class="s36-a" style="left:30px;right:30px;top:72px;font-size:40px;font-weight:650;line-height:1.28;color:#dfe6f0">“a robust edge service that enables rapid development, great flexibility, expansive insights, and resiliency”</div>
+  </div>
+</section>
+
+<!-- 4 · Zuul: filters in stages -->
+<section class="scene" id="sZuul">
+  <div class="kicker s36-a" style="left:0;top:0">Netflix's gateway</div>
+  <div class="tag s36-dim s36-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s36-a" id="zH" style="left:0;top:48px;font-size:120px;font-weight:850;letter-spacing:-.03em;line-height:1">Zuul</div>
+  <div class="s36-a s36-mk" id="zSub" style="left:290px;top:104px;font-size:24px;color:#9fb0c8">Netflix's edge service</div>
+  <div class="s36-a" id="zBox" style="left:180px;top:230px;width:540px;height:760px;border:3px dashed rgba(63,210,255,.45);border-radius:30px"></div>
+  <div class="s36-a s36-mk" id="zBoxL" style="left:204px;top:238px;font-size:18px;color:var(--cyan)">zuul · every request passes</div>
+  <svg class="s36-links" width="940" height="1180">
+    <path id="zOut" d="M150 455 C 185 455, 175 350, 210 350 L 760 350"/>
+    <path id="zBack" d="M760 620 L 210 620 C 175 620, 185 525, 150 525"/>
+  </svg>
+  <div class="s36-stg" id="zPre" style="left:210px;top:270px;width:235px;height:230px"><b class="c-cyan">PRE</b></div>
+  <div class="s36-stg" id="zRte" style="left:460px;top:270px;width:230px;height:230px"><b class="c-violet">ROUTING</b></div>
+  <div class="s36-stg" id="zPost" style="left:210px;top:540px;width:480px;height:230px"><b class="c-green">POST</b></div>
+  <div class="s36-stg" id="zErr" style="left:210px;top:810px;width:235px;height:150px;border-style:dashed;border-color:rgba(255,77,94,.7)"><b class="c-red">ERROR</b></div>
+  <div class="s36-stg" id="zSt" style="left:460px;top:810px;width:230px;height:150px;border-style:dashed"><b style="font-size:24px;color:#9fb0c8">+ CUSTOM</b><span class="s36-mk s36-a" style="left:18px;top:62px;font-size:17px;line-height:1.4">types, like<br>static responses</span></div>
+  <div id="zBars"></div>
+  <div class="s36-chip c" id="zc1" style="left:226px;top:384px">✓ who you are</div>
+  <div class="s36-chip c" id="zc2" style="left:226px;top:438px">→ choose origin</div>
+  <div class="s36-chip v" id="zc3" style="left:476px;top:384px">build request</div>
+  <div class="s36-chip v" id="zc4" style="left:476px;top:438px">send to origin</div>
+  <div class="s36-chip g" id="zc5" style="left:226px;top:668px">+ headers</div>
+  <div class="s36-chip g" id="zc6" style="left:376px;top:668px">+ metrics</div>
+  <div class="s36-chip g" id="zc7" style="left:526px;top:668px">stream back</div>
+  <div class="s36-nd" id="zDev" style="left:0;top:420px;width:150px;height:140px"><span class="s36-ic" data-i="phone"></span>Device</div>
+  <div class="s36-nd" id="zOrg" style="left:740px;top:300px;width:200px;height:370px"><span class="s36-ic" data-i="server" style="width:56px;height:56px"></span>Origin<small>A BACK-END<br>SERVICE</small></div>
+  <div id="zDots"></div>
+  <div class="s36-a mono" id="zLeg" style="left:0;top:1030px;font-size:21px;letter-spacing:.06em;color:#8f9bb0;line-height:1.6">▮ each bar is a filter &nbsp;·&nbsp; filters run in order, stage by stage</div>
+</section>
+
+<!-- 5 · changed at run time -->
+<section class="scene" id="sLive">
+  <div class="kicker s36-a" style="left:0;top:0">Changed at run time</div>
+  <div class="tag s36-dim s36-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s36-card vio" id="lFile" style="left:0;top:80px;width:430px;height:380px">
+    <div class="s36-a" style="left:28px;top:26px;display:flex;align-items:center;gap:14px;font-size:34px;font-weight:780"><span class="s36-ic" data-i="file" style="width:44px;height:44px;color:var(--violet)"></span>A new filter</div>
+    <div class="tag s36-violet s36-a" style="left:30px;top:92px">written in Groovy</div>
+    <div class="s36-fld" id="lF0" style="top:162px">TYPE<i style="width:120px"></i></div>
+    <div class="s36-fld" id="lF1" style="top:214px">ORDER<i style="width:60px"></i></div>
+    <div class="s36-fld" id="lF2" style="top:266px">CRITERIA<i style="width:150px"></i></div>
+    <div class="s36-fld" id="lF3" style="top:318px">ACTION<i style="width:180px"></i></div>
+  </div>
+  <div class="s36-nd row" id="lDir" style="left:0;top:540px;width:430px;height:180px;gap:20px">
+    <span class="s36-ic" data-i="folder" style="width:70px;height:70px"></span><span style="font-family:var(--mono);font-size:32px">filters/</span>
+  </div>
+  <div class="tag s36-cyan s36-bg s36-a" id="lEye" style="left:230px;top:520px"><span class="s36-ic" data-i="eye" style="display:inline-block;width:26px;height:26px;vertical-align:-6px;margin-right:8px"></span>watched</div>
+  <div class="s36-nd hot" id="lSrv" style="left:500px;top:80px;width:440px;height:640px;justify-content:flex-start;padding-top:36px;gap:6px">
+    <span style="font-size:40px">Zuul</span><small>THE RUNNING SERVER</small>
+    <span class="s36-ic" id="lGear" data-i="gear" style="width:150px;height:150px;margin-top:40px;color:var(--cyan)"></span>
+    <canvas id="lHb" width="380" height="120" style="margin-top:36px"></canvas>
+    <span class="tag s36-green" style="margin-top:6px">● running</span>
+  </div>
+  <svg class="s36-a" width="940" height="1180" style="left:0;top:0;overflow:visible;pointer-events:none"><path id="lArc1" d="M215 460 L 215 610" style="fill:none"/><path id="lArc2" d="M400 600 C 460 520, 520 440, 720 330" style="fill:none"/></svg>
+  <div class="s36-file" id="lFly"><span class="s36-ic" data-i="file" style="width:54px;height:66px"></span></div>
+  <div class="s36-a s36-mk" style="left:0;top:770px;font-size:19px">requests</div>
+  <div class="s36-a" style="left:0;top:800px;width:940px;height:56px;border-radius:28px;background:#0b1424;border:2px solid #22324a"></div>
+  <div id="lDots"></div>
+  <div class="tag s36-green s36-bg s36-a" id="lNext" style="right:0;top:876px">the next requests run it</div>
+  <div class="s36-card" id="lQ" style="left:0;right:0;top:940px;height:110px">
+    <div class="s36-a" style="left:30px;top:30px;font-size:34px;font-weight:650;color:#dfe6f0">“dynamically compiled into the running server”</div>
+  </div>
+  <div class="s36-a" id="lNo" style="left:0;top:1080px;font-size:84px;font-weight:850;letter-spacing:-.02em;line-height:1;color:var(--green);text-shadow:0 0 36px rgba(61,220,132,.35)">No redeploy</div>
+</section>
+
+<!-- 6 · the post's example: slow down one device -->
+<section class="scene" id="sDelay">
+  <div class="kicker amber s36-a" style="left:0;top:0">The post's example</div>
+  <div class="tag s36-dim s36-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="code s36-a" id="dCode" style="left:0;right:0;top:66px;height:196px;font-size:33px"><span class="c">criteria</span>  requests from <span class="s">device X</span>
+<span class="c">action</span>    wait a random <span class="n" id="dRng">0–20 s</span></div>
+  <div class="tag s36-dim s36-bg s36-a" style="right:24px;top:78px">our sketch</div>
+  <svg class="s36-links" width="940" height="1180" id="dSvg"></svg>
+  <div id="dDev"></div>
+  <div class="s36-nd hot" id="dGw" style="left:330px;top:400px;width:200px;height:280px"><span class="s36-ic" data-i="door" style="width:50px;height:50px"></span>Zuul</div>
+  <div class="s36-nd" id="dOrg" style="left:720px;top:420px;width:220px;height:240px;padding-bottom:30px"><span class="s36-ic" data-i="server"></span>Origin<small>LOAD</small>
+    <div class="s36-a" style="left:24px;right:24px;bottom:26px;height:14px;border-radius:7px;background:#1a2435;overflow:hidden"><i id="dLoad" style="position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:var(--red)"></i></div></div>
+  <div class="s36-a" id="dRoom" style="left:250px;top:720px;width:450px;height:120px;border:3px dashed rgba(255,176,32,.6);border-radius:22px"></div>
+  <div class="s36-a s36-mk" id="dRoomL" style="left:270px;top:850px;font-size:18px;color:var(--amber)">held back · a random 0–20 s each</div>
+  <div id="dWait"></div>
+  <div id="dDots"></div>
+  <div class="s36-card" id="dLc" style="left:0;right:0;top:910px;height:260px">
+    <div class="s36-a" style="left:30px;top:22px;font-size:34px;font-weight:780">Load on the origin</div>
+    <div class="tag s36-dim s36-a" style="right:22px;top:20px">our sketch</div>
+    <canvas id="dCv" class="s36-a" width="880" height="160" style="left:30px;top:84px"></canvas>
+    <div class="tag s36-green s36-bg s36-a" id="dSpread" style="right:260px;top:20px">spread out</div>  </div>
+</section>
+
+<!-- 7 · the post's other example: a debug cluster -->
+<section class="scene" id="sDebug">
+  <div class="kicker s36-a" style="left:0;top:0">Another example</div>
+  <div class="tag s36-dim s36-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s36-a mono" style="left:0;top:52px;font-size:50px;font-weight:700;color:var(--violet)">SurgicalDebugFilter</div>
+  <svg class="s36-links" width="940" height="1180" id="gSvg"></svg>
+  <div id="gDev"></div>
+  <div class="s36-nd hot" id="gGw" style="left:330px;top:330px;width:190px;height:260px"><span class="s36-ic" data-i="door" style="width:50px;height:50px"></span>Zuul</div>
+  <div class="s36-nd" id="gProd" style="left:660px;top:190px;width:280px;height:270px;justify-content:flex-start;padding-top:28px">Production<small>THE NORMAL CLUSTER</small>
+    <div style="display:flex;gap:14px;margin-top:18px"><span class="s36-ic" data-i="server" style="width:52px;height:52px"></span><span class="s36-ic" data-i="server" style="width:52px;height:52px"></span><span class="s36-ic" data-i="server" style="width:52px;height:52px"></span></div></div>
+  <div class="s36-nd vio" id="gDbg" style="left:660px;top:500px;width:280px;height:300px;justify-content:flex-start;padding-top:24px;border-style:dashed">Debug cluster<small>ISOLATED</small>
+    <div id="gLog" style="position:relative;width:220px;height:120px;margin-top:14px;overflow:hidden;border-radius:10px;background:#070d18"></div></div>
+  <div class="tag s36-violet s36-bg s36-a" id="gEye" style="right:0;top:818px;white-space:nowrap"><span class="s36-ic" data-i="eye" style="display:inline-block;width:26px;height:26px;vertical-align:-6px;margin-right:8px"></span>watched live</div>
+  <div id="gDots"></div>
+  <div class="s36-card" id="gNo" style="left:0;right:0;top:900px;height:230px">
+    <div class="s36-a s36-mk" style="left:30px;top:24px;font-size:19px">a problem affecting a few users</div>
+    <div class="s36-a" id="gR1" style="left:30px;top:70px;font-size:34px;font-weight:700;color:#c6cfdc"><span class="s36-sw">Search billions of logged requests in Hadoop<i class="s36-strike" id="gS1"></i></span></div>
+    <div class="s36-a" id="gR2" style="left:30px;top:140px;font-size:38px;font-weight:780;color:var(--green)">✓ Watch it in real time</div>
+  </div>
+</section>
+
+<!-- 8 · the cost -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s36-a" style="left:0;top:0">The cost</div>
+  <div class="s36-card warn" id="cR1" style="left:0;right:0;top:66px;height:480px">
+    <div class="s36-a" style="left:30px;top:26px;font-size:42px;font-weight:780">One door, one choke point</div>
+    <div class="tag s36-solid s36-a" style="right:22px;top:28px">our reading</div>
+    <canvas id="cCv" class="s36-a" width="880" height="220" style="left:30px;top:100px"></canvas>
+    <div class="s36-a" id="cR1t" style="left:30px;top:340px;width:880px;font-size:34px;line-height:1.3;color:#dfe6f0">Every request crosses it, so it must stay <b class="c-amber">fast and up</b>.</div>
+    <div class="s36-a s36-mk" id="cR1m" style="left:30px;top:426px;font-size:19px">the post: hystrix wraps zuul's calls to origins</div>
+  </div>
+  <div class="s36-card" id="cR2" style="left:0;right:0;top:576px;height:470px">
+    <div class="s36-a" style="left:30px;top:26px;font-size:42px;font-weight:780">Live changes cut both ways</div>
+    <div class="tag s36-solid s36-a" style="right:22px;top:28px">our reading</div>
+    <div class="s36-a" style="left:30px;top:200px;width:880px;height:50px;border-radius:25px;background:#0b1424;border:2px solid #22324a"></div>
+    <div id="cDots"></div>
+    <div class="s36-nd" id="cZ" style="left:380px;top:150px;width:180px;height:150px">Zuul</div>
+    <div class="s36-chip g" id="cF1" style="left:250px;top:88px;font-size:22px">✓ a fix</div>
+    <div class="s36-chip r" id="cF2" style="left:470px;top:88px;font-size:22px">✕ a bad change</div>
+    <div class="s36-a" id="cR2t" style="left:30px;top:340px;width:880px;font-size:34px;line-height:1.3;color:#dfe6f0">Every change needs <b class="c-amber">review</b> and a way to <b class="c-amber">watch it</b>.</div>
+  </div>
+</section>
+
+<!-- 9 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s36-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s36-a" style="left:0;right:0;top:56px;color:#c6cfdc;font-size:46px">“Many clients, many services?”</div>
+  <div class="s36-row" id="iR1" style="top:170px"><span class="s36-chk" data-i="check"></span><span class="s36-rt"><b>Put a gateway at the edge</b><i>between the clients and your services</i></span></div>
+  <div class="s36-row" id="iR2" style="top:400px"><span class="s36-chk" data-i="check"></span><span class="s36-rt"><b>List its jobs</b><i>auth · routing · rate limits ·<br>metrics · canary routing</i></span></div>
+  <div class="s36-row" id="iR3" style="top:660px"><span class="s36-chk" data-i="check"></span><span class="s36-rt"><b>Keep business logic out</b><i>scale it out · timeouts ·<br>circuit breakers</i></span></div>
+  <svg class="s36-links" width="940" height="1180" id="iSvg"></svg>
+  <div id="iMini"></div>
+  <div id="iDots"></div>
+</section>
+
+<!-- 10 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s36-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s36-solid s36-a" style="right:0;top:-6px">practice question</div>
+  <div class="h2 s36-a" id="tH" style="left:0;right:0;top:62px;font-size:60px">Which belong in the <span class="c-amber">gateway</span>?</div>
+  <div class="s36-q" id="tq0" style="top:200px"><span class="s36-ic" data-i="lock"></span>Login checks</div>
+  <div class="s36-q" id="tq1" style="top:330px"><span class="s36-ic" data-i="clock"></span>Slowing one device</div>
+  <div class="s36-q" id="tq2" style="top:460px"><span class="s36-ic" data-i="bill"></span>Working out a bill</div>
+  <div class="s36-bin" id="tB0" style="left:0;top:620px;width:440px"><span class="s36-ic" data-i="door"></span>Gateway?</div>
+  <div class="s36-bin" id="tB1" style="left:500px;top:620px;width:440px"><span class="s36-ic" data-i="server"></span>Service?</div>
+  <div class="tag s36-solid s36-a" id="tCm" style="left:0;top:870px">tell me in the comments</div>
+  <div class="s36-a" id="tNext" style="left:0;right:0;top:970px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S3E08</div><div style="font-size:44px;font-weight:750;margin-top:10px">From refreshing the page to live updates</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  tv: SV('<rect x="2.5" y="5" width="19" height="12.5" rx="1.8"/><path d="M8 21h8M12 17.5V21"/>'),
+  phone: SV('<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>'),
+  pad: SV('<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 4a2.6 2.6 0 0 1-4.6 1.2L14.5 16h-5l-1.3 1.7a2.6 2.6 0 0 1-4.6-1.2l-.6-4A4 4 0 0 1 7 8z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/>'),
+  laptop: SV('<rect x="4.5" y="5" width="15" height="10.5" rx="1.4"/><path d="M2.5 19h19l-1.5-3.5h-16z"/>'),
+  box: SV('<rect x="3" y="9" width="18" height="7" rx="1.6"/><path d="M6.5 12.5h.01M9 12.5h.01M14 12.5h4"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  door: SV('<path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5V21"/><path d="M3 21h18"/><path d="M15 12.5h.01"/>'),
+  gear: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  folder: SV('<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2h8.8A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/>'),
+  eye: SV('<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+  file: SV('<path d="M6 2.5h8l4.5 4.5v14.5H6z"/><path d="M14 2.5V7h4.5"/><path d="M9 12h6M9 15.5h6M9 19h3"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
+  clock: SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  bill: SV('<path d="M6 3h12v18l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
+};
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+const frac = (x) => x - Math.floor(x);
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function dots(host, n, cls = "") { let h = ""; for (let i = 0; i < n; i++) h += `<div class="s36-dot ${cls}"></div>`; host.insertAdjacentHTML("beforeend", h); return [...host.querySelectorAll(".s36-dot")].slice(-n); }
+function setCls(el, cls) { el.className = "s36-dot " + cls; }
+const curve = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1} ${y1} C ${m} ${y1}, ${m} ${y2}, ${x2} ${y2}`; };
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+// =============== 1 · hook + scale ===============
+const HD = [["TV", "tv", "TVs"], ["Phone", "phone", "phones"], ["Game console", "pad", "game"], ["Laptop", "laptop", "laptops"]];
+$("#hDev").innerHTML = HD.map(([n, ic], i) => `<div class="s36-dev" id="hd${i}" style="left:${i * 240}px;top:80px;width:220px;height:190px"><span class="s36-ic">${ICON[ic]}</span>${n}</div>`).join("");
+const HG = { cols: 40, rows: 27, p: 23.5 };
+const HCELL = [];
+for (let r = 0; r < HG.rows; r++) for (let c = 0; c < HG.cols; c++) {
+  const i = r * HG.cols + c;
+  HCELL.push({ x: c * HG.p + HG.p / 2, y: r * HG.p + HG.p / 2, k: Math.floor(R.rand(i * 1.7 + 3) * 4),
+    d: (c + r * 1.4) / (HG.cols + HG.rows * 1.4) + R.rand(i + 11) * 0.12, ph: R.rand(i * 2.3 + 5), sp: 0.7 + R.rand(i * 3.1 + 1) * 0.9 });
+}
+const HSH = [[15, 10], [8, 14], [12, 15], [16, 8]];
+function hGrid(t) {
+  const c = $("#hCv").getContext("2d");
+  c.clearRect(0, 0, 940, 640);
+  const a0 = 0.25, a1 = W("hook", "laptops", 0.2), st = T("stat", "start", -0.1);
+  const busy = R.ramp(t, st, st + 0.6);
+  for (const e of HCELL) {
+    const at = R.lerp(a0, a1, e.d / 1.12);
+    const al = R.ramp(t, at, at + 0.25);
+    if (al <= 0) continue;
+    const slow = 0.5 + 0.5 * Math.sin(t * 1.3 + e.ph * 6.28);
+    const flash = Math.pow(Math.max(0, 1 - frac(t * e.sp * 1.6 + e.ph) * 4), 2);
+    const b = R.lerp(0.25 + 0.15 * slow, 0.3 + 0.7 * flash, busy);
+    const [w, h] = HSH[e.k];
+    c.globalAlpha = al * (0.35 + 0.65 * b);
+    c.fillStyle = b > 0.7 ? "#9fe9ff" : b > 0.45 ? "#3fd2ff" : "#2c5a7a";
+    c.beginPath();
+    c.roundRect(e.x - w / 2, e.y - h / 2, w, h, 2.5);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+}
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0.05), fadeIn: 0.2, update(t) {
+  HD.forEach(([, , w], i) => pop($("#hd" + i), t, W("hook", w, -0.12), 0.32));
+  HD.forEach((_, i) => $("#hd" + i).style.borderColor = t > W("hook", HD[i][2], -0.1) && t < W("hook", HD[i][2], 0.5) ? "var(--cyan)" : "");
+  hGrid(t);
+  vis($("#hA"), t, W("hook", "laptops", -0.1), 1e9, 0.35, 0.2, 20);
+  pop($("#hN1"), t, W("hook", "thousand", -0.12), 0.35);
+  $("#hN1").style.transformOrigin = "0 60%";
+  vis($("#hB"), t, T("stat", "start", -0.15), 1e9, 0.35, 0.2, 30);
+  pop($("#hN2"), t, W("stat", "50,000", -0.12), 0.35);
+  $("#hN2").style.transformOrigin = "0 60%";
+} });
+
+// =============== 2 · interview, naive answer, the break ===============
+const BD = [["TV", "tv"], ["Phone", "phone"], ["Device X", "box"], ["Console", "pad"], ["Laptop", "laptop"]];
+const bdy = (i) => 470 + i * 124, bsy = (j) => 480 + j * 150;
+{
+  $("#bDev").innerHTML = BD.map(([n, ic], i) => `<div class="s36-nd row" id="bd${i}" style="left:0;top:${bdy(i)}px;width:230px;height:96px"><span class="s36-ic">${ICON[ic]}</span><span>${n}${i === 2 ? '<small id="bdX" style="margin-top:4px">ONE MODEL</small>' : ""}</span></div>`).join("");
+  const COLS = [["#3fd2ff", "#a98bff", "#2fe0c0"], ["#5fb4ff", "#c29bff", "#3ddc84"], ["#3fd2ff", "#ff9bd2", "#2fe0c0"], ["#7fd0ff", "#a98bff", "#9be070"]];
+  $("#bSvc").innerHTML = [0, 1, 2, 3].map((j) => `<div class="s36-svc" id="bs${j}" style="left:680px;top:${bsy(j)}px;width:260px;height:130px">
+      <div class="s36-hd"><span class="s36-ic">${ICON.gear}</span>Service</div>
+      <div class="s36-bd"><span class="s36-mini" id="bm${j}0" style="color:${COLS[j][0]}">AUTH</span><span class="s36-mini" id="bm${j}1" style="color:${COLS[j][1]}">LOG</span><span class="s36-mini" id="bm${j}2" style="color:${COLS[j][2]}">LIMIT</span></div>
+      <div class="s36-chip am s36-a" id="bc${j}" style="right:-14px;top:-22px;font-size:16px;padding:4px 9px;background:#1a1205">✎ change</div></div>`).join("");
+  let p = "";
+  BD.forEach((_, i) => [0, 1, 2, 3].forEach((j) => (p += `<path id="bl${i}${j}" d="${curve(230, bdy(i) + 48, 680, bsy(j) + 65)}"/>`)));
+  $("#bSvg").innerHTML = p;
+}
+const BL = {};
+BD.forEach((_, i) => [0, 1, 2, 3].forEach((j) => { const el = $(`#bl${i}${j}`); BL[`${i}${j}`] = { el, L: el.getTotalLength() }; }));
+const bN = dots($("#bDots"), 16), bX = dots($("#bDots"), 16, "red");
+const qText = "One device model floods you. How do you slow just that one, today?";
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const bk = T("break", "start", -0.05);
+  vis($("#bQ"), t, T("ask", "start", -0.05), bk + 0.3, 0.3, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, W("ask", "one", -0.1), T("ask", "end", -0.15), LIN));
+  vis($("#bK"), t, bk + 0.3, 1e9, 0.35, 0.2, 14);
+  vis($("#bKs"), t, bk + 0.5, 1e9, 0.3, 0.2, 10);
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bY1"), "Each device calls the services", R.ramp(t, W("you", "each", -0.1), W("you", "services", 0.3), LIN));
+  R.type($("#bY2"), "it needs, directly.", R.ramp(t, W("you", "it", -0.05), W("you", "directly", 0.4), LIN));
+  // devices and (ghosted) services
+  const d0 = T("ask", "start", 0.1), fl = W("ask", "floods", -0.1), yc = W("you", "calls", -0.1);
+  BD.forEach((_, i) => pop($("#bd" + i), t, d0 + i * 0.08));
+  const linked = R.ramp(t, yc, yc + 0.8, EIO);
+  [0, 1, 2, 3].forEach((j) => { const el = $("#bs" + j); el.style.opacity = R.ramp(t, d0 + 0.4 + j * 0.08, d0 + 0.7 + j * 0.08) * (0.28 + 0.72 * linked); });
+  const X = $("#bd2");
+  X.classList.toggle("bad", t > fl);
+  $("#bdX").textContent = t > fl ? "FLOODING" : "ONE MODEL";
+  $("#bdX").style.color = t > fl ? "var(--red)" : "";
+  X.style.transform += ` translateX(${t > fl ? Math.sin(t * 40) * 3 : 0}px)`;
+  // links draw in on "calls"
+  for (const k in BL) {
+    const { el, L } = BL[k];
+    el.style.strokeDasharray = L;
+    el.style.strokeDashoffset = L * (1 - linked);
+    el.style.stroke = k[0] === "2" ? (t > W("break", "slowing", -0.1) ? "rgba(255,176,32,.75)" : t > fl ? "rgba(255,77,94,.5)" : "") : "";
+    el.style.strokeWidth = k[0] === "2" && t > fl ? 6 : "";
+  }
+  // traffic
+  let n = 0;
+  [0, 1, 3, 4].forEach((i) => [0, 1, 2, 3].forEach((j) => {
+    const D = bN[n++];
+    const p = frac((t + R.rand(i * 7 + j) * 2.2) / 2.2);
+    const pt = R.along(BL[`${i}${j}`].el, p); place(D, pt.x, pt.y);
+    D.style.opacity = t < yc + 0.5 ? 0 : Math.min(1, p * 10, (1 - p) * 10);
+  }));
+  bX.forEach((D, k) => {
+    const j = k % 4, per = 0.9;
+    const p = frac((t + k * 0.23) / per);
+    const reach = t < yc ? 0.32 : 1;
+    if (t < fl) { D.style.opacity = 0; return; }
+    const pt = R.along(BL[`2${j}`].el, p * reach); place(D, pt.x, pt.y + Math.sin(k * 2.3) * 4);
+    D.style.opacity = Math.min(1, p * 10, (1 - p) * (reach < 1 ? 3 : 10));
+    setCls(D, t > W("break", "slowing", -0.1) ? "amber" : "red");
+  });
+  // where it breaks
+  const but = W("break", "but", -0.05);
+  ["#bS1", "#bS2"].forEach((s, i) => ($(s).style.width = `${104 * R.ramp(t, but + i * 0.15, but + 0.3 + i * 0.15)}%`));
+  $("#bY").style.borderColor = t > but ? "rgba(255,77,94,.75)" : "";
+  const bw = [W("break", "auth", -0.12), W("break", "logging", -0.12), W("break", "limits", -0.12)];
+  [0, 1, 2, 3].forEach((j) => [0, 1, 2].forEach((m) => pop($(`#bm${j}${m}`), t, bw[m] + j * 0.07, 0.28)));
+  const sl = W("break", "slowing", -0.1), ch = W("break", "changing", -0.1);
+  vis($("#bT1"), t, bw[2] + 0.3, sl + 0.1, 0.3, 0.2, 12);
+  X.style.boxShadow = t > sl ? `0 0 0 ${6 + 4 * Math.sin(t * 8)}px rgba(255,176,32,.35)` : "";
+  [0, 1, 2, 3].forEach((j) => {
+    pop($("#bc" + j), t, ch + j * 0.14, 0.28);
+    $("#bs" + j).classList.toggle("bad", t > ch + j * 0.14);
+  });
+  vis($("#bT2"), t, ch + 0.3, 1e9, 0.3, 0.2, 12);
+} });
+
+// =============== 3 · the concept ===============
+const ND = ["tv", "phone", "box", "pad", "laptop"], ndy = (i) => 300 + i * 92, nsy = (j) => 320 + j * 112;
+{
+  $("#nDev").innerHTML = ND.map((ic, i) => `<div class="s36-nd" id="nd${i}" style="left:0;top:${ndy(i)}px;width:130px;height:74px"><span class="s36-ic">${ICON[ic]}</span></div>`).join("");
+  $("#nSvc").innerHTML = [0, 1, 2, 3].map((j) => `<div class="s36-nd row" id="ns${j}" style="left:750px;top:${nsy(j)}px;width:190px;height:84px;font-size:26px"><span class="s36-ic" style="width:34px;height:34px">${ICON.gear}</span>Service</div>`).join("");
+  let p = "";
+  ND.forEach((_, i) => (p += `<path id="ni${i}" d="${curve(130, ndy(i) + 37, 350, 521)}"/>`));
+  [0, 1, 2, 3].forEach((j) => (p += `<path id="no${j}" d="${curve(590, 521, 750, nsy(j) + 42)}"/>`));
+  $("#nSvg").innerHTML = p;
+  $("#nJobs").innerHTML = ["auth", "routing", "limits", "logs", "metrics"].map((j, k) => `<span class="s36-chip g" id="nj${k}" style="position:relative;font-size:17px;padding:5px 12px">${j}</span>`).join("");
+}
+const nD = dots($("#nDots"), 10);
+R.scene("#sName", { from: T("name", "start", -0.05), to: T("zuul", "start", -0.05), update(t) {
+  const a = T("name", "start"), nm = W("name", "API", -0.15);
+  vis($("#nH"), t, nm, 1e9, 0.4, 0.2, 40);
+  $("#nH").style.transform += ` scale(${0.94 + 0.06 * R.ramp(t, nm, nm + 0.5, R.ease.back)})`;
+  $("#nH").style.transformOrigin = "0 50%";
+  vis($("#nSub"), t, W("name", "front", -0.15), 1e9, 0.35, 0.2, 14);
+  ND.forEach((_, i) => vis($("#nd" + i), t, a + 0.05 * i, 1e9, 0.3, 0.2, 14));
+  [0, 1, 2, 3].forEach((j) => vis($("#ns" + j), t, a + 0.25 + 0.05 * j, 1e9, 0.3, 0.2, 14));
+  const g0 = W("name", "API", 0.25);
+  pop($("#nGw"), t, g0, 0.35);
+  for (let k = 0; k < 9; k++) { const el = k < 5 ? $("#ni" + k) : $("#no" + (k - 5)); el.style.opacity = R.ramp(t, a + 0.2, a + 0.6); el.style.strokeDasharray = "10 12"; el.style.strokeDashoffset = -t * 40; }
+  const jobs = [W("name", "door", -0.1), W("name", "where", -0.1), W("name", "every", -0.1), W("name", "request", -0.1), W("name", "checked", -0.1)];
+  jobs.forEach((s, k) => pop($("#nj" + k), t, s, 0.28));
+  vis($("#nOurs"), t, jobs[4] + 0.2, 1e9, 0.3, 0.2, 10);
+  let near = 0;
+  const c0 = W("name", "every", -0.4);
+  nD.forEach((D, k) => {
+    const per = 1.8, u = frac((t - a + k * per / 10) / per);
+    const i = k % 5, j = (k * 3) % 4;
+    if (t < g0 + 0.3) { D.style.opacity = 0; return; }
+    if (u < 0.45) { const pt = R.along($("#ni" + i), u / 0.45); place(D, pt.x, pt.y); D.style.opacity = Math.min(1, u * 20); setCls(D, ""); }
+    else if (u < 0.55) { D.style.opacity = 0; }
+    else { const pt = R.along($("#no" + j), (u - 0.55) / 0.45); place(D, pt.x, pt.y); D.style.opacity = Math.min(1, (1 - u) * 20); setCls(D, "green"); }
+    near = Math.max(near, 1 - Math.min(1, Math.abs(u - 0.47) / 0.05));
+  });
+  const ok = $("#nOk");
+  ok.style.opacity = t > c0 ? 0.25 + 0.75 * near : 0;
+  ok.style.transform = `scale(${0.8 + 0.3 * near})`;
+  vis($("#nQ"), t, W("name", "door", -0.2), 1e9, 0.4);
+} });
+
+// =============== 4 · Zuul: filters in stages ===============
+const ZB = [[290, 350], [345, 350], [400, 350], [540, 350], [620, 350], [640, 620], [500, 620], [360, 620], [260, 620]];
+$("#zBars").innerHTML = ZB.map(([x, y], k) => `<div class="s36-bar" id="zb${k}" style="left:${x}px;top:${y}px"></div>`).join("");
+const zOut = $("#zOut"), zBack = $("#zBack");
+function pAtX(path, x) { const L = path.getTotalLength(); let best = 0, bd = 1e9; for (let i = 0; i <= 200; i++) { const p = path.getPointAtLength(L * i / 200); const d = Math.abs(p.x - x); if (d < bd && (i > 20 || x < 215)) { bd = d; best = i / 200; } } return best; }
+const ZP = { o230: pAtX(zOut, 232), o420: pAtX(zOut, 425), o600: pAtX(zOut, 600), o450back: pAtX(zBack, 450), o300back: pAtX(zBack, 300), o215back: pAtX(zBack, 212) };
+const zA = dots($("#zDots"), 4, "dim"), zHero = dots($("#zDots"), 1, "hero")[0];
+function zPos(u) { return u < 0.5 ? R.along(zOut, u * 2) : R.along(zBack, (u - 0.5) * 2); }
+function heroPos(t) {
+  // keyframes: [time, path, p]
+  const K = [[T("flow", "start", -0.1), "o", 0], [W("flow", "check", -0.05), "o", ZP.o230], [W("flow", "destination", 0.2), "o", ZP.o420],
+    [W("flow", "routing", 0), "o", ZP.o420], [W("flow", "sends", 0), "o", ZP.o600], [W("flow", "sends", 0.4), "o", 1],
+    [W("flow", "post", -0.1), "b", 0], [W("flow", "headers", 0), "b", ZP.o450back], [W("flow", "metrics", 0), "b", ZP.o300back], [T("flow", "end", 0.25), "b", 1]];
+  if (t < K[0][0]) return null;
+  for (let i = 0; i < K.length - 1; i++) {
+    const [ta, pa, va] = K[i], [tb, pb, vb] = K[i + 1];
+    if (t >= ta && t < tb) {
+      if (pa !== pb) return { x: 0, y: 0, hide: true };
+      const p = R.lerp(va, vb, R.ramp(t, ta, tb, EIO));
+      return pa === "o" ? R.along(zOut, p) : R.along(zBack, p);
+    }
+  }
+  return { x: 0, y: 0, hide: true };
+}
+R.scene("#sZuul", { from: T("zuul", "start", -0.05), to: T("live", "start", -0.05), update(t) {
+  const a = T("zuul", "start"), zu = W("zuul", "Zuul", -0.15);
+  vis($("#zH"), t, zu, 1e9, 0.35, 0.2, 30);
+  vis($("#zSub"), t, zu + 0.25, 1e9, 0.3, 0.2, 12);
+  vis($("#zBox"), t, a + 0.1, 1e9, 0.4, 0.2, 0);
+  vis($("#zBoxL"), t, a + 0.3, 1e9, 0.3, 0.2, 0);
+  vis($("#zDev"), t, a + 0.1, 1e9, 0.3);
+  vis($("#zOrg"), t, a + 0.25, 1e9, 0.3);
+  zOut.style.opacity = zBack.style.opacity = R.ramp(t, a + 0.3, a + 0.7);
+  const fi = W("zuul", "filters", -0.1);
+  ZB.forEach((_, k) => { const el = $("#zb" + k); el.style.opacity = R.ramp(t, fi + k * 0.04, fi + 0.2 + k * 0.04); });
+  const sw = [["#zPre", W("zuul", "pre", -0.12), "cyan"], ["#zRte", W("zuul", "routing", -0.12), "violet"], ["#zPost", W("zuul", "post", -0.12), "green"], ["#zErr", W("zuul", "error", -0.12), "red"]];
+  sw.forEach(([s, w], k) => pop($(s), t, Math.min(w, a + 0.4 + k * 0.1), 0.3));
+  // stage highlight: on its word in "zuul", and while the hero is inside it in "flow"
+  const fp = W("flow", "pre", -0.1), fr = W("flow", "routing", -0.1), fq = W("flow", "post", -0.1), fe = T("flow", "end", 0.3);
+  const lit = (s, on, col) => { const el = $(s); el.style.borderColor = on ? `var(--${col})` : ""; el.style.boxShadow = on ? `0 0 34px var(--${col})` : ""; };
+  lit("#zPre", (t > sw[0][1] && t < sw[1][1]) || (t > fp && t < fr), "cyan");
+  lit("#zRte", (t > sw[1][1] && t < sw[2][1]) || (t > fr && t < fq), "violet");
+  lit("#zPost", (t > sw[2][1] && t < sw[3][1]) || (t > fq && t < fe), "green");
+  $("#zErr").style.boxShadow = t > sw[3][1] && t < sw[3][1] + 0.8 ? "0 0 34px rgba(255,77,94,.6)" : "";
+  pop($("#zSt"), t, sw[3][1] + 0.35, 0.3);
+  // ambient requests loop through; dimmed while the hero request is told
+  const hero = heroPos(t);
+  zA.forEach((D, k) => {
+    const u = frac((t - a) / 3.4 + k / 4);
+    const pt = zPos(u); place(D, pt.x, pt.y);
+    D.style.opacity = R.ramp(t, a + 0.6, a + 1) * (hero ? 0.25 : 0.8) * Math.min(1, u * 30, (1 - u) * 30, Math.abs(u - 0.5) * 30);
+  });
+  if (hero && !hero.hide) { place(zHero, hero.x, hero.y); zHero.style.opacity = 1; } else zHero.style.opacity = 0;
+  // filter bars glow as a request passes
+  ZB.forEach(([x, y], k) => {
+    let g = 0;
+    const pts = zA.map((D) => [parseFloat(D.style.left), parseFloat(D.style.top), parseFloat(D.style.opacity) || 0]);
+    if (hero && !hero.hide) pts.push([hero.x, hero.y, 1]);
+    for (const [px, py, o] of pts) if (Math.abs(py - y) < 6) g = Math.max(g, o * (1 - Math.min(1, Math.abs(px - x) / 26)));
+    const el = $("#zb" + k);
+    el.style.background = g > 0.05 ? (y < 500 ? (x < 450 ? "var(--cyan)" : "var(--violet)") : "var(--green)") : "";
+    el.style.boxShadow = g > 0.05 ? `0 0 ${18 * g}px currentColor` : "";
+  });
+  // what each stage does, said as the hero passes
+  const cw = [W("flow", "who", -0.1), W("flow", "destination", -0.1), W("flow", "routing", -0.05), W("flow", "sends", -0.05), W("flow", "headers", -0.1), W("flow", "metrics", -0.1), T("flow", "end", -0.15)];
+  cw.forEach((s, k) => pop($("#zc" + (k + 1)), t, s, 0.28));
+  const org = $("#zOrg");
+  org.classList.toggle("hot", t > cw[1] && t < W("flow", "post", 0.2));
+  vis($("#zLeg"), t, fi + 0.4, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 5 · changed at run time ===============
+const lD = dots($("#lDots"), 8);
+function heartbeat(t, ok) {
+  const c = $("#lHb").getContext("2d"); c.clearRect(0, 0, 380, 120);
+  c.strokeStyle = ok ? "#3ddc84" : "#3fd2ff"; c.lineWidth = 4; c.beginPath();
+  for (let x = 0; x <= 380; x += 4) {
+    const ph = frac((x / 380) * 2 - t * 0.8);
+    const beat = ph < 0.08 ? Math.sin(ph / 0.08 * Math.PI) * -42 : ph < 0.12 ? Math.sin((ph - 0.08) / 0.04 * Math.PI) * 18 : 0;
+    const y = 60 + beat + Math.sin(x * 0.07 + t * 3) * 2;
+    x === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+  }
+  c.stroke();
+}
+R.scene("#sLive", { from: T("live", "start", -0.05), to: T("delay", "start", -0.05), update(t) {
+  const a = T("live", "start"), dr = W("live", "dropped", -0.05), wa = W("live", "watched", -0.1), co = W("live", "compiled", -0.1);
+  vis($("#lFile"), t, a - 0.05, 1e9, 0.35);
+  [0, 1, 2, 3].forEach((k) => vis($("#lF" + k), t, a + 0.2 + k * 0.12, 1e9, 0.25, 0.2, 10));
+  vis($("#lDir"), t, dr - 0.5, 1e9, 0.3);
+  pop($("#lEye"), t, wa, 0.3);
+  vis($("#lSrv"), t, a + 0.15, 1e9, 0.35);
+  // the file goes into the watched folder, then into the running server
+  const fly = $("#lFly");
+  const f1 = R.ramp(t, dr, dr + 0.55, EIO), f2 = R.ramp(t, co, co + 0.7, EIO);
+  if (t > dr && t < dr + 0.6) { const pt = R.along($("#lArc1"), f1); place(fly, pt.x, pt.y); fly.style.opacity = 1; fly.style.transform = `scale(${1 - 0.3 * f1})`; }
+  else if (t > co && t < co + 0.75) { const pt = R.along($("#lArc2"), f2); place(fly, pt.x, pt.y); fly.style.opacity = 1; fly.style.transform = `scale(${0.7 + 0.3 * Math.sin(f2 * Math.PI)})`; }
+  else fly.style.opacity = 0;
+  $("#lDir").classList.toggle("hot", t > dr + 0.5 && t < co + 0.6);
+  const done = co + 0.7;
+  $("#lSrv").classList.toggle("good", t > done);
+  $("#lSrv").classList.toggle("hot", t <= done);
+  $("#lGear").style.transform = `rotate(${t * 40 + 540 * R.ramp(t, co + 0.4, co + 1.6, EIO)}deg)`;
+  $("#lGear").style.color = t > done ? "var(--green)" : "var(--cyan)";
+  heartbeat(t, t > done);
+  // requests keep flowing the whole time; the ones that arrive after the compile run the new filter
+  const per = 3.2;
+  lD.forEach((D, k) => {
+    const s = t / per + k / 8, p = frac(s), entry = t - p * per;
+    place(D, R.lerp(-10, 950, p), 828);
+    D.style.opacity = R.ramp(t, a + 0.2, a + 0.5) * Math.min(1, p * 15, (1 - p) * 15);
+    setCls(D, entry > done ? "green" : "");
+  });
+  pop($("#lNext"), t, done + 0.3, 0.3);
+  vis($("#lQ"), t, co + 0.1, 1e9, 0.35, 0.2, 18);
+  pop($("#lNo"), t, W("live", "no", -0.1), 0.35);
+  $("#lNo").style.transformOrigin = "0 50%";
+} });
+
+// =============== 6 · the post's example: delay one device ===============
+const DD = [["TV", "tv"], ["Phone", "phone"], ["Device X", "box"], ["Console", "pad"], ["Laptop", "laptop"]];
+const ddy = (i) => 320 + i * 95;
+{
+  $("#dDev").innerHTML = DD.map(([n, ic], i) => `<div class="s36-nd row" id="dd${i}" style="left:0;top:${ddy(i)}px;width:200px;height:76px;font-size:25px;gap:12px;padding:0 14px"><span class="s36-ic" style="width:34px;height:34px">${ICON[ic]}</span>${n}</div>`).join("");
+  let p = "";
+  DD.forEach((_, i) => (p += `<path id="di${i}" d="${curve(200, ddy(i) + 38, 330, 540)}"/>`));
+  p += `<path id="dgo" d="M530 540 L 720 540"/>`;
+  $("#dSvg").innerHTML = p;
+}
+const DSLOT = (s) => ({ x: 290 + (s % 8) * 53, y: s < 8 ? 758 : 806 });
+const DX = [];
+function dInit() {
+  if (DX.length) return;
+  // our sketch: device X floods in bursts; before the filter each burst hits the origin at once,
+  // after it each request is held for its own random wait, so the same requests arrive spread out
+  const on = W("delay", "delay", -0.05);
+  let held = 0;
+  for (let b = 0; b < 12; b++) for (let i = 0; i < 6; i++) {
+    const k = b * 6 + i;
+    const s = T("delay", "start", -7) + b * 1.1 + i * 0.07;   // leaves device X
+    const g = s + 0.5;                                          // reaches the gateway
+    if (g < on) DX.push({ s, g, held: false, o: g + 0.45 });
+    else { const w = 0.3 + ((i + R.rand(k * 1.9 + 4)) / 6) * 2.4; DX.push({ s, g, held: true, slot: held++ % 16, w, r: g + 0.4 + w, o: g + 0.4 + w + 0.55 }); }
+  }
+}
+function dLoad(t) {
+  dInit();
+  let n = 0;
+  for (const d of DX) if (d.o <= t && d.o > t - 0.45) n++;
+  return R.clamp(0.26 + 0.10 * n + 0.03 * Math.sin(t * 5));
+}
+const dN = dots($("#dDots"), 8), dXd = dots($("#dDots"), 72, "red");
+const dRing = (() => { let h = ""; for (let k = 0; k < 72; k++) h += `<div class="s36-wait"></div>`; $("#dWait").innerHTML = h; return [...$("#dWait").children]; })();
+R.scene("#sDelay", { from: T("delay", "start", -0.05), to: T("debug", "start", -0.05), update(t) {
+  dInit();
+  const a = T("delay", "start"), on = W("delay", "delay", -0.05), sp = W("delay", "spread", -0.1);
+  vis($("#dCode"), t, a - 0.05, 1e9, 0.35);
+  $("#dCode").style.borderColor = t > on ? "var(--amber)" : "";
+  $("#dCode").style.boxShadow = t > on ? "0 0 30px rgba(255,176,32,.25)" : "";
+  const rg = $("#dRng"), rw = W("delay", "random", -0.1);
+  rg.style.background = t > rw && t < rw + 1.6 ? "rgba(47,224,192,.18)" : "";
+  rg.style.borderRadius = "8px";
+  DD.forEach((_, i) => vis($("#dd" + i), t, a + i * 0.05, 1e9, 0.3, 0.2, 12));
+  $("#dd2").classList.toggle("bad", t < sp);
+  $("#dd2").classList.toggle("warn", t >= sp);
+  vis($("#dGw"), t, a + 0.1, 1e9, 0.3);
+  vis($("#dOrg"), t, a + 0.2, 1e9, 0.3);
+  $("#dGw").classList.toggle("warn", t > on);
+  vis($("#dRoom"), t, on, 1e9, 0.3, 0.2, 10);
+  vis($("#dRoomL"), t, on + 0.2, 1e9, 0.3, 0.2, 10);
+  for (let i = 0; i < 6; i++) { const el = i < 5 ? $("#di" + i) : $("#dgo"); el.style.opacity = R.ramp(t, a + 0.1, a + 0.4); }
+  $("#di2").style.stroke = t < sp ? "rgba(255,77,94,.55)" : "rgba(255,176,32,.6)";
+  // the other devices: steady, never held
+  let n = 0;
+  [0, 1, 3, 4].forEach((i) => [0, 1].forEach((j) => {
+    const D = dN[n++];
+    const u = frac((t + R.rand(i * 5 + j) * 2) / 2 + j / 2);
+    if (u < 0.5) { const pt = R.along($("#di" + i), u * 2); place(D, pt.x, pt.y); }
+    else { const pt = R.along($("#dgo"), (u - 0.5) * 2); place(D, pt.x, pt.y); }
+    D.style.opacity = R.ramp(t, a + 0.3, a + 0.6) * Math.min(1, u * 20, (1 - u) * 20, Math.abs(u - 0.5) * 20 + 0.2);
+  }));
+  // device X: before the filter, straight through; after it, held for a random wait
+  DX.forEach((d, k) => {
+    const D = dXd[k], ring = dRing[k];
+    ring.style.opacity = 0;
+    if (t < d.s) { D.style.opacity = 0; return; }
+    if (t < d.g) { const pt = R.along($("#di2"), R.ramp(t, d.s, d.g, LIN)); place(D, pt.x, pt.y); D.style.opacity = 1; setCls(D, d.held ? "amber" : "red"); return; }
+    if (!d.held) {
+      if (t < d.o) { const pt = R.along($("#dgo"), R.ramp(t, d.g, d.o, LIN)); place(D, pt.x, pt.y + Math.sin(k) * 5); D.style.opacity = 1; setCls(D, "red"); }
+      else D.style.opacity = 0;
+      return;
+    }
+    const sl = DSLOT(d.slot);
+    if (t < d.g + 0.4) { const p = R.ramp(t, d.g, d.g + 0.4, EO); place(D, R.lerp(430, sl.x, p), R.lerp(680, sl.y, p)); D.style.opacity = 1; setCls(D, "amber"); return; }
+    if (t < d.r) {
+      place(D, sl.x, sl.y); D.style.opacity = 1; setCls(D, "amber");
+      const q = R.ramp(t, d.g + 0.4, d.r, LIN);
+      place(ring, sl.x, sl.y); ring.style.opacity = 1;
+      ring.style.background = `conic-gradient(rgba(255,176,32,.9) ${q * 360}deg, rgba(255,176,32,.12) 0)`;
+      ring.style.mask = ring.style.webkitMask = "radial-gradient(circle, transparent 13px, #000 14px)";
+      return;
+    }
+    if (t < d.o) { const p = R.ramp(t, d.r, d.o, EIO); place(D, R.lerp(sl.x, 720, p), R.lerp(sl.y, 600, p) - Math.sin(p * Math.PI) * 40); D.style.opacity = 1; setCls(D, ""); return; }
+    D.style.opacity = 0;
+  });
+  // load on the origin, from the same simulation
+  const ld = dLoad(t);
+  $("#dLoad").style.width = ld * 100 + "%";
+  $("#dLoad").style.background = ld > 0.78 ? "var(--red)" : ld > 0.62 ? "var(--amber)" : "var(--green)";
+  $("#dOrg").classList.toggle("bad", ld > 0.78);
+  vis($("#dLc"), t, a + 0.3, 1e9, 0.35);
+  const c = $("#dCv").getContext("2d"); c.clearRect(0, 0, 880, 160);
+  c.setLineDash([8, 10]); c.strokeStyle = "#2a3a55"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 40); c.lineTo(880, 40); c.stroke(); c.setLineDash([]);
+  c.lineWidth = 4;
+  let prev = null;
+  for (let x = 0; x <= 880; x += 6) {
+    const tt = t - 6 + (x / 880) * 6, v = dLoad(tt), y = 150 - v * 130;
+    if (prev) { c.strokeStyle = v > 0.78 ? "#ff4d5e" : v > 0.62 ? "#ffb020" : "#3ddc84"; c.beginPath(); c.moveTo(prev[0], prev[1]); c.lineTo(x, y); c.stroke(); }
+    prev = [x, y];
+  }
+  pop($("#dSpread"), t, sp + 0.2, 0.3);
+} });
+
+// =============== 7 · debug cluster ===============
+const GD = [["TV", "tv"], ["Phone", "phone"], ["Console", "pad"], ["Laptop", "laptop"], ["Set-top box", "box"]];
+const gdy = (i) => 220 + i * 100;
+{
+  $("#gDev").innerHTML = GD.map(([n, ic], i) => `<div class="s36-nd row" id="gd${i}" style="left:0;top:${gdy(i)}px;width:220px;height:78px;font-size:24px;gap:12px;padding:0 14px"><span class="s36-ic" style="width:34px;height:34px">${ICON[ic]}</span>${n}</div>`).join("");
+  let p = "";
+  GD.forEach((_, i) => (p += `<path id="gi${i}" d="${curve(220, gdy(i) + 39, 330, 460)}"/>`));
+  p += `<path id="gp" d="${curve(520, 460, 660, 325)}"/><path id="gq" d="${curve(520, 460, 660, 650)}"/>`;
+  $("#gSvg").innerHTML = p;
+  let l = "";
+  for (let k = 0; k < 10; k++) l += `<div style="position:absolute;left:12px;height:8px;border-radius:4px;background:${k % 3 ? "#5d4f8f" : "#a98bff"};width:${60 + R.rand(k + 3) * 130}px"></div>`;
+  $("#gLog").innerHTML = l;
+}
+const gD = dots($("#gDots"), 12);
+const CHOSEN = [1, 3];
+R.scene("#sDebug", { from: T("debug", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("debug", "start"), ch = W("debug", "chosen", -0.1), se = W("debug", "sends", -0.1), iso = W("debug", "isolated", -0.15), wt = W("debug", "watch", -0.1);
+  GD.forEach((_, i) => vis($("#gd" + i), t, a + i * 0.05, 1e9, 0.3, 0.2, 12));
+  CHOSEN.forEach((i) => { const el = $("#gd" + i); el.classList.toggle("vio", t > ch); });
+  vis($("#gGw"), t, a + 0.1, 1e9, 0.3);
+  vis($("#gProd"), t, a + 0.2, 1e9, 0.3);
+  pop($("#gDbg"), t, Math.min(iso, a + 1.6), 0.35);
+  for (let i = 0; i < 5; i++) $("#gi" + i).style.opacity = R.ramp(t, a + 0.1, a + 0.4);
+  $("#gp").style.opacity = R.ramp(t, a + 0.2, a + 0.5);
+  $("#gq").style.opacity = R.ramp(t, iso, iso + 0.3);
+  $("#gq").style.stroke = "rgba(169,139,255,.6)";
+  CHOSEN.forEach((i) => ($("#gi" + i).style.stroke = t > ch ? "rgba(169,139,255,.6)" : ""));
+  gD.forEach((D, k) => {
+    const i = k % 5, per = 1.7, u = frac((t - a) / per + k / 12);
+    const start = t - u * per, toDbg = CHOSEN.includes(i) && start + 0.7 > iso;
+    const chosen = CHOSEN.includes(i) && start > ch - 0.5;
+    if (u < 0.45) { const pt = R.along($("#gi" + i), u / 0.45); place(D, pt.x, pt.y); D.style.opacity = Math.min(1, u * 20); }
+    else if (u < 0.55) D.style.opacity = 0;
+    else { const pt = R.along($(toDbg ? "#gq" : "#gp"), (u - 0.55) / 0.45); place(D, pt.x, pt.y); D.style.opacity = Math.min(1, (1 - u) * 20); }
+    if (t < a + 0.4) D.style.opacity = 0;
+    setCls(D, chosen ? "violet" : "");
+  });
+  // the debug cluster watches the chosen requests live
+  [...$("#gLog").children].forEach((el, k) => { const y = frac(k / 10 - (t - wt) * 0.5) * 140 - 14; el.style.top = y + "px"; el.style.opacity = t > wt ? 1 : 0.15; });
+  pop($("#gEye"), t, wt, 0.3);
+  vis($("#gNo"), t, a + 0.5, 1e9, 0.35, 0.2, 18);
+  pop($("#gR2"), t, wt, 0.3);
+  $("#gR2").style.transformOrigin = "0 50%";
+  const lv = W("debug", "live", -0.15);
+  $("#gS1").style.width = `${103 * R.ramp(t, lv, lv + 0.35)}%`;
+  $("#gR1").style.opacity = t > lv + 0.3 ? 0.55 : 1;
+} });
+
+// =============== 8 · the cost ===============
+const cD = dots($("#cDots"), 10);
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("intv", "start", -0.05), update(t) {
+  const a = T("cost", "start"), fa = W("cost", "fast", -0.1), lv = W("cost", "live", -0.2), br = W("cost", "break", -0.1);
+  vis($("#cR1"), t, a - 0.05, 1e9, 0.35);
+  // our drawing: every request funnels through one box
+  const c = $("#cCv").getContext("2d"); c.clearRect(0, 0, 880, 220);
+  const gx = 360, gw = 160, gy = 50, gh = 120;
+  for (let k = 0; k < 28; k++) {
+    const u = frac((t - a) / 2.4 + k / 28), y0 = 10 + R.rand(k * 3.3) * 200, y1 = 10 + R.rand(k * 5.7 + 2) * 200;
+    let x, y;
+    if (u < 0.5) { const p = u / 0.5; x = R.lerp(0, gx, p); y = R.lerp(y0, gy + gh / 2, EIO(p)); }
+    else { const p = (u - 0.5) / 0.5; x = R.lerp(gx + gw, 880, p); y = R.lerp(gy + gh / 2, y1, EIO(p)); }
+    c.globalAlpha = R.ramp(t, a + 0.2, a + 0.5) * Math.min(1, u * 20, (1 - u) * 20, Math.abs(u - 0.5) * 40);
+    c.fillStyle = "#3fd2ff"; c.beginPath(); c.arc(x, y, 7, 0, 6.29); c.fill();
+  }
+  c.globalAlpha = 1;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+  c.lineWidth = 4; c.strokeStyle = t > fa ? `rgba(255,176,32,${0.6 + 0.4 * pulse})` : "#3fd2ff";
+  c.fillStyle = "#0d1626"; c.beginPath(); c.roundRect(gx, gy, gw, gh, 18); c.fill(); c.stroke();
+  c.fillStyle = "#eef3fa"; c.font = "750 30px Inter"; c.textAlign = "center"; c.fillText("Gateway", gx + gw / 2, gy + gh / 2 + 10); c.textAlign = "left";
+  vis($("#cR1t"), t, W("cost", "every", -0.1), 1e9, 0.3, 0.2, 12);
+  vis($("#cR1m"), t, W("cost", "up", -0.1), 1e9, 0.3, 0.2, 10);
+  // live changes: a fix, then a bad change
+  $("#cR2").style.opacity = R.ramp(t, a + 0.3, a + 0.65) * (0.35 + 0.65 * R.ramp(t, lv, lv + 0.3));
+  $("#cR1").classList.toggle("warn", t < lv);
+  $("#cR2").classList.toggle("warn", t >= lv && t < br);
+  $("#cR2").classList.toggle("bad", t >= br);
+  const f1 = lv + 0.4;
+  const dropIn = (el, at) => { const p = R.ramp(t, at, at + 0.35, R.ease.back); el.style.opacity = R.clamp(p * 1.5); el.style.transform = `translateY(${(1 - p) * -40}px)`; };
+  dropIn($("#cF1"), f1);
+  dropIn($("#cF2"), br);
+  $("#cZ").classList.toggle("good", t > f1 + 0.3 && t < br + 0.2);
+  $("#cZ").classList.toggle("bad", t >= br + 0.2);
+  cD.forEach((D, k) => {
+    const u = frac((t - a) / 2.6 + k / 10), entry = t - u * 2.6 + 1.3;
+    const bad = entry > br + 0.2, good = entry > f1 + 0.3;
+    let x = R.lerp(30, 910, u), y = 225, o = Math.min(1, u * 20, (1 - u) * 20);
+    if (bad && u > 0.5) { const p = R.clamp((u - 0.5) / 0.15); x = 560 + 30 * p; y = 225 - 60 * p; o = 1 - p; }
+    place(D, x, y); D.style.opacity = R.ramp(t, lv + 0.2, lv + 0.5) * o;
+    setCls(D, bad && u > 0.4 ? "red" : good && u > 0.5 ? "green" : "");
+  });
+  vis($("#cR2t"), t, br + 0.3, 1e9, 0.3, 0.2, 12);
+} });
+
+// =============== 9 · in your interview ===============
+{
+  let h = "", p = "";
+  [0, 1, 2].forEach((i) => { h += `<div class="s36-nd" id="im${i}" style="left:0;top:${930 + i * 80}px;width:140px;height:62px"><span class="s36-ic" style="width:30px;height:30px">${ICON[["tv", "phone", "laptop"][i]]}</span></div>`; p += `<path id="ii${i}" d="${curve(140, 961 + i * 80, 380, 1041)}"/>`; });
+  h += `<div class="s36-nd good row" id="imG" style="left:380px;top:990px;width:200px;height:102px;font-size:26px"><span class="s36-ic" style="width:34px;height:34px">${ICON.door}</span>Gateway</div>`;
+  [0, 1, 2].forEach((j) => { h += `<div class="s36-nd row" id="is${j}" style="left:760px;top:${930 + j * 80}px;width:180px;height:62px;font-size:22px;gap:10px"><span class="s36-ic" style="width:28px;height:28px">${ICON.gear}</span>Service</div>`; p += `<path id="io${j}" d="${curve(580, 1041, 760, 961 + j * 80)}"/>`; });
+  $("#iMini").innerHTML = h; $("#iSvg").innerHTML = p;
+}
+const iD = dots($("#iDots"), 6);
+R.scene("#sIntv", { from: T("intv", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  const ws = [W("intv", "gateway", -0.1), W("intv", "jobs", -0.1), W("intv", "business", -0.15)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.1), T("intv", "start", 0.4 + i * 0.1))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s36-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+  const a = T("intv", "start");
+  const mv = R.ramp(t, a + 0.3, a + 0.7);
+  ["#im0", "#im1", "#im2", "#imG", "#is0", "#is1", "#is2"].forEach((s) => ($(s).style.opacity = mv));
+  for (let i = 0; i < 3; i++) { $("#ii" + i).style.opacity = mv; $("#io" + i).style.opacity = mv; }
+  iD.forEach((D, k) => {
+    const u = frac((t - a) / 2 + k / 6), i = k % 3, j = (k + 1) % 3;
+    if (u < 0.45) { const pt = R.along($("#ii" + i), u / 0.45); place(D, pt.x, pt.y); setCls(D, ""); }
+    else if (u < 0.55) { D.style.opacity = 0; return; }
+    else { const pt = R.along($("#io" + j), (u - 0.55) / 0.45); place(D, pt.x, pt.y); setCls(D, "green"); }
+    D.style.opacity = mv * Math.min(1, u * 20, (1 - u) * 20, Math.abs(u - 0.5) * 20);
+  });
+} });
+
+// =============== 10 · your turn ===============
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const a = T("turn", "start");
+  vis($("#tB0"), t, a + 0.1, 1e9, 0.35, 0.2, 20);
+  vis($("#tB1"), t, a + 0.2, 1e9, 0.35, 0.2, 20);
+  const qs = [W("turn", "login", -0.15), W("turn", "slowing", -0.15), W("turn", "working", -0.15)];
+  qs.forEach((s, k) => {
+    const el = $("#tq" + k);
+    const p = R.ramp(t, s, s + 0.35, R.ease.back);
+    const sw = Math.sin((t - s) * (1.6 + 0.35 * k) + k * 1.3);
+    const x = 230 + 230 * sw * R.ramp(t, s + 0.2, s + 1.0);
+    el.style.left = x + "px";
+    el.style.opacity = R.clamp(p * 1.5);
+    el.style.transform = `scale(${0.6 + 0.4 * p}) rotate(${sw * 2}deg)`;
+  });
+  // the bins glow in turn, never settling on an answer
+  const g = Math.sin(t * 2.4);
+  $("#tB0").style.borderColor = g > 0.3 ? "var(--amber)" : "";
+  $("#tB1").style.borderColor = g < -0.3 ? "var(--amber)" : "";
+  vis($("#tH"), t, a + 0.25, 1e9, 0.35, 0.2, 20);
+  $("#tH").style.textShadow = t > W("turn", "which", -0.1) && t < W("turn", "gateway", 0.4) ? "0 0 30px rgba(255,176,32,.45)" : "";
+  pop($("#tCm"), t, W("turn", "tell", -0.1));
+  vis($("#tNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S3E06",
+  asof: "12 Jun 2013",
+  source: "Netflix Technology Blog, “Announcing Zuul: Edge Service in the Cloud”.",
+  poster: T("flow", "end", -0.02),
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], ["break", "problem"], ["name", "fix"], ["zuul", "neutral"],
+          [["live", "redeploy"], "fix"], ["delay", "amber"], [["delay", "spread"], "fix"], ["debug", "neutral"], ["cost", "amber"],
+          ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

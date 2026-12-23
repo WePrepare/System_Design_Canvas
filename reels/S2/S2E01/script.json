@@ -1,0 +1,26 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "You've used Stack Overflow. Picture its servers. Thousands?", "pause": 0.3},
+    {"id": "ask", "text": "Your interviewer asks: traffic is growing. How do you scale?", "pause": 0.25},
+    {"id": "you", "text": "You say: add servers. Lots of them. Split into small services.", "pause": 0.35},
+    {"id": "stat", "text": "Sounds right. But one day in 2016, Stack Overflow took 209 million requests.",
+     "say": "Sounds right. But one day in twenty sixteen, Stack Overflow took two hundred and nine million requests.", "pause": 0.3},
+    {"id": "web", "text": "Behind them? 11 web servers.", "say": "Behind them? Eleven web servers.", "pause": 0.3},
+    {"id": "one", "text": "It's even run on one, by accident. It works, the post says, but it's not a good idea.", "pause": 0.4},
+    {"id": "break", "text": "Why not add more? Each box is work: deploy, patch, monitor, keep in step.", "pause": 0.25},
+    {"id": "split", "text": "Split the database, and one lookup now crosses the network.", "pause": 0.35},
+    {"id": "sum", "text": "Do the sum: about 2,400 requests a second. Within reach of a few well-tuned machines.",
+     "say": "Do the sum: about two thousand four hundred requests a second. Within reach of a few well-tuned machines.", "pause": 0.4},
+    {"id": "up", "text": "A busy restaurant can grow up: a bigger kitchen. That's vertical scaling.", "pause": 0.3},
+    {"id": "out", "text": "Or grow out: more branches, same menu. That's horizontal scaling.", "pause": 0.4},
+    {"id": "web2", "text": "Stack Overflow did both. Web servers are easy to copy: it grew out, a little.", "pause": 0.3},
+    {"id": "db", "text": "The database is hard to split: it grew up, to 384 and 768 gigabytes of RAM.",
+     "say": "The database is hard to split: it grew up, to three eighty-four and seven sixty-eight gigabytes of RAM.", "pause": 0.3},
+    {"id": "cheap", "text": "And it kept requests cheap: Redis took about 5.8 billion cache hits that day.",
+     "say": "And it kept requests cheap: Reddiss took about five point eight billion cache hits that day.", "pause": 0.4},
+    {"id": "cost", "text": "The cost: big machines are expensive, and there's always a biggest one.", "pause": 0.4},
+    {"id": "tips", "text": "In your interview: do the per-second sum. Scale out what's stateless. Scale up what's hard to split.", "pause": 0.4},
+    {"id": "turn", "text": "Your database is on the biggest machine you can buy. Traffic keeps growing. What now? Tell me in the comments."}
+  ]
+}

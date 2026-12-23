@@ -1,0 +1,946 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S3E04 · One message, many listeners</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .abs { position: absolute; }
+  canvas.abs { left: 0; top: 0; pointer-events: none; }
+  .ico svg, svg.i { width: 100%; height: 100%; }
+  .node.sm { font-size: 31px; padding: 16px 22px; gap: 16px; }
+  .node.sm .ico { width: 46px; height: 46px; }
+  .node .ttl { display: flex; flex-direction: column; }
+  .tag.red { color: var(--red); } .tag.green { color: var(--green); } .tag.amber { color: var(--amber); } .tag.dim { color: #7d8aa0; }
+  .tag.cyan { color: var(--cyan); } .tag.violet { color: var(--violet); }
+  .tag.solid-amber { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .lbl-m { font-family: var(--mono); font-size: 24px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  /* a generic feed page (our drawing, no brand) */
+  .s34-page { border-radius: 30px; border: 2px solid #26354d; background: linear-gradient(180deg, #0d1627, #091120); box-shadow: 0 0 60px rgba(63,210,255,.10); }
+  .s34-bar { position: absolute; height: 18px; border-radius: 9px; background: #1d2a40; }
+  .s34-act { position: absolute; top: 262px; width: 200px; height: 62px; border-radius: 31px; border: 2px solid #2a3a55; display: flex;
+    align-items: center; justify-content: center; font-size: 27px; font-weight: 650; color: #9aa7bb; }
+  .s34-cur { position: absolute; width: 54px; height: 54px; margin: -6px 0 0 -10px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+  /* team / consumer cards */
+  .s34-team { position: absolute; width: 280px; height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; background: #0d1626; border: 2px solid #26354d; border-radius: 24px; text-align: center; }
+  .s34-team .ico { width: 60px; height: 60px; color: var(--dim); }
+  .s34-team b { font-size: 34px; font-weight: 760; }
+  .s34-team i { font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--dim); }
+  .s34-team.on { border-color: var(--cyan); box-shadow: 0 0 30px rgba(63,210,255,.3); } .s34-team.on .ico { color: var(--cyan); }
+  .s34-team.vio { border-color: var(--violet); box-shadow: 0 0 30px rgba(169,139,255,.3); } .s34-team.vio .ico { color: var(--violet); }
+  .s34-team.amb { border-color: var(--amber); box-shadow: 0 0 30px rgba(255,176,32,.28); } .s34-team.amb .ico { color: var(--amber); }
+  .s34-team.ok { border-color: var(--green); box-shadow: 0 0 30px rgba(61,220,132,.28); } .s34-team.ok .ico { color: var(--green); }
+  .s34-team.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); } .s34-team.bad .ico { color: var(--red); }
+  .s34-chip { position: absolute; width: 64px; height: 30px; border-radius: 8px; background: #2a1f55; border: 2px solid var(--violet);
+    box-shadow: 0 0 14px rgba(169,139,255,.35); }
+  .s34-chip::after { content: ""; position: absolute; left: 12px; right: 12px; top: 11px; height: 4px; border-radius: 2px; background: rgba(230,220,255,.6); }
+  .s34-step { position: absolute; display: flex; align-items: center; gap: 14px; font-family: var(--mono); font-size: 26px; letter-spacing: .1em; color: #3a4558; }
+  .s34-step b { width: 46px; height: 46px; border-radius: 50%; border: 2px solid currentColor; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 22px; }
+  .s34-step.on { color: var(--cyan); }
+  .s34-stamp { position: absolute; font-weight: 850; font-size: 46px; color: var(--red); border: 5px solid var(--red); border-radius: 16px;
+    padding: 8px 24px; text-transform: uppercase; background: rgba(40,6,12,.6); white-space: nowrap; box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s34-quote { font-size: 54px; font-weight: 780; line-height: 1.14; letter-spacing: -.015em; }
+  .s34-quote em { font-style: normal; color: var(--amber); }
+  .s34-q2 { font-size: 34px; font-weight: 650; line-height: 1.3; color: #d5dceb; }
+  .row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 30px; padding: 24px 32px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); }
+  .row .rt b { display: block; font-size: 46px; font-weight: 780; letter-spacing: -.01em; }
+  .row .rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 23px; letter-spacing: .1em; color: var(--dim); margin-top: 6px; }
+  .row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s34-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center;
+    justify-content: center; color: #061019; }
+  .row.ok .s34-chk { background: var(--green); border-color: var(--green); }
+  .s34-chk svg { width: 38px; height: 38px; }
+  .s34-panel { position: absolute; left: 0; right: 0; border-radius: 28px; border: 2px solid var(--line);
+    background: linear-gradient(180deg, rgba(17,27,44,.88), rgba(10,17,30,.88)); }
+  .s34-x { position: absolute; width: 70px; height: 70px; filter: drop-shadow(0 0 12px rgba(255,77,94,.6)); }
+  .s34-hl { color: var(--cyan); }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · one click, three teams -->
+<section class="scene" id="sHook">
+  <div class="kicker abs" style="left:0;top:0">LinkedIn · every click</div>
+  <div class="s34-page abs" id="aPage" style="left:110px;top:60px;width:720px;height:360px">
+    <div class="abs" style="left:34px;top:30px;width:70px;height:70px;border-radius:50%;background:#1d2b44"></div>
+    <div class="s34-bar" style="left:124px;top:40px;width:240px"></div>
+    <div class="s34-bar" style="left:124px;top:76px;width:150px;opacity:.6"></div>
+    <div class="s34-bar" style="left:34px;top:134px;width:640px"></div>
+    <div class="s34-bar" style="left:34px;top:170px;width:520px"></div>
+    <div class="s34-bar" style="left:34px;top:206px;width:300px;background:#1b3550"></div>
+    <div class="s34-act" style="left:34px">Like</div><div class="s34-act" style="left:254px">Comment</div><div class="s34-act" style="left:474px">Share</div>
+  </div>
+  <div class="abs mono" id="aRec" style="left:0;right:0;top:450px;text-align:center;font-size:24px;letter-spacing:.14em;color:#d9ceff">EACH CLICK → A TINY RECORD</div>
+  <div class="s34-team" id="aT1" style="left:0;top:650px"><span class="ico" data-i="search"></span><b>Search</b><i>WANTS IT NOW</i></div>
+  <div class="s34-team" id="aT2" style="left:330px;top:650px"><span class="ico" data-i="ads"></span><b>Ads</b><i>WANTS IT NOW</i></div>
+  <div class="s34-team" id="aT3" style="left:660px;top:650px"><span class="ico" data-i="db"></span><b>Warehouse</b><i>WANTS IT TONIGHT</i></div>
+  <div class="abs mono" id="aPileL" style="left:600px;top:1112px;width:340px;text-align:center;font-size:20px;letter-spacing:.12em;color:var(--amber)">WAITING FOR TONIGHT</div>
+  <canvas id="aCv" class="abs" width="940" height="1180"></canvas>
+  <svg class="s34-cur" id="aCur" viewBox="0 0 24 24"><path d="M4 2.5l15 9-6.6 1.4L9.3 19.5z" fill="#eef3fa" stroke="#061019" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</section>
+
+<!-- 2 · the interview + the naive queue -->
+<section class="scene" id="sAsk">
+  <div class="bubble them abs" id="bQ" style="left:0;top:0;width:820px;min-height:190px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you abs" id="bY" style="right:0;top:226px;width:800px;min-height:250px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <svg class="links" width="940" height="1180">
+    <path id="bP0" d="M250 815 L310 815"/>
+    <path id="bP1" d="M630 790 C 660 790, 660 650, 690 650"/>
+    <path id="bP2" d="M630 815 L690 815"/>
+    <path id="bP3" d="M630 840 C 660 840, 660 980, 690 980"/>
+  </svg>
+  <div class="node sm" id="bPr" style="left:0;top:760px;width:250px;height:110px"><span class="ico" data-i="cursor2"></span><span class="ttl">Clicks<span class="sub">PRODUCERS</span></span></div>
+  <div class="node sm" id="bQu" style="left:310px;top:740px;width:320px;height:150px;justify-content:center"><span class="ttl" style="align-items:center"><span id="bQn">?</span><span class="sub" id="bQs">&nbsp;</span></span></div>
+  <div class="node sm" id="bC1" style="left:690px;top:600px;width:250px;height:100px"><span class="ico" data-i="search"></span>Search</div>
+  <div class="node sm" id="bC2" style="left:690px;top:765px;width:250px;height:100px"><span class="ico" data-i="ads"></span>Ads</div>
+  <div class="node sm" id="bC3" style="left:690px;top:930px;width:250px;height:100px;font-size:28px"><span class="ico" data-i="db"></span>Warehouse</div>
+  <div class="s34-chip" id="bB0"></div><div class="s34-chip" id="bB1"></div><div class="s34-chip" id="bB2"></div><div class="s34-chip" id="bB3"></div>
+  <div class="s34-chip" id="bM"></div>
+  <div class="pkt" id="bA" style="background:var(--amber);box-shadow:0 0 16px var(--amber)"></div>
+  <div class="tag red abs" id="bDel" style="left:300px;top:955px">deleted</div>
+  <div class="s34-step" id="bS1" style="left:0;top:1090px"><b>1</b>PUSH</div>
+  <div class="s34-step" id="bS2" style="left:290px;top:1090px"><b>2</b>WAIT FOR ACK</div>
+  <div class="s34-step" id="bS3" style="left:690px;top:1090px"><b>3</b>DELETE</div>
+</section>
+
+<!-- 3 · the real numbers -->
+<section class="scene" id="sStat">
+  <div class="kicker abs" style="left:0;top:0">LinkedIn · the Kafka paper · 2011</div>
+  <div class="tag dim abs" style="left:0;top:52px">as the paper describes</div>
+  <div class="card abs" id="cP" style="left:0;right:0;top:130px;height:330px;padding-left:200px;border-color:rgba(169,139,255,.6)">
+    <svg class="abs" viewBox="0 0 24 24" style="left:44px;top:60px;width:120px;height:150px" fill="none" stroke="#a98bff" stroke-width="1.3" stroke-linejoin="round"><path d="M5 2.5h10l4 4v15H5z"/><path d="M15 2.5v4h4"/><path d="M8 10h8M8 13h8M8 16h5" stroke="#5d4f8f"/></svg>
+    <div class="mono" style="font-size:21px;letter-spacing:.14em;color:var(--violet)">THE PAPER · NETDB '11</div>
+    <div style="font-size:42px;font-weight:780;line-height:1.15;margin-top:14px">Kafka: a Distributed Messaging System for Log Processing</div>
+    <div style="font-size:28px;color:var(--dim);margin-top:14px">Kreps, Narkhede, Rao · LinkedIn</div>
+  </div>
+  <div class="card hot stat abs" id="cA" style="left:0;right:0;top:130px;height:330px;padding-top:56px">
+    <div class="num c-cyan" id="cAn">Hundreds<small style="font-size:.46em"> of GB</small></div>
+    <div class="lbl">of new data a day,<br>through Kafka at LinkedIn</div>
+    <svg class="abs" viewBox="0 0 150 150" style="right:36px;bottom:30px;width:130px;height:130px"><circle cx="75" cy="75" r="62" fill="none" stroke="#1d2a40" stroke-width="8"/><circle id="cAr" cx="75" cy="75" r="62" fill="none" stroke="#3fd2ff" stroke-width="8" stroke-dasharray="0 400" transform="rotate(-90 75 75)"/><text x="75" y="83" style="font-family:var(--mono);font-size:24px;fill:#8f9bb0;text-anchor:middle">24 H</text></svg>
+  </div>
+  <div class="card stat abs" id="cB" style="left:0;right:0;top:500px;height:290px;padding-left:230px;padding-top:56px;border-color:rgba(47,224,192,.7);box-shadow:0 0 40px rgba(47,224,192,.2)">
+    <svg class="abs" viewBox="0 0 140 160" style="left:44px;top:56px;width:150px;height:172px">
+      <rect x="58" y="4" width="24" height="14" rx="4" fill="#2fe0c0"/><circle cx="70" cy="92" r="60" fill="#0b1322" stroke="#2fe0c0" stroke-width="8"/>
+      <path id="cBarc" fill="rgba(47,224,192,.28)" d=""/>
+      <line id="cBh" x1="70" y1="92" x2="70" y2="42" stroke="#eef3fa" stroke-width="7" stroke-linecap="round"/><circle cx="70" cy="92" r="8" fill="#eef3fa"/></svg>
+    <div class="num c-teal" id="cBn" style="font-size:84px;white-space:nowrap">A few seconds</div>
+    <div class="lbl">the delay real-time uses needed</div>
+  </div>
+  <div class="abs" id="cTl" style="left:0;right:0;top:850px;height:300px">
+    <div class="abs lbl-m" style="left:0;top:0">from one click</div>
+    <svg class="abs" width="940" height="300" style="left:0;top:0;overflow:visible">
+      <line x1="30" y1="130" x2="910" y2="130" stroke="#26354d" stroke-width="6" stroke-linecap="round"/>
+      <line id="cTlF" x1="30" y1="130" x2="30" y2="130" stroke="#3fd2ff" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="30" cy="130" r="14" fill="#3fd2ff"/>
+      <circle id="cTm1" cx="200" cy="130" r="16" fill="#0b1322" stroke="#2fe0c0" stroke-width="5"/>
+      <circle id="cTm2" cx="880" cy="130" r="16" fill="#0b1322" stroke="#ffb020" stroke-width="5"/>
+    </svg>
+    <div class="abs mono" id="cTl1" style="left:120px;top:170px;font-size:22px;letter-spacing:.1em;color:var(--teal)">REAL-TIME USES<br><span style="color:var(--dim)">SEARCH · ADS</span></div>
+    <div class="abs mono" id="cTl2" style="right:0;top:170px;font-size:22px;letter-spacing:.1em;color:var(--amber);text-align:right">TONIGHT<br><span style="color:var(--dim)">WAREHOUSE</span></div>
+    <div class="pkt" id="cTp"></div>
+  </div>
+</section>
+
+<!-- 4 · why classic queues didn't fit -->
+<section class="scene" id="sBreak">
+  <div class="kicker problem abs" style="left:0;top:0">Why queues didn't fit</div>
+  <div class="tag dim abs" style="right:0;top:-6px">as the paper describes</div>
+  <div class="s34-panel" id="dP1" style="top:70px;height:500px"></div>
+  <div class="abs lbl-m" style="left:40px;top:100px">one message · one round trip</div>
+  <div class="node sm" id="dPr" style="left:40px;top:160px;width:260px;height:110px"><span class="ico" data-i="server"></span><span class="ttl">Producer<span class="sub">SENDS</span></span></div>
+  <div class="node sm" id="dBr" style="left:640px;top:160px;width:260px;height:110px"><span class="ico" data-i="server"></span><span class="ttl">Broker<span class="sub">ACKS EACH</span></span></div>
+  <svg class="links" width="940" height="1180"><line x1="300" y1="215" x2="640" y2="215"/></svg>
+  <div class="abs lbl-m" id="dWl" style="left:40px;top:296px;font-size:20px;color:var(--amber)">waiting their turn</div>
+  <div class="tag red abs" id="dQ1" style="left:40px;top:446px">“a full TCP/IP roundtrip” · per message</div>
+  <div class="tag red abs" id="dQ2" style="left:40px;top:504px">too slow for the volume</div>
+  <div class="s34-panel" id="dP2" style="top:610px;height:540px"></div>
+  <div class="abs lbl-m" id="dP2l" style="left:40px;top:640px">unread messages pile up</div>
+  <div class="node sm" id="dB2" style="left:40px;top:700px;width:240px;height:110px"><span class="ico" data-i="server"></span><span class="ttl">Broker<span class="sub" id="dB2s">HOLDING</span></span></div>
+  <div class="abs" id="dBuf" style="left:310px;top:690px;width:590px;height:220px;border:2px dashed #33445e;border-radius:18px"></div>
+  <div class="tag amber abs" id="dQ3" style="left:40px;top:940px">“assume near immediate consumption”</div>
+  <div class="node sm" id="dWh" style="left:40px;top:1012px;width:380px;height:110px"><span class="ico" data-i="moon"></span><span class="ttl">Warehouse<span class="sub">READS TONIGHT</span></span></div>
+  <div class="s34-stamp" id="dSt" style="left:300px;top:764px;z-index:5;background:rgba(36,6,12,.94)">Performance suffers</div>
+  <canvas id="dCv" class="abs" width="940" height="1180"></canvas>
+  <div class="pkt" id="dPk"></div>
+</section>
+
+<!-- 5 · push or pull -->
+<section class="scene" id="sPull">
+  <div class="s34-panel" id="pA" style="top:0;height:520px"></div>
+  <div class="kicker problem abs" style="left:40px;top:30px">Push</div>
+  <div class="node sm" id="pB1" style="left:40px;top:110px;width:240px;height:110px"><span class="ico" data-i="server"></span>Broker</div>
+  <div class="node sm" id="pC1" style="left:640px;top:110px;width:260px;height:110px"><span class="ico" data-i="user"></span><span class="ttl">Consumer<span class="sub" id="pC1s">TAKES WHAT COMES</span></span></div>
+  <svg class="links" width="940" height="1180"><line x1="280" y1="165" x2="640" y2="165"/><line x1="280" y1="755" x2="640" y2="680"/><line x1="280" y1="755" x2="640" y2="850"/></svg>
+  <div class="tag red abs" id="pFl" style="left:40px;top:300px">flooded</div>
+  <div class="s34-panel" id="pB" style="top:560px;height:480px"></div>
+  <div class="kicker fix abs" id="pBk" style="left:40px;top:590px">Pull</div>
+  <div class="node sm" id="pB2" style="left:40px;top:700px;width:240px;height:110px"><span class="ico" data-i="server"></span>Broker</div>
+  <div class="node sm" id="pS" style="left:640px;top:630px;width:260px;height:100px"><span class="ico" data-i="search"></span><span class="ttl">Search<span class="sub">ITS OWN RATE</span></span></div>
+  <div class="node sm" id="pW" style="left:640px;top:800px;width:260px;height:100px;font-size:28px"><span class="ico" data-i="db"></span><span class="ttl">Warehouse<span class="sub">ITS OWN RATE</span></span></div>
+  <div class="tag green abs" id="pOk" style="left:40px;top:960px">each reads at its own pace</div>
+  <div class="abs" id="pQ" style="left:0;right:0;top:1066px;font-size:30px;font-weight:650;line-height:1.3;color:#cfe9dc">“each consumer can retrieve the messages at the maximum rate it can sustain” <span class="mono" style="font-size:20px;letter-spacing:.1em;color:var(--dim)">THE PAPER</span></div>
+  <canvas id="pCv" class="abs" width="940" height="1180"></canvas>
+</section>
+
+<!-- 6 · the concept named: a log, split into partitions -->
+<section class="scene" id="sName">
+  <div class="kicker fix abs" style="left:0;top:0">The fix</div>
+  <div class="card good abs" id="eCard" style="left:0;right:0;top:56px;height:300px;text-align:center;padding-top:46px">
+    <div class="kicker fix" style="font-size:24px;color:#8fe9b6">This is called</div>
+    <div class="h1" style="margin-top:16px;font-size:100px">A log</div>
+    <div class="mono" style="margin-top:18px;font-size:24px;letter-spacing:.14em;color:var(--dim)">APPEND-ONLY · SPLIT INTO PARTITIONS</div>
+  </div>
+  <div class="abs lbl-m" id="eTop" style="left:0;top:404px">a topic</div>
+  <div class="abs mono" id="eL0" style="left:0;top:500px;font-size:24px;color:var(--dim)">P0</div>
+  <div class="abs mono" id="eL1" style="left:0;top:640px;font-size:24px;color:var(--dim)">P1</div>
+  <div class="abs mono" id="eL2" style="left:0;top:780px;font-size:24px;color:var(--dim)">P2</div>
+  <div class="tag dim abs" id="eBr0" style="left:806px;top:496px;font-size:18px;padding:6px 12px">broker 1</div>
+  <div class="tag dim abs" id="eBr1" style="left:806px;top:636px;font-size:18px;padding:6px 12px">broker 2</div>
+  <div class="tag dim abs" id="eBr2" style="left:806px;top:776px;font-size:18px;padding:6px 12px">broker 3</div>
+  <canvas id="eCv" class="abs" width="940" height="1180"></canvas>
+  <div class="tag green abs" id="eT1" style="left:0;top:900px">new messages: only at the end</div>
+  <div class="tag cyan abs" id="eT2" style="left:0;top:964px">offset = a position, not an ID</div>
+  <div class="tag dim abs" id="eT3" style="left:0;top:1060px">on disk: ~1 GB segment files</div>
+</section>
+
+<!-- 7 · bookmarks, retention, rewind -->
+<section class="scene" id="sBook">
+  <div class="kicker fix abs" style="left:0;top:0">Each reader, its own bookmark</div>
+  <div class="tag dim abs" style="right:0;top:-6px">our analogy</div>
+  <div class="abs lbl-m" style="left:0;top:76px">the log · one partition</div>
+  <div class="tag violet abs" id="kBr" style="left:0;top:806px">broker: doesn't track readers</div>
+  <div class="tag amber abs" id="kRet" style="left:0;top:866px">deleted by time · typically 7 days · read or not</div>
+  <div class="s34-team" id="kT1" style="left:650px;top:580px;width:290px;height:200px"><span class="ico" data-i="search"></span><b>Search</b><i id="kT1s">ONLINE · NOW</i></div>
+  <div class="s34-team" id="kT2" style="left:325px;top:580px;width:290px;height:200px"><span class="ico" data-i="ads"></span><b>Ads</b><i id="kT2s">ONLINE · NOW</i></div>
+  <div class="s34-team" id="kT3" style="left:0;top:580px;width:290px;height:200px"><span class="ico" data-i="db"></span><b>Warehouse</b><i>OFFLINE · TONIGHT</i></div>
+  <svg class="abs" id="kBug" viewBox="0 0 24 24" style="left:572px;top:552px;width:64px;height:64px;color:#ff4d5e;filter:drop-shadow(0 0 10px rgba(255,77,94,.7))"></svg>
+  <div class="card abs" id="kQ" style="left:0;right:0;top:940px;height:210px;padding-top:28px;border-color:rgba(169,139,255,.6)">
+    <div class="s34-q2">“a single piece of software for both <span class="s34-hl">online</span> and <span class="c-amber">offline</span> consumption”</div>
+    <div class="mono" style="margin-top:16px;font-size:21px;letter-spacing:.12em;color:var(--dim)">THE PAPER, ON KAFKA AT LINKEDIN</div>
+  </div>
+  <canvas id="kCv" class="abs" width="940" height="1180"></canvas>
+</section>
+
+<!-- 8 · consumer groups -->
+<section class="scene" id="sGroup">
+  <div class="kicker fix abs" style="left:0;top:0">Consumer groups</div>
+  <div class="tag dim abs" style="right:0;top:-6px">as the paper describes</div>
+  <div class="abs lbl-m" style="left:0;top:76px">a topic</div>
+  <div class="abs" id="gSg" style="left:400px;top:110px;width:540px;height:470px;border:2px solid rgba(63,210,255,.5);border-radius:26px;background:rgba(10,30,45,.35)"></div>
+  <div class="abs lbl-m" style="left:430px;top:126px;color:var(--cyan)">Search group</div>
+  <div class="node sm" id="gC0" style="left:460px;top:180px;width:440px;height:96px"><span class="ico" data-i="search"></span>Search 1</div>
+  <div class="node sm" id="gC1" style="left:460px;top:310px;width:440px;height:96px"><span class="ico" data-i="search"></span>Search 2</div>
+  <div class="node sm" id="gC2" style="left:460px;top:440px;width:440px;height:96px"><span class="ico" data-i="search"></span>Search 3</div>
+  <div class="abs" id="gWg" style="left:400px;top:640px;width:540px;height:230px;border:2px solid rgba(255,176,32,.5);border-radius:26px;background:rgba(45,30,10,.3)"></div>
+  <div class="abs lbl-m" id="gWl" style="left:430px;top:656px;color:var(--amber)">Warehouse group</div>
+  <div class="node sm" id="gW" style="left:460px;top:720px;width:440px;height:110px"><span class="ico" data-i="db"></span><span class="ttl">Warehouse<span class="sub" id="gWs">EVERY MESSAGE</span></span></div>
+  <canvas id="gCv" class="abs" width="940" height="1180"></canvas>
+  <div class="tag cyan abs" id="gT1" style="left:0;top:920px">inside a group: one reader each · work shared</div>
+  <div class="tag green abs" id="gT2" style="left:0;top:984px">separate groups: every message · pub/sub</div>
+  <div class="tag dim abs" id="gT3" style="left:0;top:1080px">a partition: the smallest unit of parallelism</div>
+</section>
+
+<!-- 9 · the cost: at-least-once, order per partition -->
+<section class="scene" id="sCost">
+  <div class="kicker amber abs" style="left:0;top:0">The cost</div>
+  <div class="tag dim abs" style="right:0;top:-6px">in the paper's words</div>
+  <div class="card abs" id="hQ" style="left:0;right:0;top:66px;height:260px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="s34-quote">“Kafka only guarantees <em id="hEm">at-least-once</em> delivery.”</div>
+    <div class="mono" style="margin-top:16px;font-size:21px;letter-spacing:.1em;color:var(--dim)">EXACTLY-ONCE “TYPICALLY REQUIRES TWO-PHASE COMMITS”</div>
+  </div>
+  <div class="card abs" id="hB" style="left:0;right:0;top:360px;height:420px">
+    <div class="h2" style="font-size:46px">After a crash</div>
+    <div class="tag amber abs" id="hQ2" style="left:38px;top:300px">“may get some duplicate messages”</div>
+    <div class="abs mono" id="hDd" style="left:38px;top:360px;font-size:20px;letter-spacing:.1em;color:var(--dim)">DE-DUPLICATE BY OFFSET OR A UNIQUE KEY · SEE S5E04</div>
+  </div>
+  <div class="node sm" id="hC" style="left:590px;top:440px;width:320px;height:100px"><span class="ico" data-i="user"></span><span class="ttl">Consumer<span class="sub" id="hCs">READING</span></span></div>
+  <div class="node sm" id="hR" style="left:590px;top:560px;width:320px;height:100px;font-size:28px"><span class="ico" data-i="user"></span><span class="ttl">Replacement<span class="sub" id="hRs">TAKES OVER</span></span></div>
+  <svg class="s34-x" id="hX" viewBox="0 0 100 100" style="left:872px;top:414px"><circle cx="50" cy="50" r="46" fill="#2a0a10" stroke="#ff4d5e" stroke-width="6"/><path d="M32 32L68 68M68 32L32 68" stroke="#ff4d5e" stroke-width="11" stroke-linecap="round"/></svg>
+  <div class="card abs" id="hO" style="left:0;right:0;top:810px;height:340px">
+    <div class="h2" style="font-size:42px">Order: within a partition only</div>
+    <div class="abs mono" style="left:38px;top:122px;font-size:22px;color:var(--cyan)">P0</div>
+    <div class="abs mono" style="left:38px;top:192px;font-size:22px;color:var(--violet)">P1</div>
+    <div class="abs mono" id="hSees" style="left:470px;top:100px;font-size:19px;letter-spacing:.12em;color:var(--dim)">THE CONSUMER SEES</div>
+    <div class="tag green abs" id="hO1" style="left:38px;top:262px;font-size:20px">in order within each</div>
+    <div class="tag amber abs" id="hO2" style="left:470px;top:262px;font-size:20px">no order across</div>
+  </div>
+  <canvas id="hCv" class="abs" width="940" height="1180"></canvas>
+</section>
+
+<!-- 10 · in your interview -->
+<section class="scene" id="sTips">
+  <div class="kicker abs" style="left:0;top:0">In your interview</div>
+  <div class="h2 abs" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:46px">Many consumers, same events?</div>
+  <div class="row" id="iR1" style="top:180px"><span class="s34-chk" data-i="check"></span><span class="rt"><b>Name the partition key</b><i>AND THE ORDER IT GIVES YOU</i></span></div>
+  <div class="row" id="iR2" style="top:375px"><span class="s34-chk" data-i="check"></span><span class="rt"><b>Say at-least-once</b><i>THE GUARANTEE, PER THE PAPER</i></span></div>
+  <div class="row" id="iR3" style="top:570px"><span class="s34-chk" data-i="check"></span><span class="rt"><b>Say how you handle duplicates</b><i>DE-DUPLICATE: OFFSET OR A UNIQUE KEY</i></span></div>
+  <div class="row" id="iR4" style="top:765px"><span class="s34-chk" data-i="check"></span><span class="rt"><b>One group per use</b><i>GROUPS SHARE THE WORK INSIDE</i></span></div>
+  <canvas id="iCv" class="abs" width="940" height="1180"></canvas>
+</section>
+
+<!-- 11 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber abs" style="left:0;top:0">Your turn</div>
+  <div class="tag amber abs" style="right:0;top:-6px">what if</div>
+  <div class="card abs" style="left:0;right:0;top:64px;height:230px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="h2" style="font-size:46px">A user <span class="c-cyan">follows</span>, then <span class="c-violet">unfollows</span>. The events land in <span class="c-amber">different partitions</span>.</div>
+  </div>
+  <div class="abs mono" style="left:0;top:388px;font-size:24px;color:var(--cyan)">P0</div>
+  <div class="abs mono" style="left:0;top:528px;font-size:24px;color:var(--violet)">P1</div>
+  <svg class="links" width="940" height="1180"><line x1="70" y1="400" x2="600" y2="400"/><line x1="70" y1="540" x2="600" y2="540"/></svg>
+  <div class="node sm" id="lC" style="left:620px;top:410px;width:320px;height:120px"><span class="ico" data-i="user"></span><span class="ttl">Consumer<span class="sub">SEES…</span></span></div>
+  <div class="abs" id="lQm" style="left:840px;top:368px;width:72px;height:72px;border-radius:50%;background:var(--amber);color:#1a1205;font-size:48px;font-weight:850;display:flex;align-items:center;justify-content:center;box-shadow:0 0 26px rgba(255,176,32,.6)">?</div>
+  <canvas id="lCv" class="abs" width="940" height="1180"></canvas>
+  <div class="h2 abs" id="lAsk" style="left:0;right:0;top:680px;font-size:56px;color:var(--amber)">What might a consumer see?</div>
+  <div class="tag solid-amber abs" id="lCm" style="left:0;top:800px">comment your answer</div>
+  <div class="abs" id="lNext" style="left:0;right:0;top:900px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S3E05</div><div style="font-size:40px;font-weight:750;margin-top:8px">How do you say <i>slow down</i>?</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  search: SV('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>'),
+  ads: SV('<path d="M3.5 9.5v5h3.2l7.3 4.8V4.7L6.7 9.5z"/><path d="M17.2 9a4 4 0 0 1 0 6M19.6 6.8a7 7 0 0 1 0 10.4"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/><path d="M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  user: SV('<circle cx="12" cy="7.5" r="3.6"/><path d="M5 20.5c.8-4 3.6-6.2 7-6.2s6.2 2.2 7 6.2"/>'),
+  moon: SV('<path d="M20 14.5A8.2 8.2 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z"/>'),
+  bug: SV('<rect x="7.5" y="8" width="9" height="12" rx="4.5"/><path d="M12 11v9M9 5l1.6 3M15 5l-1.6 3M3.5 11.5h4M16.5 11.5h4M3.5 16.5h4M16.5 16.5h4"/>'),
+  cursor2: SV('<path d="M5 3.5l13 7.6-5.8 1.4L9 18.5z"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+document.getElementById("kBug").innerHTML = ICON.bug.replace(/^<svg[^>]*>|<\/svg>$/g, "");
+document.getElementById("kBug").setAttribute("fill", "none"); document.getElementById("kBug").setAttribute("stroke", "currentColor");
+document.getElementById("kBug").setAttribute("stroke-width", "1.8"); document.getElementById("kBug").setAttribute("stroke-linecap", "round");
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+const ctx = (id) => $(id).getContext("2d");
+function dot(c, x, y, r, col, blur = 14) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = blur; c.fill(); c.shadowBlur = 0; }
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+const COL = {
+  vio: { fill: "#2a1f55", stroke: "#a98bff" }, cyan: { fill: "#0e2a3a", stroke: "#3fd2ff" }, teal: { fill: "#0c2a26", stroke: "#2fe0c0" },
+  amber: { fill: "#3a2708", stroke: "#ffb020" }, red: { fill: "#3c0a12", stroke: "#ff4d5e" }, green: { fill: "#0b2a1a", stroke: "#3ddc84" },
+  cell: { fill: "#0f1a2c", stroke: "#2a3a55" },
+};
+/** a message chip (record) on a canvas, centred on x, y */
+function chip(c, x, y, w, h, col, a = 1, label) {
+  if (a <= 0) return;
+  c.globalAlpha = a;
+  rrect(c, x - w / 2, y - h / 2, w, h, 8); c.fillStyle = col.fill; c.fill();
+  c.lineWidth = 2.5; c.strokeStyle = col.stroke; c.shadowColor = col.stroke; c.shadowBlur = 10; c.stroke(); c.shadowBlur = 0;
+  if (label) { c.font = "600 22px 'JB Mono'"; c.fillStyle = "#eef3fa"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(label, x, y + 1); }
+  else { c.fillStyle = "rgba(230,220,255,.55)"; c.fillRect(x - w / 2 + 12, y - 2, w - 24, 4); }
+  c.globalAlpha = 1;
+}
+/** a log cell with its offset, top-left at x, y */
+function cell(c, x, y, w, h, label, st = {}) {
+  const a = st.a === undefined ? 1 : st.a;
+  if (a <= 0) return;
+  c.globalAlpha = a;
+  rrect(c, x, y, w, h, 12); c.fillStyle = st.fill || COL.cell.fill; c.fill();
+  c.lineWidth = st.lw || 2.5; c.strokeStyle = st.stroke || COL.cell.stroke;
+  if (st.glow) { c.shadowColor = st.stroke; c.shadowBlur = st.glow; }
+  if (st.dash) c.setLineDash([8, 7]);
+  c.stroke(); c.shadowBlur = 0; c.setLineDash([]);
+  c.font = `600 ${st.fs || 24}px 'JB Mono'`; c.fillStyle = st.tc || "#8f9bb0"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(label, x + w / 2, y + h / 2 + 1);
+  c.globalAlpha = 1;
+}
+/** a log row that grows by appending at the right; scrolls once it holds more than `vis` cells. cnt is a float. */
+function logRow(c, x0, y, h, cnt, o = {}) {
+  const vis = o.vis || 8, cw = o.cw || 78, gap = o.gap || 8, step = cw + gap;
+  const n = Math.floor(cnt), fr = cnt - n;
+  const app = R.clamp(fr / 0.35);
+  const end = n + EO(app);
+  const shift = Math.max(0, end - vis);
+  c.save(); c.beginPath(); c.rect(x0 - 6, y - 30, vis * step + 4, h + 60); c.clip();
+  for (let i = Math.max(0, Math.floor(shift) - 1); i <= n; i++) {
+    const isNew = i === n;
+    const a = (isNew ? app : 1) * (o.a === undefined ? 1 : o.a);
+    const x = x0 + (i - shift) * step;
+    const edge = R.clamp((x - x0 + step * 0.6) / (step * 0.6)); // fade as it leaves on the left
+    const latest = i === n || (i === n - 1 && app < 1);
+    cell(c, x, y - (isNew ? (1 - app) * 26 : 0), cw, h, String(i), {
+      a: a * edge, stroke: latest ? (o.col || "#3fd2ff") : undefined, glow: latest ? 16 : 0, tc: latest ? "#eef3fa" : undefined,
+    });
+  }
+  c.restore();
+  return { shift, n, step };
+}
+
+// =============== 1 · one click, three teams ===============
+const A = { pts: [[244, 352], [344, 198], [464, 352], [684, 352]], hub: [470, 540], tx: [140, 470, 800], ty: 650, per: 0.42 };
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0.15), fadeIn: 0.2, update(t) {
+  vis($("#aPage"), t, 0.0, 1e9, 0.4, 0.2, 40);
+  const c0 = W("hook", "click", -0.1), per = A.per;
+  const teamAt = [W("hook", "search", -0.1), W("hook", "ads", -0.1), W("hook", "warehouse", -0.1)];
+  // cursor: moves from target to target, presses on each click
+  const cur = $("#aCur");
+  const k = Math.floor((t - c0) / per), f = (t - c0) / per - k;
+  let cx, cy, press = 0;
+  if (t < c0) {
+    const p = R.ramp(t, 0.1, c0, EIO);
+    cx = R.lerp(640, A.pts[0][0], p); cy = R.lerp(470, A.pts[0][1], p);
+  } else {
+    const from = A.pts[k % 4], to = A.pts[(k + 1) % 4];
+    const p = R.ramp(f, 0.3, 0.9, EIO);
+    cx = R.lerp(from[0], to[0], p); cy = R.lerp(from[1], to[1], p);
+    press = 1 - R.ramp(f, 0, 0.25);
+  }
+  place(cur, cx, cy);
+  cur.style.opacity = R.ramp(t, 0.1, 0.4);
+  cur.style.transform = `scale(${1 - 0.15 * press})`;
+  vis($("#aRec"), t, W("hook", "tiny", -0.1), 1e9, 0.3, 0.2, 12);
+  teamAt.forEach((a, i) => pop($("#aT" + (i + 1)), t, a, 0.35));
+  const c = ctx("#aCv"); c.clearRect(0, 0, 940, 1180);
+  // ripple on each click
+  if (t >= c0) {
+    const [rx, ry] = A.pts[k % 4];
+    c.globalAlpha = 1 - R.ramp(f, 0, 0.6);
+    c.beginPath(); c.arc(rx, ry, 12 + 46 * R.ramp(f, 0, 0.6), 0, 7); c.strokeStyle = "#3fd2ff"; c.lineWidth = 4; c.stroke();
+    c.globalAlpha = 1;
+  }
+  // the records: click -> a record -> copies to each team that is listening; the warehouse's copies wait in a pile
+  const flash = [0, 0, 0];
+  let pile = 0;
+  // the warehouse already holds the day's earlier records when it appears
+  const pre = Math.floor(8 * R.ramp(t, teamAt[2] + 0.1, teamAt[2] + 0.8, LIN));
+  pile = pre;
+  for (let j = 0; j <= k; j++) {
+    const b = c0 + j * per, age = t - b;
+    if (age < 0) continue;
+    const [sx, sy] = A.pts[j % 4];
+    if (age < 0.45) {
+      const p = EIO(age / 0.45);
+      chip(c, R.lerp(sx, A.hub[0], p), R.lerp(sy, A.hub[1], p), 56, 26, COL.vio, R.clamp(age / 0.1));
+      continue;
+    }
+    const q = R.clamp((age - 0.45) / 0.55);
+    let any = false;
+    for (let m = 0; m < 3; m++) {
+      if (teamAt[m] > b + 0.45) continue;
+      any = true;
+      if (m === 2) {
+        const slot = pile;
+        if (q >= 1) { pile++; continue; }
+        const px = 690 + (slot % 4) * 62, py = 1080 - Math.floor(slot / 4) * 34;
+        chip(c, R.lerp(A.hub[0], px, EIO(q)), R.lerp(A.hub[1], py, EIO(q)), 52, 24, COL.amber);
+        continue;
+      }
+      if (q < 1) chip(c, R.lerp(A.hub[0], A.tx[m], EIO(q)), R.lerp(A.hub[1], A.ty, EIO(q)), 52, 24, COL.vio);
+      else flash[m] = Math.max(flash[m], 1 - R.clamp((age - 1.0) / 0.35));
+    }
+    if (!any && q < 1) chip(c, A.hub[0], A.hub[1], 56, 26, COL.vio, 1 - q);
+  }
+  // the waiting pile under the warehouse
+  for (let s = 0; s < pile; s++) chip(c, 690 + (s % 4) * 62, 1080 - Math.floor(s / 4) * 34, 52, 24, COL.amber, 0.9);
+  $("#aT1").classList.toggle("on", flash[0] > 0.05);
+  $("#aT2").classList.toggle("vio", flash[1] > 0.05);
+  $("#aT3").classList.toggle("amb", t > teamAt[2] + 0.2);
+  vis($("#aPileL"), t, teamAt[2] + 0.5, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 2 · the interview + the naive queue ===============
+const qText = "How does every team get every record?";
+const yText = "A message queue. Push each message, wait for the acknowledgement, delete it.";
+const BUF = { x: 326, y: 905, step: 74 };
+R.scene("#sAsk", { from: "ask", to: "stat", update(t) {
+  vis($("#bQ"), t, T("ask"), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, W("ask", "how", -0.2), T("ask", "end", -0.1), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "message", -0.35), T("you", "end", -0.2), LIN));
+  const d0 = W("ask", "every", -0.2);
+  vis($("#bPr"), t, d0, 1e9, 0.3);
+  ["#bC1", "#bC2", "#bC3"].forEach((s, i) => vis($(s), t, W("ask", "team", -0.2) + i * 0.12, 1e9, 0.3));
+  vis($("#bQu"), t, d0 + 0.2, 1e9, 0.3);
+  ["#bP0", "#bP1", "#bP2", "#bP3"].forEach((s, i) => ($(s).style.opacity = R.ramp(t, W("ask", "team", -0.1) + i * 0.1, W("ask", "team", 0.2) + i * 0.1)));
+  const named = W("you", "queue", -0.1);
+  $("#bQn").textContent = t > named ? "Message queue" : "?";
+  $("#bQn").style.fontSize = t > named ? "" : "54px";
+  $("#bQs").textContent = t > named ? "TRACKS EVERY ACK" : "\u00a0";
+  $("#bQu").classList.toggle("hot", t > named);
+  $("#bQu").style.transform += ` scale(${1 + 0.05 * Math.sin(Math.PI * R.ramp(t, named, named + 0.3, LIN))})`;
+  // the buffer of messages under the queue
+  const push = W("you", "push", -0.05), ack = W("you", "acknowledgement", -0.05), del = W("you", "delete", -0.05);
+  for (let i = 0; i < 4; i++) {
+    const el = $("#bB" + i);
+    const born = named + 0.1 + i * 0.12;
+    let x = BUF.x + i * BUF.step, op = R.ramp(t, born, born + 0.25);
+    if (i === 0) {
+      el.style.borderStyle = t > push ? "dashed" : "solid";
+      el.style.borderColor = t > del ? "var(--red)" : t > push ? "var(--amber)" : "";
+      op *= 1 - R.ramp(t, del + 0.15, del + 0.5);
+      el.style.transform = `scale(${1 - 0.5 * R.ramp(t, del + 0.15, del + 0.5)})`;
+    } else {
+      x -= BUF.step * R.ramp(t, del + 0.5, del + 0.85, EIO);
+    }
+    place(el, x, BUF.y); el.style.opacity = op;
+  }
+  // push: a copy travels to Search; ack: comes back; delete: the queue forgets it
+  const M = $("#bM");
+  const pm = R.ramp(t, push, push + 0.55, EIO);
+  const pt = R.along($("#bP1"), pm);
+  place(M, (t < push ? BUF.x + 32 : pt.x) - 32, (t < push ? BUF.y + 15 : pt.y) - 15);
+  M.style.opacity = R.ramp(t, push - 0.05, push + 0.1) * (1 - R.ramp(t, push + 0.45, push + 0.6));
+  $("#bC1").classList.toggle("hot", t > push + 0.5);
+  const Ak = $("#bA");
+  const pa = R.ramp(t, ack, ack + 0.55, EIO);
+  const pt2 = R.along($("#bP1"), 1 - pa);
+  place(Ak, pt2.x, pt2.y);
+  Ak.style.opacity = t > ack && t < ack + 0.6 ? 1 : 0;
+  pop($("#bDel"), t, del + 0.1, 0.3);
+  $("#bDel").style.opacity *= 1 - R.ramp(t, del + 1.6, del + 1.9);
+  [[push, "#bS1"], [ack, "#bS2"], [del, "#bS3"]].forEach(([a, s]) => {
+    const el = $(s);
+    el.style.opacity = R.ramp(t, named, named + 0.3);
+    el.classList.toggle("on", t > a);
+  });
+} });
+
+// =============== 3 · the numbers ===============
+R.scene("#sStat", { from: "stat", to: "break", update(t) {
+  const h = W("stat", "hundreds", -0.15);
+  vis($("#cP"), t, T("stat", "start", -0.05), h - 0.1, 0.4, 0.25, 30);
+  vis($("#cA"), t, h - 0.2, 1e9, 0.35);
+  const n = $("#cAn");
+  const hp = R.ramp(t, h, h + 0.35, R.ease.back);
+  n.style.opacity = R.clamp(hp * 1.5);
+  n.style.transform = `scale(${0.85 + 0.15 * hp})`;
+  n.style.transformOrigin = "left center";
+  const ring = t > h ? ((t - h) / 2.2) % 1 : 0;
+  $("#cAr").setAttribute("stroke-dasharray", `${390 * ring} 400`);
+  const b = W("stat", "realtime", -0.2), few = W("stat", "few", -0.1);
+  vis($("#cB"), t, b, 1e9, 0.4);
+  // the phrase arrives with its card (no empty slot), then pulses as "a few seconds" is said
+  const fp = R.ramp(t, b, b + 0.35, R.ease.back);
+  const bump = Math.sin(Math.PI * R.ramp(t, few, few + 0.5, LIN));
+  $("#cBn").style.opacity = R.clamp(fp * 1.5);
+  $("#cBn").style.transform = `scale(${0.85 + 0.15 * fp + 0.08 * bump})`;
+  $("#cBn").style.textShadow = `0 0 ${30 * bump}px rgba(47,224,192,${0.8 * bump})`;
+  $("#cBn").style.transformOrigin = "left center";
+  // stopwatch: the hand sweeps a short arc again and again (no figures on its face)
+  const sw = t > b ? ((t - b) % 1.6) / 1.6 : 0;
+  const ang = sw * Math.PI * 0.6 - Math.PI / 2;
+  $("#cBh").setAttribute("x2", 70 + 50 * Math.cos(ang)); $("#cBh").setAttribute("y2", 92 + 50 * Math.sin(ang));
+  const a0 = -Math.PI / 2;
+  const ex = 70 + 52 * Math.cos(ang), ey = 92 + 52 * Math.sin(ang);
+  $("#cBarc").setAttribute("d", sw > 0.01 ? `M70 92 L70 40 A52 52 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)} Z` : "");
+  // the timeline: from one click, real-time uses read within seconds; the warehouse reads tonight
+  const tl = W("stat", "uses", -0.2);
+  vis($("#cTl"), t, tl, 1e9, 0.35);
+  const p1 = R.ramp(t, tl + 0.2, tl + 0.7, EIO), p2 = R.ramp(t, T("stat", "end", -0.6), T("stat", "end", 0.5), EIO);
+  const x = p2 > 0 ? R.lerp(200, 880, p2) : R.lerp(30, 200, p1);
+  $("#cTlF").setAttribute("x2", x);
+  place($("#cTp"), x, 130);
+  $("#cTm1").setAttribute("fill", p1 >= 1 ? "#2fe0c0" : "#0b1322");
+  $("#cTm2").setAttribute("fill", p2 >= 1 ? "#ffb020" : "#0b1322");
+  vis($("#cTl1"), t, tl + 0.5, 1e9, 0.3, 0.2, 10);
+  vis($("#cTl2"), t, T("stat", "end", -0.5), 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 4 · why classic queues didn't fit ===============
+R.scene("#sBreak", { from: "break", to: "pull", update(t) {
+  const t0 = T("break", "start");
+  vis($("#dP1"), t, t0 - 0.1, 1e9, 0.35, 0.2, 20);
+  ["#dPr", "#dBr"].forEach((s, i) => vis($(s), t, t0 + i * 0.12, 1e9, 0.3));
+  const c = ctx("#dCv"); c.clearRect(0, 0, 940, 1180);
+  // one message at a time: out to the broker, the ack back, only then the next
+  const rt0 = W("break", "round", -0.4), per = 1.0;
+  const P = $("#dPk");
+  P.style.opacity = 0;
+  if (t > rt0) {
+    const f = ((t - rt0) % per) / per;
+    if (f < 0.45) { place(P, R.lerp(300, 640, EIO(f / 0.45)), 215); P.style.background = "var(--cyan)"; P.style.boxShadow = "0 0 16px var(--cyan)"; P.style.opacity = 1; }
+    else if (f < 0.9) { place(P, R.lerp(640, 300, EIO((f - 0.45) / 0.45)), 215); P.style.background = "var(--amber)"; P.style.boxShadow = "0 0 16px var(--amber)"; P.style.opacity = 1; }
+    $("#dBr").classList.toggle("hot", f > 0.4 && f < 0.6);
+  }
+  // messages waiting their turn behind it
+  vis($("#dWl"), t, rt0 + 0.2, 1e9, 0.3, 0.2, 10);
+  const nw = Math.min(30, Math.max(0, Math.floor((t - rt0) * 7)) - Math.max(0, Math.floor((t - rt0) / per)));
+  for (let i = 0; i < nw; i++) {
+    const col = i % 10, row = Math.floor(i / 10);
+    chip(c, 72 + col * 82, 352 + row * 30, 66, 22, i > 20 ? COL.red : COL.amber, 0.9);
+  }
+  pop($("#dQ1"), t, W("break", "round", -0.1), 0.3);
+  pop($("#dQ2"), t, W("break", "slow", -0.1), 0.3);
+  // part 2: nobody reads until tonight, so messages pile up in the broker
+  const p0 = T("pile", "start", -0.1);
+  vis($("#dP2"), t, p0, 1e9, 0.35, 0.2, 20);
+  ["#dP2l", "#dB2", "#dBuf"].forEach((s, i) => vis($(s), t, p0 + 0.05 + i * 0.1, 1e9, 0.3));
+  pop($("#dQ3"), t, W("pile", "almost", -0.2), 0.3);
+  vis($("#dWh"), t, W("pile", "nightly", -0.2), 1e9, 0.3);
+  const fill = R.ramp(t, W("pile", "pile", -0.1), W("pile", "suffers", 0.1), LIN);
+  const cap = 40, nb = Math.floor(cap * fill + (t > p0 + 0.3 ? 3 : 0));
+  for (let i = 0; i < Math.min(cap, nb); i++) {
+    const col = i % 8, row = Math.floor(i / 8);
+    chip(c, 360 + col * 70, 722 + row * 38, 56, 26, i >= 26 ? COL.red : COL.amber, 0.9);
+  }
+  const suf = W("pile", "suffers", -0.1);
+  const bad = t > suf;
+  $("#dB2").classList.toggle("bad", bad);
+  $("#dB2s").textContent = bad ? "STRUGGLING" : "HOLDING";
+  $("#dB2s").style.color = bad ? "var(--red)" : "";
+  $("#dB2").style.transform += bad ? ` translateX(${Math.sin(t * 45) * 3 * (1 - R.ramp(t, suf + 0.4, suf + 0.9))}px)` : "";
+  $("#dBuf").style.borderColor = fill > 0.6 ? "rgba(255,77,94,.8)" : "";
+  const sp = R.ramp(t, suf, suf + 0.3, R.ease.back);
+  const st = $("#dSt"); st.style.opacity = R.clamp(sp * 2); st.style.transform = `rotate(-4deg) scale(${1.5 - 0.5 * sp})`;
+} });
+
+// =============== 5 · push or pull ===============
+R.scene("#sPull", { from: "pull", to: "name", update(t) {
+  const t0 = T("pull", "start"), so = W("pull", "kafka", -0.1);
+  const dim = 1 - 0.6 * R.ramp(t, so, so + 0.4);
+  ["#pA", "#pB1", "#pC1", "#pFl"].forEach((s) => ($(s).style.filter = `brightness(${dim})`));
+  vis($("#pA"), t, t0 - 0.1, 1e9, 0.3, 0.2, 16);
+  const c = ctx("#pCv"); c.clearRect(0, 0, 940, 1180);
+  // push: the broker fires messages faster than the consumer can take them; they pile on it
+  let arrived = 0;
+  for (let i = 0; i < 60; i++) {
+    const b = t0 + i * 0.1;
+    if (t < b) break;
+    const p = (t - b) / 0.35;
+    if (p < 1) chip(c, R.lerp(290, 630, p), 165 + (R.rand(i) - 0.5) * 18, 50, 22, COL.red, 0.9 * dim);
+    else arrived++;
+  }
+  const taken = Math.floor(Math.max(0, t - t0) / 0.9);
+  const inbox = Math.min(28, Math.max(0, arrived - taken));
+  for (let i = 0; i < inbox; i++) chip(c, 668 + (i % 4) * 62, 470 - Math.floor(i / 4) * 30, 52, 22, i > 11 ? COL.red : COL.amber, 0.9 * dim);
+  const fl = W("pull", "flood", -0.1);
+  $("#pC1").classList.toggle("bad", t > fl);
+  $("#pC1s").textContent = t > fl ? "FLOODED" : "TAKES WHAT COMES";
+  $("#pC1s").style.color = t > fl ? "var(--red)" : "";
+  $("#pC1").style.transform = t > fl ? `translateX(${Math.sin(t * 44) * 3}px)` : "";
+  pop($("#pFl"), t, fl + 0.1, 0.3);
+  $("#pFl").style.opacity *= dim;
+  // pull: each consumer asks when it is ready, and takes the next message
+  const on = R.ramp(t, so, so + 0.4);
+  ["#pB", "#pB2", "#pS", "#pW", "#pBk"].forEach((s) => ($(s).style.opacity = 0.3 + 0.7 * on));
+  $("#pB").classList.toggle("good", false);
+  $("#pB").style.borderColor = on > 0.5 ? "rgba(61,220,132,.75)" : "";
+  $("#pB").style.boxShadow = on > 0.5 ? "0 0 40px rgba(61,220,132,.2)" : "";
+  [["#pS", 680, 0.8, COL.cyan, "#3fd2ff"], ["#pW", 850, 2.0, COL.amber, "#ffb020"]].forEach(([s, y, per, col, dc], k) => {
+    const el = $(s);
+    if (t < so) { el.classList.remove("good"); return; }
+    const f = ((t - so - k * 0.25) % per) / per;
+    if (t - so - k * 0.25 < 0) return;
+    const ask = 0.3 / per, back = 0.4 / per;
+    const y0 = 755;
+    if (f < ask) { const p = EIO(f / ask); dot(c, R.lerp(640, 280, p), R.lerp(y, y0, p), 7, dc, 10); }
+    else if (f < ask + back) { const p = EIO((f - ask) / back); chip(c, R.lerp(280, 640, p), R.lerp(y0, y, p), 50, 22, col); }
+    el.classList.toggle("good", f >= ask + back && f < ask + back + 0.25 / per);
+  });
+  pop($("#pOk"), t, W("pull", "each", -0.1), 0.3);
+  vis($("#pQ"), t, W("pull", "sustain", -0.5), 1e9, 0.35, 0.2, 14);
+} });
+
+// =============== 6 · a log, split into partitions ===============
+const ROWS = [{ y: 490, n0: 5, rate: 1 / 0.75 }, { y: 630, n0: 7, rate: 1 / 0.6 }, { y: 770, n0: 4, rate: 1 / 0.9 }];
+R.scene("#sName", { from: "name", to: "book", update(t) {
+  const a = W("name", "log", -0.2);
+  vis($("#eCard"), t, T("name", "start", -0.05), 1e9, 0.4, 0.2, 40);
+  $("#eCard").style.transform += ` scale(${0.94 + 0.06 * R.ramp(t, a, a + 0.4, R.ease.back)})`;
+  const split = W("name", "split", -0.05), t0 = T("name", "start", 0.3);
+  const sp = R.ramp(t, split, split + 0.5, EIO);
+  vis($("#eTop"), t, t0, 1e9, 0.3, 0.2, 10);
+  const c = ctx("#eCv"); c.clearRect(0, 0, 940, 1180);
+  const offAt = W("name", "offset", -0.15);
+  ROWS.forEach((r, i) => {
+    const y = i === 1 ? r.y : R.lerp(ROWS[1].y, r.y, sp);
+    const a = i === 1 ? R.ramp(t, t0, t0 + 0.3) : sp;
+    const cnt = r.n0 + Math.max(0, t - t0) * r.rate;
+    c.globalAlpha = 1;
+    const res = logRow(c, 90, y, 92, cnt, { vis: 8, a });
+    const lab = $("#eL" + i);
+    lab.style.opacity = a; lab.style.top = (y + 30) + "px";
+    $("#eBr" + i).style.opacity = a * R.ramp(t, split + 0.4, split + 0.8);
+    $("#eBr" + i).style.top = (y + 28) + "px";
+    // the offset: a ring around one cell, which keeps its number as the row moves
+    if (i === 1 && t > offAt) {
+      const k = 9;
+      const x = 90 + (k - res.shift) * res.step;
+      const pr = R.ramp(t, offAt, offAt + 0.3, R.ease.back);
+      c.globalAlpha = R.clamp(pr * 1.5) * R.clamp((x - 60) / 60);
+      c.lineWidth = 5; c.strokeStyle = "#3fd2ff"; c.shadowColor = "#3fd2ff"; c.shadowBlur = 20;
+      rrect(c, x - 8 - 6 * (1 - pr), y - 8 - 6 * (1 - pr), 94 + 12 * (1 - pr), 108 + 12 * (1 - pr), 16); c.stroke();
+      c.shadowBlur = 0; c.globalAlpha = 1;
+    }
+  });
+  $("#eL1").textContent = sp > 0.5 ? "P1" : "LOG";
+  pop($("#eT1"), t, W("name", "appended", -0.2), 0.3);
+  pop($("#eT2"), t, offAt + 0.1, 0.3);
+  vis($("#eT3"), t, T("name", "end", -0.4), 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 7 · bookmarks, retention, rewind ===============
+const K = { x0: 6, step: 84, cw: 78, y: 150, h: 92, tx: [795, 470, 145], ty: 580 };
+function kAppends() { const s = T("book", "start", 0.6); return [0, 1, 2, 3, 4].map((i) => s + i * 1.35); }
+/** where a reader's bookmark sits (a float offset: the last cell it has read) */
+function kNormal(t, who) {
+  const ap = kAppends();
+  const lag = who === 0 ? 0.35 : 0.9;
+  let p = who === 0 ? 5 : 4 + R.ramp(t, T("book", "start", 0.2), T("book", "start", 0.5), EIO);
+  ap.forEach((a) => (p += R.ramp(t, a + lag, a + lag + 0.25, EIO)));
+  return p;
+}
+function kPos(t, who) {
+  if (who === 2) return 3;
+  const p = kNormal(t, who);
+  if (who !== 1) return p;
+  const rw = W("rewind", "rewind", -0.05), rd = W("rewind", "read", -0.1), back = 4;
+  if (t < rw) return p;
+  const at = kNormal(rw, 1);
+  if (t < rd) return R.lerp(at, back, R.ramp(t, rw, rw + 0.45, EIO));
+  return Math.min(p, back + (t - rd) / 0.22);
+}
+R.scene("#sBook", { from: "book", to: "groups", update(t) {
+  const c = ctx("#kCv"); c.clearRect(0, 0, 940, 1180);
+  const ap = kAppends();
+  const del = W("book", "typically", -0.1);
+  // the log: cells 0..5 to start, five more appended; the oldest two deleted by time
+  let head = 5;
+  for (let i = 0; i <= 10; i++) {
+    const born = i <= 5 ? T("book", "start", -0.3) : ap[i - 6];
+    if (t < born) continue;
+    head = i;
+    const app = i <= 5 ? 1 : R.ramp(t, born, born + 0.3, EO);
+    const x = K.x0 + i * K.step;
+    let y = K.y - (1 - app) * 26, a = app, st = {};
+    if (i <= 1 && t > del) {
+      const q = R.ramp(t, del + i * 0.12, del + 0.7 + i * 0.12, R.ease.in);
+      y += 90 * q; a *= 1 - q;
+      st = { stroke: "#ffb020", dash: true, tc: "#ffb020" };
+    }
+    const latest = i === head && i >= 6 && R.ramp(t, born, born + 1.0) < 1;
+    cell(c, x, y, K.cw, K.h, String(i), { a, glow: latest ? 16 : 0, ...(latest ? { stroke: "#3fd2ff", tc: "#eef3fa" } : {}), ...st });
+  }
+  // bookmarks: a ribbon under the cell each reader has read up to, tied to its card
+  const cols = ["#3fd2ff", "#a98bff", "#ffb020"], dx = [46, 16, 31];
+  const rw = W("rewind", "rewind", -0.05), rd = W("rewind", "read", -0.1);
+  for (let k = 0; k < 3; k++) {
+    const p = kPos(t, k);
+    const bx = K.x0 + p * K.step + dx[k], by = K.y + K.h + 14;
+    const a = R.ramp(t, T("book", "start", 0.1 + k * 0.15), T("book", "start", 0.4 + k * 0.15));
+    c.globalAlpha = a;
+    // tie to the card
+    c.strokeStyle = cols[k]; c.lineWidth = 3; c.globalAlpha = a * 0.55;
+    c.beginPath(); c.moveTo(bx, by + 56); c.bezierCurveTo(bx, by + 160, K.tx[k], K.ty - 120, K.tx[k], K.ty); c.stroke();
+    c.globalAlpha = a;
+    c.beginPath(); c.moveTo(bx - 15, by); c.lineTo(bx + 15, by); c.lineTo(bx + 15, by + 56); c.lineTo(bx, by + 44); c.lineTo(bx - 15, by + 56); c.closePath();
+    c.fillStyle = cols[k]; c.shadowColor = cols[k]; c.shadowBlur = 14; c.fill(); c.shadowBlur = 0;
+    c.globalAlpha = 1;
+    // a read: a dot runs down the tie to the card each time the bookmark steps on
+    const ip = Math.floor(p + 1e-6);
+    const fr = p - ip;
+    if (k < 2 && fr > 0.02 && fr < 0.98) {
+      const q = fr;
+      const x = R.lerp(bx, K.tx[k], q), y = R.lerp(by + 56, K.ty, q * q);
+      dot(c, x, y, 8, cols[k]);
+    }
+  }
+  // the rewind arc
+  if (t > rw - 0.05 && t < rd + 1.2) {
+    const a = R.ramp(t, rw - 0.05, rw + 0.2) * (1 - R.ramp(t, rd + 0.8, rd + 1.2));
+    const x1 = K.x0 + kNormal(rw, 1) * K.step + 16, x2 = K.x0 + 4 * K.step + 16;
+    const pr = R.ramp(t, rw, rw + 0.45, EIO);
+    c.globalAlpha = a; c.strokeStyle = "#ffb020"; c.lineWidth = 5; c.setLineDash([12, 8]);
+    c.beginPath();
+    const steps = 30;
+    for (let s = 0; s <= steps * pr; s++) { const u = s / steps; const x = R.lerp(x1, x2, u), y = K.y - 16 - Math.sin(Math.PI * u) * 70; s ? c.lineTo(x, y) : c.moveTo(x, y); }
+    c.stroke(); c.setLineDash([]);
+    c.font = "600 24px 'JB Mono'"; c.fillStyle = "#ffb020"; c.textAlign = "center"; c.fillText("REWIND", (x1 + x2) / 2, K.y - 100);
+    c.globalAlpha = 1;
+  }
+  // cards
+  for (let k = 0; k < 3; k++) vis($("#kT" + (k + 1)), t, T("book", "start", -0.1 + k * 0.12), 1e9, 0.3);
+  const ip0 = kPos(t, 0), ip1 = kPos(t, 1);
+  $("#kT1").classList.toggle("on", ip0 % 1 > 0.02 || t < T("book", "start", 0.5));
+  const rewinding = t > rw && t < rd + 1.0;
+  $("#kT2").classList.toggle("vio", !rewinding && t > T("book", "start", 0.3));
+  $("#kT2").classList.toggle("amb", rewinding);
+  $("#kT2s").textContent = t > W("rewind", "bug", -0.1) ? (t > rd ? "READS AGAIN" : "FOUND A BUG") : "ONLINE · NOW";
+  $("#kT2s").style.color = t > W("rewind", "bug", -0.1) ? "var(--amber)" : "";
+  $("#kT3").classList.toggle("amb", true);
+  const bug = $("#kBug");
+  pop(bug, t, W("rewind", "bug", -0.15), 0.3);
+  bug.style.opacity *= 1 - R.ramp(t, rd + 0.9, rd + 1.3);
+  pop($("#kBr"), t, W("book", "broker", -0.1), 0.3);
+  pop($("#kRet"), t, del, 0.3);
+  vis($("#kQ"), t, T("book", "start", 1.2), 1e9, 0.4, 0.2, 20);
+} });
+
+// =============== 8 · consumer groups ===============
+const G = { py: [190, 330, 470], cw: 64, gap: 10, x0: 20 };
+R.scene("#sGroup", { from: "groups", to: "cost", update(t) {
+  const t0 = T("groups", "start");
+  const c = ctx("#gCv"); c.clearRect(0, 0, 940, 1180);
+  const cols = [COL.cyan, COL.vio, COL.teal];
+  const one = W("groups", "one", -0.1), sep = W("groups", "separate", -0.1);
+  // partitions: three short logs, each always growing
+  for (let i = 0; i < 3; i++) {
+    const a = R.ramp(t, t0 - 0.1 + i * 0.1, t0 + 0.2 + i * 0.1);
+    c.globalAlpha = a;
+    c.font = "600 22px 'JB Mono'"; c.fillStyle = cols[i].stroke; c.textAlign = "left"; c.textBaseline = "middle";
+    c.fillText("P" + i, 0, G.py[i] + 40 - 52);
+    for (let j = 0; j < 4; j++) cell(c, G.x0 + j * (G.cw + G.gap), G.py[i] - 2, G.cw, 76, "", { a, stroke: j === 3 ? cols[i].stroke : undefined, glow: j === 3 ? 10 : 0 });
+    c.globalAlpha = 1;
+    // links
+    const sx = G.x0 + 4 * (G.cw + G.gap) - 4, sy = G.py[i] + 36;
+    c.strokeStyle = "#2a3a55"; c.lineWidth = 4; c.globalAlpha = a;
+    c.beginPath(); c.moveTo(sx, sy); c.lineTo(460, G.py[i] + 38); c.stroke();
+    const wa = R.ramp(t, sep, sep + 0.4);
+    c.globalAlpha = wa; c.strokeStyle = "rgba(255,176,32,.45)";
+    c.beginPath(); c.moveTo(sx, sy); c.bezierCurveTo(400, sy, 380, 775, 460, 775); c.stroke();
+    c.globalAlpha = 1;
+    // messages: each partition's message goes to its one reader in the Search group; the warehouse group gets them all too
+    for (let m = 0; m < 12; m++) {
+      const b = t0 + 0.2 + i * 0.27 + m * 0.8;
+      const q = R.ramp(t, b, b + 0.6, EIO);
+      if (q <= 0 || q >= 1) continue;
+      chip(c, R.lerp(sx, 452, q), R.lerp(sy, G.py[i] + 38, q), 46, 22, cols[i]);
+      if (b > sep) {
+        const u = q, x = (1 - u) ** 3 * sx + 3 * (1 - u) ** 2 * u * 400 + 3 * (1 - u) * u * u * 380 + u ** 3 * 452;
+        const y = (1 - u) ** 3 * sy + 3 * (1 - u) ** 2 * u * sy + 3 * (1 - u) * u * u * 775 + u ** 3 * 775;
+        chip(c, x, y, 46, 22, cols[i]);
+      }
+    }
+  }
+  vis($("#gSg"), t, t0, 1e9, 0.3, 0.2, 10);
+  for (let i = 0; i < 3; i++) {
+    const el = $("#gC" + i);
+    vis(el, t, t0 + 0.1 + i * 0.1, 1e9, 0.3);
+    el.classList.toggle("hot", t > one);
+    el.style.borderColor = t > one ? cols[i].stroke : "";
+  }
+  ["#gWg", "#gWl", "#gW"].forEach((s, i) => vis($(s), t, sep - 0.2 + i * 0.08, 1e9, 0.3, 0.2, 16));
+  $("#gW").classList.toggle("good", t > sep + 0.7);
+  pop($("#gT1"), t, W("groups", "reader", -0.2), 0.3);
+  pop($("#gT2"), t, W("groups", "every", -0.1), 0.3);
+  vis($("#gT3"), t, T("groups", "end", -0.3), 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 9 · the cost: at-least-once, order per partition ===============
+const H = { x0: 38, step: 84, cw: 74, y: 470, h: 78 };
+const ARR = [[0, 1], [1, 1], [1, 2], [0, 2], [0, 3], [1, 3]];
+R.scene("#sCost", { from: "cost", to: "tips", update(t) {
+  vis($("#hQ"), t, T("cost", "start", -0.05), 1e9, 0.4, 0.2, 30);
+  const al = W("cost", "atleastonce", -0.1);
+  const ap = R.ramp(t, al, al + 0.3);
+  $("#hEm").style.textShadow = `0 0 ${24 * ap}px rgba(255,176,32,${0.9 * ap})`;
+  // after a crash: the consumer reads 0..3, crashes; its replacement reads 2 and 3 again
+  const b0 = W("cost", "papers", -0.2);
+  vis($("#hB"), t, b0, 1e9, 0.35, 0.2, 30);
+  vis($("#hC"), t, b0 + 0.1, 1e9, 0.3);
+  const c = ctx("#hCv"); c.clearRect(0, 0, 940, 1180);
+  const crash = W("dup", "crash", -0.05), rep = W("dup", "some", -0.15), twice = W("dup", "come", -0.1);
+  const crash0 = W("dup", "crash", -0.05), gapR = (crash0 - 0.4 - (b0 + 0.5)) / 3;
+  const reads1 = [0, 1, 2, 3].map((i) => b0 + 0.5 + i * gapR);
+  const reads2 = [2, 3, 4, 5].map((i, k) => twice + k * 0.3);
+  const ba = R.ramp(t, b0, b0 + 0.35);
+  for (let i = 0; i < 6; i++) {
+    const x = H.x0 + i * H.step;
+    const again = (i === 2 || i === 3) && t > reads2[i - 2] + 0.3;
+    const done = (i <= 3 && t > reads1[i] + 0.3) || (i >= 4 && t > reads2[i - 2] + 0.3);
+    cell(c, x, H.y, H.cw, H.h, String(i), { a: ba, stroke: again ? "#ffb020" : done ? "#3ddc84" : undefined, tc: again ? "#ffb020" : done ? "#cfeedd" : undefined, glow: again ? 14 : 0 });
+    if (again) { c.font = "700 20px 'JB Mono'"; c.fillStyle = "#ffb020"; c.textAlign = "center"; c.fillText("×2", x + H.cw / 2, H.y + H.h + 22); }
+  }
+  // read dots
+  reads1.forEach((r, i) => { const q = R.ramp(t, r, r + 0.3, EIO); if (q > 0 && q < 1 && t < crash) dot(c, R.lerp(H.x0 + i * H.step + H.cw / 2, 590, q), R.lerp(H.y + H.h / 2, 490, q), 8, "#3fd2ff"); });
+  reads2.forEach((r, k) => { const i = k + 2; const q = R.ramp(t, r, r + 0.3, EIO); if (q > 0 && q < 1) dot(c, R.lerp(H.x0 + i * H.step + H.cw / 2, 590, q), R.lerp(H.y + H.h / 2, 610, q), 8, i <= 3 ? "#ffb020" : "#3fd2ff"); });
+  const down = t > crash;
+  $("#hX").style.opacity = down ? R.ramp(t, crash, crash + 0.15) : 0;
+  $("#hC").classList.toggle("bad", down);
+  $("#hCs").textContent = down ? "CRASHED" : "READING";
+  $("#hCs").style.color = down ? "var(--red)" : "";
+  $("#hC").style.transform += down ? ` translateX(${Math.sin(t * 50) * 3 * (1 - R.ramp(t, crash + 0.3, crash + 0.6))}px)` : "";
+  vis($("#hR"), t, rep, 1e9, 0.3);
+  $("#hR").classList.toggle("hot", t > rep + 0.2 && t < twice + 0.2);
+  $("#hR").style.borderColor = t > twice + 0.3 ? "var(--amber)" : "";
+  $("#hRs").textContent = t > twice + 0.3 ? "2 AND 3 AGAIN" : "TAKES OVER";
+  $("#hRs").style.color = t > twice + 0.3 ? "var(--amber)" : "";
+  pop($("#hQ2"), t, twice + 0.2, 0.3);
+  vis($("#hDd"), t, twice + 0.6, 1e9, 0.3, 0.2, 10);
+  // order: within each partition, yes; across partitions, no promise
+  const o0 = W("dup", "order", -0.25);
+  vis($("#hO"), t, o0, 1e9, 0.35, 0.2, 30);
+  const oa = R.ramp(t, o0, o0 + 0.35);
+  const lanes = [[COL.cyan, "A"], [COL.vio, "B"]];
+  const laneY = [810 + 134, 810 + 204];
+  const sent = ARR.map((_, k) => W("dup", "holds", -0.1) + k * 0.24);
+  for (let L = 0; L < 2; L++) for (let j = 1; j <= 3; j++) {
+    const k = ARR.findIndex(([l, n]) => l === L && n === j);
+    const q = R.ramp(t, sent[k], sent[k] + 0.45, EIO);
+    const sx = 100 + (j - 1) * 96, sy = laneY[L];
+    const ex = 506 + k * 66, ey = 810 + 180;
+    chip(c, R.lerp(sx, ex, q), R.lerp(sy, ey, q), 60, 40, lanes[L][0], oa, lanes[L][1] + j);
+  }
+  pop($("#hO1"), t, W("dup", "within", -0.1), 0.3);
+  pop($("#hO2"), t, W("dup", "partition", 0.0), 0.3);
+} });
+
+// =============== 10 · in your interview ===============
+R.scene("#sTips", { from: "tips", to: "turn", update(t) {
+  const ws = [W("tips", "name", -0.1), W("tips", "say", -0.1), W("tips", "how", -0.1), T("tips", "end", 0.05)];
+  ["#iR1", "#iR2", "#iR3", "#iR4"].forEach((s, i) => {
+    const el = $(s);
+    const base = i < 3 ? 0.35 : 0;
+    el.style.opacity = base + (1 - base) * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("tips", "start", i * 0.12), T("tips", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s34-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+  // a quiet log below, still growing
+  const c = ctx("#iCv"); c.clearRect(0, 0, 940, 1180);
+  logRow(c, 50, 1010, 80, 12 + Math.max(0, t - T("tips")) / 0.7, { vis: 10, cw: 76, a: 0.55, col: "#a98bff" });
+} });
+
+// =============== 11 · your turn ===============
+R.scene("#sTurn", { from: "turn", update(t) {
+  const t0 = T("turn", "start");
+  const c = ctx("#lCv"); c.clearRect(0, 0, 940, 1180);
+  // follow (P0) and unfollow (P1) head for the same consumer, again and again; they never land
+  const fo = W("turn", "follows", -0.1), un = W("turn", "unfollows", -0.1);
+  const per = 2.4;
+  [[fo, 400, COL.cyan, "follow"], [un, 540, COL.vio, "unfollow"]].forEach(([s, y, col, lab], k) => {
+    if (t < s) return;
+    const f = ((t - s) % per) / per;
+    const x = R.lerp(170, 560, EIO(R.clamp(f / 0.8)));
+    const a = R.ramp(t, s, s + 0.2) * (1 - R.ramp(f, 0.8, 0.98));
+    c.globalAlpha = a;
+    rrect(c, x - 90, y - 30, 180, 60, 14); c.fillStyle = col.fill; c.fill(); c.lineWidth = 3; c.strokeStyle = col.stroke; c.shadowColor = col.stroke; c.shadowBlur = 14; c.stroke(); c.shadowBlur = 0;
+    c.font = "700 26px 'JB Mono'"; c.fillStyle = "#eef3fa"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(lab, x, y + 1);
+    c.globalAlpha = 1;
+  });
+  vis($("#lC"), t, W("turn", "partitions", -0.3), 1e9, 0.3);
+  pop($("#lQm"), t, W("turn", "see", -0.1), 0.35);
+  $("#lQm").style.transform += ` rotate(${Math.sin(t * 4) * 8}deg)`;
+  vis($("#lAsk"), t, W("turn", "what", -0.15), 1e9, 0.35, 0.2, 16);
+  pop($("#lCm"), t, W("turn", "tell", -0.1));
+  vis($("#lNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S3E04",
+  asof: "June 2011",
+  source: 'Kreps, Narkhede and Rao (LinkedIn), "Kafka: a Distributed Messaging System for Log Processing", NetDB \'11, 12 Jun 2011.',
+  poster: T("book", "end", -0.2),
+  moods: [["ask", "amber"], ["you", "neutral"], ["break", "problem"], [["pull", "kafka"], "fix"], ["cost", "amber"], ["tips", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

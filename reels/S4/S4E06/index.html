@@ -1,0 +1,734 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S4E06 only: every episode class starts with s46- */
+  .s46-abs { position: absolute; }
+  .s46-ctr { position: absolute; transform: translate(-50%, -50%); }
+  .s46-lbl { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .s46-tag { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; letter-spacing: .08em;
+    padding: 7px 16px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; text-transform: uppercase; }
+  .s46-tag.red { border-color: var(--red); color: #ff8f99; }
+  .s46-tag.green { border-color: var(--green); color: var(--green); }
+  .s46-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .s46-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .s46-tag.violet { border-color: var(--violet); color: var(--violet); }
+  .node.s46-sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.s46-sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .node.s46-q .ico { color: var(--amber); }
+  .s46-d { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 12px rgba(63,210,255,.6); opacity: 0; }
+  .s46-f { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #5d7090; opacity: 0; }
+  .s46-av { position: absolute; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; border: 3px solid; background: #0d1626;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 34px; opacity: 0; }
+  .s46-av.sm { width: 60px; height: 60px; margin: -30px 0 0 -30px; font-size: 26px; }
+  .s46-ring { position: absolute; border: 3px solid var(--cyan); border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; }
+  .s46-strike { position: absolute; left: -8px; right: -8px; top: 52%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .s46-sl { position: relative; display: inline-block; }
+
+  /* 1. feed rows */
+  .s46-row { position: absolute; left: 190px; width: 560px; height: 88px; border-radius: 16px; background: #0f1828; border: 2px solid #1f2b40; opacity: 0; }
+  .s46-rav { position: absolute; left: 16px; top: 14px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid; display: flex;
+    align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: 24px; background: #0d1626; }
+  .s46-gh { position: absolute; height: 16px; border-radius: 8px; background: #22304a; }
+  .s46-qm { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--amber); color: #1a0e00;
+    font-weight: 900; font-size: 36px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(255,176,32,.6); opacity: 0; }
+
+  /* boxes: feeds and stores */
+  .s46-box { position: absolute; width: 120px; height: 100px; margin: -50px 0 0 -60px; border-radius: 16px; background: #0d1626; border: 2px solid #26354d; opacity: 0; }
+  .s46-box .s46-bl { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-family: var(--mono); font-size: 18px; letter-spacing: .12em; color: var(--dim); }
+  .s46-box.good { border-color: var(--green); box-shadow: 0 0 24px rgba(61,220,132,.35); }
+  .s46-box.bad { border-color: var(--red); box-shadow: 0 0 24px rgba(255,77,94,.35); background: #1a0f18; }
+  .s46-chipp { position: absolute; left: 22px; width: 76px; height: 14px; border-radius: 7px; background: var(--amber); opacity: 0; }
+  .s46-cell { position: absolute; width: 38px; height: 30px; border-radius: 7px; border: 2px solid #22304a; background: #0d1626; }
+  .s46-cell.bad { border-color: var(--red); background: rgba(255,77,94,.55); box-shadow: 0 0 10px rgba(255,77,94,.4); }
+  .s46-store { position: absolute; width: 200px; height: 74px; margin: -37px 0 0 -100px; border-radius: 14px; background: #0d1626; border: 2px solid #26354d; }
+  .s46-store .s46-bl { position: absolute; left: 14px; top: 8px; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: var(--dim); }
+  .s46-store.hot { border-color: var(--amber); }
+  .s46-store.bad { border-color: var(--red); box-shadow: 0 0 20px rgba(255,77,94,.35); }
+  .s46-mini { position: absolute; top: 40px; width: 26px; height: 16px; border-radius: 5px; background: #5d6b82; }
+
+  /* bars (skew chart, gauges) */
+  .s46-bar { position: absolute; bottom: 0; border-radius: 8px 8px 0 0; background: rgba(63,210,255,.55); }
+  .s46-track { position: absolute; height: 30px; border-radius: 15px; background: #1a2435; overflow: hidden; }
+  .s46-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 15px; }
+  .s46-gc { position: absolute; width: 88px; height: 66px; border-radius: 12px; border: 2px solid #22304a; background: #0d1626;
+    font-family: var(--mono); font-size: 18px; letter-spacing: .06em; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .s46-gc.push { background: rgba(61,220,132,.22); border-color: var(--green); color: var(--green); }
+  .s46-gc.pull { background: rgba(169,139,255,.22); border-color: var(--violet); color: var(--violet); }
+  .s46-pill { display: inline-block; font-family: var(--mono); font-size: 30px; letter-spacing: .08em; padding: 14px 26px; border-radius: 16px;
+    border: 2px solid #2a3a55; background: #0a1322; color: #c8d3e3; text-transform: uppercase; position: relative; }
+  .s46-dec { position: absolute; width: 230px; height: 150px; margin: -75px 0 0 -115px; border-radius: 22px; border: 3px solid #2a3a55; background: #0a1322;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .s46-dec b { font-size: 60px; font-weight: 850; letter-spacing: -.01em; }
+  .s46-dec small { font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); margin-top: 6px; text-transform: uppercase; }
+  .s46-q { font-size: 34px; font-weight: 650; line-height: 1.32; }
+  .s46-q small { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); font-weight: 500; margin-top: 12px; }
+  .s46-disk { position: absolute; width: 150px; height: 30px; margin-left: -75px; border-radius: 50%; border: 3px solid var(--amber); background: #24190a; }
+  .s46-chk { display: flex; align-items: center; gap: 30px; padding: 52px 44px; }
+  .s46-chk .s46-cb { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .s46-chk .s46-cb svg { width: 32px; height: 32px; opacity: 0; }
+  .s46-chk.done .s46-cb { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .s46-chk.done .s46-cb svg { opacity: 1; }
+  .s46-chk .s46-tx { font-size: 52px; font-weight: 700; line-height: 1.2; }
+  .s46-chk .s46-tx small { display: block; font-family: var(--mono); font-size: 24px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+  svg.links path.s46-push { stroke: rgba(61,220,132,.7); }
+  svg.links path.s46-pull { stroke: rgba(169,139,255,.7); stroke-dasharray: 12 10; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: your feed, already merged; who did the merge, and when? -->
+<section class="scene" id="s1">
+  <div class="kicker s46-abs" style="top:0">You open the app</div>
+  <div class="s46-lbl s46-abs" id="fl1" style="top:76px;left:0;right:0;text-align:center;opacity:0">Everyone you follow</div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk1"></svg>
+  <div id="av1"></div>
+  <div class="card s46-abs" id="fd1" style="left:150px;width:640px;top:500px;height:620px;padding:24px 34px;opacity:0">
+    <div class="s46-lbl">Your feed</div><div class="s46-lbl s46-abs" style="right:34px;top:24px">Newest first</div>
+  </div>
+  <div id="rw1"></div>
+  <div class="node s46-sm s46-ctr" id="mg1" style="left:470px;top:380px;opacity:0" data-ico="merge">Merge + sort</div>
+  <div class="s46-qm" id="qm1">?</div>
+  <div class="s46-tag amber" id="tp1">At post time</div>
+  <div class="s46-tag cyan" id="tr1">At read time</div>
+  <div id="rg1"></div>
+  <div id="pk1"></div>
+</section>
+
+<!-- 2. the interview + the naive answer: push -->
+<section class="scene" id="s2">
+  <div class="kicker amber s46-abs" style="top:0">The interview</div>
+  <div class="bubble them s46-abs" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you s46-abs" id="you2" style="top:236px;right:0;width:820px;max-width:820px;font-size:42px;opacity:0">
+    <span class="who">YOU</span><span id="a2a"></span><br><span id="a2b" class="c-green"></span>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk2" style="opacity:0"></svg>
+  <div class="node s46-sm s46-ctr" id="po2" style="left:470px;top:590px;opacity:0" data-ico="user">New post</div>
+  <div id="bx2"></div>
+  <div id="pk2"></div>
+  <div class="s46-tag green" id="al2" style="left:170px;top:1038px">Already there</div>
+  <div class="s46-tag cyan" id="pu2" style="left:470px;top:1110px">Push · fan-out on write</div>
+</section>
+
+<!-- 3. the scale: the paper's Twitter example -->
+<section class="scene" id="s3">
+  <div class="kicker s46-abs" style="top:0">Yahoo! Research · SIGMOD 2010</div>
+  <div class="card s46-abs" id="pp3" style="top:64px;left:0;right:0;height:236px;padding:30px 38px 30px 150px;opacity:0">
+    <svg class="s46-abs" style="left:40px;top:44px;width:80px;height:100px" viewBox="0 0 40 50" fill="none" stroke="#a98bff" stroke-width="2.2"><path d="M4 2h22l10 10v36H4z"/><path d="M26 2v10h10"/><path d="M10 22h20M10 29h20M10 36h14"/></svg>
+    <div style="font-size:42px;font-weight:750;line-height:1.15">Feeding Frenzy: Selectively Materializing Users' Event Feeds</div>
+    <div class="s46-lbl" style="margin-top:14px;font-size:21px">Silberstein, Terrace, Cooper, Ramakrishnan</div>
+  </div>
+  <div class="card hot stat s46-abs" id="st3" style="top:340px;left:0;right:0;height:300px;padding:30px 38px;opacity:0">
+    <div class="s46-lbl">Twitter · March 2010 · cited in the paper</div>
+    <div class="num c-cyan" style="margin-top:16px">4.6<small>million</small></div>
+    <div class="lbl">followers that one user's updates went to</div>
+  </div>
+  <div id="fw3"></div>
+  <div class="node s46-sm s46-ctr" id="on3" style="left:470px;top:925px;opacity:0" data-ico="user"><span>One user<span class="sub" id="tw3" style="opacity:0">TWITTER</span></span></div>
+  <div id="rg3"></div>
+</section>
+
+<!-- 4. where it breaks: push, then pull, then the skew -->
+<section class="scene" id="s4">
+  <div class="kicker problem s46-abs" style="top:0">Where it breaks</div>
+  <div class="s46-abs" id="pa4" style="left:0;right:0;top:0;height:1180px">
+    <div class="card s46-abs" id="cp4" style="top:60px;left:0;right:0;height:490px;padding:24px 34px">
+      <div class="s46-lbl">Push · your answer</div>
+    </div>
+    <div class="node s46-sm s46-ctr" id="us4" style="left:200px;top:300px" data-ico="user"><span>One user<span class="sub">4.6M FOLLOWERS</span></span></div>
+    <div id="ce4"></div>
+    <div class="s46-tag red" id="mw4" style="left:470px;top:500px">1 post → millions of writes</div>
+    <div class="card s46-abs" id="cl4" style="top:590px;left:0;right:0;height:500px;padding:24px 34px;opacity:0">
+      <div class="s46-lbl">Pull · at read time</div>
+    </div>
+    <div class="node s46-sm s46-ctr" id="yo4" style="left:170px;top:850px;opacity:0" data-ico="phone">You</div>
+    <div id="sr4"></div>
+    <div class="s46-tag red" id="mr4" style="left:470px;top:1130px">Every open → many reads</div>
+    <div id="pk4"></div>
+  </div>
+  <div class="s46-abs" id="sk4" style="left:0;right:0;top:0;height:1180px;opacity:0">
+    <div class="card s46-abs" style="top:60px;left:0;right:0;padding:30px 38px;border-color:rgba(255,77,94,.6)">
+      <div class="s46-lbl c-red" style="margin-bottom:16px">In the paper's words</div>
+      <div style="font-size:46px;font-weight:700;line-height:1.28">“The <span class="c-red" id="w4a">wide fanout</span> of popular streams … and <span class="c-amber" id="w4b">high skew</span> … make it difficult to scale such applications.”</div>
+    </div>
+    <div class="card s46-abs" style="top:470px;left:0;right:0;height:640px;padding:24px 34px">
+      <div class="s46-lbl">Followers per account</div>
+      <div class="s46-abs" style="right:34px;top:18px"><span class="tag" style="font-size:20px;color:var(--dim)">Illustrative</span></div>
+    </div>
+    <div class="s46-abs" id="ch4" style="left:50px;width:840px;top:600px;height:440px"></div>
+    <div class="s46-tag red" id="wf4" style="left:180px;top:574px">Wide fanout</div>
+    <div class="s46-tag amber" id="ma4" style="left:600px;top:880px">Most accounts</div>
+  </div>
+</section>
+
+<!-- 5. the concept: decide per pair -->
+<section class="scene" id="s5">
+  <div class="kicker fix s46-abs" style="top:0">The fix</div>
+  <div class="s46-abs" id="pl5" style="top:90px;left:0;right:0;display:flex;justify-content:center;gap:30px">
+    <span class="s46-pill" id="p5a">Push for everyone<i class="s46-strike" id="x5a"></i></span>
+    <span class="s46-pill" id="p5b">Pull for everyone<i class="s46-strike" id="x5b"></i></span>
+  </div>
+  <div class="card good s46-abs" id="nm5" style="top:50px;left:0;right:0;height:240px;padding:30px 38px;text-align:center;opacity:0">
+    <div class="kicker fix" style="font-size:24px">This is called</div>
+    <div class="h1" style="margin-top:12px;font-size:84px">Hybrid fan-out</div>
+    <div class="s46-lbl" style="margin-top:14px">Push or pull, chosen per pair</div>
+  </div>
+  <div class="card s46-abs" id="cm5" style="top:330px;left:0;right:0;height:320px;padding:24px 34px;opacity:0">
+    <div class="s46-lbl">One pair</div>
+  </div>
+  <div class="s46-av sm" id="pv5" style="left:84px;top:450px;border-color:var(--amber);color:var(--amber)">P</div>
+  <div class="s46-av sm" id="rv5" style="left:84px;top:560px;border-color:var(--cyan);color:var(--cyan)">R</div>
+  <div class="s46-lbl s46-abs" id="pt5" style="left:136px;top:406px;opacity:0">How often they post</div>
+  <div class="s46-lbl s46-abs" id="rt5" style="left:136px;top:516px;opacity:0">How often you read</div>
+  <div class="s46-track" id="tk5a" style="left:136px;top:440px;width:470px;opacity:0"><i id="g5a" style="background:var(--amber)"></i></div>
+  <div class="s46-track" id="tk5b" style="left:136px;top:550px;width:470px;opacity:0"><i id="g5b" style="background:var(--cyan)"></i></div>
+  <div class="s46-dec" id="dc5" style="left:775px;top:510px;opacity:0"><b id="db5">?</b><small id="ds5">compare</small></div>
+  <div class="card s46-abs" id="gr5" style="top:690px;left:0;right:0;height:470px;padding:22px 34px;opacity:0">
+    <div class="s46-lbl">Every pair</div>
+    <div class="s46-abs" style="right:34px;top:18px"><span class="tag" style="font-size:20px;color:var(--dim)">Illustrative</span></div>
+  </div>
+  <div class="s46-lbl s46-abs" id="gh5" style="left:270px;top:760px;width:588px;text-align:center;opacity:0;font-size:21px">You read: rarely → often</div>
+  <div class="s46-lbl s46-abs" id="gv5" style="left:34px;top:760px;opacity:0;font-size:21px">They post</div>
+  <div id="gd5"></div>
+</section>
+
+<!-- 6. how they did it: Yahoo! Research (PNUTS), Instagram -->
+<section class="scene" id="s6">
+  <div class="kicker s46-abs" style="top:0">How they did it</div>
+  <div class="card s46-abs" id="ya6" style="top:60px;left:0;right:0;height:520px;padding:24px 34px">
+    <div class="s46-lbl">Yahoo! Research · on PNUTS, their database</div>
+  </div>
+  <div class="s46-lbl s46-abs" style="left:60px;top:132px;font-size:19px" id="yl6a">Per-producer stores</div>
+  <div class="s46-lbl s46-abs" style="right:60px;top:132px;font-size:19px;text-align:right" id="yl6b">Per-consumer feeds</div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk6"></svg>
+  <div id="ys6"></div>
+  <div id="pk6"></div>
+  <div class="s46-abs" id="pl6" style="top:430px;left:0;right:0;display:flex;justify-content:center;gap:22px">
+    <span class="s46-pill" id="o6a" style="font-size:26px">Push only</span>
+    <span class="s46-pill" id="o6b" style="font-size:26px">Pull only</span>
+    <span class="s46-pill" id="o6c" style="font-size:26px">Hybrid</span>
+  </div>
+  <div class="s46-tag green" id="lo6" style="left:470px;top:536px">Lowest system load</div>
+  <div class="card s46-abs" id="yq6" style="top:640px;left:0;right:0;padding:30px 38px;opacity:0;border-color:rgba(61,220,132,.5)">
+    <div class="s46-q" style="font-size:40px">“…this hybrid strategy results in the lowest system load (and hence improves scalability) under a variety of workloads”<small>THE PAPER'S EXPERIMENTS, ON PNUTS</small></div>
+  </div>
+  <div class="card s46-abs" id="ig6" style="top:620px;left:0;right:0;height:540px;padding:24px 34px;opacity:0">
+    <div class="s46-lbl">Instagram Engineering · 2 Dec 2011</div>
+  </div>
+  <div class="node s46-sm s46-ctr" id="ip6" style="left:130px;top:760px;opacity:0" data-ico="user">Post</div>
+  <div class="s46-tag green" id="ok6" style="left:130px;top:836px">Posted ✓</div>
+  <div class="node s46-sm s46-q s46-ctr" id="iq6" style="left:470px;top:760px;opacity:0" data-ico="queue"><span>Gearman<span class="sub">A TASK QUEUE</span></span></div>
+  <div id="if6"></div>
+  <div id="ik6"></div>
+  <div class="s46-abs" id="iq6q" style="left:34px;right:34px;top:900px;opacity:0">
+    <div class="s46-q" style="font-size:31px">“We also do our feed fan-out in Gearman … so posting is as responsive for a new user as it is for a user with many followers.”</div>
+  </div>
+  <div class="s46-tag amber" id="or6" style="left:470px;top:1112px">Our reading: push, done in the background</div>
+</section>
+
+<!-- 7. the cost -->
+<section class="scene" id="s7">
+  <div class="kicker amber s46-abs" style="top:0">The cost</div>
+  <div class="card s46-abs" id="ca7" style="top:60px;left:0;right:0;height:450px;padding:28px 38px;opacity:0">
+    <div style="font-size:50px;font-weight:750">Push stores a copy per follower</div>
+  </div>
+  <div class="node s46-sm s46-ctr" id="po7" style="left:150px;top:330px;opacity:0" data-ico="user">Post</div>
+  <div id="cp7"></div>
+  <div id="pk7"></div>
+  <div class="card s46-abs" id="cb7" style="top:550px;left:0;right:0;height:590px;padding:28px 38px;opacity:0">
+    <div class="s46-lbl c-amber">Digg · cited in the paper</div>
+    <div style="font-size:36px;color:#c6cfdc;margin-top:12px">Stored data, after materialising a feed feature</div>
+  </div>
+  <div class="s46-abs mono" id="v7a" style="left:40px;top:760px;font-size:52px;font-weight:700;color:#c6cfdc;opacity:0">tens of GB</div>
+  <div class="s46-abs mono" id="ar7" style="left:370px;top:752px;font-size:60px;color:var(--amber);opacity:0">→</div>
+  <div class="s46-abs" id="v7b" style="left:500px;top:726px;font-size:130px;font-weight:800;color:var(--amber);letter-spacing:-.03em;line-height:1;opacity:0">3 TB</div>
+  <div id="dk7"></div>
+  <div class="s46-abs" style="right:38px;top:1080px"><span class="tag" id="sc7" style="font-size:20px;color:var(--dim);opacity:0">Schematic</span></div>
+</section>
+
+<!-- 8. in your interview -->
+<section class="scene" id="s8">
+  <div class="kicker s46-abs" style="top:0">In your interview</div>
+  <div class="s46-abs" style="top:80px;left:0;right:0">
+    <div class="card s46-chk" id="k8a"><div class="s46-cb"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="s46-tx">Name push and pull<small>FAN-OUT ON WRITE · FAN-OUT ON READ</small></div></div>
+    <div class="card s46-chk" id="k8b" style="margin-top:44px"><div class="s46-cb"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="s46-tx">Point out the skew<small>CELEBRITIES VS ORDINARY USERS</small></div></div>
+    <div class="card s46-chk" id="k8c" style="margin-top:44px"><div class="s46-cb"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="s46-tx">Propose a hybrid<small>PUSH MOST, PULL THE BIGGEST · MERGE ON READ</small></div></div>
+  </div>
+  <div class="s46-abs" id="fl8" style="left:0;right:0;top:1010px;height:110px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)"></div>
+</section>
+
+<!-- 9. your turn -->
+<section class="scene" id="s9">
+  <div class="kicker amber s46-abs" style="top:0">Your turn</div>
+  <div class="s46-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">What if</span></div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk9"></svg>
+  <div class="s46-av" id="ce9" style="left:190px;top:190px;width:130px;height:130px;margin:-65px 0 0 -65px;font-size:52px;border-color:var(--amber);color:var(--amber)">★</div>
+  <div class="s46-lbl s46-abs" id="cl9" style="left:40px;top:66px;width:300px;text-align:center;opacity:0">One celebrity</div>
+  <div id="fr9"></div>
+  <div class="s46-lbl s46-abs" id="fl9" style="left:470px;top:66px;width:440px;text-align:center;opacity:0">Many quiet friends</div>
+  <div class="node s46-sm s46-ctr" id="yo9" style="left:470px;top:560px;opacity:0" data-ico="phone">You</div>
+  <div class="s46-tag amber" id="hz9" style="left:470px;top:640px">Hardly ever opens the app</div>
+  <div id="qq9"></div>
+  <div id="pk9"></div>
+  <div class="s46-abs" id="qt9" style="top:720px;left:0;right:0;text-align:center;opacity:0"><div class="h1 c-amber" style="font-size:88px">Push or pull, for each?</div></div>
+  <div class="s46-abs" id="cm9" style="top:950px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Comment your answer</span></div>
+  <div class="s46-abs" id="nx9" style="left:0;right:0;top:1060px;text-align:center;opacity:0"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S4E07</div><div style="font-size:40px;font-weight:750;margin-top:8px">When one key gets all the traffic</div></div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const W = (id, i) => R.w(id, i);
+const T = (id, w) => R.t(id, w);
+const ICO = {
+  user: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+  merge: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>',
+  phone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+  queue: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>',
+};
+document.querySelectorAll("[data-ico]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO[el.dataset.ico]));
+
+const C = { cyan: "var(--cyan)", red: "var(--red)", green: "var(--green)", amber: "var(--amber)", violet: "var(--violet)", teal: "var(--teal)",
+  pink: "#ff8fb0", blue: "#7aa2ff", grey: "#9fb3cf" };
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function tagw(el, t, a, b = 1e9) { el.style.opacity = rp(t, a, a + 0.25) * (1 - rp(t, b - 0.25, b)); }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+function mk(box, cls, n) { const out = []; for (let i = 0; i < n; i++) { const d = document.createElement("div"); d.className = cls; box.appendChild(d); out.push(d); } return out; }
+function plen(pts) { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; }
+function pdist(pts, dist) {
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (dist <= d || i === pts.length - 1) { const f = d ? cl(dist / d) : 1; return [L(pts[i - 1][0], pts[i][0], f), L(pts[i - 1][1], pts[i][1], f)]; }
+    dist -= d;
+  }
+  return pts[pts.length - 1];
+}
+const poly = (pts, p) => pdist(pts, cl(p) * plen(pts));
+/** cubic bezier point */
+function bez(a, b, c, d, p) { const q = 1 - p; return [0, 1].map((k) => q * q * q * a[k] + 3 * q * q * p * b[k] + 3 * q * p * p * c[k] + p * p * p * d[k]); }
+function dotc(el, c, glow = true) { el.style.background = c; el.style.boxShadow = glow ? `0 0 12px ${c}` : "none"; }
+function spath(svg, cls = "") { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); if (cls) p.setAttribute("class", cls); svg.appendChild(p); return p; }
+function shake(el, t, a, b, amp = 5, base = "translate(-50%,-50%)") {
+  const on = t >= a && t < b ? 1 : 0;
+  el.style.transform = `${base} translate(${on * Math.sin(t * 47) * amp}px, ${on * Math.cos(t * 39) * amp * 0.5}px)`;
+}
+
+window.EPISODE = {
+  code: "S4E06",
+  asof: "2010 and 2011",
+  source: "Silberstein et al. (Yahoo! Research), “Feeding Frenzy”, SIGMOD 2010; Instagram Engineering, 2 Dec 2011.",
+  moods: [["hook1", "neutral"], ["ask", "amber"], ["you", "neutral"], ["push", "problem"], ["name", "fix"], ["cost", "amber"],
+          ["tips", "neutral"], ["twist", "amber"]],
+  poster: T("rules", "end") + 0.2,
+};
+
+// ---------- 1. hook ----------
+const AV1 = [["A", C.cyan], ["R", C.violet], ["M", C.amber], ["K", C.teal], ["S", C.pink], ["J", C.green], ["P", C.blue]];
+const AX1 = (i) => 86 + i * 128, AY1 = 170;
+$("av1").innerHTML = AV1.map(([l, c], i) => `<div class="s46-av" id="a1_${i}" style="left:${AX1(i)}px;top:${AY1}px;border-color:${c};color:${c}">${l}</div>`).join("");
+const lk1 = AV1.map(() => spath($("lk1")));
+const lkd1 = spath($("lk1"));
+const AU1 = [1, 4, 0, 5, 2], SORT1 = [2, 0, 4, 1, 3];
+const slot1 = (n) => 576 + n * 104;
+$("rw1").innerHTML = AU1.map((a, k) => `<div class="s46-row" id="r1_${k}"><i class="s46-rav" style="border-color:${AV1[a][1]};color:${AV1[a][1]}">${AV1[a][0]}</i>` +
+  `<i class="s46-gh" style="left:96px;top:22px;width:${250 + 130 * R.rand(k + 3)}px"></i><i class="s46-gh" style="left:96px;top:52px;width:${150 + 150 * R.rand(k + 13)}px"></i></div>`).join("");
+const pk1 = mk($("pk1"), "s46-d", 5);
+const ex1 = mk($("pk1"), "s46-d", 6);
+const rg1 = mk($("rg1"), "s46-ring", 2);
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  const p0 = W("hook1", 4), mrg = W("hook1", "merged"), srt = W("hook1", "sorted");
+  const sm = W("hook2", 0), post = W("hook2", "posted"), open = W("hook2", "opened");
+  $("fl1").style.opacity = rp(t, 0.1, 0.5);
+  AV1.forEach((_, i) => { const el = $("a1_" + i); popc(el, t, 0.15 + i * 0.07, 0.4, "translate(0,0)"); el.style.top = (AY1 + Math.sin(t * 1.6 + i) * 4) + "px"; });
+  const my = 380 - 90 * rp(t, post - 0.15, post + 0.45, E.inOut) + 170 * rp(t, open - 0.15, open + 0.45, E.inOut);
+  const mg = $("mg1");
+  mg.style.top = my + "px";
+  mg.style.opacity = rp(t, 0.6, 0.9);
+  const flashM = (t >= mrg && t < mrg + 0.6) ? 1 : 0;
+  mg.className = "node s46-sm s46-ctr" + (t >= sm ? " s46-q" : flashM ? " hot" : "");
+  mg.style.borderColor = t >= sm ? "var(--amber)" : "";
+  mg.style.boxShadow = t >= sm ? "0 0 30px rgba(255,176,32,.3)" : "";
+  $("lk1").style.opacity = rp(t, 0.6, 1.0);
+  const top = my - 36, mid = (AY1 + 44 + top) / 2;
+  lk1.forEach((p, i) => p.setAttribute("d", `M${AX1(i)} ${AY1 + 44} C${AX1(i)} ${mid + 20}, 470 ${mid - 20}, 470 ${top}`));
+  lkd1.setAttribute("d", `M470 ${my + 36} V500`);
+  R.enter($("fd1"), t, 0.35, 0.4, 20);
+  // five posts arrive, then get sorted
+  const sp = rp(t, srt, srt + 0.7, E.inOut);
+  AU1.forEach((a, k) => {
+    const s = p0 + k * 0.32, d = pk1[k];
+    const bz = [[AX1(a), AY1 + 44], [AX1(a), mid + 20], [470, mid - 20], [470, top]];
+    let pt, op = 0;
+    if (t >= s && t < s + 0.55) { pt = bez(...bz, rp(t, s, s + 0.55, E.inOut)); op = 1; }
+    else if (t >= s + 0.55 && t < s + 0.95) { pt = poly([[470, my + 36], [470, slot1(k) + 30]], rp(t, s + 0.55, s + 0.95, E.in)); op = 1; }
+    if (pt) at(d, pt[0], pt[1]);
+    d.style.opacity = op; dotc(d, AV1[a][1]);
+    const row = $("r1_" + k);
+    const arr = s + 0.9;
+    row.style.opacity = rp(t, arr, arr + 0.2);
+    const y = L(slot1(k), slot1(SORT1[k]), sp);
+    const dx = Math.sin(Math.PI * sp) * (SORT1[k] > k ? 40 : SORT1[k] < k ? -40 : 0);
+    row.style.top = y + "px"; row.style.left = (190 + dx) + "px";
+    row.style.zIndex = SORT1[k] > k ? 2 : 1;
+  });
+  // hook2: someone did the merge (?), at post time, or at read time
+  popc($("qm1"), t, sm + 0.1, 0.4, "translate(0,0)");
+  at($("qm1"), 640, my - 34);
+  const tp = $("tp1"), tr = $("tr1");
+  tagw(tp, t, post - 0.05, open); at(tp, 790, my);
+  tagw(tr, t, open + 0.05); at(tr, 790, my);
+  // a post goes up into the merge at post time; at read time, posts come down into the feed
+  ex1.forEach((d, k) => {
+    let a, b, s, pts, c;
+    if (k < 3) { s = post + 0.1 + k * 0.25; const i = [3, 0, 6][k]; pts = [[AX1(i), AY1 + 44], [470, top]]; c = AV1[i][1]; }
+    else { s = open + 0.3 + (k - 3) * 0.25; pts = [[470, my + 36], [470, 600 + (k - 3) * 90]]; c = C.cyan; }
+    const p = rp(t, s, s + 0.5, E.inOut);
+    const pt = poly(pts, p); at(d, pt[0], pt[1]);
+    d.style.opacity = t >= s && p < 1 ? 1 : 0; dotc(d, c);
+  });
+  rg1.forEach((r, k) => {
+    const s = open + 0.15 + k * 0.35, ph = cl((t - s) / 0.9);
+    const sz = 40 + 220 * ph; r.style.width = r.style.height = sz + "px";
+    at(r, 470, 820); r.style.opacity = t >= s && ph < 1 ? 0.8 * (1 - ph) : 0;
+  });
+}});
+
+// ---------- 2. interview: push ----------
+const BX2 = [95, 245, 395, 545, 695, 845].map((x) => [x, 800]).concat([170, 320, 470, 620, 770].map((x) => [x, 950]));
+$("bx2").innerHTML = BX2.map(([x, y], i) => `<div class="s46-box" id="b2_${i}" style="left:${x}px;top:${y}px"><span class="s46-bl">FEED</span>` +
+  [0, 1, 2].map((c) => `<i class="s46-chipp" id="c2_${i}_${c}" style="top:${72 - c * 22}px"></i>`).join("") + `</div>`).join("");
+const path2 = (i) => { const [x, y] = BX2[i]; return [[470, 626], [x, 712], [x, y - 50]]; };
+BX2.forEach((_, i) => spath($("lk2")).setAttribute("d", path2(i).map((p, k) => (k ? "L" : "M") + p[0] + " " + p[1]).join(" ")));
+const pk2 = mk($("pk2"), "s46-d", BX2.length * 3);
+R.scene("#s2", { from: "ask", to: "stat", update: (t) => {
+  R.type($("q2"), "Design the news feed.", rp(t, W("ask", 3) - 0.1, T("ask", "end"), E.lin));
+  R.enter($("you2"), t, T("you") - 0.1, 0.35);
+  const cp = W("you", "copy"), rd = W("you", "Reads");
+  R.type($("a2a"), "Copy each post into every follower's feed.", rp(t, cp - 0.1, rd - 0.25, E.lin));
+  R.type($("a2b"), "Reads are instant.", rp(t, rd - 0.05, T("you", "end"), E.lin));
+  popc($("po2"), t, cp - 0.2);
+  $("lk2").style.opacity = rp(t, cp, cp + 0.4);
+  BX2.forEach((_, i) => { const b = $("b2_" + i); b.style.opacity = rp(t, cp + 0.05 * i, cp + 0.3 + 0.05 * i); });
+  const waves = [cp + 0.3, cp + 1.9, cp + 3.5];
+  BX2.forEach((_, i) => {
+    let n = 0;
+    waves.forEach((w, k) => {
+      const s = w + i * 0.05, p = rp(t, s, s + 0.6, E.inOut), d = pk2[i * 3 + k];
+      const pt = poly(path2(i), p); at(d, pt[0], pt[1]);
+      d.style.opacity = t >= s && p < 1 ? 1 : 0; dotc(d, C.amber);
+      if (p >= 1) n++;
+    });
+    [0, 1, 2].forEach((c) => { $(`c2_${i}_${c}`).style.opacity = n > c ? 1 : 0; });
+    $("b2_" + i).classList.toggle("good", i === 6 && t >= rd);
+  });
+  tagw($("al2"), t, rd + 0.1);
+  tagw($("pu2"), t, cp + 0.9);
+}});
+
+// ---------- 3. the scale ----------
+const N3 = 380;
+const F3 = mk($("fw3"), "s46-f", N3).map((el, i) => {
+  const a = i * 2.39996, r = 0.18 + 0.82 * Math.sqrt((i + 1) / N3);
+  return { el, x: 470 + Math.cos(a) * 440 * r, y: 925 + Math.sin(a) * 235 * r, r };
+});
+const rg3 = mk($("rg3"), "s46-ring", 3);
+R.scene("#s3", { from: "stat", to: "push", update: (t) => {
+  const A = T("stat"), n46 = W("stat", "4.6"), fol = W("stat", "followers");
+  R.enter($("pp3"), t, A + 0.05, 0.45);
+  R.enter($("st3"), t, n46 - 0.1, 0.35, 24);
+  popc($("on3"), t, A + 0.3);
+  const tw = W("stat", "Twitter");
+  $("tw3").style.opacity = rp(t, tw, tw + 0.3);
+  $("on3").classList.toggle("hot", t >= tw);
+  F3.forEach((f, i) => {
+    const s = n46 + 0.1 + f.r * 1.3;
+    f.el.style.opacity = rp(t, s, s + 0.25) * (0.55 + 0.45 * Math.sin(t * 3 + i));
+    at(f.el, f.x, f.y);
+    f.el.style.background = t >= fol && R.rand(i + 7) < 0.25 ? "var(--cyan)" : "#5d7090";
+  });
+  rg3.forEach((r, k) => {
+    const s = A + 0.4 + k * 0.6, ph = t >= s ? ((t - s) / 1.8) % 1 : 0;
+    r.style.width = (120 + 760 * ph) + "px"; r.style.height = (60 + 400 * ph) + "px";
+    at(r, 470, 925); r.style.opacity = t >= s ? 0.5 * (1 - ph) : 0;
+  });
+}});
+
+// ---------- 4. where it breaks ----------
+const CE4 = [];
+for (let r = 0; r < 7; r++) for (let c = 0; c < 10; c++) CE4.push({ x: 430 + c * 47, y: 128 + r * 46, r, c });
+$("ce4").innerHTML = CE4.map((c, i) => `<div class="s46-cell" id="e4_${i}" style="left:${c.x}px;top:${c.y}px;opacity:0"></div>`).join("");
+const ST4 = [];
+for (let r = 0; r < 8; r++) ST4.push({ x: 770, y: 664 + r * 52 });
+$("sr4").innerHTML = ST4.map((s, i) => `<div class="s46-store" id="s4_${i}" style="left:${s.x}px;top:${s.y}px;width:260px;height:44px;margin:-22px 0 0 -130px;opacity:0"><span class="s46-bl" style="top:11px">BUSY ACCOUNT</span>` +
+  [0, 1, 2, 3, 4].map((k) => `<i class="s46-mini" id="m4_${i}_${k}" style="left:${160 + k * 19}px;top:14px;width:14px;opacity:0"></i>`).join("") + `</div>`).join("");
+const pw4 = mk($("pk4"), "s46-d", CE4.length);
+const pr4 = mk($("pk4"), "s46-d", ST4.length * 4);
+R.scene("#s4", { from: "push", to: "name", update: (t) => {
+  const A = T("push"), one = W("push", "one"), mil = W("push", "millions");
+  const P = T("pull"), ev = W("pull", "every"), busy = W("pull", "busy"), S = T("skew");
+  // push panel
+  const bad = t >= mil;
+  $("cp4").className = "card s46-abs" + (bad ? " bad" : "");
+  const us = $("us4");
+  us.className = "node s46-sm s46-ctr" + (bad ? " bad" : "");
+  shake(us, t, mil + 0.3, P - 0.2, 4);
+  CE4.forEach((c, i) => {
+    const el = $("e4_" + i);
+    el.style.opacity = rp(t, A + 0.02 * i, A + 0.2 + 0.02 * i);
+    const s = mil - 0.25 + i * 0.022, hit = s + 0.4;
+    el.classList.toggle("bad", t >= hit);
+    const d = pw4[i], p = rp(t, s, hit, E.in);
+    const pt = poly([[300, 300], [c.x + 19, c.y + 15]], p); at(d, pt[0], pt[1]);
+    d.style.opacity = t >= s && p < 1 ? 1 : 0; dotc(d, C.red);
+  });
+  tagw($("mw4"), t, mil + 0.2);
+  // pull panel
+  R.enter($("cl4"), t, P - 0.1, 0.4, 20);
+  popc($("yo4"), t, P);
+  const yo = $("yo4");
+  yo.classList.toggle("hot", t >= ev && ((t - ev) % 1.0) < 0.3);
+  ST4.forEach((s, i) => {
+    const el = $("s4_" + i);
+    el.style.opacity = rp(t, P + 0.1 + i * 0.05, P + 0.4 + i * 0.05);
+    const nm = t >= busy ? Math.min(5, Math.floor((t - busy) * 5 + R.rand(i + 5) * 3) + 1) : 0;
+    [0, 1, 2, 3, 4].forEach((k) => { $(`m4_${i}_${k}`).style.opacity = nm > k ? 1 : 0; });
+    const hits = t >= ev ? ((t - ev) % 1.0) : -1;
+    el.className = "s46-store" + (t >= ev + 2.0 ? " bad" : t >= ev && hits > 0.3 && hits < 0.75 ? " hot" : "");
+    for (let k = 0; k < 4; k++) {
+      const d = pr4[i * 4 + k], s0 = ev + k * 1.0, p = rp(t, s0, s0 + 0.8, E.lin);
+      const pt = p < 0.5 ? poly([[250, 850], [s.x - 132, s.y]], p * 2) : poly([[s.x - 132, s.y], [250, 850]], (p - 0.5) * 2);
+      at(d, pt[0], pt[1]);
+      d.style.opacity = t >= s0 && p < 1 && t < S ? 1 : 0; dotc(d, p < 0.5 ? C.cyan : C.amber);
+    }
+  });
+  tagw($("mr4"), t, W("pull", 13) - 0.1);
+  // skew
+  const sk = rp(t, S - 0.1, S + 0.3);
+  $("pa4").style.opacity = 1 - sk;
+  $("sk4").style.opacity = sk;
+  const wd = W("skew", "wide"), hi = W("skew", "high");
+  $("w4a").style.textShadow = t >= wd ? "0 0 24px rgba(255,77,94,.7)" : "none";
+  $("w4b").style.textShadow = t >= hi ? "0 0 24px rgba(255,176,32,.7)" : "none";
+  CH4.forEach((b, i) => {
+    const p = rp(t, S + 0.2 + i * 0.04, S + 0.7 + i * 0.04, E.out);
+    b.el.style.height = (b.h * p * (1 + 0.015 * Math.sin(t * 3 + i))) + "px";
+  });
+  tagw($("wf4"), t, wd);
+  tagw($("ma4"), t, hi);
+}});
+const CH4 = mk($("ch4"), "s46-bar", 22).map((el, i) => {
+  const h = i === 0 ? 400 : i === 1 ? 150 : 34 + 70 / (i * 0.6 + 1) + 10 * R.rand(i + 3);
+  el.style.left = (i * 38) + "px"; el.style.width = "28px";
+  if (i === 0) { el.style.background = "rgba(255,77,94,.75)"; el.style.boxShadow = "0 0 20px rgba(255,77,94,.4)"; }
+  else if (i === 1) el.style.background = "rgba(255,176,32,.55)";
+  return { el, h };
+});
+
+// ---------- 5. hybrid fan-out: decide per pair ----------
+const PR5 = [0.05, 0.35, 0.65, 0.97], RR5 = [0.1, 0.27, 0.44, 0.61, 0.78, 0.95];
+const RL5 = ["Rarely", "Sometimes", "Often", "Very often"];
+let g5 = "";
+PR5.forEach((pr, r) => {
+  g5 += `<div class="s46-lbl s46-abs" id="gl5_${r}" style="left:34px;top:${822 + r * 80}px;font-size:21px;opacity:0;color:#b4bfcf">${RL5[r]}</div>`;
+  RR5.forEach((rr, c) => { g5 += `<div class="s46-gc" id="g5_${r}_${c}" style="left:${270 + c * 100}px;top:${806 + r * 80}px;opacity:0"></div>`; });
+});
+$("gd5").innerHTML = g5;
+R.scene("#s5", { from: "name", to: "yahoo", update: (t) => {
+  const A = T("name"), ev = W("name", "everybody"), cal = W("name", "called");
+  const RU = T("rule"), RS = T("rules"), push = W("rules", 4), very = W("rules", "very"), rar2 = W("rules", 9), pull = W("rules", 10);
+  $("pl5").style.opacity = rp(t, A, A + 0.3) * (1 - rp(t, cal - 0.3, cal));
+  strike($("x5a"), t, ev - 0.2); strike($("x5b"), t, ev);
+  const one = W("name", "one");
+  const allPush = t >= A + 0.2 && t < one, allPull = t >= one && t < ev;
+  $("p5a").style.borderColor = t >= ev ? "rgba(255,77,94,.6)" : allPush ? "var(--green)" : "";
+  $("p5a").style.color = allPush ? "var(--green)" : "";
+  $("p5b").style.borderColor = t >= ev ? "rgba(255,77,94,.6)" : allPull ? "var(--violet)" : "";
+  $("p5b").style.color = allPull ? "var(--violet)" : "";
+  const p = rp(t, cal, cal + 0.45, E.back);
+  $("nm5").style.opacity = cl((t - cal) / 0.15);
+  $("nm5").style.transform = `scale(${L(0.85, 1, p)})`;
+  // one pair
+  R.enter($("cm5"), t, RU - 0.1, 0.4, 20);
+  ["pv5", "rv5"].forEach((id, k) => popc($(id), t, RU + 0.1 + k * 0.1, 0.4, "translate(0,0)"));
+  ["pt5", "rt5", "tk5a", "tk5b"].forEach((id, k) => { $(id).style.opacity = rp(t, RU + 0.15 + k * 0.05, RU + 0.45 + k * 0.05); });
+  popc($("dc5"), t, RU + 0.3, 0.4, "translate(0,0)");
+  // gauges: wobble while comparing, then case A (push), then case B (pull)
+  const wob = (k) => 0.5 + 0.28 * Math.sin(t * 3.2 + k * 2);
+  let ga = wob(0), gb = wob(1);
+  const a1 = rp(t, W("rules", 0), W("rules", 1) + 0.3, E.inOut), a2 = rp(t, W("rules", 2), W("rules", 3) + 0.3, E.inOut);
+  const b1 = rp(t, W("rules", 5), very + 0.4, E.inOut), b2 = rp(t, W("rules", 8), rar2 + 0.3, E.inOut);
+  ga = L(L(ga, 0.12, a1), 0.92, b1); gb = L(L(gb, 0.88, a2), 0.12, b2);
+  $("g5a").style.width = (100 * ga) + "%"; $("g5b").style.width = (100 * gb) + "%";
+  const dc = $("dc5"), db = $("db5"), ds = $("ds5");
+  if (t >= pull) { db.textContent = "PULL"; db.style.color = "var(--violet)"; ds.textContent = "fetch on read"; dc.style.borderColor = "var(--violet)"; dc.style.boxShadow = "0 0 30px rgba(169,139,255,.35)"; }
+  else if (t >= push && t < W("rules", 5)) { db.textContent = "PUSH"; db.style.color = "var(--green)"; ds.textContent = "store it ahead"; dc.style.borderColor = "var(--green)"; dc.style.boxShadow = "0 0 30px rgba(61,220,132,.35)"; }
+  else { db.textContent = "?"; db.style.color = "var(--ink)"; ds.textContent = "compare"; dc.style.borderColor = ""; dc.style.boxShadow = ""; }
+  // grid of every pair
+  // the grid: everyone push, then everyone pull, struck; then each pair decided by its two rates
+  R.enter($("gr5"), t, A, 0.4, 20);
+  ["gh5", "gv5"].forEach((id) => { $(id).style.opacity = rp(t, A + 0.2, A + 0.5); });
+  PR5.forEach((pr, r) => {
+    $("gl5_" + r).style.opacity = rp(t, A + 0.2 + r * 0.06, A + 0.5 + r * 0.06);
+    RR5.forEach((rr, c) => {
+      const el = $(`g5_${r}_${c}`), isPush = pr < rr;
+      el.style.opacity = rp(t, A + 0.1 + (r + c) * 0.03, A + 0.4 + (r + c) * 0.03);
+      const when = (isPush ? push : pull) + 0.05 * (isPush ? (r + (5 - c)) : ((3 - r) + c));
+      const sw = 0.03 * (r + c);
+      let k = "";
+      if (t >= when) k = isPush ? "push" : "pull";
+      else if (t >= A + 0.2 + sw && t < one + sw) k = "push";
+      else if (t >= one + sw && t < ev + sw) k = "pull";
+      el.className = "s46-gc" + (k ? " " + k : "");
+      el.textContent = k.toUpperCase();
+      el.style.borderColor = !k && t >= ev && t < ev + 0.5 ? "rgba(255,77,94,.7)" : "";
+    });
+  });
+}});
+
+// ---------- 6. how they did it ----------
+const YP6 = [[150, 200], [150, 290], [150, 380]], YC6 = [[790, 200], [790, 290], [790, 380]];
+$("ys6").innerHTML = YP6.map(([x, y], i) => `<div class="s46-store" id="yp6_${i}" style="left:${x}px;top:${y}px;width:220px;margin-left:-110px;height:66px;margin-top:-33px"><span class="s46-bl" style="top:20px;font-size:19px;color:#b4bfcf">PRODUCER ${i + 1}</span></div>`).join("") +
+  YC6.map(([x, y], i) => `<div class="s46-store" id="yc6_${i}" style="left:${x}px;top:${y}px;width:220px;margin-left:-110px;height:66px;margin-top:-33px"><span class="s46-bl" style="top:20px;font-size:19px;color:#b4bfcf">CONSUMER ${i + 1}</span></div>`).join("");
+const LK6 = [[0, 0, "push"], [0, 1, "push"], [1, 2, "pull"], [2, 0, "pull"], [2, 2, "push"]];
+const lp6 = LK6.map(([a, b, k]) => { const p = spath($("lk6"), "s46-" + k); const A = YP6[a], B = YC6[b];
+  p.setAttribute("d", `M${A[0] + 110} ${A[1]} C${A[0] + 260} ${A[1]}, ${B[0] - 260} ${B[1]}, ${B[0] - 110} ${B[1]}`); return p; });
+const pk6 = mk($("pk6"), "s46-d", LK6.length);
+const IF6 = [0, 1, 2, 3, 4].map((k) => [800, 680 + k * 44]);
+$("if6").innerHTML = IF6.map(([x, y], i) => `<div class="s46-store" id="f6_${i}" style="left:${x}px;top:${y}px;width:180px;margin-left:-90px;height:36px;margin-top:-18px;opacity:0"><i class="s46-mini" id="fc6_${i}" style="top:8px;left:16px;width:60px;background:var(--amber);opacity:0"></i></div>`).join("");
+const ik6 = mk($("ik6"), "s46-d", 6);
+R.scene("#s6", { from: "yahoo", to: "cost", update: (t) => {
+  const A = T("yahoo"), hy = W("yahoo", "hybrid"), low = W("yahoo", "lowest"), I = T("insta");
+  ["yl6a", "yl6b"].forEach((id) => { $(id).style.opacity = rp(t, A, A + 0.4); });
+  YP6.forEach((_, i) => { $("yp6_" + i).style.opacity = rp(t, A + 0.1 + i * 0.08, A + 0.4 + i * 0.08); $("yc6_" + i).style.opacity = rp(t, A + 0.2 + i * 0.08, A + 0.5 + i * 0.08); });
+  $("lk6").style.opacity = rp(t, A + 0.4, A + 0.8);
+  LK6.forEach(([a, b, k], i) => {
+    const d = pk6[i], per = 1.6, ph = t >= A + 0.6 ? ((t - A - 0.6) / per + i * 0.23) % 1 : -1;
+    const path = lp6[i], Lp = path.getTotalLength();
+    // push: producer -> consumer when written; pull: consumer reaches back, then the event returns
+    const f = k === "push" ? ph : (ph < 0.5 ? 1 - ph * 2 : (ph - 0.5) * 2);
+    const pt = path.getPointAtLength(Lp * cl(f));
+    at(d, pt.x, pt.y);
+    d.style.opacity = ph >= 0 ? 1 : 0; dotc(d, k === "push" ? C.green : C.violet);
+  });
+  ["o6a", "o6b", "o6c"].forEach((id, i) => {
+    const el = $(id); el.style.opacity = rp(t, A + 0.6 + i * 0.1, A + 0.9 + i * 0.1) * (t >= low && i < 2 ? 0.4 : 1);
+    if (i === 2) { const on = t >= hy; el.style.borderColor = on ? "var(--green)" : ""; el.style.color = on ? "var(--green)" : ""; el.style.boxShadow = on ? "0 0 26px rgba(61,220,132,.35)" : ""; }
+  });
+  tagw($("lo6"), t, low);
+  const yq = $("yq6"), ex = W("yahoo", "experiments");
+  yq.style.opacity = rp(t, ex - 0.1, ex + 0.3) * (1 - rp(t, I - 0.35, I - 0.05));
+  yq.style.transform = `translateY(${(1 - rp(t, ex - 0.1, ex + 0.35)) * 24}px)`;
+  // Instagram
+  R.enter($("ig6"), t, I - 0.1, 0.4, 20);
+  popc($("ip6"), t, I + 0.1);
+  popc($("iq6"), t, W("insta", "task") - 0.1);
+  IF6.forEach((_, i) => { $("f6_" + i).style.opacity = rp(t, I + 0.3 + i * 0.06, I + 0.6 + i * 0.06); });
+  const q0 = W("insta", "task"), resp = W("insta", "posting");
+  // the post goes into the queue; the poster is told at once; workers fan it out after
+  const d0 = ik6[0], p0 = rp(t, q0, q0 + 0.5, E.inOut);
+  const pt0 = poly([[215, 760], [360, 760]], p0); at(d0, pt0[0], pt0[1]);
+  d0.style.opacity = t >= q0 && p0 < 1 ? 1 : 0; dotc(d0, C.amber);
+  tagw($("ok6"), t, resp);
+  IF6.forEach(([x, y], i) => {
+    const d = ik6[i + 1], s = resp + 0.5 + i * 0.45, p = rp(t, s, s + 0.6, E.inOut);
+    const pt = poly([[612, 760], [665, 760], [700, y], [x - 90, y]], p); at(d, pt[0], pt[1]);
+    d.style.opacity = t >= s && p < 1 ? 1 : 0; dotc(d, C.amber);
+    $("fc6_" + i).style.opacity = p >= 1 ? 1 : 0;
+  });
+  R.enter($("iq6q"), t, W("insta", "so") - 0.1, 0.4, 16);
+  tagw($("or6"), t, W("insta", "many"));
+}});
+
+// ---------- 7. the cost ----------
+const CP7 = [];
+for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) CP7.push({ x: 360 + c * 92, y: 240 + r * 58 });
+$("cp7").innerHTML = CP7.map((c, i) => `<div class="s46-store" id="q7_${i}" style="left:${c.x}px;top:${c.y}px;width:78px;margin-left:-39px;height:44px;margin-top:-22px;opacity:0"><i class="s46-mini" id="qc7_${i}" style="top:13px;left:12px;width:50px;background:var(--amber);opacity:0"></i></div>`).join("");
+const pk7 = mk($("pk7"), "s46-d", CP7.length);
+const DK7 = 9;
+$("dk7").innerHTML = Array.from({ length: DK7 + 1 }, (_, i) => `<div class="s46-disk" id="dk7_${i}" style="opacity:0"></div>`).join("");
+R.scene("#s7", { from: "cost", to: "tips", update: (t) => {
+  const A = T("cost"), cp = W("cost", "copy"), dg = W("cost", "Digg"), tn = W("cost", "tens"), th = W("cost", "three");
+  R.enter($("ca7"), t, A, 0.4, 20);
+  popc($("po7"), t, A + 0.2);
+  CP7.forEach((c, i) => {
+    $("q7_" + i).style.opacity = rp(t, A + 0.2 + i * 0.02, A + 0.5 + i * 0.02);
+    const s = cp - 0.3 + i * 0.06, p = rp(t, s, s + 0.5, E.inOut), d = pk7[i];
+    const pt = poly([[235, 330], [c.x - 39, c.y]], p); at(d, pt[0], pt[1]);
+    d.style.opacity = t >= s && p < 1 ? 1 : 0; dotc(d, C.amber);
+    $("qc7_" + i).style.opacity = p >= 1 ? 1 : 0;
+  });
+  R.enter($("cb7"), t, dg - 0.3, 0.4, 20);
+  R.enter($("v7a"), t, tn - 0.05, 0.3, 12);
+  $("ar7").style.opacity = rp(t, W("cost", "grew"), W("cost", "grew") + 0.3);
+  const p3 = popc($("v7b"), t, th - 0.05, 0.45, "translate(0,0)");
+  $("sc7").style.opacity = rp(t, th, th + 0.3);
+  // disks: one for "tens of GB", a stack growing for "3 TB" (schematic)
+  const d0 = $("dk7_0"); d0.style.left = "170px"; d0.style.top = "1000px"; d0.style.opacity = rp(t, tn, tn + 0.3);
+  for (let i = 1; i <= DK7; i++) {
+    const el = $("dk7_" + i), s = th + (i - 1) * 0.12;
+    el.style.left = "620px"; el.style.top = (1040 - (i - 1) * 22) + "px";
+    el.style.opacity = rp(t, s, s + 0.2);
+  }
+}});
+
+// ---------- 8. in your interview ----------
+const FL8 = Array.from({ length: 14 }, (_, i) => i);
+$("fl8").innerHTML = FL8.map((i) => `<div class="s46-abs" id="fi8_${i}" style="top:${i % 2 ? 62 : 8}px;width:150px;height:40px;border-radius:12px;border:2px solid ${i % 3 === 2 ? "var(--violet)" : "var(--green)"};background:${i % 3 === 2 ? "rgba(169,139,255,.14)" : "rgba(61,220,132,.12)"}"></div>`).join("");
+R.scene("#s8", { from: "tips", to: "twist", update: (t) => {
+  const marks = [["k8a", W("tips", 4)], ["k8b", W("tips", "celebrities")], ["k8c", W("tips", "hybrid")]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, T("tips") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.15);
+    $(id).classList.toggle("good", t >= a + 0.15);
+  });
+  const A = T("tips");
+  $("fl8").style.opacity = rp(t, A + 0.5, A + 1);
+  FL8.forEach((i) => { const x = ((i * 85 + (t - A) * 70) % 1190) - 150; $("fi8_" + i).style.left = x + "px"; });
+}});
+
+// ---------- 9. your turn ----------
+const FR9 = [[570, 150], [690, 140], [810, 150], [630, 225], [750, 225]];
+$("fr9").innerHTML = FR9.map(([x, y], i) => `<div class="s46-av sm" id="f9_${i}" style="left:${x}px;top:${y}px;border-color:${[C.cyan, C.teal, C.blue, C.pink, C.green][i]};color:${[C.cyan, C.teal, C.blue, C.pink, C.green][i]}">${"LNDVT"[i]}</div>`).join("");
+const SRC9 = [[190, 255]].concat(FR9.map(([x, y]) => [x, y + 30]));
+const lk9 = SRC9.map(() => spath($("lk9")));
+SRC9.forEach(([x, y], i) => lk9[i].setAttribute("d", `M${x} ${y} C${x} ${y + 140}, 470 ${380}, 470 ${525}`));
+$("qq9").innerHTML = SRC9.map((_, i) => `<div class="s46-qm" id="q9_${i}" style="width:44px;height:44px;margin:-22px 0 0 -22px;font-size:28px">?</div>`).join("");
+const pk9 = mk($("pk9"), "s46-d", SRC9.length);
+R.scene("#s9", { from: "twist", update: (t) => {
+  const A = T("twist"), ce = W("twist", "celebrity"), fr = W("twist", "many"), ha = W("twist", "hardly"), pu = W("twist", 14), cm = W("twist", "comments");
+  popc($("ce9"), t, ce - 0.1, 0.4, "translate(0,0)");
+  $("cl9").style.opacity = rp(t, ce, ce + 0.3);
+  FR9.forEach((_, i) => popc($("f9_" + i), t, fr + i * 0.08, 0.4, "translate(0,0)"));
+  $("fl9").style.opacity = rp(t, fr + 0.2, fr + 0.5);
+  popc($("yo9"), t, A + 0.1);
+  $("lk9").style.opacity = rp(t, fr, fr + 0.4);
+  tagw($("hz9"), t, ha);
+  $("yo9").style.opacity = t >= ha ? (0.55 + 0.45 * (0.5 + 0.5 * Math.cos((t - ha) * 2.4))) : $("yo9").style.opacity;
+  SRC9.forEach(([x, y], i) => {
+    const path = lk9[i], Lp = path.getTotalLength();
+    const q = $("q9_" + i), m = path.getPointAtLength(Lp * (i ? 0.3 : 0.5));
+    popc(q, t, fr + 0.3 + i * 0.07, 0.4, `translate(0,0) rotate(${Math.sin(t * 3 + i) * 12}deg)`);
+    at(q, m.x, m.y);
+    // undecided: a dot goes down (push?) then up (pull?), the link colour flips with it
+    const d = pk9[i], ph = t >= fr + 0.5 ? ((t - fr - 0.5) / 2.2 + i * 0.17) % 1 : -1;
+    const down = ph < 0.5, f = down ? ph * 2 : 1 - (ph - 0.5) * 2;
+    const pt = path.getPointAtLength(Lp * cl(f)); at(d, pt.x, pt.y);
+    d.style.opacity = ph >= 0 ? 1 : 0; dotc(d, down ? C.green : C.violet);
+    path.style.stroke = ph < 0 ? "" : down ? "rgba(61,220,132,.45)" : "rgba(169,139,255,.45)";
+  });
+  const p = rp(t, pu - 0.05, pu + 0.35, E.back);
+  $("qt9").style.opacity = cl((t - pu + 0.05) / 0.15);
+  $("qt9").style.transform = `scale(${L(0.8, 1, p) * (1 + 0.02 * Math.sin((t - pu) * 4) * cl(t - pu - 0.4))})`;
+  R.enter($("cm9"), t, cm - 0.3, 0.4);
+  R.enter($("nx9"), t, cm + 0.3, 0.4);
+}});
+</script></body></html>

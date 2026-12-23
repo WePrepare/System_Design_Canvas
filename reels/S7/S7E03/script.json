@@ -1,0 +1,24 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook", "text": "The interviewer asks: design Netflix.", "pause": 0.3},
+    {"id": "slice", "text": "Too big for 45 minutes. Say so, and pick the slice that keeps people watching: delivery.",
+     "say": "Too big for forty-five minutes. Say so, and pick the slice that keeps people watching: delivery.", "pause": 0.3},
+    {"id": "clar", "text": "Clarify: delivery only, on demand. Phones to TVs. Tens of millions watching at once.",
+     "say": "Clarify: delivery only, on demand. Phones to T Vs. Tens of millions watching at once.", "pause": 0.3},
+    {"id": "est1", "text": "Estimate: ten million streams at five megabits a second. Fifty terabits a second.", "pause": 0.25},
+    {"id": "est2", "text": "One ten-gigabit link carries about two thousand. So: thousands of machines, too much for one place.", "pause": 0.3},
+    {"id": "d1", "text": "Design. The origin: an object store. Each title, cut into small segments at several bitrates.", "pause": 0.25},
+    {"id": "d2", "text": "On Play, a control plane checks the account, then returns a manifest and an edge.", "pause": 0.25},
+    {"id": "d3", "text": "Edges near viewers, ideally inside ISPs, serve the segments.",
+     "say": "Edges near viewers, ideally inside I S Ps, serve the segments.", "pause": 0.25},
+    {"id": "abr", "text": "The player measures its speed. Bandwidth drops? The next segment comes at a lower bitrate.", "pause": 0.3},
+    {"id": "oc", "text": "Netflix's Open Connect: appliances inside over a thousand ISP partners, filled nightly.",
+     "say": "Netflix's Open Connect: appliances inside over a thousand I S P partners, filled nightly.", "pause": 0.3},
+    {"id": "scale", "text": "Scale: ten times the subscribers? More edges, deeper in networks, pre-filled in quiet hours.", "pause": 0.3},
+    {"id": "fail", "text": "Failures: one edge dies? Traffic moves to another site, then to an Internet exchange. The control plane slows? Playing streams carry on.", "pause": 0.3},
+    {"id": "trade", "text": "Trade-offs, out loud: pre-filling spends storage on guesses. Small segments switch faster, but add requests.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview: name the slice, get agreement, then go deep on it.", "pause": 0.3},
+    {"id": "turn", "text": "Your turn: a new season drops tomorrow, everywhere. What do you pre-fill tonight, and where? Tell me in the comments."}
+  ]
+}

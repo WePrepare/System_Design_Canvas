@@ -1,0 +1,879 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S4E04 · Twitter Snowflake: unique IDs</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+.scene > *, .s44-in > *, .s44-abs, .s44-abs > * { position: absolute; }
+.s44-ks { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+.s44-pill { font-family: var(--mono); font-size: 21px; display: inline-block; letter-spacing: .1em; padding: 8px 18px; border-radius: 999px;
+  border: 2px solid currentColor; text-transform: uppercase; white-space: nowrap; background: rgba(4,7,13,.78); }
+.s44-strk { position: absolute; height: 5px; width: 0; background: var(--red); border-radius: 3px; box-shadow: 0 0 10px rgba(255,77,94,.7); }
+
+/* nodes with our own line icons */
+.s44-nx { position: absolute; display: flex; align-items: center; gap: 16px; padding: 0 22px; background: #0d1626; border: 2px solid #26354d;
+  border-radius: 20px; font-size: 30px; font-weight: 750; line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.s44-nx .ic { width: 46px; height: 46px; flex: none; color: #8fa3c0; }
+.ic * { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.s44-nx small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 6px; }
+.s44-nx.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); } .s44-nx.hot .ic { color: var(--cyan); }
+.s44-nx.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); } .s44-nx.bad .ic { color: var(--red); }
+.s44-nx.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); } .s44-nx.good .ic { color: var(--green); }
+.s44-nx.vio { border-color: var(--violet); box-shadow: 0 0 26px rgba(169,139,255,.28); } .s44-nx.vio .ic { color: var(--violet); }
+.s44-nx.amb { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); } .s44-nx.amb .ic { color: var(--amber); }
+
+.s44-panel { background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 26px; }
+.s44-sk { position: absolute; height: 14px; border-radius: 7px; background: #1d2a40; }
+.s44-quote { font-size: 34px; font-weight: 700; line-height: 1.3; color: #dfe7f2; }
+
+/* posts */
+.s44-post { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.95), rgba(10,17,30,.95)); border: 2px solid #22324a; border-radius: 24px; }
+.s44-av { border-radius: 50%; background: #13233a; border: 3px solid #2f4a6a; }
+.s44-btn { font-size: 30px; font-weight: 800; color: #061019; background: var(--cyan); border-radius: 999px; padding: 10px 34px; }
+.s44-slot { display: flex; align-items: center; gap: 14px; padding: 0 22px; height: 76px; border-radius: 18px; border: 2px dashed #3a4a66; }
+.s44-slot b { font-family: var(--mono); font-size: 44px; font-weight: 800; color: var(--amber); }
+.s44-tile { position: absolute; width: 140px; height: 100px; background: #0d1626; border: 2px solid #22324a; border-radius: 16px; }
+.s44-tile > * { position: absolute; }
+.s44-cnum { font-family: var(--mono); font-weight: 800; }
+
+/* the 64-bit strip */
+.s44-strip { position: absolute; }
+.s44-strip i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #152035; }
+
+/* checklist rows */
+.s44-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 22px; background: #0b1424; border: 2px solid #1b2638;
+  border-radius: 22px; padding: 16px 24px; font-size: 34px; font-weight: 750; line-height: 1.15; color: #56637a; }
+.s44-row .ck { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #2a3a55; flex: none; display: grid; place-items: center; }
+.s44-row .ck svg { opacity: 0; }
+.s44-row .sub { display: block; font-family: var(--mono); font-size: 19px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 8px; line-height: 1.45; }
+.s44-row.on { color: var(--ink); border-color: rgba(61,220,132,.7); box-shadow: 0 0 30px rgba(61,220,132,.16); }
+.s44-row.on .ck { border-color: var(--green); background: rgba(61,220,132,.14); }
+.s44-row.on .ck svg { opacity: 1; }
+
+.s44-big { font-size: 88px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s44-big small { font-size: .36em; letter-spacing: 0; margin-left: 8px; font-weight: 750; }
+.s44-chip { position: absolute; font-family: var(--mono); font-size: 22px; font-weight: 600; padding: 4px 12px; border-radius: 10px;
+  background: #101a2b; border: 2px solid #3a5274; color: #c8d3e3; white-space: nowrap; }
+.s44-idc { position: absolute; display: flex; align-items: center; gap: 18px; height: 64px; padding: 0 18px; border-radius: 16px; background: #0d1626;
+  border: 2px solid #26354d; font-family: var(--mono); font-size: 23px; color: #c8d3e3; white-space: nowrap; }
+.s44-idc .bar { display: flex; gap: 3px; flex: none; }
+.s44-idc .bar i { display: block; height: 24px; border-radius: 4px; }
+.pkt.s44-a { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+.pkt.s44-r { background: var(--red); box-shadow: 0 0 16px var(--red); }
+.pkt.s44-g { background: var(--green); box-shadow: 0 0 16px var(--green); }
+.pkt.s44-v { background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · HOOK: your post needs a number; one database counts; many machines can't -->
+<section class="scene" id="sHook">
+  <div class="kicker" id="hkK1" style="left:0;top:0">You hit post</div>
+  <div class="kicker" id="hkK2" style="left:0;top:0">One database · it just counts</div>
+  <div class="kicker" id="hkK3" style="left:0;top:0">Many machines · all at once</div>
+  <div class="s44-post s44-in" id="hkCard" style="left:0;top:70px;width:940px;height:300px">
+    <div class="s44-av" style="left:36px;top:36px;width:84px;height:84px"></div>
+    <div class="s44-sk" style="left:144px;top:50px;width:220px;height:18px;background:#2a3a55"></div>
+    <div class="s44-sk" style="left:144px;top:84px;width:150px;height:14px"></div>
+    <div class="s44-sk" id="hkT0" style="left:36px;top:160px;height:18px"></div>
+    <div class="s44-sk" id="hkT1" style="left:36px;top:196px;height:18px"></div>
+    <div class="s44-sk" id="hkT2" style="left:36px;top:232px;height:18px"></div>
+    <div class="s44-btn" id="hkBtn" style="right:36px;bottom:30px">Post</div>
+    <div class="s44-slot" id="hkId" style="right:36px;top:30px"><span class="s44-ks" style="font-size:24px;color:#c6cfdc">ID</span><b id="hkQ">?</b></div>
+  </div>
+  <div class="s44-ks" id="hkWk" style="left:0;top:404px;font-size:20px">Every other post · its own number</div>
+  <div id="hkWall" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-pill c-amber" id="hkNev" style="left:0;top:934px;width:940px;text-align:center">Never repeated, ever</div>
+
+  <svg class="links" id="hkL" width="940" height="1180"></svg>
+  <div id="hkPosts" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-nx hot" id="hkDb" style="left:560px;top:390px;width:380px;height:250px;flex-direction:column;justify-content:center;gap:10px">
+    <i data-ic="db"></i><span>One database</span><span class="s44-cnum c-cyan" id="hkCtr" style="font-size:40px">next: 1</span></div>
+  <div id="hkPk" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-pill c-green" id="hkEasy" style="left:560px;top:670px;width:380px;text-align:center">Easy</div>
+
+  <svg class="links" id="hkL3" width="940" height="1180"></svg>
+  <div id="hkMs" class="s44-abs" style="left:0;top:0"></div>
+  <div id="hkRain" class="s44-abs" style="left:0;top:0"></div>
+  <div id="hkDc" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-pill c-red" id="hkNo" style="left:0;top:950px;width:940px;text-align:center">None may stop to ask the others</div>
+</section>
+
+<!-- 2 · THE INTERVIEW + the obvious answer -->
+<section class="scene" id="sAsk">
+  <div class="bubble them" id="bThem" style="left:0;top:0;width:820px"><span class="who">INTERVIEWER</span><span id="qT"></span></div>
+  <div class="bubble you" id="bYou" style="right:0;top:226px;width:640px"><span class="who">YOU</span><span id="yT" style="white-space:pre-line"></span></div>
+  <svg class="links" id="akL" width="940" height="1180"></svg>
+  <div id="akApps" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-nx" id="akDb" style="left:230px;top:740px;width:480px;height:130px"><i data-ic="db"></i><span>Relational DB<small>NEXT NUMBER</small></span>
+    <span class="s44-cnum c-cyan" id="akCtr" style="margin-left:auto;font-size:44px"></span></div>
+  <div id="akPk" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-pill c-green" id="akOk" style="left:730px;top:784px;font-size:19px">Looks fine</div>
+  <div class="s44-panel s44-in" id="akU" style="left:0;top:940px;width:940px;height:200px">
+    <div class="s44-ks" style="left:34px;top:26px;color:var(--cyan)">Random UUID · example</div>
+    <div id="akUs" style="left:34px;top:78px;font-family:var(--mono);font-size:34px;color:#dfe7f2;white-space:nowrap"></div>
+    <div class="s44-ks" id="akUn" style="left:34px;top:142px;font-size:18px">No counter to ask · made anywhere</div>
+  </div>
+</section>
+
+<!-- 3 · TWITTER: MySQL -> Cassandra, and what the IDs needed -->
+<section class="scene" id="sStat">
+  <div class="kicker" id="stK" style="left:0;top:0">Twitter · Snowflake</div>
+  <div class="s44-pill c-cyan" id="stPub" style="right:0;top:-6px;font-size:19px">From its README · 2010</div>
+  <div class="card s44-in" id="stA" style="left:0;top:60px;width:940px;height:450px">
+    <div class="s44-ks" style="left:38px;top:28px">Moving</div>
+    <svg class="links" width="940" height="450" style="left:0;top:0"><path id="stMv" d="M340 140 L600 140"/></svg>
+    <div class="s44-nx" id="stMy" style="left:38px;top:84px;width:302px;height:110px"><i data-ic="db"></i><span>MySQL</span></div>
+    <div class="s44-nx" id="stCa" style="left:600px;top:84px;width:302px;height:110px"><i data-ic="db"></i><span>Cassandra</span></div>
+    <div id="stDots" class="s44-abs" style="left:0;top:0"></div>
+    <div class="s44-nx bad" id="stNx" style="left:600px;top:212px;width:302px;height:70px;font-size:22px;font-family:var(--mono);font-weight:600;gap:12px;padding:0 18px">
+      <span style="color:var(--red);font-size:30px">✗</span><span>SEQUENTIAL IDS</span></div>
+    <div class="s44-quote" id="stQ" style="left:38px;top:306px;width:864px;font-size:32px">“there is <span id="stQh" style="border-radius:8px;padding:0 4px">no sequential id generation facility in Cassandra</span>, nor should there be.”</div>
+  </div>
+  <div class="card s44-in" id="stB" style="left:0;top:540px;width:940px;height:640px">
+    <div class="s44-ks" style="left:38px;top:26px;color:var(--cyan)">What the IDs needed</div>
+    <div class="s44-big c-cyan" id="stN" style="left:38px;top:66px;font-size:116px">10,000+</div>
+    <div id="stNl" style="left:38px;top:196px;font-size:30px;color:#b4bfcf">IDs a second per process, at minimum</div>
+    <div class="s44-nx hot" id="stPr" style="left:600px;top:72px;width:300px;height:84px;font-size:26px"><i data-ic="srv"></i><span>One process</span></div>
+    <div id="stPd" class="s44-abs" style="left:0;top:0"></div>
+    <div class="s44-ks" id="stMs" style="left:38px;top:246px;font-size:18px">Target response: 2 ms · plus network latency</div>
+  </div>
+  <div class="s44-row" id="stR1" style="top:830px;margin:0 30px"><span class="ck"><svg width="24" height="18" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>No coordination between machines</span></div>
+  <div class="s44-row" id="stR2" style="top:926px;margin:0 30px"><span class="ck"><svg width="24" height="18" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Sortable by time<span class="sub">WITHOUT LOADING THE OBJECTS</span></span></div>
+  <div class="s44-row" id="stR3" style="top:1052px;margin:0 30px"><span class="ck"><svg width="24" height="18" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Under 64 bits</span></div>
+</section>
+
+<!-- 4 · WHERE IT BREAKS -->
+<section class="scene" id="sBrk">
+  <div class="kicker problem" id="bkK" style="left:0;top:0">Where it breaks</div>
+  <div class="s44-pill c-cyan" id="bkY1" style="right:0;top:-6px;font-size:18px">You: let the database count<i class="s44-strk" id="bkS1" style="top:19px;left:12px"></i></div>
+  <div class="s44-pill c-cyan" id="bkY2" style="right:0;top:44px;font-size:18px">You: random UUIDs<i class="s44-strk" id="bkS2" style="top:19px;left:12px"></i></div>
+  <div class="s44-panel s44-in" id="bkA" style="left:0;top:100px;width:940px;height:500px">
+    <div class="s44-ks" style="left:30px;top:24px;color:var(--red)">One central counter</div>
+    <div class="s44-pill c-amber" style="right:24px;top:16px;font-size:18px">Our explanation</div>
+    <svg class="links" id="bkL" width="940" height="500" style="left:0;top:0"></svg>
+    <div id="bkApps" class="s44-abs" style="left:0;top:0"></div>
+    <div id="bkQ" class="s44-abs" style="left:0;top:0"></div>
+    <div id="bkPk" class="s44-abs" style="left:0;top:0"></div>
+    <div class="s44-nx" id="bkCt" style="left:320px;top:290px;width:300px;height:110px"><i data-ic="db"></i><span>Counter<small>NEXT NUMBER</small></span></div>
+    <div id="bkX" style="left:596px;top:270px;width:50px;height:50px;border-radius:50%;background:#2a0910;border:3px solid var(--red);display:grid;place-items:center;box-shadow:0 0 18px rgba(255,77,94,.6)">
+      <svg width="22" height="22" viewBox="0 0 20 20"><path d="M3 3 L17 17 M17 3 L3 17" stroke="#ff4d5e" stroke-width="4"/></svg></div>
+    <div class="s44-pill c-amber" id="bkBn" style="left:652px;top:322px;font-size:19px">Bottleneck</div>
+    <div class="s44-pill c-red" id="bkSp" style="left:30px;top:426px;width:880px;text-align:center;font-size:20px">Single point of failure · every writer waits</div>
+  </div>
+  <div class="s44-panel s44-in" id="bkB" style="left:0;top:630px;width:940px;height:550px">
+    <div class="s44-ks" style="left:30px;top:24px;color:var(--red)">Random UUIDs</div>
+    <div class="s44-ks" id="bkLim" style="left:30px;top:70px;font-size:18px;color:var(--cyan)">The limit: under 64 bits</div>
+    <div id="bkFr" style="left:24px;top:102px;width:892px;height:52px;border:3px dashed rgba(63,210,255,.7);border-radius:10px"></div>
+    <div id="bkU1" class="s44-abs" style="left:0;top:0"></div>
+    <div class="s44-pill c-red" id="bkU128" style="left:30px;top:222px;font-size:19px">128 bits</div>
+    <div class="s44-ks" id="bkSv" style="left:220px;top:232px;font-size:18px">Sorted by value ↓ · example IDs</div>
+    <div class="s44-pill c-red" id="bkNo" style="right:30px;top:222px;font-size:19px">No time order</div>
+    <div id="bkLs" class="s44-abs" style="left:0;top:0"></div>
+  </div>
+</section>
+
+<!-- 5 · SNOWFLAKE: the parts, their sizes, two machines, sorting -->
+<section class="scene" id="sSnow">
+  <div class="kicker fix" id="snK" style="left:0;top:0">The idea</div>
+  <div class="s44-pill c-cyan" id="snPub" style="right:0;top:-6px;font-size:18px">Twitter · from its README</div>
+  <div class="h1" id="snIdea" style="left:0;top:44px;font-size:66px">Build the number from parts.</div>
+  <div class="h1 c-green" id="snH" style="left:0;top:36px;font-size:96px">Snowflake</div>
+  <div class="body" id="snSub" style="left:0;top:146px;font-size:32px">An ID built from parts, no coordination.</div>
+  <div class="s44-ks" id="sn64" style="left:0;top:222px;width:940px;text-align:center;font-size:19px">One ID · 64 bits</div>
+  <div class="s44-ks" id="snLt" style="left:15px;top:222px;font-size:16px;letter-spacing:.06em;color:var(--cyan)">Time · 41 bits</div>
+  <div class="s44-ks" id="snLm" style="left:614px;top:222px;width:152px;text-align:center;font-size:16px;letter-spacing:.06em;color:var(--violet)">Machine · 10</div>
+  <div class="s44-ks" id="snLq" style="right:0;top:222px;font-size:16px;letter-spacing:.06em;color:var(--green)">Sequence · 12</div>
+  <div id="snBt" style="left:15px;top:250px;width:600px;height:3px;background:var(--cyan)"></div>
+  <div id="snBm" style="left:618px;top:250px;width:144px;height:3px;background:var(--violet)"></div>
+  <div id="snBq" style="left:766px;top:250px;width:174px;height:3px;background:var(--green)"></div>
+  <div id="snS" class="s44-abs" style="left:0;top:0"></div>
+  <div id="snParts" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-ks" id="snSum" style="left:0;top:370px;width:940px;text-align:center;font-size:17px;letter-spacing:.06em;color:#9aa6ba">41 + 10 + 12 = 63 bits · fits a signed 64-bit integer · <span style="color:var(--amber)">our arithmetic</span></div>
+
+  <div class="s44-panel s44-in" id="snBin" style="left:0;top:540px;width:940px;height:300px">
+    <div class="s44-ks" style="left:30px;top:22px;font-size:18px">The same bits, as digits · example</div>
+    <div id="snB0" class="s44-abs" style="left:0;top:0"></div>
+  </div>
+  <!-- columns: name (bits), then size (sizes) -->
+  <div id="snC1" style="left:0;top:420px;width:290px;height:530px">
+    <div style="position:absolute;left:0;top:0;font-size:34px;font-weight:800" class="c-cyan">Time</div>
+    <div class="s44-ks" style="position:absolute;left:0;top:46px;font-size:17px">ms · custom epoch</div>
+    <div id="snN1" style="position:absolute;left:0;top:96px">
+      <div class="s44-ks" style="font-size:20px;color:#9aa6ba">About</div>
+      <div class="s44-big c-cyan" style="margin-top:8px">69<small>years</small></div>
+      <div style="font-size:26px;color:#b4bfcf;margin-top:10px">of time</div></div>
+    <div id="snV1" style="position:absolute;left:0;top:300px;width:290px;height:200px">
+      <div style="position:absolute;left:0;right:0;top:20px;height:22px;border-radius:11px;background:#172338"></div>
+      <div id="snYb" style="position:absolute;left:0;top:20px;height:22px;width:0;border-radius:11px;background:var(--cyan);box-shadow:0 0 12px rgba(63,210,255,.5)"></div>
+      <div class="s44-ks" style="position:absolute;left:0;top:56px;font-size:17px">0</div>
+      <div class="s44-ks" style="position:absolute;right:0;top:56px;font-size:17px;color:var(--cyan)">≈ 69 years</div>
+      <div class="s44-ks" id="snYc" style="position:absolute;left:0;top:96px;font-size:17px;white-space:normal;line-height:1.5">The 41 bits count up, one per millisecond</div></div>
+  </div>
+  <div id="snC2" style="left:325px;top:420px;width:290px;height:530px">
+    <div style="position:absolute;left:0;top:0;font-size:34px;font-weight:800" class="c-violet">Machine ID</div>
+    <div class="s44-ks" style="position:absolute;left:0;top:46px;font-size:17px">Set per machine</div>
+    <div id="snN2" style="position:absolute;left:0;top:96px">
+      <div class="s44-ks" style="font-size:20px;color:#9aa6ba">Up to</div>
+      <div class="s44-big c-violet" style="margin-top:8px">1,024</div>
+      <div style="font-size:26px;color:#b4bfcf;margin-top:10px">machines</div></div>
+    <canvas id="snG2" width="224" height="224" style="position:absolute;left:0;top:300px"></canvas>
+  </div>
+  <div id="snC3" style="left:650px;top:420px;width:290px;height:530px">
+    <div style="position:absolute;left:0;top:0;font-size:34px;font-weight:800" class="c-green">Sequence</div>
+    <div class="s44-ks" style="position:absolute;left:0;top:46px;font-size:17px">A running count</div>
+    <div id="snN3" style="position:absolute;left:0;top:96px">
+      <div class="s44-ks" style="font-size:20px;color:#9aa6ba">Per machine</div>
+      <div class="s44-big c-green" style="margin-top:8px">4,096</div>
+      <div style="font-size:24px;color:#b4bfcf;margin-top:10px;line-height:1.25">IDs before it rolls over</div></div>
+    <canvas id="snG3" width="224" height="224" style="position:absolute;left:0;top:300px"></canvas>
+  </div>
+  <div class="s44-ks" id="snG2l" style="left:325px;top:952px;font-size:16px">■ = one machine</div>
+  <div class="s44-ks" id="snG3l" style="left:650px;top:952px;font-size:16px">Protected within the same ms</div>
+
+  <div class="s44-panel s44-in" id="snAr" style="left:0;top:990px;width:940px;height:180px">
+    <div class="s44-pill c-amber" style="left:30px;top:18px;font-size:18px">Our arithmetic</div>
+    <div class="s44-ks" style="right:30px;top:28px;font-size:18px">In theory · one machine</div>
+    <div style="left:30px;top:70px;font-size:34px;font-weight:800;white-space:nowrap">4,096 per ms × 1,000 ≈ <span class="c-green">4 million a second</span></div>
+    <div class="s44-ks" style="left:30px;top:130px;font-size:18px;color:#9aa6ba">Needed: 10,000+ a second</div>
+    <div style="left:380px;top:134px;width:530px;height:14px;border-radius:7px;background:#172338"></div>
+    <div id="snAb1" style="left:380px;top:134px;width:4px;height:14px;border-radius:7px;background:var(--amber)"></div>
+    <div id="snAb2" style="left:380px;top:134px;width:0;height:14px;border-radius:7px;background:var(--green);opacity:.55"></div>
+  </div>
+
+  <!-- two machines, same millisecond -->
+  <div class="s44-ks" id="snM7" style="left:24px;top:404px;font-size:19px;color:#c6cfdc">Machine 7 · example</div>
+  <div class="s44-ks" id="snM12" style="left:24px;top:564px;font-size:19px;color:#c6cfdc">Machine 12 · same millisecond</div>
+  <div id="snTw" class="s44-abs" style="left:0;top:0"></div>
+  <div id="snBxT" style="left:8px;top:432px;width:612px;height:244px;border:3px solid rgba(63,210,255,.8);border-radius:12px;box-shadow:0 0 22px rgba(63,210,255,.25)"></div>
+  <div id="snBxM" style="left:612px;top:432px;width:156px;height:244px;border:3px solid rgba(169,139,255,.9);border-radius:12px;box-shadow:0 0 22px rgba(169,139,255,.3)"></div>
+  <div class="s44-pill c-cyan" id="snSame" style="left:170px;top:700px;font-size:19px">Same time bits</div>
+  <div class="s44-pill c-violet" id="snDiff" style="left:556px;top:700px;font-size:19px">Different</div>
+  <div class="s44-pill c-green" id="snNoC" style="left:0;top:790px;width:940px;text-align:center;font-size:22px">No clash · two different IDs</div>
+
+  <!-- sorting -->
+  <div id="snGen" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-ks" id="snLh" style="left:330px;top:404px;font-size:19px;color:#9aa6ba">The IDs, as they arrive</div>
+  <div id="snList" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-pill c-green" id="snSrt" style="left:0;top:900px;width:940px;text-align:center;font-size:21px">Sort by ID ≈ sort by time</div>
+  <div class="s44-panel s44-in" id="snNote" style="left:0;top:970px;width:940px;height:190px">
+    <div class="s44-ks" style="left:30px;top:26px;color:var(--cyan)">Snowflake · as its README describes it</div>
+    <div style="left:30px;top:66px;font-size:28px;font-weight:700;color:#dfe7f2">A network service: a Thrift server, written in Scala</div>
+    <div style="left:30px;top:112px;font-size:28px;font-weight:700;color:#dfe7f2">“k-sorted”: in order within <span class="c-cyan">1 s</span>, aiming for <span class="c-cyan">10's of ms</span></div>
+  </div>
+</section>
+
+<!-- 6 · THE CATCH: CLOCKS -->
+<section class="scene" id="sClock">
+  <div class="kicker amber" id="ckK" style="left:0;top:0">The catch: clocks</div>
+  <div class="s44-pill c-cyan" id="ckPub" style="right:0;top:-6px;font-size:18px">From its README</div>
+  <div class="s44-nx good" id="ckGen" style="left:0;top:66px;width:940px;height:120px"><i data-ic="snow"></i><span>ID generator<small>MACHINE 7 · EXAMPLE</small></span></div>
+  <div class="s44-pill c-green" id="ckSt" style="right:30px;top:104px;font-size:20px">Making IDs</div>
+  <div id="ckStr" class="s44-abs" style="left:0;top:0"></div>
+  <div class="s44-panel s44-in" id="ckTl" style="left:0;top:270px;width:940px;height:300px">
+    <div class="s44-ks" style="left:30px;top:24px;font-size:19px">Clock · milliseconds · example</div>
+    <div style="left:60px;top:190px;width:820px;height:4px;background:#2a3a55;border-radius:2px"></div>
+    <div id="ckTk" class="s44-abs" style="left:0;top:0"></div>
+    <div id="ckWait" style="left:0;top:150px;height:40px;width:0;background:rgba(255,77,94,.22);border-top:2px dashed rgba(255,77,94,.7)"></div>
+    <div id="ckLast" style="left:0;top:110px;width:4px;height:84px;background:var(--green);box-shadow:0 0 12px var(--green)"></div>
+    <div class="s44-ks" id="ckLastL" style="left:0;top:250px;font-size:18px;color:var(--green)">▲ Last ID</div>
+    <div id="ckCur" style="left:0;top:96px;width:4px;height:98px;background:var(--cyan);box-shadow:0 0 12px var(--cyan)"></div>
+    <div class="s44-ks" id="ckCurL" style="left:0;top:64px;font-size:18px;color:var(--cyan)">Clock</div>
+    <div class="s44-pill c-red" id="ckBack" style="left:0;top:112px;font-size:18px">← back 3 ms</div>
+  </div>
+  <div class="s44-panel s44-in" id="ckQ" style="left:0;top:600px;width:940px;height:250px">
+    <div class="s44-ks" style="left:30px;top:24px;color:#9aa6ba">The README</div>
+    <div class="s44-quote" style="left:30px;top:66px;width:880px;font-size:32px">“snowflake will <span id="ckQh" style="border-radius:8px;padding:0 4px">refuse to generate ids until a time that is after the last time</span> we generated an id”</div>
+  </div>
+  <div class="s44-panel s44-in" id="ckN" style="left:0;top:880px;width:940px;height:240px;border-color:rgba(61,220,132,.45)">
+    <div class="s44-ks" style="left:30px;top:24px;color:var(--green)">Keep clocks honest</div>
+    <div id="ckN1" style="left:30px;top:70px;font-size:32px;font-weight:750">Use NTP to keep clocks accurate</div>
+    <div id="ckN2" style="left:30px;top:124px;width:880px;font-size:32px;font-weight:750;line-height:1.25">Better: an NTP mode that <span class="c-green">never moves the clock backwards</span></div>
+  </div>
+</section>
+
+<!-- 7 · THE COST -->
+<section class="scene" id="sCost">
+  <div class="kicker amber" id="csK" style="left:0;top:0">What it costs</div>
+  <div class="card s44-in" id="cs1" style="left:0;top:60px;width:940px;height:330px">
+    <div class="h2" style="left:38px;top:26px;font-size:46px">Order is only <span class="c-amber">rough</span></div>
+    <div class="s44-pill c-cyan" style="right:30px;top:34px;font-size:17px">From its README</div>
+    <div id="cs1a" class="s44-idc" style="left:38px;top:118px;width:400px"></div>
+    <div id="cs1b" class="s44-idc" style="left:502px;top:118px;width:400px"></div>
+    <div class="c-amber" id="cs1s" style="left:446px;top:118px;width:48px;text-align:center;font-size:44px;font-weight:800;line-height:64px">⇄</div>
+    <div class="s44-ks" style="left:38px;top:208px;font-size:18px">Made a few ms apart on different machines: either order</div>
+    <div style="left:38px;top:250px;font-size:26px;color:#b4bfcf">Accepted: they <span class="c-amber">“already don't guarantee in-order delivery”</span></div>
+  </div>
+  <div class="card s44-in" id="cs2" style="left:0;top:410px;width:940px;height:330px">
+    <div class="h2" style="left:38px;top:26px;font-size:46px">Machine IDs must be <span class="c-amber">handed out</span></div>
+    <div class="s44-pill c-amber" style="left:38px;top:96px;font-size:17px">Ours</div>
+    <div id="cs2m" class="s44-abs" style="left:0;top:0"></div>
+    <div class="s44-ks" style="left:38px;top:270px;font-size:18px">10 bits · each generator gets its own · never reused by accident</div>
+  </div>
+  <div class="card s44-in" id="cs3" style="left:0;top:760px;width:940px;height:400px">
+    <div class="h2" style="left:38px;top:26px;font-size:46px">Every ID <span class="c-amber">leaks</span> its creation time</div>
+    <div class="s44-pill c-amber" style="left:38px;top:96px;font-size:17px">Ours</div>
+    <div id="cs3s" class="s44-abs" style="left:0;top:0"></div>
+    <div id="cs3sc" style="left:38px;top:160px;width:60px;height:64px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)"></div>
+    <svg class="links" width="940" height="400" style="left:0;top:0"><path id="cs3p" d="M330 236 C330 300 600 300 640 300"/></svg>
+    <div class="s44-nx amb" id="cs3c" style="left:640px;top:256px;width:262px;height:90px;font-size:26px"><i data-ic="clock"></i><span>Made at…</span></div>
+    <div class="s44-ks" style="left:38px;top:340px;font-size:18px">Anyone can read roughly when it was made</div>
+  </div>
+</section>
+
+<!-- 8 · IN YOUR INTERVIEW -->
+<section class="scene" id="sIyi">
+  <div class="kicker fix" id="iyK" style="left:0;top:0">In your interview</div>
+  <div class="s44-ks" id="iyQ" style="left:0;top:48px;font-size:21px;color:#9aa6ba">When the design needs unique IDs across shards</div>
+  <div class="s44-row" id="iy1" style="top:104px"><span class="ck"><svg width="24" height="18" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Rule out one central counter<span class="sub">BOTTLENECK · SINGLE POINT OF FAILURE · UNLESS SCALE IS SMALL</span></span></div>
+  <div class="s44-row" id="iy2" style="top:262px"><span class="ck"><svg width="24" height="18" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Compare UUIDs with Snowflake<span class="sub">UUID: NO COORDINATION · 128 BITS · NO TIME ORDER<br>SNOWFLAKE: 64 BITS · TIME ORDER · MACHINE IDS + SANE CLOCKS</span></span></div>
+  <div class="s44-row" id="iy3" style="top:452px"><span class="ck"><svg width="24" height="18" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Plan for backwards clocks<span class="sub">SAY WHAT YOU DO WHEN A CLOCK GOES BACK</span></span></div>
+  <div class="card" id="iyRecap" style="left:0;top:640px;width:940px;padding:28px 36px">
+    <div class="s44-ks">Recap</div>
+    <div class="body" style="margin-top:10px;color:#dfe7f2;font-size:34px"><b class="c-green">Time + machine + sequence:</b> unique, roughly time-ordered 64-bit IDs, with no coordination. As long as clocks don't run backwards.</div>
+  </div>
+  <div class="s44-ks" id="iyCv" style="left:0;top:960px;width:940px;white-space:normal;line-height:1.5;font-size:20px">On the Canvas: an “ID service” Application Service beside the writers</div>
+</section>
+
+<!-- 9 · YOUR TURN -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber" id="tnK" style="left:0;top:0">Your turn</div>
+  <div class="s44-pill c-amber" id="tnOurs" style="right:0;top:-6px;font-size:18px">Practice question · ours</div>
+  <div class="card s44-in" id="tnCard" style="left:0;top:60px;width:940px;height:540px;border-color:rgba(255,176,32,.6)">
+    <svg class="links" id="tnL" width="940" height="540" style="left:0;top:0"></svg>
+    <div class="s44-nx" id="tnA" style="left:38px;top:36px;width:410px;height:96px"><i data-ic="snow"></i><span>Generator A</span></div>
+    <div class="s44-nx" id="tnB" style="left:492px;top:36px;width:410px;height:96px"><i data-ic="snow"></i><span>Generator B</span></div>
+    <div class="s44-pill c-violet" id="tnBa" style="left:120px;top:150px;font-size:19px">Machine ID 7</div>
+    <div class="s44-pill c-violet" id="tnBb" style="left:574px;top:150px;font-size:19px">Machine ID 7</div>
+    <div id="tnS" class="s44-abs" style="left:0;top:0"></div>
+    <div id="tnEq" style="left:300px;top:169px;width:270px;height:0;border-top:3px dashed var(--amber)"></div>
+    <div class="s44-ks" id="tnSame" style="left:300px;top:186px;width:270px;text-align:center;font-size:17px;color:var(--amber)">Same · by mistake</div>
+    <div id="tnPk" class="s44-abs" style="left:0;top:0"></div>
+    <div class="s44-nx" id="tnDb" style="left:320px;top:400px;width:300px;height:96px"><i data-ic="db"></i><span>Posts</span></div>
+    <div class="c-amber" id="tnQm" style="left:650px;top:392px;width:110px;height:110px;border-radius:50%;border:4px solid var(--amber);display:grid;place-items:center;font-size:70px;font-weight:800;box-shadow:0 0 30px rgba(255,176,32,.35)">?</div>
+  </div>
+  <div class="c-amber" id="tnQ" style="left:0;top:640px;width:940px;font-size:80px;font-weight:800;line-height:1.08;letter-spacing:-.02em">Same machine ID. What happens?</div>
+  <div class="s44-pill" id="tnPill" style="left:0;top:850px;background:var(--cyan);color:#061019;border-color:var(--cyan);font-size:26px;padding:12px 26px">Tell me in the comments</div>
+  <div class="card" id="tnNext" style="left:0;top:950px;width:940px;padding:26px 34px">
+    <div class="s44-ks">Next episode · S4E05</div>
+    <div style="font-size:40px;font-weight:800;margin-top:10px">How does Uber find the nearest driver?</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const E_ = R.ease;
+const W = (id, i) => R.w(id, i);
+const IC = {
+  db: '<svg class="ic" viewBox="0 0 40 48"><ellipse cx="20" cy="9" rx="16" ry="6"/><path d="M4 9v30c0 3.3 7.2 6 16 6s16-2.7 16-6V9"/><path d="M4 24c0 3.3 7.2 6 16 6s16-2.7 16-6"/></svg>',
+  app: '<svg class="ic" viewBox="0 0 44 44"><rect x="4" y="7" width="36" height="30" rx="5"/><path d="M4 15h36"/><path d="M11 23h14M11 29h20"/></svg>',
+  srv: '<svg class="ic" viewBox="0 0 44 44"><rect x="6" y="6" width="32" height="14" rx="3"/><rect x="6" y="24" width="32" height="14" rx="3"/><path d="M12 13h3M12 31h3M24 13h8M24 31h8"/></svg>',
+  clock: '<svg class="ic" viewBox="0 0 44 44"><circle cx="22" cy="22" r="17"/><path d="M22 11v11l8 5"/></svg>',
+  snow: '<svg class="ic" viewBox="0 0 44 44"><path d="M22 4v36M6.4 13l31.2 18M6.4 31l31.2-18"/><path d="M17 8l5 4 5-4M17 36l5-4 5 4"/></svg>',
+};
+document.querySelectorAll("[data-ic]").forEach((e) => { e.outerHTML = IC[e.dataset.ic]; });
+
+function pop(e, t, a, dur = 0.4) {
+  const p = R.ramp(t, a, a + dur, E_.back);
+  e.style.opacity = R.clamp(R.ramp(t, a, a + dur * 0.6));
+  e.style.transform = `scale(${0.7 + 0.3 * p})`;
+  return p;
+}
+function win(e, t, a, b, dy = 22) {
+  const i = R.ramp(t, a, a + 0.35);
+  const p = i * (1 - R.ramp(t, b - 0.25, b));
+  e.style.opacity = p;
+  e.style.transform = `translateY(${(1 - i) * dy}px)`;
+  return p;
+}
+const on = (e, v) => e.classList.toggle("on", !!v);
+const cls = (e, base, extra) => { e.className = base + (extra ? " " + extra : ""); };
+function makePk(box, n, c) { const out = []; for (let i = 0; i < n; i++) { const e = document.createElement("div"); e.className = "pkt " + (c || ""); box.appendChild(e); out.push(e); } return out; }
+const place = (e, pt, dx = 0, dy = 0) => { e.style.left = pt.x + dx + "px"; e.style.top = pt.y + dy + "px"; };
+const NS = "http://www.w3.org/2000/svg";
+function svgPath(svg, d, style) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); if (style) p.setAttribute("style", style); svg.appendChild(p); return p; }
+function el(tag, c, html, parent, css) { const e = document.createElement(tag); if (c) e.className = c; if (html) e.innerHTML = html; if (css) e.style.cssText = css; parent.appendChild(e); return e; }
+const fade = (e, t, a, b) => { e.style.opacity = R.ramp(t, a, a + 0.3) * (1 - R.ramp(t, b - 0.25, b)); };
+const lerpPt = (a, b, p) => ({ x: R.lerp(a.x, b.x, p), y: R.lerp(a.y, b.y, p) });
+
+/* ---------- the 64-bit strip ---------- */
+const TPAT = []; for (let k = 0; k < 41; k++) TPAT.push(k < 3 ? 0 : (R.rand(k * 7 + 3) > 0.5 ? 1 : 0));
+const bin = (v, n) => { const o = []; for (let k = n - 1; k >= 0; k--) o.push((v >> k) & 1); return o; };
+const BITS = (m, s, tp = TPAT) => [0, ...tp, ...bin(m, 10), ...bin(s, 12)];
+const FLD = (k) => (k === 0 ? "s" : k <= 41 ? "t" : k <= 51 ? "m" : "q");
+const RGB = { t: "63,210,255", m: "169,139,255", q: "61,220,132", s: "120,130,150", a: "255,176,32", r: "255,77,94" };
+function makeStrip(parent, x, y, w, h) {
+  const box = el("div", "s44-strip", "", parent, `left:${x}px;top:${y}px;width:${w}px;height:${h}px`);
+  const pitch = w / 64, cw = pitch - Math.max(2, pitch * 0.17);
+  const cells = [];
+  for (let k = 0; k < 64; k++) cells.push(el("i", "", "", box, `left:${k * pitch}px;width:${cw}px`));
+  return { box, cells, pitch };
+}
+function paint(c, rgb, st, fl = 0) {
+  if (st === 0) { c.style.background = "#152035"; c.style.boxShadow = "none"; return; }
+  if (st === 1) { c.style.background = `rgba(${rgb},${0.2 + 0.55 * fl})`; c.style.boxShadow = fl > 0 ? `0 0 ${14 * fl}px rgba(${rgb},.6)` : "none"; return; }
+  c.style.background = fl > 0 ? `rgb(${Math.round(R.lerp(+rgb.split(",")[0], 255, fl * 0.6))},${Math.round(R.lerp(+rgb.split(",")[1], 255, fl * 0.6))},${Math.round(R.lerp(+rgb.split(",")[2], 255, fl * 0.6))})` : `rgb(${rgb})`;
+  c.style.boxShadow = `0 0 ${8 + 14 * fl}px rgba(${rgb},.6)`;
+}
+/** litAt(k): when cell k lights; col(f,k): rgb for that field */
+function paintStrip(S, bits, t, litAt, col = (f) => RGB[f]) {
+  S.cells.forEach((c, k) => {
+    const f = FLD(k), a = litAt(k);
+    if (f === "s" || !(t >= a)) { paint(c, RGB.s, 0); return; }
+    paint(c, col(f, k), bits[k] ? 2 : 1, 1 - R.ramp(t, a, a + 0.25));
+  });
+}
+function idChip(e, m, ms, hl, sm) {
+  const k = sm ? 0.62 : 1;
+  e.innerHTML = `<span class="bar"><i style="width:${120 * k}px;background:var(--cyan)"></i><i style="width:${30 * k}px;background:var(--violet)"></i><i style="width:${36 * k}px;background:var(--green)"></i></span>` +
+    `<span>M${m} · made <b style="color:${hl || "#dfe7f2"}">+${ms} ms</b></span>`;
+}
+
+/* ---------- builds ---------- */
+// hook: the wall of other posts, each with its own barcode
+const hkWall = [];
+for (let i = 0; i < 24; i++) {
+  const c = i % 6, r = Math.floor(i / 6);
+  let bc = "";
+  for (let b = 0; b < 8; b++) bc += `<i style="position:absolute;left:${12 + b * 14}px;top:70px;width:11px;height:16px;border-radius:3px;background:${R.rand(i * 13 + b * 5 + 1) > 0.5 ? "var(--cyan)" : "#1d3048"}"></i>`;
+  hkWall.push(el("div", "s44-tile", `<div class="s44-av" style="left:12px;top:12px;width:26px;height:26px;border-width:2px"></div><div class="s44-sk" style="left:48px;top:18px;width:${60 + (i * 17) % 30}px;height:10px"></div><div class="s44-sk" style="left:12px;top:48px;width:${80 + (i * 23) % 36}px;height:8px"></div>` + bc,
+    $("#hkWall"), `left:${c * 160}px;top:${440 + r * 118}px`));
+}
+// hook2: three posts get 1, 2, 3
+const hkP = [0, 1, 2].map((k) => el("div", "s44-post", `<div class="s44-av" style="position:absolute;left:24px;top:24px;width:56px;height:56px"></div><div class="s44-sk" style="left:96px;top:32px;width:150px;height:14px;background:#2a3a55"></div><div class="s44-sk" style="left:24px;top:98px;width:${300 - k * 40}px;height:14px"></div>` +
+  `<div class="s44-chip" style="right:22px;top:24px;font-size:34px;padding:6px 16px;border-color:var(--green);color:#bff5d6">#${k + 1}</div>`, $("#hkPosts"), `left:0;top:${320 + k * 180}px;width:450px;height:150px`));
+const hkPc = hkP.map((p) => p.querySelector(".s44-chip"));
+const hkPl = [0, 1, 2].map((k) => svgPath($("#hkL"), `M560 515 C500 515 520 ${395 + k * 180} 450 ${395 + k * 180}`));
+const hkPk = makePk($("#hkPk"), 3, "s44-g");
+// hook3: six machines in two data centres
+const MX = (i) => i * 160;
+const hkM = [0, 1, 2, 3, 4, 5].map((i) => el("div", "s44-nx", IC.srv + `<span style="font-size:26px">M${i + 1}</span><span class="s44-ks" style="font-size:17px">next</span><span class="s44-cnum c-amber" style="font-size:44px;line-height:1">?</span>`, $("#hkMs"),
+  `left:${MX(i)}px;top:470px;width:140px;height:220px;flex-direction:column;justify-content:center;gap:6px;padding:0`));
+const hkArc = [0, 1, 2, 3, 4].map((i) => svgPath($("#hkL3"), `M${MX(i) + 70} 690 C${MX(i) + 70} 770 ${MX(i + 1) + 70} 770 ${MX(i + 1) + 70} 690`, "stroke-dasharray:10 9;stroke:#5a2a35"));
+const hkArcX = [0, 1, 2, 3, 4].map((i) => el("div", "", '<svg width="16" height="16" viewBox="0 0 20 20"><path d="M3 3 L17 17 M17 3 L3 17" stroke="#ff4d5e" stroke-width="4"/></svg>', $("#hkDc"),
+  `left:${MX(i) + 150 - 17}px;top:733px;width:34px;height:34px;border-radius:50%;background:#2a0910;border:2px solid var(--red);display:grid;place-items:center`));
+const hkDcs = [["Data centre A", 0], ["Data centre B", 480]].map(([n, x]) => el("div", "", `<div style="position:absolute;left:0;right:0;top:0;height:3px;background:#3a4a66;border-radius:2px"></div><div class="s44-ks" style="position:absolute;left:0;top:14px;width:460px;text-align:center;font-size:18px">${n}</div>`, $("#hkDc"), `left:${x}px;top:830px;width:460px;height:50px`));
+const hkRain = [];
+for (let i = 0; i < 24; i++) hkRain.push(el("div", "", "", $("#hkRain"), "width:26px;height:20px;border-radius:5px;background:var(--cyan);box-shadow:0 0 10px rgba(63,210,255,.6)"));
+
+// interview: four apps -> one counter
+const akApps = [0, 1, 2, 3].map((i) => el("div", "s44-nx", IC.app + "<span>App</span>", $("#akApps"), `left:${i * 245}px;top:500px;width:205px;height:90px`));
+const akLn = [0, 1, 2, 3].map((i) => svgPath($("#akL"), `M${i * 245 + 102} 590 C${i * 245 + 102} 680 470 650 470 740`));
+const akPk = makePk($("#akPk"), 4, "s44-a");
+const UUID = "9b2f4e71-0c3a-4d58-a6e2-7f13c08d5b94";
+
+// stat: rows moving MySQL -> Cassandra; one process minting
+const stDots = []; for (let i = 0; i < 5; i++) stDots.push(el("div", "", "", $("#stDots"), "width:30px;height:12px;border-radius:6px;background:#4a6a90"));
+const stPd = makePk($("#stPd"), 7, "");
+
+// break: apps -> counter, a queue, then the UUID bits
+const BKX = (i) => 30 + i * 150;
+const bkApps = [0, 1, 2, 3, 4, 5].map((i) => el("div", "s44-nx", IC.app + '<span style="font-size:24px">App</span>', $("#bkApps"), `left:${BKX(i)}px;top:80px;width:130px;height:70px;gap:8px;padding:0 14px`));
+bkApps.forEach((a) => { const ic = a.querySelector(".ic"); ic.style.width = "34px"; ic.style.height = "34px"; });
+const bkLn = [0, 1, 2, 3, 4, 5].map((i) => svgPath($("#bkL"), `M${BKX(i) + 65} 150 C${BKX(i) + 65} 230 470 210 470 290`));
+const bkPk = makePk($("#bkPk"), 6, "s44-a");
+const bkQ = []; for (let i = 0; i < 11; i++) bkQ.push(el("div", "", "", $("#bkQ"), `left:${290 - (i + 1) * 24}px;top:336px;width:18px;height:18px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px rgba(255,176,32,.6)`));
+const bkU1 = makeStrip($("#bkU1"), 30, 110, 880, 36);
+const bkU2 = makeStrip($("#bkU1"), 30, 168, 880, 36);
+const UBITS = []; for (let k = 0; k < 128; k++) UBITS.push(R.rand(k * 3 + 11) > 0.5 ? 1 : 0);
+const UL = [{ s: "e41c09a2-7d3b-4f06-9a1e-…", made: 1 }, { s: "1f7b33d0-c862-41aa-b5f9-…", made: 2 }, { s: "8a05c6e9-2e47-4c18-8d30-…", made: 3 }];
+const ORD = ["1ST", "2ND", "3RD"];
+const ULs = UL.map((u, i) => el("div", "s44-idc", `<span style="color:#dfe7f2">${u.s}</span><span class="tg" style="margin-left:auto;font-size:20px;letter-spacing:.08em">MADE ${ORD[u.made - 1]}</span>`, $("#bkLs"), `left:30px;top:${290 + i * 80}px;width:880px`));
+const USORT = [1, 2, 0]; // by value: 1f7b, 8a05, e41c
+
+// snowflake: the strip, the parts, grids, two machines, generators + list
+const SN = makeStrip($("#snS"), 0, 262, 940, 92);
+const FX = { t: [SN.pitch, 42 * SN.pitch], m: [42 * SN.pitch, 52 * SN.pitch], q: [52 * SN.pitch, 940] };
+const PARTS = [["Time", "When", "t", 0], ["Machine", "Which machine", "m", 325], ["Sequence", "Its running count", "q", 650]];
+const snParts = PARTS.map(([n, s, f, x]) => el("div", "", `<div style="position:absolute;left:24px;top:22px;font-size:38px;font-weight:800;color:rgb(${RGB[f]})">${n}</div><div class="s44-ks" style="position:absolute;left:24px;top:76px;font-size:17px">${s}</div>`, $("#snParts"),
+  `left:${x}px;top:440px;width:290px;height:130px;border:3px solid rgb(${RGB[f]});border-radius:16px;background:rgba(${RGB[f]},.08);overflow:hidden`));
+const SNB = BITS(7, 5);
+const BINR = [["t", 1, 41, "Time", "milliseconds"], ["m", 42, 51, "Machine", "= machine 7"], ["q", 52, 63, "Sequence", "= 5"]];
+const snBd = BINR.map(([f, k0, k1, nm, val], r) => {
+  el("div", "", nm, $("#snB0"), `left:30px;top:${74 + r * 70}px;font-size:26px;font-weight:800;color:rgb(${RGB[f]})`);
+  const ds = [];
+  for (let k = k0; k <= k1; k++) ds.push(el("span", "", String(SNB[k]), $("#snB0"), `left:${190 + (k - k0) * 13.2}px;top:${78 + r * 70}px;font-family:var(--mono);font-size:22px;font-weight:700`));
+  const v = el("div", "s44-ks", val, $("#snB0"), `left:${190 + (k1 - k0 + 1) * 13.2 + 22}px;top:${80 + r * 70}px;font-size:18px;color:rgb(${RGB[f]})`);
+  return { f, k0, ds, v };
+});
+const snTw = [makeStrip($("#snTw"), 0, 440, 940, 68), makeStrip($("#snTw"), 0, 600, 940, 68)];
+const TWB = [BITS(7, 0), BITS(12, 0)];
+const g2 = $("#snG2").getContext("2d"), g3 = $("#snG3").getContext("2d");
+function grid(ctx, n, rgb, p, seed) {
+  const W2 = 224, pitch = W2 / n, d = Math.max(2, pitch * 0.72);
+  ctx.clearRect(0, 0, W2, W2);
+  const lit = Math.round(p * n * n);
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n;
+    ctx.fillStyle = i < lit ? `rgba(${rgb},${0.75 + 0.25 * R.rand(i + seed)})` : "#172338";
+    ctx.fillRect(c * pitch, r * pitch, d, d);
+  }
+}
+const GENS = [3, 7, 12];
+const snGen = GENS.map((m, i) => el("div", "s44-nx", IC.srv + `<span style="font-size:28px">Machine ${m}</span>`, $("#snGen"), `left:0;top:${440 + i * 150}px;width:270px;height:110px`));
+const LIST = [{ m: 3, ms: 0 }, { m: 3, ms: 4 }, { m: 7, ms: 1 }, { m: 7, ms: 3 }, { m: 12, ms: 2 }, { m: 12, ms: 6 }];
+const SORTED = LIST.map((x, i) => i).sort((a, b) => LIST[a].ms - LIST[b].ms);
+const snList = LIST.map((x) => { const e = el("div", "s44-idc", "", $("#snList"), "left:330px;top:0;width:610px"); idChip(e, x.m, x.ms); return e; });
+
+// clock: ticks
+const CK0 = 409, CKP = 117, ckX = (ms) => 60 + (ms - CK0) * CKP;
+for (let ms = CK0; ms <= 416; ms++) {
+  el("div", "", "", $("#ckTk"), `left:${ckX(ms) - 1}px;top:178px;width:3px;height:26px;background:#3a4a66`);
+  el("div", "s44-ks", "…" + ms, $("#ckTk"), `left:${ckX(ms) - 40}px;top:212px;width:80px;text-align:center;font-size:19px;color:#7d8aa0`);
+}
+const ckStr = []; for (let i = 0; i < 9; i++) ckStr.push(el("div", "s44-chip", "ID", $("#ckStr"), "top:200px;font-size:18px;padding:2px 10px;border-color:var(--green);color:#bff5d6"));
+
+// cost
+idChip($("#cs1a"), 3, 4, 0, 1); idChip($("#cs1b"), 7, 2, 0, 1);
+const cs2m = [0, 1, 2, 3, 4].map((i) => el("div", "s44-nx", IC.srv + `<span class="s44-cnum c-violet" style="font-size:26px">#${i + 1}</span>`, $("#cs2m"), `left:${200 + i * 140}px;top:150px;width:120px;height:90px;gap:8px;padding:0 12px`));
+cs2m.forEach((a) => { const ic = a.querySelector(".ic"); ic.style.width = "34px"; ic.style.height = "34px"; });
+const CS3 = makeStrip($("#cs3s"), 38, 160, 600, 64);
+const CS3B = BITS(7, 5);
+
+// your turn
+const tnS = [makeStrip($("#tnS"), 38, 214, 410, 50), makeStrip($("#tnS"), 492, 214, 410, 50)];
+const TNB = BITS(7, 0);
+const tnL = [svgPath($("#tnL"), "M243 264 C243 340 430 330 430 400"), svgPath($("#tnL"), "M697 264 C697 340 510 330 510 400")];
+const tnPk = makePk($("#tnPk"), 4, "s44-v");
+
+/* ---------- the episode ---------- */
+window.EPISODE = {
+  code: "S4E04",
+  asof: "2010",
+  source: "Twitter, Snowflake README, GitHub twitter-archive/snowflake, branch snowflake-2010 (archived).",
+  moods: [["ask", "amber"], ["you", "neutral"], ["brk1", "problem"], ["name", "fix"], ["clock", "amber"],
+          [["clock", "backwards"], "problem"], [["clock", "catches"], "amber"], ["cost", "amber"], ["intv", "fix"], ["turn", "amber"]],
+};
+
+// 1 · hook
+R.scene("#sHook", { from: 0, to: "ask", update(t) {
+  const a = 0.05, pst = W("hook1", 2), num = W("hook1", "number"), no = W("hook1", 7), ev = W("hook1", "ever");
+  const h2 = R.t("hook2"), o1 = W("hook2", 5), o2 = W("hook2", 6), o3 = W("hook2", 7), h3 = R.t("hook3"), mny = W("hook3", "many"), onc = W("hook3", "once."), end = R.t("ask");
+  // kickers
+  win($("#hkK1"), t, a, h2); win($("#hkK2"), t, h2, h3); win($("#hkK3"), t, h3, end + 1);
+  // hook1: write the post, press Post, it needs an ID
+  const c1 = $("#hkCard");
+  R.enter(c1, t, a, 0.4, 24);
+  c1.style.opacity = R.ramp(t, a, a + 0.4) * (1 - R.ramp(t, h2 - 0.2, h2 + 0.15));
+  [[830, 0], [760, 1], [520, 2]].forEach(([w, i]) => { $("#hkT" + i).style.width = w * R.ramp(t, a + 0.15 + i * 0.22, a + 0.4 + i * 0.22, E_.lin) + "px"; });
+  const pr = R.ramp(t, pst - 0.05, pst + 0.1) * (1 - R.ramp(t, pst + 0.15, pst + 0.35));
+  $("#hkBtn").style.transform = `scale(${1 - 0.1 * pr})`;
+  $("#hkBtn").style.boxShadow = `0 0 ${10 + 30 * pr}px rgba(63,210,255,${0.3 + 0.5 * pr})`;
+  const slot = $("#hkId");
+  pop(slot, t, num - 0.1);
+  const q = 0.5 + 0.5 * Math.sin(t * 7);
+  slot.style.borderColor = t >= num ? `rgba(255,176,32,${0.5 + 0.4 * q})` : "";
+  slot.style.boxShadow = t >= num ? `0 0 ${10 + 14 * q}px rgba(255,176,32,.35)` : "";
+  // every other post already has its own number
+  fade($("#hkWk"), t, no - 0.1, h2 + 0.1);
+  hkWall.forEach((w, i) => { const p = pop(w, t, no - 0.1 + i * 0.035, 0.3); w.style.opacity = R.clamp(+w.style.opacity) * (1 - R.ramp(t, h2 - 0.15, h2 + 0.1)); });
+  pop($("#hkNev"), t, ev - 0.05); if (t >= h2 - 0.15) $("#hkNev").style.opacity = 1 - R.ramp(t, h2 - 0.15, h2 + 0.1);
+  // hook2: one database counts 1, 2, 3
+  const db = $("#hkDb"), outDb = R.ramp(t, mny - 0.25, mny + 0.15);
+  pop(db, t, h2); db.style.opacity = R.clamp(+db.style.opacity) * (1 - outDb);
+  const ws = [o1, o2, o3];
+  hkP.forEach((p, k) => { R.enter(p, t, h2 + 0.1 + k * 0.08, 0.35, 16); p.style.opacity = R.ramp(t, h2 + 0.1 + k * 0.08, h2 + 0.4 + k * 0.08) * (1 - R.ramp(t, h3 - 0.1, h3 + 0.2)); });
+  hkPl.forEach((l, k) => { l.style.opacity = R.ramp(t, h2 + 0.3, h2 + 0.6) * (1 - R.ramp(t, h3 - 0.1, h3 + 0.2)); l.style.stroke = t >= ws[k] ? "#2f6b4c" : "#2a3a55"; });
+  hkPk.forEach((d, k) => { const g = R.ramp(t, ws[k] - 0.4, ws[k], E_.inOut); place(d, R.along(hkPl[k], g)); d.style.opacity = t >= ws[k] - 0.4 && t < ws[k] + 0.05 ? 1 : 0; });
+  hkPc.forEach((c, k) => pop(c, t, ws[k]));
+  const n = 1 + ws.filter((w) => t >= w).length;
+  $("#hkCtr").textContent = "next: " + n;
+  pop($("#hkEasy"), t, W("hook2", "easy:")); if (t >= h3 - 0.1) $("#hkEasy").style.opacity = 1 - R.ramp(t, h3 - 0.1, h3 + 0.2);
+  // hook3: many machines at once, none may ask the others
+  const spl = R.ramp(t, mny - 0.2, W("hook3", "machines") + 0.3, E_.inOut);
+  hkM.forEach((m, i) => {
+    const x = R.lerp(680, MX(i), spl), y = R.lerp(405, 470, spl);
+    m.style.left = x + "px"; m.style.top = y + "px";
+    m.style.opacity = R.ramp(t, mny - 0.2, mny + 0.05);
+    cls(m, "s44-nx", t >= onc ? "amb" : "hot");
+    m.style.transform = t >= onc ? `translateY(${Math.sin(t * 9 + i * 1.7) * 3}px)` : "";
+  });
+  hkArc.forEach((l, i) => { l.style.opacity = R.ramp(t, W("hook3", "at") + i * 0.06, W("hook3", "at") + 0.3 + i * 0.06); });
+  hkArcX.forEach((x, i) => pop(x, t, onc + i * 0.06, 0.3));
+  hkDcs.forEach((d, i) => R.enter(d, t, W("hook3", "machines") + 0.2 + i * 0.1, 0.3, 10));
+  pop($("#hkNo"), t, onc + 0.3);
+  hkRain.forEach((d, i) => {
+    const m = i % 6, ph = ((t - mny) * 1.3 + R.rand(i * 9) ) % 1;
+    d.style.left = MX(m) + 57 + "px"; d.style.top = R.lerp(130, 462, ph) + "px";
+    d.style.opacity = R.ramp(t, W("hook3", "machines"), W("hook3", "machines") + 0.3) * (ph < 0.92 ? 1 : 0);
+  });
+}});
+
+// 2 · the interview
+const Q = "Who hands out the next number?";
+const Y = "Let the database count.\nOr random UUIDs.";
+R.scene("#sAsk", { from: "ask", to: "stat", update(t) {
+  const a = R.t("ask"), y = R.t("you"), ct = W("you", "count."), orr = W("you", "Or"), uu = W("you", "UUIDs."), end = R.t("stat");
+  R.enter($("#bThem"), t, a - 0.05);
+  R.type($("#qT"), Q, R.ramp(t, W("ask", "who") - 0.05, R.t("ask", "end") - 0.1, E_.lin));
+  R.enter($("#bYou"), t, y);
+  const split = Y.indexOf("\n");
+  const pY = t < orr - 0.05 ? R.ramp(t, W("you", "let") - 0.1, ct + 0.1, E_.lin) * split / Y.length : split / Y.length + R.ramp(t, orr - 0.05, R.t("you", "end"), E_.lin) * (1 - split / Y.length);
+  R.type($("#yT"), Y, pY);
+  akApps.forEach((e, i) => R.enter(e, t, a + 0.3 + i * 0.08, 0.35, 14));
+  akLn.forEach((l) => { l.style.opacity = R.ramp(t, a + 0.5, a + 0.8); });
+  R.enter($("#akDb"), t, a + 0.45, 0.35, 14);
+  // requests flow in, the counter hands out numbers
+  const f0 = a + 0.9;
+  akPk.forEach((d, i) => { const ph = ((t - f0) * 0.9 + i * 0.25) % 1; place(d, R.along(akLn[i], ph)); d.style.opacity = t >= f0 ? (ph < 0.95 ? 1 : 0) : 0; });
+  const arrivals = t < f0 ? 0 : Math.floor((t - f0) * 0.9 * 4 + 0.0001);
+  $("#akCtr").textContent = "#" + (1 + arrivals);
+  cls($("#akDb"), "s44-nx", t >= ct - 0.1 ? "hot" : "");
+  pop($("#akOk"), t, ct);
+  // random UUIDs
+  R.enter($("#akU"), t, uu - 0.3, 0.35, 16);
+  R.type($("#akUs"), UUID, R.ramp(t, uu - 0.1, uu + 0.9, E_.lin));
+  $("#akUn").style.opacity = R.ramp(t, uu + 0.6, uu + 0.9);
+}});
+
+// 3 · Twitter: MySQL -> Cassandra, then what the IDs needed
+R.scene("#sStat", { from: "stat", to: "brk1", update(t) {
+  const a = R.t("stat"), mv = W("stat", "moving"), ca = W("stat", "Cassandra,"), sq = W("stat", "sequential");
+  const n0 = R.t("needs"), tk = W("needs", "10,000"), co = W("needs", "coordination."), so = W("needs", "Sortable"), un = W("needs", "Under"), end = R.t("brk1");
+  R.enter($("#stK"), t, a); pop($("#stPub"), t, a + 0.25);
+  R.enter($("#stA"), t, a + 0.05, 0.4, 20);
+  cls($("#stMy"), "s44-nx", t >= W("stat", "MySQL") - 0.1 && t < ca ? "hot" : "");
+  cls($("#stCa"), "s44-nx", t >= ca - 0.1 ? "hot" : "");
+  $("#stMv").style.opacity = R.ramp(t, mv - 0.1, mv + 0.2);
+  stDots.forEach((d, i) => { const ph = ((t - mv) * 0.7 + i / 5) % 1; place(d, { x: R.lerp(340, 570, ph), y: 134 }); d.style.opacity = t >= mv ? (ph < 0.9 ? 1 : 0) : 0; });
+  pop($("#stNx"), t, sq - 0.05);
+  R.enter($("#stQ"), t, sq + 0.1, 0.35, 12);
+  const qh = R.ramp(t, sq + 0.3, sq + 0.6);
+  $("#stQh").style.background = `rgba(255,77,94,${0.22 * qh})`; $("#stQh").style.color = qh > 0.5 ? "#ffb0b8" : "";
+  // what the IDs needed
+  R.enter($("#stB"), t, n0 - 0.1, 0.4, 24);
+  const cp = R.ramp(t, tk - 0.05, tk + 0.5, E_.out);
+  $("#stN").style.opacity = R.ramp(t, tk - 0.1, tk + 0.05);
+  $("#stN").textContent = cp < 1 ? R.fmt(Math.round(10000 * cp / 100) * 100) : "10,000+";
+  $("#stNl").style.opacity = R.ramp(t, tk + 0.2, tk + 0.5);
+  R.enter($("#stPr"), t, n0 + 0.1, 0.35, 12);
+  stPd.forEach((d, i) => { const ph = ((t - n0) * 1.6 + i / 7) % 1; place(d, { x: R.lerp(620, 900, ph), y: 190 }); d.style.opacity = t >= n0 + 0.3 ? (ph < 0.92 ? 1 : 0) * R.ramp(t, n0 + 0.3, n0 + 0.6) : 0; });
+  R.enter($("#stMs"), t, tk + 0.6, 0.3, 8);
+  ["#stR1", "#stR2", "#stR3"].forEach((s, i) => { R.enter($(s), t, n0 + 0.2 + i * 0.1, 0.35, 16); });
+  on($("#stR1"), t >= co - 0.15); on($("#stR2"), t >= so - 0.1); on($("#stR3"), t >= un - 0.1);
+}});
+
+// 4 · where it breaks
+R.scene("#sBrk", { from: "brk1", to: "name", update(t) {
+  const a = R.t("brk1"), bn = W("brk1", "bottleneck,"), sg = W("brk1", "single"), b2 = R.t("brk2"), u128 = W("brk2", "128"), nto = W("brk2", "no"), tm = W("brk2", "time"), end = R.t("name");
+  R.enter($("#bkK"), t, a);
+  pop($("#bkY1"), t, a + 0.1); pop($("#bkY2"), t, b2 - 0.1);
+  $("#bkS1").style.width = 92 * R.ramp(t, sg, sg + 0.3) + "%";
+  $("#bkS2").style.width = 90 * R.ramp(t, nto, nto + 0.3) + "%";
+  // the counter: writers queue, then it fails
+  R.enter($("#bkA"), t, a + 0.05, 0.4, 20);
+  $("#bkA").style.transform = `translateY(${200 * (1 - R.ramp(t, b2 - 0.45, b2 + 0.05, E_.inOut)) + (1 - R.ramp(t, a + 0.05, a + 0.45)) * 20}px)`;
+  const down = t >= sg + 0.1;
+  bkApps.forEach((e, i) => { R.enter(e, t, a + 0.15 + i * 0.05, 0.3, 10); cls(e, "s44-nx", down && t >= sg + 0.2 + i * 0.05 ? "bad" : ""); });
+  bkLn.forEach((l) => { l.style.opacity = R.ramp(t, a + 0.3, a + 0.6); l.style.stroke = down ? "#6a2a35" : "#2a3a55"; });
+  bkPk.forEach((d, i) => { const ph = ((t - a) * 1.1 + i / 6) % 1; place(d, R.along(bkLn[i], ph)); d.style.opacity = t >= a + 0.4 && !down ? (ph < 0.95 ? 1 : 0) : 0; });
+  const nq = Math.floor(R.clamp((t - (bn - 0.4)) / 0.12, 0, 11));
+  bkQ.forEach((d, i) => { d.style.opacity = i < nq ? 1 : 0; d.style.background = down ? "var(--red)" : "var(--amber)"; d.style.transform = !down && i < nq ? `translateY(${Math.sin(t * 8 + i) * 2}px)` : ""; });
+  const ct = $("#bkCt");
+  cls(ct, "s44-nx", down ? "bad" : t >= bn ? "amb" : "hot");
+  ct.style.transform = t >= bn && !down ? `translateX(${Math.sin(t * 30) * 3}px)` : "";
+  pop($("#bkX"), t, sg + 0.1);
+  pop($("#bkBn"), t, bn - 0.05); if (down) $("#bkBn").style.opacity = 1 - R.ramp(t, sg + 0.1, sg + 0.3);
+  pop($("#bkSp"), t, sg + 0.25);
+  // random UUIDs: 128 bits, no time order
+  R.enter($("#bkB"), t, b2 - 0.3, 0.4, 20);
+  $("#bkLim").style.opacity = R.ramp(t, b2 - 0.2, b2 + 0.1); $("#bkFr").style.opacity = R.ramp(t, b2 - 0.2, b2 + 0.1);
+  const f1 = (k) => u128 - 0.15 + k * 0.006, f2 = (k) => u128 + 0.25 + k * 0.006;
+  paintStrip(bkU1, [1, ...UBITS.slice(0, 63)].map((x, k) => UBITS[k]), t, f1, () => RGB.a);
+  bkU1.cells.forEach((c, k) => { if (k === 0 && t >= f1(0)) paint(c, RGB.a, UBITS[0] ? 2 : 1); });
+  bkU2.cells.forEach((c, k) => { if (t >= f2(k)) paint(c, RGB.r, UBITS[64 + k] ? 2 : 1, 1 - R.ramp(t, f2(k), f2(k) + 0.25)); else paint(c, RGB.s, 0); });
+  bkU2.box.style.transform = t >= u128 + 0.7 ? `translateX(${Math.sin(t * 26) * 3 * (1 - R.ramp(t, u128 + 0.7, u128 + 1.6))}px)` : "";
+  pop($("#bkU128"), t, u128 + 0.3);
+  // three UUIDs, made in order; sorted by value they aren't
+  const sp = R.ramp(t, tm - 0.25, tm + 0.35, E_.inOut);
+  ULs.forEach((e, i) => {
+    R.enter(e, t, u128 + 0.4 + i * 0.12, 0.3, 12);
+    const y0 = 290 + i * 80, y1 = 290 + USORT.indexOf(i) * 80;
+    e.style.top = R.lerp(y0, y1, sp) + "px";
+    e.style.transform = sp > 0 && sp < 1 ? `translateX(${Math.sin(Math.PI * sp) * (i === 0 ? 30 : -16)}px)` : e.style.transform;
+    const tg = e.querySelector(".tg");
+    tg.style.color = sp >= 1 ? "var(--red)" : "#9aa6ba";
+    e.style.borderColor = sp >= 1 ? "rgba(255,77,94,.6)" : "";
+  });
+  $("#bkSv").style.opacity = R.ramp(t, tm - 0.3, tm);
+  pop($("#bkNo"), t, tm + 0.2);
+}});
+
+// 5 · Snowflake
+R.scene("#sSnow", { from: "name", to: "clock", update(t) {
+  const n0 = R.t("name"), pa = W("name", "parts."), sf = W("name", "Snowflake.");
+  const b0 = R.t("bits"), b41 = W("bits", "41"), b10 = W("bits", "10"), b12 = W("bits", "12"), bsq = W("bits", "sequence.");
+  const s0 = R.t("sizes"), y69 = W("sizes", "69"), m1k = W("sizes", "1,024"), s4k = W("sizes", "4,096"), rl = W("sizes", "rolls");
+  const w0 = R.t("two"), ms = W("two", "millisecond?"), df = W("two", "differ,"), cl = W("two", "clash.");
+  const o0 = R.t("sort"), so = W("sort", "sort"), rg = W("sort", "roughly"), end = R.t("clock");
+  // title: the idea, then the name
+  R.enter($("#snK"), t, n0); $("#snK").textContent = t < sf - 0.05 ? "The idea" : "This is called";
+  pop($("#snPub"), t, sf + 0.2);
+  win($("#snIdea"), t, n0 + 0.05, sf, 18);
+  pop($("#snH"), t, sf - 0.05, 0.45);
+  R.enter($("#snSub"), t, sf + 0.35, 0.35, 10);
+  // the strip: an empty 64-bit ID, then its fields light bit by bit
+  const lit = (k) => { const f = FLD(k); if (f === "t") return b41 - 0.1 + (k - 1) / 41 * 0.9; if (f === "m") return b10 - 0.05 + (k - 42) / 10 * 0.45; if (f === "q") return b12 - 0.05 + (k - 52) / 12 * 0.5; return 1e9; };
+  R.enter(SN.box, t, n0 + 0.2, 0.35, 12);
+  const dimS = 1 - 0.55 * R.ramp(t, w0 - 0.1, w0 + 0.3);
+  SN.box.style.opacity = R.ramp(t, n0 + 0.2, n0 + 0.55) * dimS;
+  paintStrip(SN, SNB, t, lit);
+  fade($("#sn64"), t, n0 + 0.3, b41 - 0.1);
+  [["#snLt", "#snBt", b41], ["#snLm", "#snBm", b10], ["#snLq", "#snBq", b12]].forEach(([l, b, at]) => { $(l).style.opacity = R.ramp(t, at - 0.1, at + 0.2); $(b).style.opacity = R.ramp(t, at - 0.1, at + 0.2); });
+  // the parts fly into the strip
+  const into = R.ramp(t, sf - 0.1, sf + 0.55, E_.inOut);
+  snParts.forEach((p, i) => {
+    const f = PARTS[i][2], x0 = PARTS[i][3];
+    const pp = pop(p, t, pa - 0.15 + i * 0.12, 0.4);
+    p.style.left = R.lerp(x0, FX[f][0], into) + "px"; p.style.top = R.lerp(440, 262, into) + "px";
+    p.style.width = R.lerp(290, FX[f][1] - FX[f][0], into) + "px"; p.style.height = R.lerp(130, 92, into) + "px";
+    p.style.opacity = R.clamp(+p.style.opacity) * (1 - R.ramp(t, sf + 0.45, sf + 0.8));
+    [...p.children].forEach((c) => { c.style.opacity = 1 - R.ramp(t, sf - 0.1, sf + 0.2); });
+    if (into > 0) p.style.transform = "";
+  });
+  win($("#snBin"), t, b41 - 0.2, s0 + 0.15, 16);
+  snBd.forEach((r) => {
+    r.ds.forEach((d, j) => { const k = r.k0 + j, a = lit(k); d.style.opacity = t >= a ? 1 : 0; d.style.color = SNB[k] ? `rgb(${RGB[r.f]})` : `rgba(${RGB[r.f]},.45)`; d.style.textShadow = t >= a && t < a + 0.25 ? `0 0 12px rgb(${RGB[r.f]})` : "none"; });
+    r.v.style.opacity = R.ramp(t, lit(r.k0 + r.ds.length - 1), lit(r.k0 + r.ds.length - 1) + 0.25);
+  });
+  $("#snSum").style.opacity = R.ramp(t, bsq, bsq + 0.3) * (1 - R.ramp(t, o0 - 0.2, o0 + 0.1));
+  // columns: names with the bits, sizes with the voice
+  const colOut = 1 - R.ramp(t, w0 - 0.15, w0 + 0.2);
+  [["#snC1", b41], ["#snC2", b10], ["#snC3", b12]].forEach(([c, at]) => { R.enter($(c), t, at, 0.35, 14); $(c).style.opacity = R.ramp(t, at, at + 0.35) * colOut; });
+  $("#snN1").style.opacity = R.ramp(t, y69 - 0.15, y69 + 0.1);
+  $("#snV1").style.opacity = R.ramp(t, y69 - 0.1, y69 + 0.2);
+  $("#snYb").style.width = 290 * R.ramp(t, y69, y69 + 0.8, E_.inOut) + "px";
+  $("#snN2").style.opacity = R.ramp(t, m1k - 0.15, m1k + 0.1);
+  $("#snG2").style.opacity = R.ramp(t, m1k - 0.1, m1k + 0.15);
+  grid(g2, 32, RGB.m, R.ramp(t, m1k, m1k + 0.8, E_.inOut), 3);
+  $("#snN3").style.opacity = R.ramp(t, s4k - 0.15, s4k + 0.1);
+  $("#snG3").style.opacity = R.ramp(t, s4k - 0.1, s4k + 0.15);
+  grid(g3, 64, RGB.q, R.ramp(t, s4k, s4k + 1.0, E_.inOut), 5);
+  $("#snG2l").style.opacity = R.ramp(t, m1k + 0.6, m1k + 0.9) * colOut;
+  $("#snG3l").style.opacity = R.ramp(t, rl - 0.2, rl + 0.1) * colOut;
+  // our arithmetic: far above the minimum
+  win($("#snAr"), t, rl + 0.2, o0 + 0.1, 16);
+  $("#snAb2").style.width = 530 * R.ramp(t, rl + 0.5, rl + 1.3, E_.inOut) + "px";
+  // two machines, same millisecond
+  const twIn = R.ramp(t, w0 - 0.05, w0 + 0.3), twOut = 1 - R.ramp(t, o0 - 0.2, o0 + 0.1);
+  $("#snM7").style.opacity = twIn * twOut; $("#snM12").style.opacity = R.ramp(t, w0 + 0.2, w0 + 0.5) * twOut;
+  snTw.forEach((S, j) => {
+    S.box.style.opacity = R.ramp(t, w0 + j * 0.2, w0 + 0.3 + j * 0.2) * twOut;
+    const mint = ms - 0.35;
+    paintStrip(S, TWB[j], t, (k) => mint + k * 0.006, (f) => (f === "m" && t >= df - 0.1 && Math.sin(t * 8) > 0 ? "205,185,255" : RGB[f]));
+  });
+  $("#snBxT").style.opacity = R.ramp(t, ms - 0.05, ms + 0.2) * twOut;
+  $("#snBxM").style.opacity = R.ramp(t, df - 0.1, df + 0.15) * twOut;
+  pop($("#snSame"), t, ms + 0.1); $("#snSame").style.opacity = R.clamp(+$("#snSame").style.opacity) * twOut;
+  pop($("#snDiff"), t, df); $("#snDiff").style.opacity = R.clamp(+$("#snDiff").style.opacity) * twOut;
+  pop($("#snNoC"), t, cl - 0.1); $("#snNoC").style.opacity = R.clamp(+$("#snNoC").style.opacity) * twOut;
+  // sorting: IDs from three machines, then sort them
+  const g0 = o0 + 0.1;
+  snGen.forEach((g, i) => { R.enter(g, t, g0 + i * 0.08, 0.3, 12); cls(g, "s44-nx", "hot"); });
+  $("#snLh").style.opacity = R.ramp(t, g0, g0 + 0.3);
+  $("#snLh").textContent = t < so - 0.1 ? "The IDs, as they arrive" : "Sorted by ID";
+  const sp = R.ramp(t, so - 0.1, so + 0.5, E_.inOut);
+  snList.forEach((e, i) => {
+    const gi = GENS.indexOf(LIST[i].m);
+    const fa = g0 + 0.15 + i * 0.12, fp = R.ramp(t, fa, fa + 0.45, E_.out);
+    const yA = 440 + i * 76, yB = 440 + SORTED.indexOf(i) * 76;
+    const x = R.lerp(150, 330, fp), y = R.lerp(440 + gi * 150 + 23, R.lerp(yA, yB, sp), fp);
+    e.style.left = x + "px"; e.style.top = y + "px";
+    e.style.opacity = R.ramp(t, fa, fa + 0.15);
+    const k = SORTED.indexOf(i), hl = t >= rg - 0.1 + k * 0.08;
+    e.style.borderColor = hl ? "rgba(61,220,132,.7)" : "";
+    e.querySelector("b").style.color = hl ? "var(--green)" : "#dfe7f2";
+  });
+  pop($("#snSrt"), t, rg);
+  R.enter($("#snNote"), t, so + 0.3, 0.35, 14);
+}});
+
+// 6 · the catch: clocks
+R.scene("#sClock", { from: "clock", to: "cost", update(t) {
+  const a = R.t("clock"), bw = W("clock", "backwards,"), st = W("clock", "refuses"), cu = W("clock", "catches"), end = R.t("cost");
+  R.enter($("#ckK"), t, a); pop($("#ckPub"), t, a + 0.25);
+  R.enter($("#ckGen"), t, a + 0.05, 0.35, 14);
+  R.enter($("#ckTl"), t, a + 0.15, 0.35, 16);
+  const pass = cu + 0.15;
+  const v1 = (414 - 410.2) / Math.max(bw - a, 0.5);
+  const v2 = 3.2 / Math.max(pass - bw, 0.5);
+  const clk = t < bw ? 410.2 + (t - a) * v1 : 411 + (t - bw) * v2;
+  const paused = t >= bw && clk <= 414;
+  const last = t < bw ? Math.floor(clk) : (paused ? 414 : Math.floor(clk));
+  const cx = ckX(Math.min(clk, 416.3)), lx = ckX(last);
+  $("#ckCur").style.left = cx - 2 + "px"; $("#ckCurL").style.left = cx - 30 + "px";
+  $("#ckCur").style.background = paused ? "var(--red)" : "var(--cyan)"; $("#ckCur").style.boxShadow = paused ? "0 0 14px var(--red)" : "0 0 12px var(--cyan)";
+  $("#ckCurL").style.color = paused ? "var(--red)" : "var(--cyan)";
+  $("#ckLast").style.left = lx - 2 + "px"; $("#ckLastL").style.left = lx - 20 + "px";
+  $("#ckWait").style.left = cx + "px"; $("#ckWait").style.width = (paused ? lx - cx : 0) + "px";
+  pop($("#ckBack"), t, bw); $("#ckBack").style.left = ckX(411) - 220 + "px"; if (!paused && t >= bw) $("#ckBack").style.opacity = 1 - R.ramp(t, pass, pass + 0.25);
+  // the generator
+  cls($("#ckGen"), "s44-nx", paused ? "bad" : "good");
+  $("#ckSt").textContent = paused ? "⏸ Refuses to make IDs" : t >= bw ? "Making IDs again" : "Making IDs";
+  cls($("#ckSt"), "s44-pill", paused ? "c-red" : "c-green");
+  $("#ckSt").style.opacity = R.ramp(t, a + 0.2, a + 0.4);
+  ckStr.forEach((c, i) => {
+    const ph = ((t - a) * 0.55 + i / 9) % 1;
+    c.style.left = R.lerp(20, 880, ph) + "px";
+    c.style.opacity = paused ? 0.12 : (ph < 0.94 ? 1 : 0) * R.ramp(t, a + 0.3, a + 0.6);
+  });
+  R.enter($("#ckQ"), t, st - 0.2, 0.35, 16);
+  const qh = R.ramp(t, st, st + 0.3);
+  $("#ckQh").style.background = `rgba(255,77,94,${0.22 * qh})`; $("#ckQh").style.color = qh > 0.5 ? "#ffb0b8" : "";
+  R.enter($("#ckN"), t, cu - 0.1, 0.35, 16);
+  $("#ckN2").style.opacity = R.ramp(t, cu + 0.4, cu + 0.7);
+}});
+
+// 7 · the cost
+R.scene("#sCost", { from: "cost", to: "intv", update(t) {
+  const a = R.t("cost"), od = W("cost", "Order"), mc = W("cost", "machine"), hd = W("cost", "handed"), ev = W("cost", "every"), lk = W("cost", "leaks"), end = R.t("intv");
+  R.enter($("#csK"), t, a);
+  R.enter($("#cs1"), t, od - 0.25, 0.4, 20);
+  const cyc = Math.max(0, t - (od + 0.3)), nsw = Math.floor(cyc / 1.4), fr = R.ramp(cyc - nsw * 1.4, 0, 0.55, E_.inOut);
+  const pos = (nsw % 2 === 0 ? fr : 1 - fr), arc = Math.sin(Math.PI * fr) * 34;
+  $("#cs1a").style.transform = `translate(${464 * pos}px, ${-arc}px)`; $("#cs1b").style.transform = `translate(${-464 * pos}px, ${arc}px)`;
+  $("#cs1s").style.opacity = 1 - Math.sin(Math.PI * fr) * 0.8;
+  R.enter($("#cs2"), t, mc - 0.25, 0.4, 20);
+  cs2m.forEach((m, i) => { pop(m, t, mc + 0.1 + i * 0.12, 0.35); cls(m, "s44-nx", t >= hd + i * 0.1 ? "vio" : ""); });
+  R.enter($("#cs3"), t, ev - 0.25, 0.4, 20);
+  paintStrip(CS3, CS3B, t, (k) => ev - 0.1 + k * 0.006, (f) => (f === "t" ? RGB.t : "70,80,100"));
+  const sc = ((t - lk) * 0.7) % 1;
+  $("#cs3sc").style.left = 38 + 6 + sc * 560 * (41 / 64) + "px"; $("#cs3sc").style.opacity = t >= lk - 0.1 ? 1 : 0;
+  const p3 = $("#cs3p"); p3.style.strokeDasharray = "420"; p3.style.strokeDashoffset = 420 * (1 - R.ramp(t, lk, lk + 0.5)); p3.style.stroke = "#8a6a2a";
+  pop($("#cs3c"), t, lk + 0.3);
+  const ic = $("#cs3c").querySelector(".ic path"); if (ic) ic.setAttribute("d", `M22 22 L${22 + 9 * Math.sin(t * 3)} ${22 - 9 * Math.cos(t * 3)}`);
+}});
+
+// 8 · in your interview
+R.scene("#sIyi", { from: "intv", to: "turn", update(t) {
+  const a = R.t("intv"), m = [W("intv", "rule"), W("intv", "compare"), W("intv", "plan")];
+  R.enter($("#iyK"), t, a); R.enter($("#iyQ"), t, a + 0.1);
+  ["#iy1", "#iy2", "#iy3"].forEach((s, i) => { R.enter($(s), t, a + 0.15 + i * 0.1, 0.35, 20); on($(s), t >= m[i] - 0.1); });
+  R.enter($("#iyRecap"), t, m[2] + 0.4);
+  R.enter($("#iyCv"), t, m[2] + 0.8);
+}});
+
+// 9 · your turn
+R.scene("#sTurn", { from: "turn", update(t) {
+  const a = R.t("turn"), gn = W("turn", "generators"), sm = W("turn", "same"), mi = W("turn", "ID."), wh = W("turn", "What"), tl = W("turn", "Tell");
+  R.enter($("#tnK"), t, a); pop($("#tnOurs"), t, a + 0.3); R.enter($("#tnCard"), t, a + 0.05);
+  R.enter($("#tnA"), t, gn - 0.2, 0.35, 14); R.enter($("#tnB"), t, gn - 0.05, 0.35, 14);
+  pop($("#tnBa"), t, sm - 0.05); pop($("#tnBb"), t, sm + 0.05);
+  const fl = t >= sm + 0.2 && t < mi + 0.6 ? 0.5 + 0.5 * Math.sin(t * 9) : 0;
+  [$("#tnBa"), $("#tnBb")].forEach((b) => { b.style.boxShadow = `0 0 ${20 * fl}px rgba(169,139,255,.6)`; });
+  tnS.forEach((S, j) => {
+    S.box.style.opacity = R.ramp(t, gn + j * 0.15, gn + 0.3 + j * 0.15);
+    paintStrip(S, TNB, t, (k) => (FLD(k) === "m" ? sm + 0.1 + (k - 42) * 0.03 : 1e9), () => RGB.m);
+  });
+  pop($("#tnSame"), t, mi - 0.1); $("#tnEq").style.opacity = R.ramp(t, sm + 0.2, sm + 0.5);
+  tnL.forEach((l) => { l.style.opacity = R.ramp(t, gn + 0.3, gn + 0.6); });
+  R.enter($("#tnDb"), t, gn + 0.3, 0.35, 12);
+  tnPk.forEach((d, i) => { const ph = ((t - gn) * 0.8 + i * 0.5) % 1; place(d, R.along(tnL[i % 2], ph)); d.style.opacity = t >= gn + 0.5 ? (ph < 0.95 ? 1 : 0) : 0; });
+  pop($("#tnQm"), t, wh - 0.05);
+  $("#tnQm").style.transform += ` rotate(${t >= wh ? Math.sin(t * 4) * 8 : 0}deg)`;
+  R.enter($("#tnQ"), t, wh - 0.15, 0.35, 16);
+  pop($("#tnPill"), t, tl - 0.1);
+  R.enter($("#tnNext"), t, tl + 0.5);
+}});
+
+window.EPISODE.poster = R.t("two") - 0.2;
+</script></body></html>

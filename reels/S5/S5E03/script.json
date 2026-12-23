@@ -1,0 +1,28 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.4,
+ "lines": [
+  {"id": "hook1", "text": "You open a streaming app. Its home page calls thirty services.", "pause": 0.25},
+  {"id": "hook2", "text": "Ratings slows to a crawl. Seconds later, the whole page is down, for everyone.", "pause": 0.4},
+  {"id": "ask", "text": "The interviewer asks: how should that page call its services?", "pause": 0.25},
+  {"id": "you", "text": "You say: call each directly, and wait. Sounds right.", "pause": 0.4},
+  {"id": "math", "text": "Netflix ran the numbers: thirty services at 99.99% each give you 99.7%, at best.",
+   "say": "Netflix ran the numbers: thirty services at ninety-nine point nine nine percent each give you ninety-nine point seven percent, at best.", "pause": 0.3},
+  {"id": "fail", "text": "That's 3 million failures per billion requests. Over two hours down a month.",
+   "say": "That's three million failures per billion requests. Over two hours down a month.", "pause": 0.4},
+  {"id": "slow", "text": "And slow is worse than down. Each request stuck on ratings holds a thread.", "pause": 0.25},
+  {"id": "out", "text": "Threads run out. Requests that never needed ratings can't run either.", "pause": 0.4},
+  {"id": "name", "text": "This is called a circuit breaker. Like a fuse: one room trips, the house stays lit.", "pause": 0.35},
+  {"id": "nflx", "text": "Netflix began Hystrix in 2011. Its wiki counts tens of billions of thread-isolated calls a day.",
+   "say": "Netflix began Hystrix in twenty eleven. Its wiki counts tens of billions of thread-isolated calls a day.", "pause": 0.3},
+  {"id": "open", "text": "Enough traffic, too many errors, and it trips open. Calls fail fast.", "pause": 0.25},
+  {"id": "half", "text": "After a sleep window, one trial call. Success closes it; failure reopens it.", "pause": 0.35},
+  {"id": "bulk", "text": "Plus bulkheads: each service gets its own small pool. Ratings fills only its own.", "pause": 0.3},
+  {"id": "fall", "text": "Whatever goes wrong, it serves a fallback. The page loads, minus ratings.", "pause": 0.4},
+  {"id": "cost", "text": "The cost: overhead on every call, and a fallback to design for each one.", "pause": 0.4},
+  {"id": "intv", "text": "In your interview: time out every call, isolate each dependency, and say what users see.", "pause": 0.4},
+  {"id": "turn", "text": "Your turn. Ratings can fall back to nothing. What if payments is down? Tell me in the comments."}
+ ]
+}

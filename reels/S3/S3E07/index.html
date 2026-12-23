@@ -1,0 +1,947 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S3E07 · Find any tweet from ten seconds ago</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+/* S3E07 only: every episode class carries an s7- prefix */
+.scene > *, .s7-abs > *, .s7-panel > *, .s7-fc > *, .s7-tw > *, .s7-eb > *, .s7-seg > *, .s7-sb > *, .s7-grp > * { position: absolute; }
+.s7-ks { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+.s7-pill { font-family: var(--mono); font-size: 22px; display: inline-block; letter-spacing: .1em; padding: 8px 18px; border-radius: 999px;
+  border: 2px solid currentColor; text-transform: uppercase; white-space: nowrap; background: rgba(4,7,13,.75); }
+.s7-stamp { font-weight: 900; font-size: 84px; letter-spacing: .01em; color: var(--red); border: 7px solid var(--red);
+  border-radius: 22px; padding: 4px 34px 8px; background: rgba(40,6,12,.78); text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 0 44px rgba(255,77,94,.35); opacity: 0; }
+.s7-strk { position: absolute; height: 6px; width: 0; background: var(--red); border-radius: 3px; box-shadow: 0 0 10px rgba(255,77,94,.7); }
+.s7-panel { background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 26px; }
+.s7-q { font-size: 34px; font-weight: 700; line-height: 1.3; color: #dfe7f2; }
+
+/* nodes with our own line icons */
+.s7-nx { display: flex; align-items: center; gap: 16px; padding: 0 22px; background: #0d1626; border: 2px solid #26354d;
+  border-radius: 20px; font-size: 30px; font-weight: 750; line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.s7-nx .ic { width: 46px; height: 46px; flex: none; color: #8fa3c0; }
+.ic * { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.s7-nx small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 6px; }
+.s7-nx.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); } .s7-nx.hot .ic { color: var(--cyan); }
+.s7-nx.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); } .s7-nx.bad .ic { color: var(--red); }
+.s7-nx.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); } .s7-nx.good .ic { color: var(--green); }
+.s7-nx.amb { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.3); } .s7-nx.amb .ic { color: var(--amber); }
+.s7-nx.vio { border-color: var(--violet); box-shadow: 0 0 26px rgba(169,139,255,.28); } .s7-nx.vio .ic { color: var(--violet); }
+
+.pkt { opacity: 0; }
+.pkt.s7-a { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+.pkt.s7-g { background: var(--green); box-shadow: 0 0 16px var(--green); }
+.pkt.s7-r { background: var(--red); box-shadow: 0 0 16px var(--red); }
+.pkt.s7-v { background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+.pkt.s7-t { background: var(--teal); box-shadow: 0 0 14px var(--teal); width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+
+/* feed card (hook) */
+.s7-fc { left: 18px; width: 524px; height: 92px; background: #0d1626; border: 2px solid #1b2638; border-radius: 18px; }
+.s7-fc .av { left: 16px; top: 18px; width: 52px; height: 52px; border-radius: 50%; }
+.s7-fc .tx { left: 84px; top: 13px; font-size: 28px; font-weight: 700; color: #dfe7f2; white-space: nowrap; }
+.s7-fc .sk { left: 84px; top: 58px; height: 12px; border-radius: 6px; background: #1d2a40; }
+.s7-fc .tm { right: 18px; top: 16px; font-family: var(--mono); font-size: 20px; color: var(--dim); }
+.s7-fc .tm.now { color: var(--green); }
+
+/* search box */
+.s7-sb { background: #0b1424; border: 2px solid #2a3a55; border-radius: 999px; }
+.s7-sb .ic { left: 28px; top: 50%; width: 44px; height: 44px; margin-top: -22px; color: #8fa3c0; }
+.s7-sb .q { left: 92px; top: 50%; transform: translateY(-50%); font-size: 40px; font-weight: 750; white-space: nowrap; }
+.s7-sb .ph { color: #4a566b; }
+
+/* tweets (inverted index) */
+.s7-tw { width: 390px; height: 104px; background: #0d1626; border: 2px solid #26354d; border-radius: 18px; }
+.s7-tw .id { left: 18px; top: 12px; font-family: var(--mono); font-size: 20px; letter-spacing: .08em; color: var(--dim); }
+.s7-tw .tx { left: 18px; top: 44px; font-size: 28px; font-weight: 700; color: #dfe7f2; white-space: nowrap; }
+.s7-tw.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.3); } .s7-tw.good .id { color: var(--green); }
+.s7-tw.dim { opacity: .45; }
+.s7-wd { position: absolute; height: 64px; width: 160px; border-radius: 16px; border: 2px solid currentColor; background: #0b1424;
+  font-size: 30px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.s7-ch { width: 66px; height: 48px; border-radius: 12px; border: 2px solid #2a3a55; background: #0d1626; font-family: var(--mono);
+  font-size: 21px; color: #c8d3e3; display: flex; align-items: center; justify-content: center; }
+.s7-ch.good { border-color: var(--green); color: var(--green); background: rgba(61,220,132,.14); box-shadow: 0 0 16px rgba(61,220,132,.35); }
+.s7-ch.big { width: 104px; height: 64px; font-size: 26px; }
+.s7-ch.seen { border-color: var(--green); color: var(--green); }
+.s7-f { border-radius: 6px; padding: 0 3px; }
+
+/* earlybird boxes */
+.s7-eb { background: #0d1626; border: 2px solid #26354d; border-radius: 20px; }
+.s7-eb .nm { left: 22px; top: 18px; font-size: 30px; font-weight: 750; white-space: nowrap; }
+.s7-eb .sb { left: 22px; top: 60px; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); white-space: nowrap; }
+.s7-eb .st { left: 22px; right: 22px; top: 108px; height: 48px; border-radius: 10px; background: #0a1220; overflow: hidden; }
+.s7-eb.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+.s7-eb.amb { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.3); } .s7-eb.amb .sb { color: var(--amber); }
+.s7-bar { position: absolute; bottom: 6px; width: 10px; border-radius: 3px; background: var(--teal); }
+
+/* segments */
+.s7-seg { width: 140px; height: 110px; border-radius: 16px; border: 2px solid #26354d; background: #0b1424; overflow: hidden; }
+.s7-seg .nm { left: 14px; top: 10px; font-family: var(--mono); font-size: 18px; letter-spacing: .06em; color: #9aa6ba; }
+.s7-seg .fl { left: 0; right: 0; bottom: 0; height: 0; background: rgba(47,224,192,.22); border-top: 3px solid rgba(47,224,192,.6); }
+.s7-seg.full { border-color: #1f4a48; }
+.s7-seg.cur { border-color: var(--green); box-shadow: 0 0 24px rgba(61,220,132,.35); }
+.s7-seg.cur .fl { background: rgba(61,220,132,.25); border-top-color: var(--green); }
+.s7-seg.cur .nm { color: var(--green); }
+.s7-seg.empty { border-style: dashed; border-color: #2a3a55; }
+.s7-seg.read { box-shadow: inset 0 0 0 3px rgba(63,210,255,.75); }
+
+/* lists */
+.s7-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 24px; background: #0b1424; border: 2px solid #1b2638;
+  border-radius: 24px; padding: 22px 28px; font-size: 40px; font-weight: 750; line-height: 1.15; color: #56637a; }
+.s7-row .ck { width: 50px; height: 50px; border-radius: 50%; border: 3px solid #2a3a55; flex: none; display: grid; place-items: center; }
+.s7-row .ck svg { opacity: 0; }
+.s7-row .sub { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: .08em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+.s7-row.on { color: var(--ink); border-color: rgba(61,220,132,.7); box-shadow: 0 0 30px rgba(61,220,132,.16); }
+.s7-row.on .ck { border-color: var(--green); background: rgba(61,220,132,.14); }
+.s7-row.on .ck svg { opacity: 1; }
+.s7-tr { left: 38px; right: 38px; height: 52px; display: flex; align-items: center; font-size: 28px; font-weight: 650; color: #9aa6ba; white-space: nowrap; }
+.s7-tr.hit { color: var(--green); }
+.s7-pg { width: 100px; height: 132px; border-radius: 10px; border: 2px solid #2a3a55; background: #0d1626; }
+.s7-pg i { position: absolute; left: 14px; height: 8px; border-radius: 4px; background: #1d2a40; }
+.s7-pg.hit { border-color: var(--green); box-shadow: 0 0 22px rgba(61,220,132,.4); }
+.s7-pg.hit i { background: rgba(61,220,132,.45); }
+.s7-tile .num { font-size: 104px; font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+.s7-tile .num small { font-size: .5em; margin-left: 8px; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · HOOK: a story breaks, everyone searches -->
+<section class="scene" id="sHook">
+  <div class="kicker" id="hkK" style="left:0;top:0">A big story breaks</div>
+  <div class="s7-pill c-red" id="hkLive" style="right:0;top:-6px;font-size:20px">● Breaking</div>
+  <div class="s7-panel" id="hkFeed" style="left:0;top:60px;width:560px;height:700px;overflow:hidden">
+    <div class="s7-ks" style="left:24px;top:22px">Latest posts</div>
+    <div id="hkCards" class="s7-abs" style="left:0;top:0;width:560px;height:700px"></div>
+  </div>
+  <div class="s7-panel" id="hkChart" style="left:590px;top:60px;width:350px;height:700px">
+    <div class="s7-ks" style="left:22px;top:22px">Posts about it</div>
+    <svg width="350" height="700" style="left:0;top:0;overflow:visible">
+      <path d="M30 640 L330 640" stroke="#2a3a55" stroke-width="3" fill="none"/>
+      <path id="hkArea" d="" fill="rgba(255,77,94,.12)" stroke="none"/>
+      <path id="hkLine" d="" stroke="#ff4d5e" stroke-width="5" fill="none" style="filter:drop-shadow(0 0 6px rgba(255,77,94,.6))"/>
+      <circle id="hkHead" r="9" fill="#ff4d5e" style="filter:drop-shadow(0 0 8px #ff4d5e)"/>
+      <text x="330" y="676" text-anchor="end" style="font-family:'JB Mono';font-size:18px;fill:#7d8aa0;letter-spacing:2px">TIME →</text>
+    </svg>
+    <div class="s7-pill c-red" id="hkFc" style="left:22px;top:66px;font-size:19px">Flash crowd</div>
+  </div>
+  <div class="s7-sb" id="hkS" style="left:0;top:790px;width:940px;height:100px"><i data-ic="search"></i><span class="q" id="hkQ"></span></div>
+  <div class="card" id="hkW" style="left:0;top:920px;width:455px;height:250px;border-color:rgba(61,220,132,.7);padding:28px 30px">
+    <div class="s7-ks" style="color:var(--green)">They want</div>
+    <div class="h2 c-green" style="font-size:52px;margin-top:14px">A moment ago</div>
+    <div class="s7-pill c-green" style="margin-top:20px;font-size:19px">✓ just posted</div>
+  </div>
+  <div class="card" id="hkN" style="left:485px;top:920px;width:455px;height:250px;border-color:rgba(255,77,94,.7);padding:28px 30px">
+    <div class="s7-ks" style="color:var(--red)">Not</div>
+    <div class="h2" style="font-size:52px;margin-top:14px;position:relative">An hour ago<i class="s7-strk" id="hkNs" style="left:-6px;top:30px"></i></div>
+    <div class="s7-pill c-red" style="margin-top:20px;font-size:19px">✗ old news</div>
+  </div>
+</section>
+
+<!-- 2 · THE INTERVIEW: the naive answer -->
+<section class="scene" id="sAsk">
+  <div class="bubble them" id="bThem" style="left:0;top:0;width:820px;font-size:42px"><span class="who">INTERVIEWER</span><span id="qT"></span></div>
+  <div class="bubble you" id="bYou" style="right:0;top:220px;width:700px;font-size:42px"><span class="who">YOU</span><span id="yT"></span></div>
+  <svg class="links" width="940" height="1180"><path id="akP1" d="M250 518 L345 518"/><path id="akP2" d="M595 518 L690 518"/></svg>
+  <div class="s7-nx" id="akC" style="left:0;top:470px;width:250px;height:96px"><i data-ic="user"></i><span>Client</span></div>
+  <div class="s7-nx" id="akA" style="left:345px;top:470px;width:250px;height:96px"><i data-ic="app"></i><span>App</span></div>
+  <div class="s7-nx" id="akD" style="left:690px;top:470px;width:250px;height:96px"><i data-ic="db"></i><span>Database<small>RELATIONAL</small></span></div>
+  <div id="akPk" class="s7-abs" style="left:0;top:0"></div>
+  <div class="code" id="akCode" style="left:0;top:600px;width:940px;font-size:31px;padding:22px 30px"><span class="k">SELECT</span> * <span class="k">FROM</span> tweets
+<span class="k">WHERE</span> text <span class="k">LIKE</span> <span class="s">'%final%'</span></div>
+  <div class="s7-panel" id="akT" style="left:0;top:790px;width:940px;height:380px;overflow:hidden">
+    <div class="s7-ks" style="left:38px;top:20px">tweets · text</div>
+    <div class="s7-pill c-green" id="akOk" style="right:24px;top:12px;font-size:19px">Looks fine</div>
+    <div id="akRows" class="s7-abs" style="left:0;top:0;width:940px;height:380px"></div>
+    <div id="akScan" style="left:20px;right:20px;top:60px;height:4px;background:var(--cyan);box-shadow:0 0 14px var(--cyan);border-radius:2px"></div>
+  </div>
+</section>
+
+<!-- 3 · THE REAL STAT -->
+<section class="scene" id="sStat">
+  <div class="kicker" id="stK" style="left:0;top:0">Twitter · fall 2011</div>
+  <div class="s7-pill c-cyan" id="stPub" style="right:0;top:-6px;font-size:19px">From the paper · ICDE 2012</div>
+  <div class="s7-panel" id="stA" style="left:0;top:60px;width:940px;height:520px">
+    <div class="s7-ks" style="left:38px;top:30px">Tweets a day</div>
+    <div id="stAn" style="left:38px;top:130px"><div class="stat"><div class="num c-cyan" style="font-size:150px">250M<small>+</small></div><div class="lbl">tweets a day</div></div></div>
+    <svg id="stAs" width="940" height="520" style="left:0;top:0;overflow:visible"></svg>
+    <div class="s7-ks" id="stAl" style="left:600px;top:462px;font-size:18px">New rows, all day</div>
+  </div>
+  <div class="s7-panel" id="stB" style="left:0;top:610px;width:940px;height:520px">
+    <div class="s7-ks" style="left:38px;top:30px">Searches a day</div>
+    <div id="stBn" style="left:38px;top:130px"><div class="stat"><div class="num c-amber" style="font-size:150px">2B<small>+</small></div><div class="lbl">searches a day</div></div></div>
+    <svg id="stBs" width="940" height="520" style="left:0;top:0;overflow:visible"></svg>
+    <div class="s7-ks" id="stBl" style="left:600px;top:462px;font-size:18px">Searches, all day</div>
+  </div>
+  <div id="stPk" class="s7-abs" style="left:0;top:0"></div>
+</section>
+
+<!-- 4 · WHERE IT BREAKS -->
+<section class="scene" id="sBrk">
+  <div class="kicker problem" id="bkK" style="left:0;top:0">Where it breaks</div>
+  <div class="s7-pill c-amber" id="bkOurs" style="right:0;top:-6px;font-size:19px">Our explanation</div>
+  <div class="bubble you" id="bkYou" style="right:0;top:60px;width:600px;font-size:34px;padding:20px 28px"><span class="who">YOU</span><span id="bkYt">Scan for the word.</span><i class="s7-strk" id="bkS1"></i></div>
+  <div class="s7-panel" id="bkT" style="left:0;top:230px;width:600px;height:490px;overflow:hidden">
+    <div id="bkRows" class="s7-abs" style="left:0;top:0;width:600px;height:490px"></div>
+    <div style="left:0;top:0;width:600px;height:64px;background:#0e1828;border-bottom:2px solid #1b2638"></div>
+    <div class="s7-ks" style="left:30px;top:20px">tweets · text</div>
+    <div id="bkScan" style="left:16px;right:16px;top:70px;height:5px;background:var(--red);box-shadow:0 0 16px var(--red);border-radius:3px"></div>
+    <div class="s7-pill c-red" id="bkEv" style="left:30px;top:420px;font-size:19px">Every row · every search</div>
+  </div>
+  <div class="s7-panel" id="bkQ" style="left:630px;top:230px;width:310px;height:490px;overflow:hidden">
+    <div class="s7-ks" style="left:20px;top:20px;color:var(--amber);font-size:20px">Searches waiting</div>
+    <div id="bkQs" class="s7-abs" style="left:0;top:0;width:310px;height:490px"></div>
+  </div>
+  <div class="s7-stamp" id="bkHope" style="left:80px;top:400px">Hopeless</div>
+  <div class="s7-panel" id="bkIx" style="left:0;top:750px;width:940px;height:420px">
+    <div class="s7-ks" style="left:38px;top:24px;color:#9aa6ba">A normal database index on text</div>
+    <div class="s7-ks" style="left:38px;top:58px;font-size:18px">Sorted by how each tweet starts</div>
+    <div class="s7-tr" style="top:100px"><b class="mono" style="width:44px;color:#4a566b;font-size:22px">A</b>are you watching this?</div>
+    <div class="s7-tr" style="top:156px"><b class="mono" style="width:44px;color:#4a566b;font-size:22px">C</b>cricket&nbsp;<span class="s7-f">final</span>, last over</div>
+    <div class="s7-tr" style="top:212px"><b class="mono" style="width:44px;color:#4a566b;font-size:22px">N</b>no way</div>
+    <div class="s7-tr" style="top:268px"><b class="mono" style="width:44px;color:#4a566b;font-size:22px">R</b>rain at the&nbsp;<span class="s7-f">final</span></div>
+    <div class="s7-tr" style="top:324px"><b class="mono" style="width:44px;color:#4a566b;font-size:22px">W</b>what a&nbsp;<span class="s7-f">final</span>!</div>
+    <div id="bkIq" style="left:560px;top:110px;width:350px">
+      <div class="s7-pill c-amber" style="font-size:20px">Has the word “final”?</div>
+      <div style="font-size:32px;font-weight:800;line-height:1.2;margin-top:22px">“final” is <span class="c-red">scattered</span>. The index can't jump to it.</div>
+      <div class="s7-pill c-red" id="bkAgain" style="margin-top:22px;font-size:19px">→ Scan every row again</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · THE CONCEPT: an inverted index -->
+<section class="scene" id="sInv">
+  <div id="ivH" style="left:0;top:0;width:940px">
+    <div class="kicker fix">This is called</div>
+    <div class="h1 c-green" style="font-size:92px;margin-top:12px">Inverted index</div></div>
+  <div class="s7-panel" id="ivBook" style="left:0;top:200px;width:940px;height:660px">
+    <div class="s7-ks" style="left:38px;top:26px">The index at the back of a book</div>
+    <div id="ivPages" class="s7-abs" style="left:0;top:0"></div>
+    <svg width="940" height="660" style="left:0;top:0;overflow:visible"><g id="ivBArr"></g></svg>
+    <div class="s7-tr" style="top:440px;font-size:34px"><span>osmosis</span><span style="flex:1;border-bottom:3px dotted #2a3a55;margin:0 18px;height:24px"></span><span class="mono" style="font-size:24px">▯</span></div>
+    <div class="s7-tr" id="ivPh" style="top:500px;font-size:34px"><span>photosynthesis</span><span style="flex:1;border-bottom:3px dotted #2a3a55;margin:0 18px;height:24px"></span><span class="mono" style="font-size:24px">▯ ▯</span></div>
+    <div class="s7-tr" style="top:560px;font-size:34px"><span>pollination</span><span style="flex:1;border-bottom:3px dotted #2a3a55;margin:0 18px;height:24px"></span><span class="mono" style="font-size:24px">▯</span></div>
+  </div>
+  <div id="ivJ" style="left:0;top:890px;width:940px">
+    <div class="h2" style="font-size:50px">Look it up. <span class="c-green">Jump to the pages.</span></div>
+    <div class="s7-ks" style="margin-top:14px;font-size:20px">Don't read the whole book · our analogy</div></div>
+  <div id="ivQ" style="left:0;top:1035px;width:940px">
+    <div class="s7-ks" style="color:#9aa6ba;font-size:20px">The paper's definition</div>
+    <div class="s7-q" style="font-size:32px;margin-top:8px">“a mapping from vocabulary terms to postings lists”</div></div>
+
+  <div class="s7-ks" id="ivL1" style="left:0;top:214px">Tweets</div>
+  <div class="s7-ks" id="ivL2" style="left:550px;top:214px">Word → its list of tweets</div>
+  <svg class="links" id="ivLinks" width="940" height="1180"></svg>
+  <div id="ivTw" class="s7-abs" style="left:0;top:0"></div>
+  <div id="ivWd" class="s7-abs" style="left:0;top:0"></div>
+  <div id="ivPk" class="s7-abs" style="left:0;top:0"></div>
+  <div class="s7-sb" id="ivS" style="left:0;top:900px;width:520px;height:96px"><i data-ic="search"></i><span class="q" id="ivQt" style="font-size:36px"></span></div>
+  <div class="s7-panel" id="ivRes" style="left:560px;top:900px;width:380px;height:96px;border-color:rgba(61,220,132,.7)">
+    <div class="s7-ks" style="left:24px;top:34px;color:var(--green);font-size:20px">In both</div>
+    <div class="s7-ch good big" id="ivR1" style="left:140px;top:14px">T3</div>
+    <div class="s7-ch good big" id="ivR2" style="left:258px;top:14px">T5</div>
+  </div>
+  <div class="s7-ks" id="ivHow" style="left:0;top:1030px;width:940px;white-space:normal;line-height:1.45;font-size:21px">Look up each word's list · keep the tweets in both · <span class="c-green">no scan of every tweet</span></div>
+</section>
+
+<!-- 6 · HOW TWITTER DID IT: Earlybird + Blender -->
+<section class="scene" id="sEb">
+  <div class="kicker" id="ebK" style="left:0;top:0">Twitter · Earlybird</div>
+  <div class="s7-pill c-cyan" id="ebPub" style="right:0;top:-6px;font-size:19px">As the paper describes</div>
+  <div class="s7-pill c-cyan" id="ebLuc" style="left:0;top:52px;font-size:19px">Built on Lucene · for tweets</div>
+  <div class="s7-pill c-green" id="ebArr" style="right:0;top:52px;font-size:19px">Indexed as they arrive</div>
+  <svg class="links" id="ebLinks" width="940" height="1180">
+    <path id="ebI1" d="M280 180 L330 180"/><path id="ebI2" d="M610 180 L660 180"/>
+    <path id="ebF0" d="M800 230 C800 290 140 280 140 340"/><path id="ebF1" d="M800 230 C800 290 470 280 470 340"/><path id="ebF2" d="M800 230 L800 340"/>
+    <path id="ebB0" d="M200 640 C200 580 140 580 140 520"/><path id="ebB1" d="M200 640 C200 580 470 580 470 520"/><path id="ebB2" d="M200 640 C200 580 800 580 800 520"/>
+    <path id="ebQl" d="M200 960 L200 760"/>
+  </svg>
+  <div class="s7-nx" id="ebN" style="left:0;top:130px;width:280px;height:100px"><i data-ic="stream"></i><span>New tweets</span></div>
+  <div class="s7-nx" id="ebT" style="left:330px;top:130px;width:280px;height:100px"><i data-ic="tok"></i><span>Tokenise<small>+ ANNOTATE</small></span></div>
+  <div class="s7-nx" id="ebH" style="left:660px;top:130px;width:280px;height:100px"><i data-ic="hash"></i><span>Hash<small>PARTITION</small></span></div>
+  <div class="s7-eb" id="ebE0" style="left:0;top:340px;width:280px;height:180px"><div class="nm">Earlybird</div><div class="sb">SERVER 1</div><div class="st"></div></div>
+  <div class="s7-eb" id="ebE1" style="left:330px;top:340px;width:280px;height:180px"><div class="nm">Earlybird</div><div class="sb">SERVER 2</div><div class="st"></div></div>
+  <div class="s7-eb" id="ebE2" style="left:660px;top:340px;width:280px;height:180px"><div class="nm">Earlybird</div><div class="sb">SERVER 3</div><div class="st"></div></div>
+  <div class="s7-nx" id="ebB" style="left:0;top:640px;width:400px;height:120px;font-size:36px"><i data-ic="merge"></i><span>Blender<small>FANS OUT · MERGES</small></span></div>
+  <div class="s7-pill c-amber" id="ebSg" style="left:0;top:1080px;font-size:18px">+ the user's local social graph</div>
+  <div class="s7-nx" id="ebQ" style="left:0;top:960px;width:400px;height:100px"><i data-ic="search"></i><span>Your search</span></div>
+  <div class="s7-panel" id="ebTk" style="left:0;top:600px;width:940px;height:470px">
+    <div class="s7-ks" style="left:34px;top:26px">One tweet, on arrival · our example</div>
+    <div class="s7-tw" style="left:34px;top:70px"><span class="id">T5</span><span class="tx">cricket final, live</span></div>
+    <div class="s7-ks" style="left:470px;top:84px;font-size:20px;color:#9aa6ba">Tokenised into words</div>
+    <div class="s7-ch" id="ebK1" style="left:470px;top:122px;width:140px;color:var(--cyan);border-color:var(--cyan)">cricket</div>
+    <div class="s7-ch" id="ebK2" style="left:624px;top:122px;width:120px;color:var(--violet);border-color:var(--violet)">final</div>
+    <div class="s7-ch" id="ebK3" style="left:758px;top:122px;width:100px;color:var(--amber);border-color:var(--amber)">live</div>
+    <div class="s7-pill c-teal" id="ebKl" style="left:34px;top:206px;font-size:19px">+ annotated, e.g. language</div>
+    <div class="mono" id="ebKh" style="left:34px;top:280px;font-size:36px;color:#c8d3e3"><span class="c-amber">hash</span>(T5) → <span class="c-cyan">Earlybird, server 2</span></div>
+    <div class="s7-pill c-green" id="ebKi" style="left:34px;top:370px;font-size:20px">Indexed now: its words join their lists</div>
+  </div>
+  <div class="s7-panel" id="ebR" style="left:450px;top:640px;width:490px;height:420px">
+    <div class="s7-ks" style="left:28px;top:24px">Results</div>
+    <div id="ebPh" class="s7-abs" style="left:0;top:0">
+      <i style="left:28px;top:80px;width:430px;height:48px;border:2px dashed #26354d;border-radius:12px"></i>
+      <i style="left:28px;top:160px;width:430px;height:48px;border:2px dashed #26354d;border-radius:12px"></i>
+      <i style="left:28px;top:240px;width:430px;height:48px;border:2px dashed #26354d;border-radius:12px"></i>
+      <i style="left:28px;top:320px;width:430px;height:48px;border:2px dashed #26354d;border-radius:12px"></i></div>
+    <div class="s7-pill c-green" id="ebRr" style="right:20px;top:14px;font-size:18px">Merged · re-ranked</div>
+    <div id="ebRows" class="s7-abs" style="left:0;top:0"></div>
+  </div>
+  <div id="ebPk" class="s7-abs" style="left:0;top:0"></div>
+</section>
+
+<!-- 7 · INSIDE ONE EARLYBIRD: segments, newest first, the numbers -->
+<section class="scene" id="sSeg">
+  <div class="kicker" id="sgK" style="left:0;top:0">Inside one Earlybird</div>
+  <div class="s7-pill c-cyan" id="sgPub" style="right:0;top:-6px;font-size:19px">12 segments · at the time</div>
+  <svg class="links" id="sgLinks" width="940" height="1180"><path id="sgWl" d=""/></svg>
+  <div class="s7-nx" id="sgW" style="left:0;top:60px;width:330px;height:96px"><i data-ic="pen"></i><span>Indexer<small>ONE WRITER</small></span></div>
+  <div class="s7-ks" id="sgFill" style="left:370px;top:96px;font-size:19px;color:var(--green)">Fills one segment, then the next</div>
+  <div id="sgSegs" class="s7-abs" style="left:0;top:0"></div>
+  <div class="s7-nx" id="sgR" style="left:600px;top:470px;width:340px;height:96px"><i data-ic="search"></i><span>Searches<small>MANY READERS</small></span></div>
+  <div id="sgPk" class="s7-abs" style="left:0;top:0"></div>
+
+  <div id="sgA" class="s7-grp" style="left:0;top:600px;width:940px;height:570px">
+    <div class="s7-panel" style="left:0;top:0;width:940px;height:280px">
+      <div class="s7-ks" style="left:38px;top:28px">Each segment holds about</div>
+      <div id="sgNum" style="left:38px;top:76px;display:flex;align-items:baseline;gap:26px">
+        <span class="c-green" style="font-size:130px;font-weight:800;letter-spacing:-.03em;line-height:1">8.4M</span>
+        <span style="font-size:34px;color:#b4bfcf;line-height:1.25">tweets<br><span class="mono" style="font-size:26px;color:var(--dim)">≈ 2<sup>23</sup></span></span></div>
+    </div>
+    <div class="s7-panel" style="left:0;top:310px;width:940px;height:260px">
+      <div class="s7-ks" style="left:38px;top:28px;color:#9aa6ba">The paper</div>
+      <div class="s7-q" style="left:38px;top:70px;width:860px">“a single-writer, multiple-reader lock-free algorithm”</div>
+      <div class="s7-pill c-green" id="sgNoLock" style="left:38px;top:186px;font-size:19px">Indexing continues while queries run</div>
+    </div>
+  </div>
+  <div id="sgB" class="s7-grp" style="left:0;top:600px;width:940px;height:360px">
+    <div class="s7-ks" style="left:0;top:0">One word's list</div>
+    <div class="s7-wd c-violet" style="left:0;top:50px;width:150px">final</div>
+    <div id="sgChips" class="s7-abs" style="left:0;top:0"></div>
+    <div id="sgCur" style="left:0;top:36px;width:0;height:0"><svg width="40" height="30" viewBox="0 0 40 30" style="position:absolute;left:-20px;top:-30px"><path d="M4 4 L36 4 L20 26 Z" fill="#3ddc84"/></svg></div>
+    <div class="s7-ks" style="left:180px;top:132px;font-size:18px">← Older</div>
+    <div class="s7-ks" style="right:0;top:132px;font-size:18px;color:var(--green)">Newer · start here</div>
+    <div class="h2 c-green" style="left:0;top:182px;font-size:56px">Newest first</div>
+    <div class="s7-q" style="left:0;top:262px;width:940px;font-size:28px;color:#b4bfcf">“an access pattern that is foreign to standard web search engines”</div>
+  </div>
+  <div id="sgC" class="s7-grp" style="left:0;top:600px;width:940px;height:360px">
+    <div class="s7-ks" style="left:0;top:0">A new tweet's trip</div>
+    <svg class="links" width="940" height="360"><path id="sgTr" d="M230 105 L710 105"/></svg>
+    <div class="s7-nx" style="left:0;top:60px;width:230px;height:90px"><i data-ic="user"></i><span>Posted</span></div>
+    <div class="s7-nx good" style="left:710px;top:60px;width:230px;height:90px"><i data-ic="search"></i><span>Found</span></div>
+    <div class="s7-pill c-cyan" style="left:345px;top:20px;font-size:18px">Indexed on arrival</div>
+    <div id="sgTw" class="s7-ch big" style="left:0;top:0;width:120px">tweet</div>
+    <div class="h2" id="sgUs" style="left:0;top:200px;font-size:52px">Usually searchable within <span class="c-green">seconds</span></div>
+  </div>
+  <div class="s7-panel s7-tile" id="sgT1" style="left:0;top:980px;width:455px;height:190px">
+    <div class="s7-ks" style="left:30px;top:24px">Average query</div>
+    <div class="num c-cyan" style="left:30px;top:64px">50<small>ms</small></div>
+  </div>
+  <div class="s7-panel s7-tile" id="sgT2" style="left:485px;top:980px;width:455px;height:190px">
+    <div class="s7-ks" style="left:30px;top:24px">Usually searchable within</div>
+    <div class="num c-green" style="left:30px;top:64px">10<small>s</small></div>
+  </div>
+</section>
+
+<!-- 8 · THE COST -->
+<section class="scene" id="sCost">
+  <div class="kicker amber" id="csK" style="left:0;top:0">The cost</div>
+  <div class="s7-panel" id="csA" style="left:0;top:60px;width:940px;height:400px;border-color:rgba(255,176,32,.55)">
+    <div class="h2" style="left:34px;top:28px;font-size:50px">Built only for <span class="c-amber">tweets</span></div>
+    <div class="s7-ks" style="left:34px;top:104px;color:#9aa6ba;font-size:20px">The paper, on its optimisations</div>
+    <div class="s7-q" style="left:34px;top:138px;font-size:34px">“may not be applicable in the general case”</div>
+    <div style="left:34px;top:232px;width:400px;height:130px;border:3px dashed rgba(61,220,132,.55);border-radius:20px"></div>
+    <div class="s7-ks" style="left:52px;top:246px;color:var(--green);font-size:18px">Built for</div>
+    <div class="s7-ch good" id="csTw" style="left:60px;top:284px;width:340px;height:60px;font-size:24px">✓ tweets</div>
+    <div style="left:490px;top:232px;width:416px;height:130px;border:3px dashed rgba(255,176,32,.5);border-radius:20px"></div>
+    <div class="s7-ks" style="left:508px;top:246px;color:var(--amber);font-size:18px">The general case</div>
+    <div class="s7-ch" id="csGen" style="left:516px;top:284px;width:364px;height:60px;font-size:24px;border-color:var(--amber);color:var(--amber)">? may not apply</div>
+  </div>
+  <div class="s7-panel" id="csB" style="left:0;top:490px;width:940px;height:680px">
+    <div class="s7-ks" style="left:34px;top:26px;color:var(--amber)">Every search fans out</div>
+    <div class="s7-pill c-amber" style="right:24px;top:16px;font-size:18px">Our explanation</div>
+    <svg class="links" id="csLinks" width="940" height="680"></svg>
+    <div class="s7-nx" id="csBl" style="left:300px;top:80px;width:340px;height:100px"><i data-ic="merge"></i><span>Blender<small id="csSt">WAITING</small></span></div>
+    <div id="csPs" class="s7-abs" style="left:0;top:0"></div>
+    <div id="csPk" class="s7-abs" style="left:0;top:0"></div>
+    <div class="h2" id="csSlow" style="left:34px;top:450px;width:872px;font-size:44px">The merge waits for <span class="c-amber">the slowest</span> partition</div>
+    <div class="s7-pill c-amber" id="csNet" style="left:34px;top:590px;font-size:19px">More network</div>
+    <div class="s7-pill c-amber" id="csTail" style="left:270px;top:590px;font-size:19px">Tail latency</div>
+  </div>
+</section>
+
+<!-- 9 · IN YOUR INTERVIEW -->
+<section class="scene" id="sIyi">
+  <div class="kicker fix" id="iyK" style="left:0;top:0">In your interview</div>
+  <div class="s7-ks" id="iyQ" style="left:0;top:48px;font-size:22px;color:#9aa6ba">When the design needs search</div>
+  <div class="s7-row" id="iy1" style="top:110px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Use an inverted index, not scans<span class="sub">A SEARCH ENGINE OR LUCENE-BASED SERVICE</span></span></div>
+  <div class="s7-row" id="iy2" style="top:300px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Say how posts reach it, how fast<span class="sub">FROM THE WRITE PATH · SECONDS?</span></span></div>
+  <div class="s7-row" id="iy3" style="top:490px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Partition it; fan out, then merge<span class="sub">AND HOW RESULTS ARE ORDERED</span></span></div>
+  <div class="card" id="iyRecap" style="left:0;top:700px;width:940px">
+    <div class="s7-ks">Recap</div>
+    <div class="body" style="margin-top:12px;color:#dfe7f2">An inverted index maps each word to the posts that contain it. <b class="c-green">Partition it, fan out, merge. Index on arrival, read newest first.</b></div>
+  </div>
+  <div class="s7-ks" id="iyCv" style="left:0;top:1030px;width:940px;white-space:normal;line-height:1.5;font-size:20px">On the Canvas: a Search Index node, fed by an Event Stream from the write path</div>
+</section>
+
+<!-- 10 · YOUR TURN -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber" id="tnK" style="left:0;top:0">Your turn</div>
+  <div class="s7-pill c-amber" id="tnOurs" style="right:0;top:-6px;font-size:19px">Practice question · ours</div>
+  <div class="s7-panel" id="tnCard" style="left:0;top:60px;width:940px;height:540px;border-color:rgba(255,176,32,.6)">
+    <div class="s7-ks" id="tnLab" style="left:34px;top:26px">Today: split by hash</div>
+    <svg class="links" id="tnLinks" width="940" height="540"></svg>
+    <div class="s7-nx" id="tnN" style="left:320px;top:80px;width:300px;height:90px"><i data-ic="stream"></i><span>New tweets</span></div>
+    <div id="tnPs" class="s7-abs" style="left:0;top:0"></div>
+    <div id="tnPk" class="s7-abs" style="left:0;top:0"></div>
+    <div id="tnAx" class="s7-grp" style="left:10px;top:486px;width:920px;height:30px">
+      <div class="s7-ks" style="left:0;top:0;font-size:18px;color:var(--amber)">Oldest</div>
+      <div style="left:110px;right:130px;top:12px;height:3px;background:rgba(255,176,32,.5)"></div>
+      <div class="s7-ks" style="right:0;top:0;font-size:18px;color:var(--amber)">Newest →</div></div>
+  </div>
+  <div class="c-amber" id="tnQ" style="left:0;top:640px;width:940px;font-size:72px;font-weight:800;line-height:1.08;letter-spacing:-.02em">What if you split tweets by time, not by hash?</div>
+  <div class="s7-pill" id="tnPill" style="left:0;top:900px;background:var(--cyan);color:#061019;border-color:var(--cyan);font-size:26px;padding:12px 26px">Tell me in the comments</div>
+  <div class="card" id="tnNext" style="left:0;top:990px;width:940px;padding:26px 34px">
+    <div class="s7-ks">Next episode · S3E08</div>
+    <div style="font-size:44px;font-weight:800;margin-top:10px">From refreshing the page to live updates</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const E_ = R.ease;
+const W = (id, i) => R.w(id, i);
+const IC = {
+  db: '<svg class="ic" viewBox="0 0 40 48"><ellipse cx="20" cy="9" rx="16" ry="6"/><path d="M4 9v30c0 3.3 7.2 6 16 6s16-2.7 16-6V9"/><path d="M4 24c0 3.3 7.2 6 16 6s16-2.7 16-6"/></svg>',
+  app: '<svg class="ic" viewBox="0 0 44 44"><rect x="4" y="7" width="36" height="30" rx="5"/><path d="M4 15h36"/><path d="M11 23h14M11 29h20"/></svg>',
+  user: '<svg class="ic" viewBox="0 0 44 44"><circle cx="22" cy="15" r="8"/><path d="M7 39c2-8 8-12 15-12s13 4 15 12"/></svg>',
+  search: '<svg class="ic" viewBox="0 0 44 44"><circle cx="19" cy="19" r="12"/><path d="M28 28l10 10"/></svg>',
+  pen: '<svg class="ic" viewBox="0 0 44 44"><path d="M8 36l3-11L30 6l8 8-19 19z"/><path d="M26 10l8 8"/></svg>',
+  hash: '<svg class="ic" viewBox="0 0 44 44"><path d="M17 6l-4 32M31 6l-4 32M8 16h30M6 28h30"/></svg>',
+  merge: '<svg class="ic" viewBox="0 0 44 44"><path d="M6 8c10 0 12 14 16 14s6-14 16-14M6 36c10 0 12-14 16-14"/><path d="M22 22h16"/></svg>',
+  stream: '<svg class="ic" viewBox="0 0 44 44"><rect x="5" y="7" width="34" height="8" rx="3"/><rect x="5" y="19" width="26" height="8" rx="3"/><rect x="5" y="31" width="30" height="8" rx="3"/></svg>',
+  tok: '<svg class="ic" viewBox="0 0 44 44"><rect x="3" y="13" width="11" height="18" rx="3"/><rect x="17" y="13" width="11" height="18" rx="3"/><rect x="31" y="13" width="10" height="18" rx="3"/></svg>',
+};
+document.querySelectorAll("[data-ic]").forEach((e) => { e.outerHTML = IC[e.dataset.ic]; });
+
+function pop(e, t, a, dur = 0.4) {
+  const p = R.ramp(t, a, a + dur, E_.back);
+  e.style.opacity = R.clamp(R.ramp(t, a, a + dur * 0.6));
+  e.style.transform = `scale(${0.7 + 0.3 * p})`;
+  return p;
+}
+function stamp(e, t, a, rot = -6) {
+  const p = R.ramp(t, a, a + 0.28, E_.out);
+  e.style.opacity = p;
+  e.style.transform = `rotate(${rot}deg) scale(${1.9 - 0.9 * p})`;
+  return p;
+}
+function win(e, t, a, b, dy = 22) {
+  const i = R.ramp(t, a, a + 0.35);
+  const p = i * (1 - R.ramp(t, b - 0.25, b));
+  e.style.opacity = p;
+  e.style.transform = `translateY(${(1 - i) * dy}px)`;
+  return p;
+}
+const on = (e, v) => e.classList.toggle("on", !!v);
+const cls = (e, base, extra) => { e.className = base + (extra ? " " + extra : ""); };
+function makePk(box, n, c) { const out = []; for (let i = 0; i < n; i++) { const e = document.createElement("div"); e.className = "pkt " + (c || ""); box.appendChild(e); out.push(e); } return out; }
+const place = (e, pt, dx = 0, dy = 0) => { e.style.left = pt.x + dx + "px"; e.style.top = pt.y + dy + "px"; };
+const NS = "http://www.w3.org/2000/svg";
+function svgPath(svg, d, style) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); if (style) p.setAttribute("style", style); svg.appendChild(p); return p; }
+function el(tag, c, html, parent, css) { const e = document.createElement(tag); if (c) e.className = c; if (html) e.innerHTML = html; if (css) e.style.cssText = css; parent.appendChild(e); return e; }
+function draw(p, prog) { const L = p._L || (p._L = p.getTotalLength()); p.style.strokeDasharray = L + " " + L; p.style.strokeDashoffset = L * (1 - R.clamp(prog)); }
+function strikeLines(span, bars, box, t, a, dur = 0.35) {
+  const rs = [...span.getClientRects()].filter((r) => r.width > 4);
+  const b = box.getBoundingClientRect();
+  const sc = b.width / box.offsetWidth || 1;
+  bars.forEach((bar, i) => {
+    const r = rs[i];
+    if (!r) { bar.style.width = "0"; return; }
+    const p = R.ramp(t, a + i * 0.12, a + i * 0.12 + dur);
+    bar.style.left = (r.left - b.left) / sc - 6 + "px";
+    bar.style.top = (r.top - b.top) / sc + r.height / sc * 0.52 + "px";
+    bar.style.width = ((r.width / sc) + 12) * p + "px";
+  });
+}
+const blink = (t) => (Math.floor(t * 2.2) % 2 ? "" : "▍");
+
+/* ---------- builds ---------- */
+// 1 · hook feed
+const FEED = ["what a final!", "are you watching this?", "cricket final, last over", "no way", "final over now", "unbelievable finish",
+  "cricket final!!", "the whole street is cheering", "what a catch", "cricket final, live", "rain at the final?", "I can't breathe",
+  "this is the moment", "last ball!"];
+const AVC = ["#3fd2ff", "#ffb020", "#a98bff", "#2fe0c0", "#3ddc84", "#ff8a95"];
+const hkB = W("hook1", "breaks");
+const hkArr = []; { let a = 0.2; for (let k = 0; k < 40; k++) { hkArr.push(a); a += a < hkB ? 0.7 : 0.34 + 0.2 * R.rand(k + 3); } }
+const hkCards = hkArr.map((a, k) => el("div", "s7-fc", `<i class="av" style="background:${AVC[k % 6]}"></i><b class="tx">${FEED[k % FEED.length]}</b>` +
+  `<i class="sk" style="width:${170 + 170 * R.rand(k + 11)}px"></i><span class="tm">now</span>`, $("#hkCards")));
+// 2 · the naive table
+const AK_ROWS = [["are you watching this?", 0], ["cricket final, last over", 1], ["no way", 0], ["what a final!", 1], ["rain delay again", 0]];
+const akRows = AK_ROWS.map(([tx, m], i) => el("div", "s7-tr", `<b class="mono" style="width:60px;color:#4a566b;font-size:20px">${i + 1}</b><span>${tx}</span><span class="s7-pill c-green" style="margin-left:auto;font-size:17px;opacity:0">match</span>`,
+  $("#akRows"), `top:${64 + i * 60}px`));
+const akDots = makePk($("#akPk"), 3);
+// 3 · stat: two cylinders
+function cyl(svg, x, top, base, w, col) {
+  const g = document.createElementNS(NS, "g"); svg.appendChild(g);
+  g.innerHTML = `<path d="M${x} ${top} L${x} ${base} A${w / 2} 14 0 0 0 ${x + w} ${base} L${x + w} ${top}" fill="rgba(40,55,80,.35)" stroke="#4a5a78" stroke-width="3"/>` +
+    `<path class="fill" d="" fill="${col}" opacity=".28"/>` +
+    `<ellipse cx="${x + w / 2}" cy="${top}" rx="${w / 2}" ry="14" fill="#0d1626" stroke="#4a5a78" stroke-width="3"/>` +
+    `<g class="rows"></g>`;
+  return { g, x, top, base, w };
+}
+function fillCyl(c, lvl, col, nRows) {
+  const y = c.base - (c.base - c.top - 10) * lvl;
+  c.g.querySelector(".fill").setAttribute("d", `M${c.x} ${y} L${c.x} ${c.base} A${c.w / 2} 14 0 0 0 ${c.x + c.w} ${c.base} L${c.x + c.w} ${y} Z`);
+  let h = "";
+  for (let k = 0; k < nRows; k++) { const yy = c.base - 12 - k * 14; if (yy < y) break; h += `<path d="M${c.x + 24} ${yy} L${c.x + c.w - 24} ${yy}" stroke="${col}" stroke-width="4" opacity=".55"/>`; }
+  c.g.querySelector(".rows").innerHTML = h;
+}
+const cA = cyl($("#stAs"), 620, 90, 430, 240, "#3fd2ff");
+const cB = cyl($("#stBs"), 620, 90, 430, 240, "#ffb020");
+const stDA = makePk($("#stPk"), 10), stDB = makePk($("#stPk"), 10, "s7-a");
+// 4 · break: rows racing past, searches piling up
+const BK_TX = ["what a final!", "are you watching this?", "rain delay again", "no way", "cricket final, last over", "what a catch", "last ball!",
+  "the whole street is cheering", "final over now", "unbelievable finish", "I can't breathe", "this is the moment"];
+const bkRows = []; for (let k = 0; k < 14; k++) bkRows.push(el("div", "s7-tr", `<b class="mono" style="width:44px;color:#4a566b;font-size:18px">·</b>${BK_TX[k % BK_TX.length]}`, $("#bkRows"), "left:20px;right:20px;font-size:26px"));
+const BK_Q = ["final", "cricket", "rain", "live", "score", "catch", "final", "news", "last ball", "rain", "cricket", "final", "who won", "live", "final", "replay"];
+const bkQs = BK_Q.map((q, k) => el("div", "s7-pill c-amber", q, $("#bkQs"), `left:${18 + (k % 2) * 142}px;font-size:18px;padding:6px 14px`));
+// 5 · inverted index
+const PG = []; for (let i = 0; i < 7; i++) {
+  const p = el("div", "s7-pg", "", $("#ivPages"), `left:${40 + i * 124}px;top:80px`);
+  for (let k = 0; k < 6; k++) el("i", "", "", p, `top:${18 + k * 17}px;width:${44 + 26 * R.rand(i * 7 + k)}px`);
+  PG.push(p);
+}
+const ivArrows = [1, 5].map((pi) => svgPath($("#ivBArr"), `M760 ${500 + 26} C${700} 420 ${90 + pi * 124} 300 ${90 + pi * 124} 216`, "stroke:#3ddc84;stroke-width:4;fill:none;stroke-dasharray:10 8"));
+const TW = [["T1", "what a match!"], ["T2", "cricket tonight?"], ["T3", "cricket final: last over"], ["T4", "rain at the final"], ["T5", "cricket final, live"]];
+const twY = (i) => 262 + i * 122;
+const ivTw = TW.map(([id, tx], i) => el("div", "s7-tw", `<span class="id">${id}</span><span class="tx">${tx}</span>`, $("#ivTw"), `left:0;top:${twY(i)}px`));
+const WD = [["cricket", "var(--cyan)", "#3fd2ff", [1, 2, 4]], ["final", "var(--violet)", "#a98bff", [2, 3, 4]], ["rain", "var(--teal)", "#2fe0c0", [3]], ["live", "var(--amber)", "#ffb020", [4]]];
+const wdY = (j) => 262 + j * 150;
+const ivWd = WD.map(([w, c, hex, list], j) => {
+  const chip = el("div", "s7-wd", w, $("#ivWd"), `left:550px;top:${wdY(j)}px;color:${c}`);
+  const chips = list.map((ti, m) => el("div", "s7-ch", TW[ti][0], $("#ivWd"), `left:${722 + m * 74}px;top:${wdY(j) + 8}px`));
+  const links = list.map((ti) => svgPath($("#ivLinks"), `M550 ${wdY(j) + 32} C470 ${wdY(j) + 32} 470 ${twY(ti) + 52} 392 ${twY(ti) + 52}`, `stroke:${hex};stroke-width:3;opacity:.0`));
+  return { chip, chips, links, list, hex };
+});
+const ivPk = []; ivWd.forEach((w) => w.links.forEach(() => ivPk.push(makePk($("#ivPk"), 1)[0])));
+// 6 · Earlybird
+const ebIn = makePk($("#ebPk"), 4, "s7-t");
+const ebHs = makePk($("#ebPk"), 6, "s7-t");
+const ebQo = makePk($("#ebPk"), 3, "s7-a"), ebQb = makePk($("#ebPk"), 3, "s7-g"), ebQq = makePk($("#ebPk"), 1, "s7-a")[0];
+const ebBars = [0, 1, 2].map((i) => { const st = $("#ebE" + i + " .st"); const out = []; for (let k = 0; k < 18; k++) out.push(el("i", "s7-bar", "", st, `left:${8 + k * 13}px;height:0`)); return out; });
+const EB_ROWS = [[1, "#3fd2ff"], [0, "#a98bff"], [2, "#2fe0c0"], [1, "#3fd2ff"]];
+const ebRows = EB_ROWS.map(([s, c], r) => el("div", "", `<span class="s7-ch" style="position:absolute;left:0;top:0;width:76px;color:${c};border-color:${c}">E${s + 1}</span>` +
+  `<i style="position:absolute;left:96px;top:10px;height:12px;width:${150 + 130 * R.rand(r + 40)}px;border-radius:6px;background:#1d2a40"></i>` +
+  `<i style="position:absolute;left:96px;top:30px;height:10px;width:${90 + 90 * R.rand(r + 50)}px;border-radius:5px;background:#16233a"></i>`, $("#ebRows"), "position:absolute;left:28px;width:430px;height:48px"));
+// 7 · segments
+const SEG = []; for (let i = 0; i < 12; i++) {
+  const x = (i % 6) * 160, y = 200 + Math.floor(i / 6) * 130;
+  const s = el("div", "s7-seg", `<div class="fl"></div><div class="nm">S${i + 1}</div>`, $("#sgSegs"), `left:${x}px;top:${y}px`);
+  SEG.push({ s, x: x + 70, y: y + 55, fl: s.querySelector(".fl") });
+}
+const sgW = makePk($("#sgPk"), 3, "s7-g"), sgRd = makePk($("#sgPk"), 5);
+const SG_IDS = ["T2", "T3", "T5", "T6", "T8", "T9"];
+const sgChips = SG_IDS.map((id, m) => el("div", "s7-ch big", id, $("#sgChips"), `left:${190 + m * 124}px;top:50px`));
+// 8 · cost: fan-out to every partition
+const csPs = [], csL = [];
+for (let i = 0; i < 6; i++) {
+  const x = 25 + i * 152;
+  csPs.push(el("div", "s7-nx", `<span>P${i + 1}<small>PARTITION</small></span>`, $("#csPs"), `left:${x}px;top:300px;width:130px;height:110px;padding:0 18px;font-size:30px`));
+  csL.push(svgPath($("#csLinks"), `M470 180 C470 250 ${x + 65} 230 ${x + 65} 300`));
+}
+const csGo = makePk($("#csPk"), 6, "s7-a"), csBack = makePk($("#csPk"), 6, "s7-g");
+const CS_LAT = [0.35, 0.5, 0.3, 1.35, 0.45, 0.4];  // drawn, not measured: one partition answers last
+// 10 · your turn
+const tnPs = [], tnL = [];
+for (let i = 0; i < 4; i++) {
+  const x = 10 + i * 235;
+  tnPs.push(el("div", "s7-nx", `<span>P${i + 1}<small class="lb">BY HASH</small></span>`, $("#tnPs"), `left:${x}px;top:310px;width:200px;height:140px;justify-content:center`));
+  tnL.push(svgPath($("#tnLinks"), `M470 170 C470 250 ${x + 100} 230 ${x + 100} 310`));
+}
+const tnPk = makePk($("#tnPk"), 8, "s7-t");
+
+/* ---------- the episode ---------- */
+window.EPISODE = {
+  code: "S3E07",
+  asof: "fall 2011",
+  source: "Busch et al. (Twitter), \u201cEarlybird: Real-Time Search at Twitter\u201d, ICDE 2012.",
+  poster: W("inv", "combines") + 0.8,
+  moods: [["ask", "amber"], ["you", "neutral"], ["brk", "problem"], ["name", "fix"], ["cost", "amber"], ["tips", "fix"], ["turn", "amber"]],
+};
+
+// 1 · hook
+R.scene("#sHook", { from: 0, to: "ask", update(t) {
+  const se = W("hook1", "search"), mo = W("hook2", "moment"), ho = W("hook2", "hour"), T1 = R.t("ask");
+  R.enter($("#hkK"), t, 0.05);
+  pop($("#hkLive"), t, hkB - 0.05);
+  if (t > hkB + 0.4) $("#hkLive").style.opacity = 0.65 + 0.35 * Math.abs(Math.cos(t * 3));
+  R.enter($("#hkFeed"), t, 0.08); R.enter($("#hkChart"), t, 0.16); R.enter($("#hkS"), t, 0.24);
+  hkCards.forEach((c, k) => {
+    const a = hkArr[k];
+    if (t < a) { c.style.opacity = 0; return; }
+    let rk = 0; for (let j = k + 1; j < hkArr.length && hkArr[j] <= t; j++) rk += R.ramp(t, hkArr[j], hkArr[j] + 0.25);
+    c.style.top = 64 + rk * 104 + "px";
+    c.style.opacity = R.ramp(t, a, a + 0.25) * (1 - R.ramp(rk, 5.1, 5.9));
+    const age = t - a, tm = c.lastChild;
+    tm.textContent = age < 1 ? "now" : Math.floor(age) + "s";
+    tm.className = "tm" + (age < 1 ? " now" : "");
+  });
+  // posts about it: flat, then a spike when the story breaks
+  const v = (x) => { const b = 0.06 + 0.02 * Math.sin(x * 7); return x < hkB ? b : b + 0.82 * (1 - Math.exp(-(x - hkB) / 0.9)) + 0.03 * Math.sin(x * 11); };
+  const X = (x) => 30 + 300 * x / T1, Y = (y) => 640 - 520 * y;
+  let d = "", last = null;
+  const end = Math.min(Math.max(t, 0.05), T1);
+  for (let x = 0; x <= end + 1e-6; x += 0.04) { last = [X(x), Y(v(x))]; d += (d ? " L" : "M") + last[0].toFixed(1) + " " + last[1].toFixed(1); }
+  $("#hkLine").setAttribute("d", d);
+  $("#hkArea").setAttribute("d", d ? d + ` L${last[0].toFixed(1)} 640 L30 640 Z` : "");
+  $("#hkHead").setAttribute("cx", last ? last[0] : 30); $("#hkHead").setAttribute("cy", last ? last[1] : 640);
+  $("#hkHead").setAttribute("r", 8 + 3 * Math.abs(Math.sin(t * 5)));
+  pop($("#hkFc"), t, hkB + 0.9);
+  // search box
+  const q = "cricket final", tp = R.ramp(t, se - 0.1, se + 0.7, E_.lin);
+  const n = Math.round(q.length * tp);
+  $("#hkQ").innerHTML = n ? q.slice(0, n) + (tp < 1 ? "▍" : `<span class="ph">${blink(t)}</span>`) : `<span class="ph">Search${blink(t)}</span>`;
+  $("#hkS").style.borderColor = t >= se - 0.1 ? "rgba(63,210,255,.75)" : "#2a3a55";
+  $("#hkS").style.boxShadow = t >= se - 0.1 ? "0 0 26px rgba(63,210,255,.25)" : "none";
+  pop($("#hkW"), t, mo - 0.15);
+  pop($("#hkN"), t, ho - 0.15);
+  $("#hkNs").style.width = 330 * R.ramp(t, ho + 0.25, ho + 0.6) + "px";
+}});
+
+// 2 · the interview + the naive answer
+const Q = "Design search for a site like Twitter.";
+const Y = "Put tweets in a database. Scan for the word.";
+R.scene("#sAsk", { from: "ask", to: "stat", update(t) {
+  const a = R.t("ask"), y = R.t("you"), db = W("you", "database"), sc = W("you", "scan"), ye = R.t("you", "end");
+  R.enter($("#bThem"), t, a - 0.05);
+  R.type($("#qT"), Q, R.ramp(t, a + 0.45, R.t("ask", "end") - 0.1, E_.lin));
+  R.enter($("#bYou"), t, y - 0.05);
+  R.type($("#yT"), Y, R.ramp(t, W("you", "put") - 0.1, ye - 0.05, E_.lin));
+  ["#akC", "#akA", "#akD"].forEach((s, i) => R.enter($(s), t, a + 0.4 + i * 0.12, 0.4, 18));
+  const lp = R.ramp(t, a + 0.7, a + 1.1);
+  $("#akP1").style.opacity = lp; $("#akP2").style.opacity = lp;
+  akDots.forEach((d, i) => {
+    const ph = ((t - a) * 0.45 + i / 3) % 1;
+    const p1 = $("#akP1"), p2 = $("#akP2");
+    const pt = ph < 0.5 ? R.along(p1, ph * 2) : R.along(p2, (ph - 0.5) * 2);
+    place(d, pt); d.style.opacity = lp * (ph < 0.06 || ph > 0.94 ? 0 : 1);
+  });
+  $("#akD").className = "s7-nx" + (t >= db - 0.1 ? " hot" : "");
+  R.enter($("#akCode"), t, db - 0.15, 0.35, 16);
+  R.enter($("#akT"), t, a + 0.8, 0.35, 16);
+  // the scan line sweeps the table; matching rows light as it passes
+  const ph = t < sc ? -1 : ((t - sc) / 1.4) % 1;
+  const sy = 64 + ph * 300;
+  $("#akScan").style.top = sy + "px";
+  $("#akScan").style.opacity = ph < 0 ? 0 : 1;
+  akRows.forEach((r, i) => {
+    const pass = ph >= 0 && sy > 64 + i * 60 + 26;
+    const hit = AK_ROWS[i][1] && (pass || t >= sc + 1.4);
+    R.enter(r, t, a + 1.1 + i * 0.4, 0.3, 10);
+    r.className = "s7-tr" + (hit ? " hit" : "");
+    r.lastChild.style.opacity = hit ? 1 : 0;
+  });
+  pop($("#akOk"), t, sc + 1.0);
+}});
+
+// 3 · the real stat
+R.scene("#sStat", { from: "stat", to: "brk", update(t) {
+  const a = R.t("stat"), n250 = W("stat", "250"), ov2 = W("stat", 9), n2 = W("stat", 10), end = R.t("brk");
+  R.enter($("#stK"), t, a); pop($("#stPub"), t, a + 0.25);
+  R.enter($("#stA"), t, a + 0.05);
+  const an = $("#stAn"); an.style.opacity = R.ramp(t, n250 - 0.1, n250 + 0.15); an.style.transform = `scale(${0.85 + 0.15 * R.ramp(t, n250 - 0.1, n250 + 0.3, E_.back)})`; an.style.transformOrigin = "left center";
+  const pB = R.enter($("#stB"), t, a + 0.3);
+  $("#stB").style.opacity = pB * (0.4 + 0.6 * R.ramp(t, ov2 - 0.35, ov2));
+  const bn = $("#stBn"); bn.style.opacity = R.ramp(t, n2 - 0.1, n2 + 0.15); bn.style.transform = `scale(${0.85 + 0.15 * R.ramp(t, n2 - 0.1, n2 + 0.3, E_.back)})`; bn.style.transformOrigin = "left center";
+  // rows pile up all day; searches rain onto the same pile
+  fillCyl(cA, R.clamp(0.08 + 0.85 * R.ramp(t, a + 0.3, end, E_.lin)), "#3fd2ff", 24);
+  fillCyl(cB, R.clamp(0.55 + 0.35 * R.ramp(t, ov2, end, E_.lin)), "#ffb020", 0);
+  $("#stAl").style.opacity = R.ramp(t, a + 0.6, a + 0.9);
+  $("#stBl").style.opacity = R.ramp(t, ov2, ov2 + 0.3);
+  stDA.forEach((d, i) => {
+    const ph = ((t - a) * 0.9 + i / 10) % 1;
+    place(d, { x: 470 + ph * 170, y: 60 + 170 + ((i * 53) % 220) });
+    d.style.opacity = R.ramp(t, a + 0.3, a + 0.6) * (ph > 0.9 ? 0 : 1);
+  });
+  stDB.forEach((d, i) => {
+    const ph = ((t - a) * 1.1 + i / 10) % 1;
+    place(d, { x: 650 + ((i * 37) % 180), y: 610 + 40 + ph * 120 });
+    d.style.opacity = R.ramp(t, ov2, ov2 + 0.3) * (ph > 0.92 ? 0 : 1);
+  });
+}});
+
+// 4 · where it breaks
+R.scene("#sBrk", { from: "brk", to: "name", update(t) {
+  const a = R.t("brk"), ev = W("brk", 4), hp = W("brk", "Hopeless"), nm = W("brk", "normal"), ins = W("brk", "inside"), tx = W("brk", 17), end = R.t("name");
+  R.enter($("#bkK"), t, a); pop($("#bkOurs"), t, a + 0.3);
+  R.enter($("#bkYou"), t, a + 0.05);
+  strikeLines($("#bkYt"), [$("#bkS1")], $("#bkYou"), t, hp + 0.1);
+  R.enter($("#bkT"), t, a + 0.1); R.enter($("#bkQ"), t, a + 0.2);
+  // rows race past faster and faster; the scan line can't keep up
+  const sp = 260 + 420 * R.ramp(t, a, hp, E_.in);
+  const scroll = (t - a) * sp + 240 * R.ramp(t, a, hp);
+  bkRows.forEach((r, k) => {
+    const y = 70 + ((k * 52 - scroll) % 728 + 728) % 728;
+    r.style.top = y + "px"; r.style.opacity = 1 - R.ramp(y, 330, 390);
+  });
+  $("#bkScan").style.top = 70 + (((t - a) / 0.55) % 1) * 380 + "px";
+  pop($("#bkEv"), t, ev - 0.1);
+  const n = Math.min(bkQs.length, Math.floor(R.clamp((t - a - 0.2) / 2.6) * bkQs.length + (t > a + 0.2 ? 1 : 0)));
+  bkQs.forEach((q, k) => {
+    q.style.top = 420 - Math.floor(k / 2) * 46 + "px";
+    q.style.opacity = k < n ? 1 : 0;
+    q.style.borderColor = t >= hp ? "var(--red)" : ""; q.style.color = t >= hp ? "#ff8a95" : "";
+  });
+  stamp($("#bkHope"), t, hp);
+  const pI = R.enter($("#bkIx"), t, a + 0.5, 0.35, 16);
+  $("#bkIx").style.opacity = pI * (0.35 + 0.65 * R.ramp(t, nm - 0.3, nm));
+  const ip = R.ramp(t, ins - 0.15, ins + 0.2);
+  document.querySelectorAll("#bkIx .s7-f").forEach((f) => { f.style.background = `rgba(255,77,94,${0.3 * ip})`; f.style.color = ip > 0.5 ? "#ff8a95" : ""; f.style.boxShadow = ip > 0.5 ? `0 0 ${10 + 8 * Math.abs(Math.sin(t * 4))}px rgba(255,77,94,.45)` : "none"; });
+  $("#bkIq").style.opacity = R.ramp(t, nm, nm + 0.3);
+  $("#bkIq").lastElementChild.previousElementSibling.style.opacity = R.ramp(t, ins - 0.1, ins + 0.2);
+  pop($("#bkAgain"), t, tx);
+}});
+
+// 5 · the concept: an inverted index
+R.scene("#sInv", { from: "name", to: "early", update(t) {
+  const n0 = R.t("name"), iv = W("name", "inverted"), bk = W("name", "book");
+  const i0 = R.t("inv"), pt = W("inv", "points"), lk = W("inv", "looks"), ls = W("inv", 15), cb = W("inv", "combines"), end = R.t("early");
+  R.enter($("#ivH"), t, n0);
+  // the book (name line only)
+  win($("#ivBook"), t, n0 + 0.15, i0 + 0.1, 20);
+  PG.forEach((p, i) => { R.enter(p, t, n0 + 0.25 + i * 0.05, 0.3, 14); });
+  const bp = R.ramp(t, bk - 0.25, bk + 0.25);
+  $("#ivPh").className = "s7-tr" + (bp > 0.2 ? " hit" : "");
+  ivArrows.forEach((p) => draw(p, bp));
+  PG.forEach((p, i) => cls(p, "s7-pg", (i === 1 || i === 5) && bp >= 1 ? "hit" : ""));
+  if (bp >= 1) PG.forEach((p, i) => { if (i === 1 || i === 5) p.style.transform = `translateY(${-6 * Math.abs(Math.sin((t - bk) * 4))}px)`; });
+  win($("#ivJ"), t, bk - 0.1, i0 + 0.1, 16);
+  win($("#ivQ"), t, iv + 0.4, i0 + 0.1, 16);
+  // words point back to the tweets that contain them
+  const dI = R.ramp(t, i0 - 0.1, i0 + 0.3);
+  $("#ivL1").style.opacity = dI; $("#ivL2").style.opacity = dI;
+  ivTw.forEach((c, i) => R.enter(c, t, i0 + i * 0.07, 0.35, 16));
+  const q = lk - 0.1, inBoth = [2, 4];
+  let li = 0;
+  ivWd.forEach((w, j) => {
+    R.enter(w.chip, t, i0 + 0.15 + j * 0.08, 0.35, 16);
+    const lit = j === 0 ? t >= q : j === 1 ? t >= ls - 0.1 : false;
+    const dim = t >= q && !(j === 0 || j === 1);
+    w.chip.style.boxShadow = lit ? `0 0 26px ${w.hex}88` : "none";
+    w.chip.style.opacity = R.clamp(+w.chip.style.opacity) * (dim ? 0.4 : 1);
+    w.links.forEach((p, m) => {
+      const s = pt - 0.3 + j * 0.35 + m * 0.12;
+      draw(p, R.ramp(t, s, s + 0.45));
+      p.style.opacity = (t >= s ? 0.85 : 0) * (dim ? 0.25 : 1);
+      p.style.strokeWidth = lit ? 5 : 3;
+      const ti = w.list[m];
+      const chip = w.chips[m];
+      pop(chip, t, s + 0.4, 0.3);
+      if (dim) chip.style.opacity = 0.35;
+      cls(chip, "s7-ch", t >= cb - 0.05 && (j === 0 || j === 1) && inBoth.includes(ti) ? "good" : "");
+      const d = ivPk[li++];
+      const ph = ((t - s - 0.5) * 0.7 + m * 0.3) % 1;
+      if (t > s + 0.5) { place(d, R.along(p, ph)); d.style.opacity = dim ? 0 : 0.9; d.style.background = w.hex; d.style.boxShadow = `0 0 14px ${w.hex}`; d.style.width = d.style.height = "14px"; d.style.margin = "-7px 0 0 -7px"; }
+      else d.style.opacity = 0;
+    });
+  });
+  ivTw.forEach((c, i) => cls(c, "s7-tw", t >= cb ? (inBoth.includes(i) ? "good" : "dim") : ""));
+  // the query: look up each list, keep the tweets in both
+  R.enter($("#ivS"), t, q - 0.1, 0.3, 14);
+  const qq = "cricket final", tp = R.ramp(t, q, q + 0.6, E_.lin);
+  $("#ivQt").textContent = qq.slice(0, Math.round(qq.length * tp)) + (tp > 0 && tp < 1 ? "▍" : "");
+  $("#ivS").style.borderColor = t >= q ? "rgba(63,210,255,.75)" : "#2a3a55";
+  R.enter($("#ivRes"), t, cb - 0.15, 0.3, 14);
+  pop($("#ivR1"), t, cb + 0.1); pop($("#ivR2"), t, cb + 0.22);
+  R.enter($("#ivHow"), t, cb + 0.3, 0.35, 12);
+}});
+
+// 6 · Earlybird: ingest, partition, index on arrival; the Blender fans out and merges
+R.scene("#sEb", { from: "early", to: "seg", update(t) {
+  const a = R.t("early"), lu = W("early", "Lucene"), nw = W("early", "New"), sv = W("early", "servers"), hs = W("early", "hash"), ix = W("early", "indexed");
+  const b0 = R.t("blend"), bl = W("blend", "Blender"), sn = W("blend", "sends"), mg = W("blend", "merges"), rr = W("blend", 14), end = R.t("seg");
+  R.enter($("#ebK"), t, a); pop($("#ebPub"), t, a + 0.3);
+  pop($("#ebLuc"), t, lu - 0.1); pop($("#ebArr"), t, ix - 0.05);
+  ["#ebN", "#ebT", "#ebH"].forEach((s, i) => R.enter($(s), t, a + 0.2 + i * 0.12, 0.35, 16));
+  ["#ebI1", "#ebI2"].forEach((s, i) => { $(s).style.opacity = R.ramp(t, nw + i * 0.12, nw + 0.3 + i * 0.12); });
+  const eb1 = W("early", "Earlybird");
+  [0, 1, 2].forEach((i) => { R.enter($("#ebE" + i), t, eb1 - 0.1 + i * 0.1, 0.35, 16); $("#ebF" + i).style.opacity = R.ramp(t, sv - 0.2, sv + 0.1); });
+  // one tweet, on arrival (early line only)
+  win($("#ebTk"), t, nw - 0.25, b0 - 0.05, 18);
+  ["#ebK1", "#ebK2", "#ebK3"].forEach((s, i) => pop($(s), t, nw + 0.45 + i * 0.18, 0.3));
+  pop($("#ebKl"), t, nw + 1.0, 0.3);
+  R.enter($("#ebKh"), t, hs - 0.15, 0.3, 10);
+  pop($("#ebKi"), t, ix - 0.05, 0.35);
+  // ingest stream: new tweets -> tokenise -> hash
+  ebIn.forEach((d, i) => {
+    const ph = ((t - nw) * 0.8 + i / 4) % 1;
+    const x = 140 + ph * 660;
+    place(d, { x, y: 180 + (ph < 0.25 || (ph > 0.42 && ph < 0.75) ? 0 : 0) });
+    d.style.opacity = t >= nw ? (Math.abs(x - 470) < 120 || Math.abs(x - 800) < 120 || x < 260 ? 0 : 1) : 0;
+  });
+  // hashed to one server each; that server's strip grows as it indexes
+  const cyc = 0.55;
+  const fan = [$("#ebF0"), $("#ebF1"), $("#ebF2")];
+  const arrived = [0, 0, 0];
+  if (t >= hs) {
+    const nDone = Math.floor((t - hs) / cyc * 2);
+    for (let k = 0; k < nDone; k++) arrived[Math.floor(R.rand(k * 3 + 1) * 3)]++;
+  }
+  ebHs.forEach((d, i) => {
+    const k0 = Math.floor((t - hs) / cyc * 2) - i;
+    const local = ((t - hs) / cyc * 2) % 1;
+    const k = k0 + 0, s = Math.floor(R.rand(Math.max(k, 0) * 3 + 1) * 3);
+    if (t < hs || i > 1) { d.style.opacity = 0; return; }
+    const p = (local + i * 0.5) % 1;
+    place(d, R.along(fan[s], p)); d.style.opacity = 1;
+  });
+  [0, 1, 2].forEach((s) => {
+    const n = Math.min(18, 3 + arrived[s] + Math.floor((t - a) * 0.6));
+    ebBars[s].forEach((b, k) => { b.style.height = k < n ? 10 + 26 * R.rand(s * 31 + k) + "px" : "0"; b.style.background = k === n - 1 && t >= hs ? "var(--green)" : "var(--teal)"; });
+  });
+  // the Blender
+  R.enter($("#ebB"), t, b0 - 0.2, 0.35, 16); R.enter($("#ebQ"), t, b0 - 0.1, 0.35, 16);
+  $("#ebQl").style.opacity = R.ramp(t, b0, b0 + 0.3);
+  ["#ebB0", "#ebB1", "#ebB2"].forEach((s) => { $(s).style.opacity = R.ramp(t, bl, bl + 0.3); });
+  pop($("#ebSg"), t, sn + 0.1);
+  R.enter($("#ebR"), t, b0 + 0.1, 0.35, 16);
+  $("#ebPh").style.opacity = 1 - R.ramp(t, mg - 0.2, mg + 0.3);
+  // query cycles: up from your search, out to every Earlybird, scores back, merge
+  const P = 2.2, c0 = sn - 0.75;
+  const lc = t < c0 ? -1 : (t - c0) % P;
+  ebQq.style.opacity = lc >= 0 && lc < 0.5 ? 1 : 0;
+  if (lc >= 0 && lc < 0.5) place(ebQq, R.along($("#ebQl"), lc / 0.5));
+  [0, 1, 2].forEach((i) => {
+    const path = $("#ebB" + i);
+    const go = lc >= 0.5 && lc < 1.0, back = lc >= 1.35 && lc < 1.85;
+    ebQo[i].style.opacity = go ? 1 : 0; if (go) place(ebQo[i], R.along(path, (lc - 0.5) / 0.5));
+    ebQb[i].style.opacity = back ? 1 : 0; if (back) place(ebQb[i], R.along(path, 1 - (lc - 1.35) / 0.5));
+    const scoring = lc >= 0.95 && lc < 1.4;
+    const e = $("#ebE" + i);
+    cls(e, "s7-eb", scoring ? "amb" : i === 1 && t >= hs && t < b0 ? "hot" : "");
+    e.querySelector(".sb").textContent = scoring ? "SCORING TWEETS" : "SERVER " + (i + 1);
+  });
+  cls($("#ebB"), "s7-nx", lc >= 1.8 || (lc >= 0 && lc < 0.55) ? "hot" : "");
+  // results: arrive on "merges", reorder on "re-ranks"
+  const order0 = [0, 1, 2, 3], order1 = [2, 0, 3, 1];
+  const rp = R.ramp(t, rr - 0.1, rr + 0.5, E_.inOut);
+  ebRows.forEach((r, k) => {
+    const y0 = 80 + order0.indexOf(k) * 80, y1 = 80 + order1.indexOf(k) * 80;
+    r.style.top = R.lerp(y0, y1, rp) + "px";
+    const ep = R.ramp(t, mg - 0.15 + k * 0.1, mg + 0.2 + k * 0.1);
+    r.style.opacity = ep; r.style.transform = `translateX(${(1 - ep) * -30}px)`;
+  });
+  pop($("#ebRr"), t, rr + 0.3);
+}});
+
+// 7 · inside one Earlybird: segments, newest first, and the numbers
+R.scene("#sSeg", { from: "seg", to: "cost", update(t) {
+  const a = R.t("seg"), tm = W("seg", "time"), n84 = W("seg", 10), wh = W("seg", "while");
+  const n0 = R.t("new"), nf = W("new", "newest"), n50 = W("new", 11), f0 = R.t("fresh"), n10 = W("fresh", 8), end = R.t("cost");
+  R.enter($("#sgK"), t, a); pop($("#sgPub"), t, a + 0.3);
+  R.enter($("#sgW"), t, a + 0.1); R.enter($("#sgFill"), t, a + 0.5); R.enter($("#sgR"), t, wh - 0.3);
+  // S9 fills; on "time" it is full and S10 starts
+  const f9 = R.ramp(t, a + 0.1, tm + 0.1, E_.lin);
+  const cur = f9 >= 1 ? 9 : 8;
+  SEG.forEach((g, i) => {
+    R.enter(g.s, t, a + 0.15 + i * 0.04, 0.3, 12);
+    let f = i < 8 ? 1 : i === 8 ? 0.15 + 0.85 * f9 : i === 9 && cur === 9 ? R.clamp((t - tm - 0.1) * 0.07) : 0;
+    g.fl.style.height = 100 * f + "%";
+    const reading = t >= wh && i <= cur && Math.floor(R.rand(Math.floor(t * 2.5) * 13 + i) * 3) === 0;
+    cls(g.s, "s7-seg", (i === cur ? "cur" : f > 0.99 ? "full" : i > cur ? "empty" : "full") + (reading ? " read" : ""));
+  });
+  // one writer: dots into the current segment
+  const sg = SEG[cur];
+  $("#sgWl").setAttribute("d", `M165 156 C165 ${sg.y - 120} ${sg.x} ${sg.y - 110} ${sg.x} ${sg.y - 55}`);
+  $("#sgWl").style.stroke = "#2f6b4c"; $("#sgWl").style.opacity = R.ramp(t, a + 0.3, a + 0.6);
+  sgW.forEach((d, i) => { place(d, R.along($("#sgWl"), ((t - a) * 1.1 + i / 3) % 1)); d.style.opacity = R.ramp(t, a + 0.4, a + 0.7); });
+  // many readers: dots from searches to filled segments, at the same time
+  sgRd.forEach((d, i) => {
+    const cyc = (t - wh) * 1.3 + i * 0.37, k = Math.floor(cyc), ph = cyc - k;
+    const tgt = SEG[Math.floor(R.rand(k * 11 + i * 5) * (cur + 1))];
+    const from = { x: 770, y: 470 };
+    const p = ph < 0.5 ? ph * 2 : 2 - ph * 2;
+    place(d, { x: R.lerp(from.x, tgt.x, E_.inOut(p)), y: R.lerp(from.y, tgt.y + 40, E_.inOut(p)) });
+    d.style.opacity = t >= wh ? 1 : 0;
+  });
+  // lower area: number + quote (seg), postings list (new), freshness trip (fresh)
+  win($("#sgA"), t, a + 0.2, n0, 18);
+  const nn = $("#sgNum"); nn.style.opacity = R.ramp(t, n84 - 0.1, n84 + 0.2); nn.style.transform = `scale(${0.85 + 0.15 * R.ramp(t, n84 - 0.1, n84 + 0.3, E_.back)})`; nn.style.transformOrigin = "left center";
+  pop($("#sgNoLock"), t, wh + 0.4);
+  win($("#sgB"), t, n0, f0, 18);
+  const rd = R.ramp(t, nf - 0.4, nf + 1.6, E_.inOut);
+  const cx = R.lerp(190 + 5 * 124 + 52, 190 + 52, rd);
+  $("#sgCur").style.left = cx + "px";
+  sgChips.forEach((c, m) => { const cxm = 190 + m * 124 + 52; cls(c, "s7-ch big", t >= nf - 0.4 && cx <= cxm + 4 ? "seen" : ""); R.enter(c, t, n0 + 0.1 + m * 0.05, 0.3, 10); });
+  win($("#sgC"), t, f0 - 0.05, end + 1, 18);
+  const tr = $("#sgTr"), tp = ((t - f0) / 2.2) % 1;
+  place($("#sgTw"), R.along(tr, t < f0 ? 0 : E_.inOut(R.clamp(tp * 1.15))), -60, -32);
+  $("#sgTw").className = "s7-ch big" + (tp > 0.85 ? " good" : "");
+  const t1 = pop($("#sgT1"), t, n50 - 0.1);
+  pop($("#sgT2"), t, n10 - 0.1);
+}});
+
+// 8 · the cost
+R.scene("#sCost", { from: "cost", to: "tips", update(t) {
+  const a = R.t("cost"), tw = W("cost", 7), ev = W("cost", 9), wt = W("cost", "waits"), end = R.t("tips");
+  R.enter($("#csK"), t, a); R.enter($("#csA"), t, a + 0.05);
+  const sl = R.ramp(t, W("cost", "built") - 0.1, tw + 0.1, E_.out);
+  $("#csTw").style.transform = `translateX(${(1 - sl) * -60}px)`; $("#csTw").style.opacity = sl;
+  $("#csGen").style.opacity = R.ramp(t, tw, tw + 0.3) * (0.6 + 0.4 * Math.abs(Math.sin(t * 3)));
+  R.enter($("#csB"), t, a + 0.3, 0.4, 20);
+  $("#csB").style.filter = t < ev - 0.2 ? "brightness(.55)" : "";
+  // every search fans out to every partition; the merge waits for the slowest
+  const P = 3.0, c0 = ev - 0.2;
+  const lc = t < c0 ? -1 : (t - c0) % P;
+  let done = 0;
+  csL.forEach((p, i) => {
+    p.style.stroke = lc >= 0 ? "#6b5420" : "#2a3a55";
+    const go = lc >= 0 && lc < 0.45;
+    csGo[i].style.opacity = go ? 1 : 0; if (go) place(csGo[i], R.along(p, lc / 0.45));
+    const back0 = 0.45 + CS_LAT[i], back = lc >= back0 && lc < back0 + 0.4;
+    csBack[i].style.opacity = back ? 1 : 0; if (back) place(csBack[i], R.along(p, 1 - (lc - back0) / 0.4));
+    const working = lc >= 0.45 && lc < back0, fin = lc >= back0 + 0.4;
+    if (fin) done++;
+    cls(csPs[i], "s7-nx", working ? "amb" : fin ? "good" : lc >= 0 ? "" : "");
+    if (working && i === 3 && lc > 1.0) csPs[i].style.boxShadow = `0 0 ${20 + 20 * Math.abs(Math.sin(t * 8))}px rgba(255,176,32,.5)`; else csPs[i].style.boxShadow = "";
+  });
+  const merged = lc >= 0.45 + Math.max(...CS_LAT) + 0.4;
+  $("#csSt").textContent = lc < 0 ? "WAITING" : merged ? "MERGED ✓" : done >= 5 ? "WAITING ON P4" : "WAITING";
+  cls($("#csBl"), "s7-nx", merged ? "good" : lc >= 0 ? "amb" : "");
+  R.enter($("#csSlow"), t, wt - 0.2, 0.35, 14);
+  pop($("#csNet"), t, ev + 0.6); pop($("#csTail"), t, wt + 0.2);
+}});
+
+// 9 · in your interview
+R.scene("#sIyi", { from: "tips", to: "turn", update(t) {
+  const a = R.t("tips"), m = [W("tips", 3), W("tips", 7), W("tips", 14)];
+  R.enter($("#iyK"), t, a); R.enter($("#iyQ"), t, a + 0.1);
+  ["#iy1", "#iy2", "#iy3"].forEach((s, i) => { R.enter($(s), t, a + 0.15 + i * 0.1, 0.35, 20); on($(s), t >= m[i] - 0.1); });
+  R.enter($("#iyRecap"), t, m[1] + 0.3);
+  R.enter($("#iyCv"), t, m[2] + 0.5);
+}});
+
+// 10 · your turn
+R.scene("#sTurn", { from: "turn", update(t) {
+  const a = R.t("turn"), sp = W("turn", "split"), tm = W("turn", "time"), tl = W("turn", "Tell");
+  R.enter($("#tnK"), t, a); pop($("#tnOurs"), t, a + 0.3); R.enter($("#tnCard"), t, a + 0.05);
+  R.enter($("#tnN"), t, a + 0.15);
+  tnPs.forEach((p, i) => R.enter(p, t, a + 0.25 + i * 0.06, 0.35, 14));
+  tnL.forEach((p) => { p.style.opacity = R.ramp(t, a + 0.3, a + 0.6); });
+  const q = t >= tm - 0.1;
+  $("#tnLab").textContent = q ? "What if: split by time?" : "Today: split by hash";
+  $("#tnLab").style.color = q ? "var(--amber)" : "";
+  tnPs.forEach((p, i) => {
+    p.querySelector(".lb").textContent = q ? "WHICH TIME?" : "BY HASH";
+    cls(p, "s7-nx", q ? "amb" : "");
+  });
+  $("#tnAx").style.opacity = R.ramp(t, tm, tm + 0.4);
+  tnPk.forEach((d, i) => {
+    const cyc = (t - a) * 1.2 + i * 0.29, k = Math.floor(cyc), ph = cyc - k;
+    const s = Math.floor(R.rand(k * 7 + i) * 4);
+    place(d, R.along(tnL[s], ph));
+    d.style.opacity = R.ramp(t, a + 0.5, a + 0.8) * (q ? 0.35 : 1);
+  });
+  R.enter($("#tnQ"), t, sp - 0.4, 0.35, 16);
+  pop($("#tnPill"), t, tl - 0.1);
+  R.enter($("#tnNext"), t, tl + 0.5);
+}});
+</script></body></html>

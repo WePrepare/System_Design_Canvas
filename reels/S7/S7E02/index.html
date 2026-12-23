@@ -1,0 +1,785 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S7E02 · Design a chat system</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s72-a { position: absolute; }
+  .s72-ic { display: block; flex: none; }
+  .s72-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s72-red { color: var(--red); } .tag.s72-green { color: var(--green); } .tag.s72-amber { color: var(--amber); }
+  .tag.s72-dim { color: #7d8aa0; } .tag.s72-cyan { color: var(--cyan); }
+  .tag.s72-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s72-sm { font-size: 20px; padding: 6px 14px; }
+  .tag.s72-bg { background: rgba(4,7,13,.92); }
+  .s72-mk { font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+
+  /* the interview clock */
+  .s72-clk { position: absolute; left: 0; top: 16px; width: 52px; height: 52px; color: var(--cyan); filter: drop-shadow(0 0 8px rgba(63,210,255,.5)); }
+  .s72-seg { position: absolute; top: 0; width: 170px; height: 84px; border-radius: 16px; border: 2px solid #22324a; background: #0b1424; overflow: hidden; }
+  .s72-seg b { position: absolute; left: 14px; top: 12px; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: #6f7d94; font-weight: 600; white-space: nowrap; }
+  .s72-seg span { position: absolute; left: 14px; top: 44px; font-family: var(--mono); font-size: 17px; letter-spacing: .08em; color: #4e5b70; }
+  .s72-seg i { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .s72-seg.on { border-color: var(--cyan); background: rgba(63,210,255,.08); box-shadow: 0 0 24px rgba(63,210,255,.22); }
+  .s72-seg.on b { color: var(--ink); } .s72-seg.on span { color: var(--cyan); }
+  .s72-seg.done { border-color: rgba(61,220,132,.5); }
+  .s72-seg.done b { color: #b9e8cc; } .s72-seg.done span { color: var(--green); }
+  .s72-seg.done i { background: var(--green); box-shadow: none; }
+
+  /* a plain, generic chat screen (our own drawing) */
+  .s72-phone { position: absolute; width: 380px; height: 740px; border-radius: 56px; border: 3px solid #2c3d58;
+    background: linear-gradient(180deg, #0d1627, #070c17); box-shadow: 0 0 60px rgba(63,210,255,.12); overflow: hidden; }
+  .s72-notch { position: absolute; left: 130px; top: 18px; width: 120px; height: 24px; border-radius: 12px; background: #02050a; }
+  .s72-top { position: absolute; left: 0; right: 0; top: 54px; height: 92px; border-bottom: 2px solid #1a2638; display: flex; align-items: center; gap: 16px; padding: 0 24px; }
+  .s72-av { width: 54px; height: 54px; border-radius: 50%; background: #1d2b44; color: #9fb0c8; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; flex: none; }
+  .s72-av .s72-ic { width: 34px; height: 34px; }
+  .s72-tt b { display: block; font-size: 28px; font-weight: 750; }
+  .s72-tt span { display: block; font-family: var(--mono); font-size: 16px; letter-spacing: .08em; color: var(--green); margin-top: 2px; }
+  .s72-msgs { position: absolute; left: 0; right: 0; top: 150px; height: 490px; overflow: hidden; }
+  .s72-m { position: absolute; padding: 14px 20px; border-radius: 24px; font-size: 26px; font-weight: 600; line-height: 1.2; white-space: nowrap; opacity: 0; }
+  .s72-m.l { left: 44px; background: #16233a; border-bottom-left-radius: 8px; }
+  .s72-m.r { right: 20px; background: #0f3b52; color: #e4f6ff; border-bottom-right-radius: 8px; }
+  .s72-m.img { padding: 10px; }
+  .s72-m.img .s72-ic { width: 200px; height: 120px; color: #7fd8f5; background: #0a2a3b; border-radius: 16px; }
+  .s72-rc { position: absolute; right: 24px; font-family: var(--mono); font-size: 16px; letter-spacing: .08em; color: var(--dim); opacity: 0; white-space: nowrap; }
+  .s72-ord { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: var(--amber); color: #1a1205; font-family: var(--mono);
+    font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .s72-ban { position: absolute; left: 24px; right: 24px; top: 158px; height: 46px; border-radius: 23px; background: rgba(255,176,32,.12);
+    border: 2px solid rgba(255,176,32,.6); color: var(--amber); font-family: var(--mono); font-size: 16px; letter-spacing: .06em;
+    display: flex; align-items: center; justify-content: center; opacity: 0; z-index: 2; }
+  .s72-input { position: absolute; left: 20px; right: 20px; bottom: 24px; height: 64px; border-radius: 32px; background: #111c2e; border: 2px solid #22324a;
+    font-size: 22px; color: #8796ad; display: flex; align-items: center; padding: 0 22px; }
+  .s72-send { position: absolute; right: 6px; top: 6px; width: 48px; height: 48px; border-radius: 50%; background: var(--cyan); }
+
+  /* clarify list */
+  .s72-req { position: absolute; left: 420px; right: 0; height: 128px; border-radius: 22px; background: #0d1626; border: 2px solid #22324a;
+    display: flex; align-items: center; gap: 20px; padding: 0 22px; opacity: 0; }
+  .s72-req .s72-ic { width: 46px; height: 46px; color: #7f91ad; }
+  .s72-req b { display: block; font-size: 32px; font-weight: 760; white-space: nowrap; }
+  .s72-req i { display: block; font-style: normal; font-family: var(--mono); font-size: 18px; letter-spacing: .07em; color: var(--dim); margin-top: 6px; text-transform: uppercase; white-space: nowrap; }
+  .s72-req.on { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.22); }
+  .s72-req.on .s72-ic { color: var(--cyan); }
+
+  /* stat + sums */
+  .s72-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s72-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s72-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s72-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s72-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s72-num { position: absolute; font-size: 118px; font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s72-sum { position: absolute; left: 30px; right: 30px; height: 70px; display: flex; align-items: center; gap: 18px; font-family: var(--mono); font-size: 34px; color: #c6cfdc; white-space: nowrap; }
+  .s72-sum .s72-res { margin-left: auto; font-family: var(--sans); font-weight: 820; font-size: 44px; color: var(--ink); opacity: 0; }
+  .s72-pdot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #233149; }
+
+  /* the whiteboard */
+  .s72-nd { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 5px;
+    background: #0d1626; border: 2px solid #26354d; border-radius: 22px; font-size: 27px; font-weight: 750; line-height: 1.1; opacity: 0; white-space: nowrap; }
+  .s72-nd small { display: block; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: var(--dim); font-weight: 500; }
+  .s72-nd .s72-ic { width: 36px; height: 36px; color: #8fa3c0; }
+  .s72-nd.row { flex-direction: row; gap: 14px; }
+  .s72-nd.sm { font-size: 23px; border-radius: 18px; }
+  .s72-nd.sm .s72-ic { width: 30px; height: 30px; }
+  .s72-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+  .s72-nd.hot .s72-ic { color: var(--cyan); }
+  .s72-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s72-nd.bad .s72-ic { color: var(--red); }
+  .s72-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+  .s72-nd.good .s72-ic { color: var(--green); }
+  .s72-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); }
+  .s72-nd.warn .s72-ic { color: var(--amber); }
+  .s72-nd.off { opacity: .45; border-style: dashed; }
+  .s72-sh { position: absolute; border-radius: 22px; border: 2px solid #22324a; background: #0a111e; opacity: 0; }
+  .s72-map { justify-content: flex-start; padding-top: 12px; gap: 6px; }
+  .s72-map .s72-mr { font-family: var(--mono); font-size: 19px; font-weight: 500; color: #9fb0c8; padding: 1px 10px; border-radius: 8px; }
+  .s72-map .s72-mr.on { background: rgba(63,210,255,.16); color: var(--cyan); }
+  .s72-map .s72-mr.chg { background: rgba(61,220,132,.18); color: var(--green); }
+  .s72-map .s72-mr.off { background: rgba(255,176,32,.14); color: var(--amber); }
+  svg.s72-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s72-links path, svg.s72-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+  .s72-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 16px var(--cyan); opacity: 0; }
+  .s72-dot.sm { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+  .s72-dot.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .s72-dot.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .s72-dot.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .s72-badge { position: absolute; min-width: 46px; height: 46px; padding: 0 10px; border-radius: 23px; background: var(--amber); color: #1a1205; font-weight: 850;
+    font-size: 22px; font-family: var(--mono); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 18px rgba(255,176,32,.6); opacity: 0; white-space: nowrap; }
+  .s72-badge.red { background: var(--red); color: #fff; box-shadow: 0 0 18px rgba(255,77,94,.6); }
+  .s72-badge.green { background: var(--green); color: #04140b; box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s72-badge.cyan { background: var(--cyan); color: #061019; box-shadow: 0 0 18px rgba(63,210,255,.6); }
+  .s72-badge svg { width: 28px; height: 28px; }
+  .s72-st { position: absolute; height: 34px; padding: 0 12px; border-radius: 17px; font-family: var(--mono); font-size: 16px; letter-spacing: .1em;
+    display: flex; align-items: center; font-weight: 600; opacity: 0; }
+  .s72-st.on { background: rgba(61,220,132,.16); color: var(--green); border: 2px solid rgba(61,220,132,.7); }
+  .s72-st.off { background: rgba(125,138,160,.14); color: #9aa6ba; border: 2px solid #4e5b70; }
+  .s72-chip { position: absolute; font-family: var(--mono); font-size: 21px; color: var(--amber); border: 2px solid rgba(255,176,32,.7); border-radius: 12px;
+    padding: 5px 12px; background: rgba(22,15,4,.95); white-space: nowrap; opacity: 0; }
+  .s72-cache { position: absolute; height: 40px; border-radius: 20px; border: 2px solid var(--green); background: #06170f; color: var(--green);
+    font-family: var(--mono); font-size: 18px; letter-spacing: .1em; display: flex; align-items: center; justify-content: center; opacity: 0;
+    box-shadow: 0 0 22px rgba(61,220,132,.35); }
+
+  /* the panel under the board */
+  .s72-pan { position: absolute; left: 0; right: 0; top: 790px; height: 390px; opacity: 0; }
+  .s72-row { position: absolute; left: 0; right: 0; height: 98px; border-radius: 22px; background: #0d1626; border: 2px solid #22324a;
+    display: flex; align-items: center; gap: 20px; padding: 0 24px; opacity: 0; }
+  .s72-row b { display: block; font-size: 33px; font-weight: 760; white-space: nowrap; }
+  .s72-row i { display: block; font-style: normal; font-family: var(--mono); font-size: 18px; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; margin-top: 6px; white-space: nowrap; }
+  .s72-row.on { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.2); }
+  .s72-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 24px rgba(61,220,132,.18); }
+  .s72-row.bad { border-color: rgba(255,77,94,.75); box-shadow: 0 0 24px rgba(255,77,94,.2); }
+  .s72-n { width: 46px; height: 46px; flex: none; border-radius: 50%; background: #16233a; color: var(--cyan); font-family: var(--mono); font-size: 22px;
+    display: flex; align-items: center; justify-content: center; }
+  .s72-row.ok .s72-n { background: var(--green); color: #04140b; }
+  .s72-chk { margin-left: auto; width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s72-row.ok .s72-chk { background: var(--green); border-color: var(--green); }
+  .s72-chk svg { width: 32px; height: 32px; }
+  .s72-ln { position: absolute; left: 30px; right: 30px; font-size: 34px; font-weight: 720; color: #c6cfdc; white-space: nowrap; opacity: 0; }
+  .s72-ln .q { color: var(--ink); }
+  .s72-stamp { position: absolute; font-weight: 900; font-size: 56px; color: var(--red); border: 6px solid var(--red); border-radius: 18px; padding: 4px 26px 8px;
+    text-transform: uppercase; background: rgba(40,6,12,.78); white-space: nowrap; box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- the interview clock: five phases (S7E01's names and minutes) -->
+<section class="scene" id="sClock">
+  <span class="s72-clk" id="kClk"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="4"/><line id="kHand" x1="26" y1="26" x2="26" y2="11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="26" r="3.5" fill="currentColor"/></svg></span>
+  <div class="s72-seg" id="k0" style="left:66px"><b>CLARIFY</b><span>4 MIN</span><i></i></div>
+  <div class="s72-seg" id="k1" style="left:240px"><b>ESTIMATE</b><span>3 MIN</span><i></i></div>
+  <div class="s72-seg" id="k2" style="left:414px"><b>DESIGN</b><span>10 MIN</span><i></i></div>
+  <div class="s72-seg" id="k3" style="left:588px"><b>SCALE</b><span>6 MIN</span><i></i></div>
+  <div class="s72-seg" id="k4" style="left:762px;width:178px"><b>FAILURES</b><span>4 MIN</span><i></i></div>
+</section>
+
+<!-- 1 · the question, and the plan -->
+<section class="scene" id="sHook">
+  <div class="kicker s72-a" id="hK" style="left:0;top:0">Season 7 · interview mastery</div>
+  <div class="tag s72-dim s72-a" id="hK2" style="left:0;top:50px">a full walkthrough</div>
+  <div class="bubble them s72-a" id="hQ" style="left:0;top:120px;width:940px;min-height:170px"><span class="who">INTERVIEWER</span><span id="hQt"></span></div>
+  <div class="s72-card" id="hPlan" style="left:420px;right:0;top:412px;height:560px">
+    <div class="s72-a s72-mk" style="left:34px;top:30px">the plan</div>
+    <div class="s72-a" id="hP1" style="left:34px;top:80px;font-size:52px;font-weight:800;line-height:1.08;letter-spacing:-.01em">A full<br>45-minute<br>answer</div>
+    <div class="s72-a" id="hP2" style="left:34px;top:270px;font-size:40px;font-weight:750;color:var(--cyan)">phase by phase,<br>on the clock</div>
+    <div class="s72-a" id="hP3" style="left:34px;top:400px;right:30px">
+      <div class="tag s72-green s72-sm">checked against</div>
+      <div style="margin-top:14px;font-size:27px;font-weight:650;line-height:1.25;color:#c6cfdc">what WhatsApp showed in 2014: Rick Reed's talk</div>
+    </div>
+  </div>
+</section>
+
+<!-- the generic chat screen (hook + clarify) -->
+<section class="scene" id="sPhone">
+  <div class="s72-phone" id="ph" style="left:0;top:412px">
+    <div class="s72-notch"></div>
+    <div class="s72-top"><div class="s72-av" id="phAv">S</div><div class="s72-tt"><b id="phName">Sam</b><span id="phSub">online</span></div></div>
+    <div class="s72-msgs" id="phMsgs"></div>
+    <div class="s72-ban" id="phBan">OFFLINE? STORED, DELIVERED LATER</div>
+    <div class="s72-input"><span id="phIn"></span><div class="s72-send"></div></div>
+  </div>
+</section>
+
+<!-- 2 · clarify -->
+<section class="scene" id="sClar">
+  <div class="kicker s72-a" style="left:0;top:122px">Clarify · ask first</div>
+  <div class="tag s72-solid s72-a" style="right:0;top:114px">our assumptions</div>
+  <div class="s72-req" id="q0" style="top:200px"><span class="s72-ic" data-i="group"></span><span><b>One-to-one + groups</b><i>groups up to a few hundred</i></span></div>
+  <div class="s72-req" id="q1" style="top:346px"><span class="s72-ic" data-i="mail"></span><span><b>Offline delivery</b><i>store, deliver later</i></span></div>
+  <div class="s72-req" id="q2" style="top:492px"><span class="s72-ic" data-i="check2"></span><span><b>Receipts</b><i>sent · delivered · read</i></span></div>
+  <div class="s72-req" id="q3" style="top:638px"><span class="s72-ic" data-i="image"></span><span><b>Media</b><i>images, voice · separate path</i></span></div>
+  <div class="s72-req" id="q4" style="top:784px"><span class="s72-ic" data-i="order"></span><span><b>Order</b><i>in order, per conversation</i></span></div>
+  <div class="s72-req" id="q5" style="top:930px"><span class="s72-ic" data-i="users"></span><span><b>Scale</b><i>hundreds of millions daily</i></span></div>
+</section>
+
+<!-- 3 · estimate -->
+<section class="scene" id="sEst">
+  <div class="kicker s72-a" style="left:0;top:122px">The talk's numbers</div>
+  <div class="tag s72-dim s72-a" id="eTag" style="right:0;top:114px">whatsapp · 2014 · slide 4</div>
+  <div class="s72-card" id="eIn" style="left:0;top:196px;width:455px;height:250px">
+    <div class="s72-a s72-mk" style="left:30px;top:26px">messages in</div>
+    <div class="s72-num" id="eInN" style="left:28px;top:70px"></div>
+    <div class="s72-a" style="left:30px;top:196px;font-size:28px;color:#b4bfcf">a day</div>
+  </div>
+  <div class="s72-card" id="eOut" style="left:485px;top:196px;width:455px;height:250px">
+    <div class="s72-a s72-mk" style="left:30px;top:26px">messages out</div>
+    <div class="s72-num" id="eOutN" style="left:28px;top:70px"></div>
+    <div class="s72-a" style="left:30px;top:196px;font-size:28px;color:#b4bfcf">a day</div>
+  </div>
+  <div class="s72-card" id="eSum" style="left:0;right:0;top:470px;height:300px">
+    <div class="tag s72-solid s72-sm s72-a" style="left:30px;top:22px">our arithmetic</div>
+    <div class="s72-a s72-mk" style="right:30px;top:30px;font-size:19px">on average</div>
+    <div class="s72-sum" id="eS1" style="top:80px"><span>19B ÷ 86,400 s</span><span class="s72-res" id="eS1r">≈ 220K/s in</span></div>
+    <div class="s72-sum" id="eS2" style="top:150px"><span>40B ÷ 86,400 s</span><span class="s72-res" id="eS2r">≈ 460K/s out</span></div>
+    <div class="s72-a mono" id="ePeak" style="left:30px;top:238px;font-size:21px;letter-spacing:.06em;color:var(--amber)">THE TALK'S PEAKS: 342K IN · 712K OUT PER SECOND</div>
+  </div>
+  <div class="s72-a mono" id="eWhy" style="left:0;top:786px;font-size:20px;letter-spacing:.06em;color:#c6cfdc">OUT &gt; IN: ONE MESSAGE → SEVERAL DEVICES OR MEMBERS <span class="c-amber">· OUR READING</span></div>
+  <div class="s72-card" id="eConn" style="left:0;right:0;top:836px;height:340px">
+    <div class="s72-a s72-mk" style="left:30px;top:26px">connections open at once</div>
+    <div class="s72-num" id="eCN" style="left:28px;top:76px;font-size:132px;color:var(--cyan);text-shadow:0 0 30px rgba(63,210,255,.35)"></div>
+    <div id="eField" class="s72-a" style="left:470px;top:40px;width:440px;height:200px"></div>
+    <div class="tag s72-cyan s72-a" id="eTier" style="left:30px;top:262px">this, not messages, sizes the chat tier</div>
+  </div>
+</section>
+
+<!-- 4 · the whiteboard: design, scale, failures, trade-offs, interview, your turn -->
+<section class="scene" id="sBoard">
+  <div class="kicker s72-a" id="bK" style="left:0;top:118px">The whiteboard</div>
+  <div class="tag s72-solid s72-sm s72-a" id="bOurs" style="right:0;top:112px">our model answer</div>
+  <svg class="s72-links" width="940" height="1180">
+    <line id="lA" x1="105" y1="270" x2="105" y2="340"/>
+    <line id="lB" x1="775" y1="270" x2="775" y2="340"/>
+    <path id="lF" d="M235 340 C 235 286, 705 286, 705 340"/>
+    <line id="lM1" x1="270" y1="400" x2="335" y2="400" style="stroke-dasharray:8 9"/>
+    <line id="lM2" x1="605" y1="400" x2="670" y2="400" style="stroke-dasharray:8 9"/>
+    <path id="lO" d="M200 460 V 495 H 420 V 530"/>
+    <line id="lG" x1="105" y1="460" x2="105" y2="530"/>
+    <line id="lGO" x1="270" y1="590" x2="335" y2="590" style="stroke-dasharray:8 9"/>
+    <line id="lOP" x1="605" y1="590" x2="670" y2="590"/>
+    <line id="lP" x1="910" y1="530" x2="910" y2="270" style="stroke-dasharray:10 10"/>
+    <line id="lMd" x1="290" y1="714" x2="330" y2="714"/>
+  </svg>
+  <div class="s72-nd row" id="nA" style="left:0;top:170px;width:210px;height:100px"><span class="s72-ic" data-i="phone"></span>Phone A</div>
+  <div class="s72-nd row" id="nB" style="left:730px;top:170px;width:210px;height:100px"><span class="s72-ic" data-i="phone"></span>Phone B</div>
+  <div class="s72-st on" id="nBon" style="left:792px;top:282px">ONLINE</div>
+  <div class="s72-st off" id="nBoff" style="left:788px;top:282px">OFFLINE</div>
+  <div class="s72-badge" id="nAx" style="left:176px;top:150px">×10</div>
+  <div class="s72-badge" id="nBx" style="left:690px;top:158px">×10</div>
+  <div class="s72-badge cyan" id="nBbell" style="left:900px;top:236px" data-i="bell"></div>
+  <div class="s72-badge green" id="nBok" style="left:900px;top:236px" data-i="check"></div>
+  <div class="s72-chip" id="bMsg" style="left:300px;top:196px">msg · conv 7 · #42</div>
+  <div class="s72-a mono" id="bMsgT" style="left:300px;top:242px;width:340px;text-align:center;font-size:16px;letter-spacing:.1em;color:var(--dim);opacity:0">ORDER + DE-DUPLICATION</div>
+  <div class="s72-sh" id="c1s2" style="left:20px;top:356px;width:270px;height:120px"></div>
+  <div class="s72-sh" id="c1s1" style="left:10px;top:348px;width:270px;height:120px"></div>
+  <div class="s72-sh" id="c2s2" style="left:690px;top:356px;width:210px;height:120px"></div>
+  <div class="s72-sh" id="c2s1" style="left:680px;top:348px;width:210px;height:120px"></div>
+  <div class="s72-nd" id="nC3" style="left:0;top:340px;width:270px;height:120px"><span class="s72-ic" data-i="server"></span>Chat server<small>CHAT 3</small></div>
+  <div class="s72-nd" id="nC1" style="left:0;top:340px;width:270px;height:120px"><span class="s72-ic" data-i="server"></span>Chat server<small>CHAT 1</small></div>
+  <div class="s72-nd" id="nC2" style="left:670px;top:340px;width:210px;height:120px"><span class="s72-ic" data-i="server"></span>Chat server<small>CHAT 2</small></div>
+  <div class="s72-nd s72-map" id="nM" style="left:335px;top:340px;width:270px;height:120px">Session map<span class="s72-mr" id="mA">A → chat 1</span><span class="s72-mr" id="mB">B → chat 2</span></div>
+  <div class="s72-badge" id="nCn" style="left:206px;top:318px">≈1,500</div>
+  <div class="s72-badge red" id="nC1x" style="left:236px;top:318px;font-size:26px">✕</div>
+  <div class="s72-nd" id="nG" style="left:0;top:530px;width:270px;height:120px"><span class="s72-ic" data-i="group"></span>Group service<small>FANS OUT</small></div>
+  <div class="s72-nd" id="nO" style="left:335px;top:530px;width:270px;height:120px"><span class="s72-ic" data-i="db"></span>Offline storage<small id="nOs">MAILBOXES</small></div>
+  <div class="s72-nd" id="nP" style="left:670px;top:530px;width:270px;height:120px"><span class="s72-ic" data-i="bell"></span>Push<small>NOTIFICATIONS</small></div>
+  <div class="s72-badge" id="nOq" style="left:566px;top:510px">+1</div>
+  <div class="s72-cache" id="nCache" style="left:345px;top:476px;width:250px">WRITE-BACK CACHE</div>
+  <div class="s72-nd row sm" id="nMd" style="left:0;top:682px;width:290px;height:64px"><span class="s72-ic" data-i="image"></span>Media (mms)</div>
+  <div class="s72-nd row sm" id="nOb" style="left:330px;top:682px;width:230px;height:64px"><span class="s72-ic" data-i="box"></span>Object store</div>
+  <div class="s72-nd row sm" id="nAc" style="left:600px;top:682px;width:160px;height:64px"><span class="s72-ic" data-i="user"></span>Account</div>
+  <div class="s72-nd row sm" id="nPr" style="left:780px;top:682px;width:160px;height:64px"><span class="s72-ic" data-i="idcard"></span>Profile</div>
+  <div id="bDots"></div>
+  <div class="s72-stamp" id="bDie" style="left:250px;top:880px">Chat 1 dies</div>
+  <div class="tag s72-green s72-bg s72-sm s72-a" id="bDrop" style="left:20px;top:476px">same id → copy dropped</div>
+
+  <!-- panel: design -->
+  <div class="s72-pan" id="pD1">
+    <div class="s72-row" id="pD1a" style="top:0"><span class="s72-n">1</span><span><b>A persistent connection</b><i>websocket or long-lived tcp · ↩ S3E08</i></span></div>
+    <div class="s72-row" id="pD1b" style="top:116px"><span class="s72-n">2</span><span><b>A session map</b><i>which chat server holds which user</i></span></div>
+  </div>
+  <div class="s72-pan" id="pD2">
+    <div class="s72-row" id="pD2a" style="top:0"><span class="s72-n" style="color:var(--green)">✓</span><span><b>Online → forward it</b><i>to the chat server the map names</i></span></div>
+    <div class="s72-row" id="pD2b" style="top:116px"><span class="s72-n" style="color:var(--amber)">◷</span><span><b>Offline → store + push</b><i>offline storage, then a notification</i></span></div>
+  </div>
+  <div class="s72-pan" id="pD3">
+    <div class="s72-row" id="pD3a" style="top:0"><span class="s72-n">3</span><span><b>Group service</b><i>fans a message out to members</i></span></div>
+    <div class="s72-row" id="pD3b" style="top:108px"><span class="s72-n">4</span><span><b>Media servers + object store</b><i>the message carries a reference</i></span></div>
+    <div class="s72-row" id="pD3c" style="top:216px"><span class="s72-n">5</span><span><b>A message ID per conversation</b><i>order + de-duplication</i></span></div>
+    <div class="s72-a mono" id="pD3d" style="left:0;top:334px;font-size:19px;letter-spacing:.05em;color:var(--green);opacity:0">✓ THE TALK'S SYSTEM OVERVIEW SLIDE SHOWS THE SAME FAMILIES</div>
+  </div>
+  <!-- panel: scale -->
+  <div class="s72-pan" id="pS1">
+    <div class="s72-card" style="left:0;right:0;top:0;height:380px">
+      <div class="tag s72-solid s72-sm s72-a" style="left:30px;top:22px">our arithmetic</div>
+      <div class="s72-a s72-mk" style="right:30px;top:30px;font-size:19px">traffic ×10</div>
+      <div class="s72-ln" id="pS1a" style="top:86px"><span class="mono">147M × 10 = </span><span class="q">1.47B connections</span></div>
+      <div class="s72-ln" id="pS1b" style="top:150px"><span class="mono">÷ about 1M per server</span></div>
+      <div class="s72-ln" id="pS1c" style="top:216px;font-size:52px;font-weight:850;color:var(--ink)">≈ 1,500 chat servers</div>
+      <div class="s72-a mono" id="pS1d" style="left:30px;top:316px;font-size:19px;letter-spacing:.06em;color:var(--dim);opacity:0">THE TALK: ~150 CHAT SERVERS AT ~1M PHONES EACH</div>
+    </div>
+  </div>
+  <div class="s72-pan" id="pS2">
+    <div class="s72-card" id="pS2c" style="left:0;right:0;top:0;height:380px">
+      <div class="tag s72-dim s72-sm s72-a" style="left:30px;top:22px">as the talk puts it</div>
+      <div class="s72-ln" id="pS2a" style="top:84px;color:var(--red)">“I/O bottleneck writing to mailboxes”</div>
+      <div class="s72-ln" id="pS2b" style="top:148px">Most messages <span class="q">“picked up very quickly”</span></div>
+      <div class="s72-ln" id="pS2e" style="top:212px;color:var(--green)">Write-back cache · variable sync delay</div>
+      <div class="s72-ln" id="pS2f" style="top:276px">It <span class="q" style="color:var(--green)">“can absorb overloads”</span></div>
+    </div>
+  </div>
+  <!-- panel: failures -->
+  <div class="s72-pan" id="pF">
+    <div class="s72-row" id="pFa" style="top:0;height:84px"><span class="s72-n">1</span><span><b style="font-size:30px">Users reconnect to another server</b></span></div>
+    <div class="s72-row" id="pFb" style="top:94px;height:84px"><span class="s72-n">2</span><span><b style="font-size:30px">The session map updates</b></span></div>
+    <div class="s72-row" id="pFc" style="top:188px;height:84px"><span class="s72-n">3</span><span><b style="font-size:30px">Undelivered: still in offline storage</b></span></div>
+    <div class="s72-row" id="pFd" style="top:282px;height:84px"><span class="s72-n">4</span><span><b style="font-size:30px">Resend, same ID: no double</b><i>↩ S5E04 · idempotency</i></span><span class="s72-chk" data-i="check"></span></div>
+  </div>
+  <!-- panel: trade-off -->
+  <div class="s72-pan" id="pT">
+    <div class="kicker amber s72-a" style="left:0;top:0">Say it out loud · the trade-off</div>
+    <div class="s72-row" id="pTa" style="top:46px;height:90px"><span class="s72-n" style="color:var(--amber)">!</span><span><b>Millions of connections</b><i>per server: the servers are stateful</i></span></div>
+    <div class="s72-row" id="pTb" style="top:146px;height:90px"><span class="s72-n" style="color:var(--red)">↯</span><span><b>Failures → reconnection storms</b><i>everyone comes back at once</i></span></div>
+    <div class="s72-a" id="pTc" style="left:0;right:0;top:250px;height:136px;border-radius:20px;border:2px dashed rgba(255,176,32,.55);padding:14px 22px;opacity:0">
+      <div class="mono" style="font-size:18px;letter-spacing:.1em;color:var(--amber)">THE TALK'S OWN · THE 2/22 OUTAGE</div>
+      <div style="font-size:25px;font-weight:650;color:#c6cfdc;margin-top:8px;line-height:1.3;white-space:nowrap">“Back-end router glitch” → “mass node disconnect/reconnect”<br>→ “full stop &amp; restart (first time in years)”</div>
+    </div>
+  </div>
+  <!-- panel: in your interview -->
+  <div class="s72-pan" id="pI">
+    <div class="kicker s72-a" style="left:0;top:0">In your interview</div>
+    <div class="s72-row" id="pIa" style="top:50px"><span><b>Connections size the chat tier</b><i>147M open at once, not messages</i></span><span class="s72-chk" data-i="check"></span></div>
+    <div class="s72-row" id="pIb" style="top:160px"><span><b>A session map routes</b><i>which server holds which user</i></span><span class="s72-chk" data-i="check"></span></div>
+    <div class="s72-row" id="pIc" style="top:270px"><span><b>Offline storage + push</b><i>catch absent users · deliver later</i></span><span class="s72-chk" data-i="check"></span></div>
+  </div>
+  <!-- panel: your turn -->
+  <div class="s72-pan" id="pY">
+    <div class="kicker amber s72-a" style="left:0;top:0">Your turn</div>
+    <div class="tag s72-solid s72-sm s72-a" style="right:0;top:-6px">practice question</div>
+    <div class="h2 s72-a" id="pYq" style="left:0;right:0;top:48px;font-size:44px">One message. A group of a few hundred, most of them <span class="c-amber">offline</span>.</div>
+    <div class="h2 s72-a" id="pYq2" style="left:0;right:0;top:164px;font-size:44px;color:var(--amber)">What gets stored, and where?</div>
+    <div class="tag s72-solid s72-a" id="pYc" style="left:0;top:238px">tell me in the comments</div>
+    <div class="s72-a" id="pYn" style="left:0;right:0;top:300px"><div class="kicker" style="font-size:21px;color:#8f9bb0">Next episode · S7E03</div><div style="font-size:36px;font-weight:750;margin-top:6px">Design video streaming: the delivery side</div></div>
+  </div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  phone: SV('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
+  server: SV('<rect x="3.5" y="4" width="17" height="6.5" rx="1.5"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.5"/><path d="M7 7.2h.01M7 16.7h.01M11 7.2h6M11 16.7h6"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/><path d="M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/>'),
+  bell: SV('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>', 'stroke-width="2.2"'),
+  group: SV('<circle cx="9" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c2.6-.3 4.9 1.2 5.6 4.2"/>'),
+  users: SV('<circle cx="6" cy="9" r="2.2"/><circle cx="12" cy="7.5" r="2.6"/><circle cx="18" cy="9" r="2.2"/><path d="M2.5 17c.5-2.3 1.9-3.6 3.5-3.6M21.5 17c-.5-2.3-1.9-3.6-3.5-3.6M7.5 18.5c.7-3 2.4-4.6 4.5-4.6s3.8 1.6 4.5 4.6"/>'),
+  image: SV('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17.5l5-4.5 4 3.5 3-2.5 4.5 3.5"/>'),
+  box: SV('<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>'),
+  user: SV('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.8 3.9-6 7.5-6s6.6 2.2 7.5 6"/>'),
+  idcard: SV('<rect x="3" y="5.5" width="18" height="13" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.5-1.6 1.7-2.4 3.2-2.4s2.7.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/>'),
+  mail: SV('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>'),
+  check2: SV('<path d="M2.5 12.5l4 4 8-9M10.5 16.5l1 0 8-9"/>'),
+  order: SV('<path d="M4 6h9M4 12h9M4 18h9M17.5 5v14M15 16.5l2.5 2.5 2.5-2.5"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function polyAt(pts, p) {
+  const seg = []; let L = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+  let s = R.clamp(p) * L;
+  for (let i = 0; i < seg.length; i++) {
+    if (s <= seg[i] || i === seg.length - 1) { const q = seg[i] ? R.clamp(s / seg[i]) : 0; return [R.lerp(pts[i][0], pts[i + 1][0], q), R.lerp(pts[i][1], pts[i + 1][1], q)]; }
+    s -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+/** a dot along a polyline (array) or an SVG path (element) from a to b; hidden outside */
+function run(el, t, a, b, pts, ease = EIO, hold = 0.15) {
+  if (t < a || t > b + hold) { el.style.opacity = 0; return false; }
+  const p = R.ramp(t, a, b, ease);
+  if (Array.isArray(pts)) { const [x, y] = polyAt(pts, p); place(el, x, y); }
+  else { const q = R.along(pts, p); place(el, q.x, q.y); }
+  el.style.opacity = t > b ? 1 - R.ramp(t, b, b + hold) : 1;
+  return true;
+}
+/** several legs one after another: legs = [[pts, dur], ...]; the dot is hidden between legs */
+function trip(el, t, t0, legs, gap = 0.08) {
+  let s = t0;
+  for (const [pts, dur, ease] of legs) {
+    if (t >= s && t <= s + dur) return run(el, t, s, s + dur, pts, ease || EIO, 0);
+    s += dur + gap;
+  }
+  el.style.opacity = 0; return false;
+}
+const tripEnd = (t0, legs, gap = 0.08) => t0 + legs.reduce((a, l) => a + l[1] + gap, 0) - gap;
+const flick = (t, a, hz = 3) => t > a && Math.floor((t - a) * hz) % 2 === 0;
+
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+// =============== the interview clock ===============
+R.scene("#sClock", { from: W("plan", "phase", -0.15), fadeIn: 0.3, update(t) {
+  const ph = [[T("clar"), T("est1")], [T("est1"), T("dsgn")], [T("dsgn"), T("scale")], [T("scale"), T("fail")], [T("fail"), T("trade")]];
+  const p0 = W("plan", "phase", -0.15);
+  for (let i = 0; i < 5; i++) {
+    const s = $("#k" + i);
+    pop(s, t, p0 + i * 0.11, 0.3);
+    const [a, b] = ph[i];
+    const on = t >= a && t < b, done = t >= b;
+    s.classList.toggle("on", on);
+    s.classList.toggle("done", done);
+    s.querySelector("i").style.width = (100 * R.ramp(t, a, b, LIN)) + "%";
+    s.querySelector("b").textContent = (done ? "✓ " : "") + ["CLARIFY", "ESTIMATE", "DESIGN", "SCALE", "FAILURES"][i];
+  }
+  const ck = W("plan", "clock", -0.1);
+  pop($("#kClk"), t, ck, 0.3);
+  const hand = $("#kHand");
+  hand.setAttribute("transform", `rotate(${Math.max(0, t - ck) * 150} 26 26)`);
+} });
+
+// =============== the question, and the plan ===============
+const qText = "Design a messaging app like WhatsApp.";
+R.scene("#sHook", { from: 0, to: T("clar", "start", 0.05), fadeIn: 0.2, update(t) {
+  const pk = W("plan", "phase", -0.15);
+  vis($("#hK"), t, 0.05, pk + 0.1, 0.3, 0.25, 10);
+  vis($("#hK2"), t, 0.2, pk + 0.1, 0.3, 0.25, 10);
+  vis($("#hQ"), t, 0.1, T("clar", "start", 0.05), 0.3, 0.2, 20);
+  const typ = $("#hQt");
+  const p = R.ramp(t, W("hook", "design", -0.05), T("hook", "end", -0.1), LIN);
+  R.type(typ, qText, p);
+  if (p === 0) typ.textContent = Math.floor(t * 3) % 2 ? "▍" : "";
+  // the plan card
+  vis($("#hPlan"), t, W("plan", "full", -0.2), 1e9, 0.35, 0.2, 30);
+  vis($("#hP2"), t, W("plan", "phase", -0.1), 1e9, 0.3, 0.2, 14);
+  vis($("#hP3"), t, W("plan", "clock", -0.45), 1e9, 0.3, 0.2, 14);
+} });
+
+// =============== the chat screen ===============
+const MSG = [
+  { s: "l", tx: "Landed?", at: () => 0.5 },
+  { s: "r", tx: "Just now", at: () => W("hook", "design", 0.2) },
+  { s: "l", tx: "Dinner tonight?", at: () => W("hook", "like", 0) },
+  { s: "r", tx: "On my way", at: () => T("plan", "start", 0.2), rc: true },
+  { s: "l", tx: "Bring the photos", at: () => W("plan", "clock", 0) },
+  { s: "r", img: true, at: () => W("clar", "media", -0.1) },
+];
+$("#phMsgs").innerHTML = MSG.map((m, i) => `<div class="s72-m ${m.s}${m.img ? " img" : ""}" id="pm${i}">${m.img ? '<span class="s72-ic" data-i="image"></span>' : m.tx}</div><div class="s72-ord" id="po${i}">${i + 1}</div>`).join("") +
+  '<div class="s72-rc" id="prc"></div>';
+document.querySelectorAll("#phMsgs [data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+$("#phAv").dataset.k = "";
+R.scene("#sPhone", { from: 0.05, to: T("est1", "start", -0.05), fadeIn: 0.4, update(t) {
+  vis($("#ph"), t, 0.05, 1e9, 0.5, 0.2, 50, `translateY(${-212 * R.ramp(t, T("clar", "start", -0.15), T("clar", "start", 0.35), EIO)}px)`);
+  // stack messages from the top; scroll up when the list is full
+  const H = MSG.map((m) => (m.img ? 144 : 58) + (m.rc ? 26 : 0));
+  const pres = MSG.map((m) => R.ramp(t, m.at(), m.at() + 0.3, EO));
+  const total = H.reduce((a, h, i) => a + (h + 14) * pres[i], 0);
+  const off = Math.max(0, total - 476);
+  let y = 10 - off;
+  MSG.forEach((m, i) => {
+    const el = $("#pm" + i);
+    el.style.top = y + "px";
+    el.style.opacity = pres[i];
+    el.style.transform = `translateY(${(1 - pres[i]) * 20}px) scale(${0.9 + 0.1 * pres[i]})`;
+    const o = $("#po" + i);
+    place(o, m.s === "l" ? 10 : 330, y + 15);
+    pop(o, t, W("clar", "order", -0.05) + i * 0.09, 0.25);
+    if (m.rc) { $("#prc").style.top = (y + 64) + "px"; }
+    y += (H[i] + 14) * pres[i];
+  });
+  // receipts under "On my way": sent, then delivered, read
+  const rc = $("#prc"), r0 = MSG[3].at(), rr = W("clar", "receipts", -0.05);
+  rc.style.opacity = R.ramp(t, r0 + 0.3, r0 + 0.5);
+  rc.textContent = t < rr ? "✓ sent" : t < rr + 0.35 ? "✓ sent" : t < rr + 0.7 ? "✓ delivered" : "✓ read";
+  rc.style.color = t >= rr ? "var(--cyan)" : "";
+  // the input bar types the next message in the plan line
+  const inP = R.ramp(t, T("plan", "start", -0.3), W("plan", "clock", -0.1), LIN);
+  R.type($("#phIn"), inP < 1 ? "Bring the…" : "", inP < 1 ? inP : 0, false);
+  // clarify: a group, an offline banner
+  const g = W("clar", "groups", -0.1);
+  $("#phName").textContent = t < g ? "Sam" : "Trip group";
+  $("#phSub").textContent = t < g ? "online" : "group chat";
+  const av = $("#phAv");
+  if (t >= g && av.dataset.k !== "g") { av.innerHTML = '<span class="s72-ic">' + ICON.group + "</span>"; av.dataset.k = "g"; }
+  if (t < g && av.dataset.k !== "s") { av.textContent = "S"; av.dataset.k = "s"; }
+  av.style.transform = `scale(${1 + 0.25 * Math.sin(Math.PI * R.ramp(t, g, g + 0.4, LIN))})`;
+  const of = W("clar", "offline", -0.1);
+  vis($("#phBan"), t, of, W("clar", "receipts", -0.1), 0.25, 0.2, -10);
+} });
+
+// =============== clarify ===============
+R.scene("#sClar", { from: T("clar", "start", -0.05), to: T("est1", "start", -0.05), update(t) {
+  const ws = [W("clar", "onetoone", -0.15), W("clar", "offline", -0.15), W("clar", "receipts", -0.15), W("clar", "media", -0.15), W("clar", "order", -0.15), T("clar", "end", 0.05)];
+  ws.forEach((w, i) => {
+    const el = $("#q" + i);
+    vis(el, t, w, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, w, w + 0.35, EO)) * 60}px)`);
+    el.classList.toggle("on", t >= w && t < (ws[i + 1] || 1e9));
+  });
+} });
+
+// =============== estimate ===============
+const FIELD = [];
+{ let h = ""; for (let r = 0; r < 5; r++) for (let c = 0; c < 15; c++) { const k = r * 15 + c; h += `<div class="s72-pdot" id="fd${k}" style="left:${c * 30 + 7}px;top:${r * 40 + 20}px"></div>`; FIELD.push(k); }
+  $("#eField").innerHTML = h; }
+R.scene("#sEst", { from: T("est1", "start", -0.05), to: T("dsgn", "start", -0.1), update(t) {
+  const n19 = W("est1", "nineteen", -0.05), n40 = W("est1", "forty", -0.05);
+  vis($("#eIn"), t, T("est1", "start", 0.05), 1e9, 0.3, 0.2, 20);
+  vis($("#eOut"), t, T("est1", "start", 0.2), 1e9, 0.3, 0.2, 20);
+  const y14 = W("est1", "2014", -0.05);
+  pop($("#eTag"), t, y14, 0.3);
+  $("#eTag").style.background = t > y14 && t < y14 + 0.8 ? "rgba(63,210,255,.18)" : "";
+  $("#eTag").style.color = t > y14 && t < n19 ? "var(--cyan)" : "";
+  // each number appears at its final value on its spoken word (no counting)
+  $("#eInN").textContent = t < n19 ? "—" : "19B";
+  $("#eOutN").textContent = t < n40 ? "—" : "40B";
+  [["#eInN", n19], ["#eOutN", n40]].forEach(([s, w]) => { const q = R.ramp(t, w, w + 0.3, R.ease.back); $(s).style.transform = t < w ? "" : `scale(${0.7 + 0.3 * q})`; $(s).style.transformOrigin = "left bottom"; });
+  $("#eInN").style.color = t < n19 ? "#2a3a55" : ""; $("#eOutN").style.color = t < n40 ? "#2a3a55" : "";
+  $("#eOut").classList.toggle("hot", t > n40 && t < T("est2"));
+  $("#eIn").classList.toggle("hot", t > n19 && t < n40);
+  // the sums: results shown as they are said
+  const s0 = T("est2", "start", -0.1), r1 = W("est2", "two", -0.05), s2 = W("est2", "four", -0.5), r2 = W("est2", "four", -0.05);
+  vis($("#eSum"), t, s0, 1e9, 0.3, 0.2, 20);
+  vis($("#eS1"), t, s0 + 0.1, 1e9, 0.3, 0.2, 10);
+  pop($("#eS1r"), t, r1, 0.3);
+  vis($("#eS2"), t, Math.min(s2, r1 + 0.6), 1e9, 0.3, 0.2, 10);
+  pop($("#eS2r"), t, r2, 0.3);
+  vis($("#ePeak"), t, T("est2", "end", -0.3), 1e9, 0.3, 0.2, 10);
+  vis($("#eWhy"), t, T("est2", "end", 0.05), 1e9, 0.3, 0.2, 10);
+  // connections: the number that sizes the chat tier
+  const c0 = T("conn", "start", -0.05), sz = W("conn", "size", -0.05), hn = W("conn", "hundred", -0.1);
+  vis($("#eConn"), t, c0, 1e9, 0.35, 0.2, 30);
+  $("#eConn").classList.toggle("hot", t > c0);
+  $("#eCN").textContent = "147M";
+  pop($("#eCN"), t, hn, 0.3);
+  $("#eCN").style.transformOrigin = "left bottom";
+  vis($("#eTier"), t, sz, 1e9, 0.3, 0.2, 10);
+  const dim = 1 - 0.55 * R.ramp(t, c0, c0 + 0.4);
+  ["#eIn", "#eOut", "#eSum", "#eWhy"].forEach((s) => ($(s).style.opacity = parseFloat($(s).style.opacity) * dim));
+  // the field of phones: each lights as it connects, then stays open (pulsing)
+  FIELD.forEach((k) => {
+    const d = $("#fd" + k), on = c0 + 0.2 + R.rand(k + 3) * 2.2;
+    const lit = t > on;
+    d.style.background = lit ? "var(--cyan)" : "#233149";
+    d.style.boxShadow = lit ? `0 0 ${6 + 6 * Math.sin(t * 4 + k)}px rgba(63,210,255,.8)` : "none";
+  });
+} });
+
+// =============== the whiteboard ===============
+const P = {
+  A: [[105, 270], [105, 340]], Ab: [[105, 340], [105, 270]],
+  B: [[775, 340], [775, 270]], Bd: [[775, 270], [775, 340]],
+  M1: [[270, 400], [335, 400], [270, 400]],
+  O: [[200, 460], [200, 495], [420, 495], [420, 530]],
+  OP: [[605, 590], [670, 590]], PB: [[910, 530], [910, 270]],
+  G: [[105, 460], [105, 530]],
+};
+// dots: request dots, traffic streams, a storm, a fan-out
+$("#bDots").innerHTML = ["d1", "d2", "d3", "d4", "d5"].map((k) => `<div class="s72-dot" id="${k}"></div>`).join("") +
+  `<div class="s72-dot amber" id="dBell"></div><div class="s72-dot sm" id="dPing"></div>` +
+  [0, 1, 2].map((k) => `<div class="s72-dot sm" id="dF${k}"></div>`).join("") +
+  [0, 1, 2, 3, 4, 5].map((k) => `<div class="s72-dot sm" id="dS${k}"></div>`).join("") +
+  [...Array(8).keys()].map((k) => `<div class="s72-dot sm amber" id="dQ${k}"></div>`).join("") +
+  [...Array(22).keys()].map((k) => `<div class="s72-dot sm amber" id="dX${k}"></div>`).join("") +
+  [...Array(8).keys()].map((k) => `<div class="s72-dot sm amber" id="dY${k}"></div>`).join("") +
+  `<div class="s72-chip" id="dChip" style="font-size:17px;padding:3px 8px">#42</div>`;
+
+R.scene("#sBoard", { from: T("dsgn", "start", -0.12), update(t) {
+  const D = T("dsgn"), S1 = T("send"), S2 = T("rest"), SC = T("scale"), BT = T("bott"), F = T("fail"), TR = T("trade"), IV = T("intv"), YT = T("turn");
+  vis($("#bK"), t, D - 0.12, 1e9, 0.3, 0.2, 10);
+  vis($("#bOurs"), t, D, 1e9, 0.3, 0.2, 10);
+  // ---- design: phones, chat servers, the persistent connection, the session map
+  pop($("#nA"), t, D - 0.06); pop($("#nB"), t, D + 0.06);
+  const ch = W("dsgn", "chat", -0.25), per = W("dsgn", "persistent", -0.1), ses = W("dsgn", "session", -0.15);
+  pop($("#nC1"), t, ch); pop($("#nC2"), t, ch + 0.12);
+  const lA = $("#lA"), lB = $("#lB");
+  lA.style.opacity = R.ramp(t, per, per + 0.3); lB.style.opacity = R.ramp(t, per + 0.15, per + 0.45);
+  pop($("#nM"), t, ses);
+  ["#lM1", "#lM2"].forEach((s, i) => ($(s).style.opacity = R.ramp(t, ses + 0.2 + i * 0.1, ses + 0.5 + i * 0.1)));
+  $("#lF").style.opacity = R.ramp(t, S1, S1 + 0.4);
+  // ---- send: online, then offline
+  const on0 = W("send", "recipient", -0.1), onl = W("send", "online", -0.05), fw = W("send", "forward", -0.1);
+  const off = W("send", "offline", -0.1), sto = W("send", "store", -0.1), pu = W("send", "push", -0.1);
+  const bOff = t >= off && t < SC;                       // B is offline from "Offline?" until the scale phase
+  vis($("#nBon"), t, S1 - 0.1, 1e9, 0.25, 0.2, 6); if (bOff) $("#nBon").style.opacity = 0;
+  $("#nBoff").style.opacity = bOff ? R.ramp(t, off, off + 0.25) : 0;
+  $("#nB").classList.toggle("off", bOff);
+  const pB = $("#lB");
+  pB.style.stroke = bOff ? "#3a4558" : "";
+  // the persistent connections: cyan, flowing; red when chat 1 dies
+  const fd = W("fail", "dies", -0.1), rcn = W("fail", "reconnect", -0.1);
+  const aDown = t >= fd && t < rcn + 0.4;
+  lA.style.stroke = aDown ? "#ff4d5e" : t > per ? "#3fd2ff" : "";
+  lA.style.strokeDasharray = aDown ? "6 12" : "12 8";
+  lA.style.strokeDashoffset = -t * 40;
+  if (!bOff) { pB.style.stroke = t > per ? "#3fd2ff" : ""; pB.style.strokeDasharray = "12 8"; pB.style.strokeDashoffset = t * 40; }
+  else pB.style.strokeDasharray = "4 14";
+  // online: A -> chat 1, ask the map, forward over the arc, chat 2 -> B
+  const lF = $("#lF");
+  run($("#d1"), t, on0, on0 + 0.35, P.A);
+  run($("#dPing"), t, onl, onl + 0.5, P.M1, LIN, 0.05);
+  run($("#d2"), t, fw, fw + 0.6, lF, EIO, 0);
+  run($("#d3"), t, fw + 0.62, fw + 0.95, P.B, EIO, 0.1);
+  pop($("#nBok"), t, fw + 0.95, 0.25); if (t > off) $("#nBok").style.opacity = 0;
+  $("#mB").className = "s72-mr" + (t >= onl && t < off ? " on" : (bOff ? " off" : ""));
+  $("#mB").textContent = bOff ? "B → offline" : "B → chat 2";
+  // offline: A -> chat 1, ask the map (B is offline), store, push
+  run($("#d4"), t, off, off + 0.35, P.A);
+  run($("#d5"), t, sto - 0.05, sto + 0.6, P.O);
+  pop($("#nOq"), t, sto + 0.6, 0.25); if (t > S2 + 0.5) $("#nOq").style.opacity = R.clamp(1 - R.ramp(t, S2 + 0.5, S2 + 0.8));
+  trip($("#dBell"), t, pu, [[P.OP, 0.3], [P.PB, 0.55]], 0.02);
+  pop($("#nBbell"), t, pu + 0.9, 0.25); if (t > SC - 0.2) $("#nBbell").style.opacity = 1 - R.ramp(t, SC - 0.2, SC);
+  $("#lOP").style.opacity = R.ramp(t, sto, sto + 0.3); $("#lO").style.opacity = R.ramp(t, sto - 0.2, sto + 0.1);
+  $("#lP").style.opacity = R.ramp(t, pu - 0.1, pu + 0.2);
+  pop($("#nO"), t, W("send", "store", -0.3)); pop($("#nP"), t, pu - 0.25);
+  $("#nO").classList.toggle("hot", t > sto + 0.5 && t < S2);
+  $("#nP").classList.toggle("hot", t > pu && t < S2);
+  $("#lP").style.strokeDashoffset = -t * 30;
+  // ---- the rest: groups, media, a message ID, account + profile
+  const gr = W("rest", "groups", -0.15), md = W("rest", "media", -0.15), mid = W("rest", "message", -0.1);
+  pop($("#nG"), t, gr); $("#lG").style.opacity = R.ramp(t, gr, gr + 0.3); $("#lGO").style.opacity = R.ramp(t, gr + 0.2, gr + 0.5);
+  [0, 1, 2].forEach((k) => run($("#dF" + k), t, gr + 0.35 + k * 0.08, gr + 0.85 + k * 0.08, [[270, 560 + k * 30], [335, 560 + k * 30]], EO, 0.1));
+  $("#nG").classList.toggle("hot", t > gr && t < mid);
+  pop($("#nMd"), t, md); pop($("#nOb"), t, md + 0.15); $("#lMd").style.opacity = R.ramp(t, md + 0.1, md + 0.3);
+  pop($("#nAc"), t, T("rest", "end", -0.4)); pop($("#nPr"), t, T("rest", "end", -0.28));
+  // the message chip: id for order + de-dup (later: resent with the same id)
+  pop($("#bMsg"), t, mid);
+  vis($("#bMsgT"), t, mid + 0.2, 1e9, 0.3, 0.2, 6);
+  const rs = W("fail", "resend", -0.1), sm = W("fail", "same", -0.1), dbl = W("fail", "doubles", -0.15);
+  $("#bMsg").textContent = t > rs && t < TR ? "resent · conv 7 · #42" : "msg · conv 7 · #42";
+  $("#bMsgT").textContent = t > sm && t < TR ? "SAME ID" : "ORDER + DE-DUPLICATION";
+  $("#bMsgT").style.color = t > sm && t < TR ? "var(--amber)" : "";
+  // ---- scale: x10 traffic, stacks of chat servers, ~1,500
+  const ten = W("scale", "ten", -0.1), mil = W("scale", "million", -0.15), fif = W("scale", "fifteen", -0.1);
+  pop($("#nAx"), t, ten); pop($("#nBx"), t, ten + 0.1);
+  if (t > BT) { $("#nAx").style.opacity = $("#nBx").style.opacity = 1 - R.ramp(t, BT, BT + 0.3); }
+  ["#c1s1", "#c2s1"].forEach((s) => vis($(s), t, mil, 1e9, 0.3, 0.2, -10));
+  ["#c1s2", "#c2s2"].forEach((s) => vis($(s), t, mil + 0.15, 1e9, 0.3, 0.2, -10));
+  pop($("#nCn"), t, fif); if (t > F - 0.1) $("#nCn").style.opacity = 1 - R.ramp(t, F - 0.1, F + 0.2);
+  // traffic streams on the persistent connections (faster after x10)
+  const rate = t > ten ? 1.6 : 0.8;
+  [0, 1, 2, 3, 4, 5].forEach((k) => {
+    const el = $("#dS" + k);
+    if (t < SC || t > BT || (k % 2 === 1 && bOff)) { el.style.opacity = 0; return; }
+    const ph = ((t - SC) * rate + k / 6) % 1;
+    const pts = k % 2 ? P.Bd : P.A;
+    const [x, y] = polyAt(pts, ph); place(el, x, y);
+    el.style.opacity = Math.sin(Math.PI * ph) * R.ramp(t, SC, SC + 0.3);
+  });
+  $("#nC1").classList.toggle("hot", t > mil && t < BT);
+  $("#nC2").classList.toggle("hot", t > mil && t < BT);
+  // ---- the bottleneck: offline storage, a queue, then a write-back cache
+  const bn = W("bott", "bottleneck", -0.1), wr = W("bott", "writing", -0.1), mo = W("bott", "most", -0.1), wb = W("bott", "writeback", -0.1), ab = W("bott", "absorb", -0.1);
+  const red = t > bn && t < wb + 0.3;
+  $("#nO").classList.toggle("bad", red);
+  $("#nO").classList.toggle("good", t >= wb + 0.3 && t < F);
+  $("#nOs").textContent = red ? "I/O BOTTLENECK" : "MAILBOXES";
+  $("#nOs").style.color = red ? "var(--red)" : "";
+  $("#nO").style.transform += red ? ` translateX(${Math.sin(t * 40) * 3 * R.ramp(t, wr, wr + 0.3)}px)` : "";
+  // the queue piles up along the link into storage, then drains into the cache
+  for (let k = 0; k < 8; k++) {
+    const el = $("#dQ" + k);
+    const arrive = wr + k * 0.28, drain = wb + 0.35 + k * 0.12;
+    if (t < arrive || t > drain + 0.3 || t > F) { el.style.opacity = 0; continue; }
+    const slot = 1 - k * 0.075;                               // queued back from the storage
+    const p = t < drain ? R.lerp(0, slot, R.ramp(t, arrive, arrive + 0.35, EO)) : R.lerp(slot, 1, R.ramp(t, drain, drain + 0.3, EIO));
+    const [x, y] = polyAt(P.O, p); place(el, x, y);
+    el.style.opacity = t > drain + 0.15 ? 1 - R.ramp(t, drain + 0.15, drain + 0.3) : 1;
+    el.className = "s72-dot sm " + (t < wb ? "red" : "green");
+  }
+  vis($("#nCache"), t, wb, F, 0.3, 0.3, -12);
+  // most messages are picked up quickly: from the cache straight to push / the phone
+  trip($("#dBell"), t, Math.max(mo + 0.2, -1), [[P.OP, 0.3], [P.PB, 0.5]], 0.02) || trip($("#dBell"), t, ab, [[P.OP, 0.3], [P.PB, 0.5]], 0.02) || trip($("#dBell"), t, pu, [[P.OP, 0.3], [P.PB, 0.55]], 0.02);
+  // ---- failures: chat 1 dies, users reconnect to chat 3, resend with the same id
+  const c1 = $("#nC1");
+  c1.classList.toggle("bad", t >= fd && t < rcn + 0.4);
+  if (t >= fd) {
+    const gone = R.ramp(t, rcn, rcn + 0.5, EIO);
+    c1.style.opacity = parseFloat(c1.style.opacity) * (1 - gone);
+    c1.style.transform += ` translate(${-30 * gone}px, ${50 * gone}px) rotate(${-6 * gone}deg)` + (t < rcn ? ` translateX(${Math.sin(t * 38) * 5}px)` : "");
+  }
+  pop($("#nC1x"), t, fd, 0.25); if (t > rcn) $("#nC1x").style.opacity = 1 - R.ramp(t, rcn, rcn + 0.3);
+  const c3 = $("#nC3");
+  if (t < rcn) c3.style.opacity = 0; else pop(c3, t, rcn + 0.15, 0.35);
+  c3.classList.toggle("good", t > rcn + 0.2 && t < TR);
+  $("#mA").textContent = t > rcn + 0.4 ? "A → chat 3" : "A → chat 1";
+  $("#mA").className = "s72-mr" + (t > rcn + 0.4 && t < TR ? " chg" : (t >= on0 && t < fw ? " on" : ""));
+  $("#nM").classList.toggle("good", t > rcn + 0.4 && t < sm);
+  $("#nO").classList.toggle("hot", (t > W("fail", "elsewhere", 0.2) && t < dbl));
+  // the resend, with its id chip riding along
+  run($("#d1"), t, rs, rs + 0.5, P.A) || run($("#d1"), t, on0, on0 + 0.35, P.A);
+  const chip = $("#dChip");
+  if (t > rs && t < sm + 0.9) { const p = R.ramp(t, rs, rs + 0.5); const [x, y] = polyAt(P.A, p); place(chip, x + 18, y - 16); chip.style.opacity = 1; }
+  else chip.style.opacity = 0;
+  vis($("#bDrop"), t, dbl, TR, 0.3, 0.25, 10);
+  stamp($("#bDie"), t, fd + 0.1, -5); if (t > rcn - 0.1) $("#bDie").style.opacity = R.clamp(1 - R.ramp(t, rcn - 0.1, rcn + 0.15)) * parseFloat($("#bDie").style.opacity);
+  // ---- trade-off: a reconnection storm
+  const stf = W("trade", "stateful", -0.1), stm = W("trade", "reconnection", -0.15);
+  for (let k = 0; k < 22; k++) {
+    const el = $("#dX" + k);
+    const st = stm + R.rand(k * 7 + 1) * 1.6;
+    const sx = 20 + R.rand(k * 3 + 2) * 900, tgt = k % 2 ? [775, 340] : [135, 340];
+    if (t < st || t > st + 0.6 || t > IV) { el.style.opacity = 0; continue; }
+    const p = R.ramp(t, st, st + 0.5, R.ease.in);
+    place(el, R.lerp(sx, tgt[0], p), R.lerp(150, tgt[1], p));
+    el.style.opacity = 1 - R.ramp(t, st + 0.45, st + 0.6);
+  }
+  [c3, $("#nC2")].forEach((n, i) => {
+    n.classList.toggle("warn", t > stf && t < IV && !flick(t, stm, 4 + i));
+    n.classList.toggle("bad", t > stm && t < IV && flick(t, stm, 4 + i));
+  });
+  // ---- interview: calm flow again; the nodes each point names light up
+  const iv1 = W("intv", "connections", -0.1), iv2 = W("intv", "session", -0.1), iv3 = W("intv", "offline", -0.1);
+  if (t > IV) {
+    const cyc = 1.9, k = Math.floor((t - IV) / cyc), t0 = IV + k * cyc;
+    trip($("#d2"), t, t0, [[P.A, 0.3], [lF, 0.6], [P.B, 0.3]], 0.05);
+  }
+  c3.classList.toggle("hot", t > iv1 && t < iv2);
+  $("#nC2").classList.toggle("hot", (t > iv1 && t < iv2) || (t > mil && t < BT));
+  $("#nM").classList.toggle("hot", t > iv2 && t < iv3);
+  $("#nO").classList.toggle("hot", (t > iv3 && t < YT) || (t > sto + 0.5 && t < S2) || (t > W("fail", "elsewhere", 0.2) && t < dbl));
+  $("#nP").classList.toggle("hot", (t > iv3 + 0.3 && t < YT) || (t > pu && t < S2));
+  // ---- your turn: one message into a big group
+  const g0 = W("turn", "group", -0.1);
+  $("#nG").classList.toggle("warn", t > g0);
+  for (let k = 0; k < 8; k++) {
+    const el = $("#dY" + k);
+    const st = g0 + 0.2 + (k % 4) * 0.12 + Math.floor(k / 4) * 1.4;
+    const ang = (-40 + (k % 4) * 27) * Math.PI / 180;
+    if (t < st || t > st + 0.8) { el.style.opacity = 0; continue; }
+    const p = R.ramp(t, st, st + 0.7, EO);
+    place(el, 270 + Math.cos(ang) * 150 * p, 590 + Math.sin(ang) * 150 * p);
+    el.style.opacity = 1 - R.ramp(t, st + 0.5, st + 0.8);
+  }
+  // ---- the panels under the board
+  const pans = [["#pD1", D, S1], ["#pD2", S1, S2], ["#pD3", S2, SC], ["#pS1", SC, BT], ["#pS2", BT, F], ["#pF", F, TR], ["#pT", TR, IV], ["#pI", IV, YT], ["#pY", YT, 1e9]];
+  pans.forEach(([s, a, b]) => vis($(s), t, a - 0.05, b - 0.02, 0.3, 0.22, 24));
+  const row = (s, a, b = 1e9, cls = "on", c2 = 1e9) => { const el = $(s); vis(el, t, a, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, a, a + 0.35, EO)) * 50}px)`); el.classList.toggle(cls, t >= a && t < b); return el; };
+  row("#pD1a", per, ses); row("#pD1b", ses);
+  row("#pD2a", onl, off); row("#pD2b", off);
+  row("#pD3a", gr, md); row("#pD3b", md, mid); row("#pD3c", mid);
+  vis($("#pD3d"), t, T("rest", "end", -0.2), 1e9, 0.3, 0.2, 8);
+  vis($("#pS1a"), t, ten, 1e9, 0.3, 0.2, 10);
+  vis($("#pS1b"), t, mil, 1e9, 0.3, 0.2, 10);
+  pop($("#pS1c"), t, fif, 0.35);
+  vis($("#pS1d"), t, mil + 0.4, 1e9, 0.3, 0.2, 8);
+  vis($("#pS2a"), t, bn, 1e9, 0.3, 0.2, 10);
+  vis($("#pS2b"), t, mo, 1e9, 0.3, 0.2, 10);
+  vis($("#pS2e"), t, wb, 1e9, 0.3, 0.2, 10);
+  vis($("#pS2f"), t, ab, 1e9, 0.3, 0.2, 10);
+  $("#pS2c").className = "s72-card " + (t < wb ? "bad" : "good");
+  row("#pFa", rcn, rcn + 0.6, "on"); row("#pFb", rcn + 0.6, rs, "on"); row("#pFc", W("fail", "elsewhere", 0.2), rs, "on");
+  const fd4 = row("#pFd", rs, 1e9, "on"); fd4.classList.toggle("ok", t >= dbl); if (t >= dbl) fd4.classList.remove("on");
+  row("#pTa", stf - 0.2, stm, "on"); const tb = row("#pTb", stm, 1e9, "bad");
+  vis($("#pTc"), t, T("trade", "end", -0.4), 1e9, 0.3, 0.2, 10);
+  [["#pIa", iv1], ["#pIb", iv2], ["#pIc", iv3]].forEach(([s, a], i) => { const el = $(s); vis(el, t, i ? a - 0.15 : IV + 0.15, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, i ? a - 0.15 : IV + 0.15, (i ? a - 0.15 : IV + 0.15) + 0.35, EO)) * 50}px)`); el.classList.toggle("ok", t >= a); });
+  vis($("#pYq"), t, YT, 1e9, 0.3, 0.2, 14);
+  vis($("#pYq2"), t, W("turn", "what", -0.1), 1e9, 0.3, 0.2, 14);
+  vis($("#pYc"), t, W("turn", "tell", -0.1), 1e9, 0.3, 0.2, 10);
+  vis($("#pYn"), t, W("turn", "comments", 0.1), 1e9, 0.3, 0.2, 14);
+} });
+
+window.EPISODE = {
+  code: "S7E02",
+  asof: "7 Mar 2014",
+  source: "Rick Reed, “That's ‘Billion’ with a ‘B’: Scaling to the next level at WhatsApp”, Erlang Factory SF. Walkthrough and arithmetic: ours.",
+  moods: [["hook", "amber"], ["plan", "neutral"], [["bott", "bottleneck", -0.1], "problem"], [["bott", "writeback", -0.1], "fix"],
+          [["fail", "dies", -0.1], "problem"], [["fail", "reconnect", -0.1], "fix"], ["trade", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+window.addEventListener("load", () => window.ready.then(() => { EPISODE.poster = T("intv", "end", -0.1); }));
+</script>
+</body></html>

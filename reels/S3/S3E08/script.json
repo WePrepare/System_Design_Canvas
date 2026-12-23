@@ -1,0 +1,24 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook1", "text": "A colleague abroad types “Ready?” It's on your screen almost before they hit Enter.", "pause": 0.3},
+    {"id": "hook2", "text": "Your app never asked. So how did it know?", "pause": 0.4},
+    {"id": "ask", "text": "Your interviewer asks: how do messages show up live?", "pause": 0.3},
+    {"id": "stat", "text": "Slack delivers messages across the world in 500 milliseconds, to tens of millions of connected clients.",
+     "say": "Slack delivers messages across the world in five hundred milliseconds, to tens of millions of connected clients.", "pause": 0.4},
+    {"id": "you", "text": "You say: every few seconds, the app asks, anything new?", "pause": 0.3},
+    {"id": "break1", "text": "Sounds fine. Ask every 10 seconds? Messages arrive up to 10 seconds late.",
+     "say": "Sounds fine. Ask every ten seconds? Messages arrive up to ten seconds late.", "pause": 0.3},
+    {"id": "break2", "text": "Every second? Almost every answer is “nothing new”, times millions of clients.", "pause": 0.35},
+    {"id": "longpoll", "text": "Long-polling: the server holds the request until there's news. But after each message, the app must ask again.", "pause": 0.4},
+    {"id": "name", "text": "So keep the line open. A WebSocket stays open, and either side can send any time.", "pause": 0.4},
+    {"id": "slack", "text": "At Slack, every client keeps one WebSocket to a nearby Gateway Server, which tracks your channels.", "pause": 0.35},
+    {"id": "channel", "text": "Consistent hashing gives each channel one Channel Server. About 16 million channels per host, at peak.",
+     "say": "Consistent hashing gives each channel one Channel Server. About sixteen million channels per host, at peak.", "pause": 0.35},
+    {"id": "send", "text": "Your colleague hits Enter. The Channel Server pushes it to every subscribed Gateway, then down each open line.", "pause": 0.4},
+    {"id": "cost", "text": "The cost? All this state lives in memory. Lose a Channel Server, and a replacement is ready in under 20 seconds.",
+     "say": "The cost? All this state lives in memory. Lose a Channel Server, and a replacement is ready in under twenty seconds.", "pause": 0.4},
+    {"id": "tips", "text": "In your interview: polling or WebSockets, and why. Who holds connections, how messages find them, what happens when one dies.", "pause": 0.4},
+    {"id": "twist", "text": "Your message is stored. But “user is typing” never touches the database. Why not? Tell me in the comments."}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook", "text": "A driver taps Accept. The driver, trip, rider's screen and offer must change together.", "pause": 0.3},
+    {"id": "hook2", "text": "If one write fails, you could get a driver on two trips, or a trip with no driver.", "pause": 0.35},
+    {"id": "ask", "text": "The interviewer asks: how do you keep them in step?", "pause": 0.25},
+    {"id": "you", "text": "You say: write them one by one. If a step fails, undo the earlier ones.", "pause": 0.25},
+    {"id": "slip", "text": "Sounds right. That's a saga. Here's where it slips.", "pause": 0.4},
+    {"id": "stat", "text": "Uber's Fulfillment Platform: billions of database transactions a day, millions of concurrent users, over 10,000 cities.", "say": "Uber's Fulfillment Platform: billions of database transactions a day, millions of concurrent users, over ten thousand cities.", "pause": 0.35},
+    {"id": "old", "text": "Its old NoSQL design ran sagas, trading consistency for high availability.", "say": "Its old no S Q L design ran sagas, trading consistency for high availability.", "pause": 0.35},
+    {"id": "fail", "text": "Step one marks the driver busy. Step two fails. Step one's undo fails too.", "pause": 0.25},
+    {"id": "stuck", "text": "The driver is stuck busy, with no trip.", "pause": 0.3},
+    {"id": "quote", "text": "Uber's post: a failed saga could leave entities inconsistent, often needing manual intervention.", "pause": 0.4},
+    {"id": "name", "text": "The other way: one transaction, in a strongly consistent database. All of it commits, or none.", "pause": 0.35},
+    {"id": "sp1", "text": "Uber benchmarked four options and moved to Cloud Spanner.", "pause": 0.55},
+    {"id": "sp2", "text": "Transactions across tables, as if they ran one after another. Replicas vote on every commit.", "pause": 0.4},
+    {"id": "cost", "text": "The cost: calls from Uber's own data centres added latency, so Uber batched them into one round trip.", "pause": 0.4},
+    {"id": "intv", "text": "In your interview: one database? A transaction. Separate services? A saga: an undo per step, and a plan if one fails.", "pause": 0.4},
+    {"id": "turn", "text": "Your turn: the trip is assigned, but the rider's screen never updates. Undo, or retry? Tell me in the comments."}
+  ]
+}

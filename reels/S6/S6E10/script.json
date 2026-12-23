@@ -1,0 +1,25 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook", "text": "Your users are in India, Europe and the US. They want it fast, and it must survive losing a whole region.",
+     "say": "Your users are in India, Europe and the U S. They want it fast, and it must survive losing a whole region.", "pause": 0.3},
+    {"id": "ask", "text": "The interviewer says: design Global Notes. Shared notes, edited together, paid subscriptions, three regions.", "pause": 0.25},
+    {"id": "you", "text": "You say: one database, in the US. Sounds right.",
+     "say": "You say: one database, in the U S. Sounds right.", "pause": 0.2},
+    {"id": "slip", "text": "But then India crosses the world on every call. And lose the US, you lose everyone.",
+     "say": "But then India crosses the world on every call. And lose the U S, you lose everyone.", "pause": 0.3},
+    {"id": "name", "text": "The trick: some data can be a little stale. Some never can.", "pause": 0.25},
+    {"id": "sort", "text": "Note edits can lag by seconds. A revoked share can't. Payments, never.", "pause": 0.3},
+    {"id": "p1", "text": "First piece: geo-DNS sends each user to the nearest region, each with its own edge, services, cache and store.",
+     "say": "First piece: geo D N S sends each user to the nearest region, each with its own edge, services, cache and store.", "pause": 0.25},
+    {"id": "p2", "text": "Two, like Netflix: calls stay local, and most data copies across asynchronously. Edit conflicts get resolved.", "pause": 0.25},
+    {"id": "p3", "text": "Three: money and permissions go in one strongly consistent store, on Paxos or Raft, like Spanner.", "pause": 0.25},
+    {"id": "p4", "text": "Four: activity goes to an event log, processed as a stream.", "pause": 0.3},
+    {"id": "stress", "text": "Now Europe goes offline. DNS moves its users to the US. Recent edits may arrive late. Payments are safe.",
+     "say": "Now Europe goes offline. D N S moves its users to the U S. Recent edits may arrive late. Payments are safe.", "pause": 0.3},
+    {"id": "price", "text": "But if that store loses its majority, it stops taking changes. That's the price of consistency.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview: sort data by how stale it can be. Replicate most, keep calls local. Save consensus for what must never disagree.", "pause": 0.3},
+    {"id": "turn", "text": "Your turn: someone in India revokes sharing while a US collaborator is reading. What do you do? Tell me in the comments.",
+     "say": "Your turn: someone in India revokes sharing while a U S collaborator is reading. What do you do? Tell me in the comments."}
+  ]
+}

@@ -1,0 +1,836 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S3E01 only (episode classes carry an s3- prefix) */
+  .abs { position: absolute; }
+  .ctr { position: absolute; transform: translate(-50%, -50%); }
+  .node.sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .node.db .ico { color: var(--violet); }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .ptag { position: absolute; transform: translate(-50%, -150%); font-family: var(--mono); font-size: 24px; letter-spacing: .06em;
+    padding: 6px 14px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; }
+  .ptag.red { border-color: var(--red); color: #ff8f99; }
+  .ptag.green { border-color: var(--green); color: var(--green); }
+  .ptag.amber { border-color: var(--amber); color: var(--amber); }
+  .ptag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .pkt { opacity: 0; }
+  .pkt.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .pkt.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .pkt.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .strike { position: absolute; left: -8px; right: -8px; top: 52%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .lbl-mono { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .val { font-family: var(--mono); font-size: 34px; padding: 14px 24px; border-radius: 16px; background: #0a1322; border: 2px solid #2a3a55; white-space: nowrap; }
+
+  /* fridge */
+  .s3-fridge { position: absolute; border: 3px solid #2a3a55; border-radius: 36px; background: linear-gradient(180deg, #0e1829, #09111f); }
+  .s3-fridge.bad { border-color: var(--red); box-shadow: 0 0 40px rgba(255,77,94,.35); }
+  .s3-shelf { position: absolute; height: 4px; background: #2a3a55; border-radius: 2px; }
+  .s3-handle { position: absolute; width: 12px; border-radius: 6px; background: #2a3a55; }
+  .s3-jar { position: absolute; width: 116px; height: 150px; border-radius: 18px; background: #111c30; border: 2px solid #2c3d58; }
+  .s3-jar i { position: absolute; left: 12px; right: 12px; top: -4px; height: 24px; border-radius: 10px 10px 6px 6px; }
+  .s3-jar span { position: absolute; left: -10px; right: -10px; bottom: 18px; text-align: center; font-family: var(--mono); font-size: 19px; color: #c8d3e3; }
+  .s3-jar.sm { width: 100px; height: 120px; }
+  .s3-jar.sm span { bottom: 14px; font-size: 18px; }
+  .s3-jar.pick { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.5); }
+  .s3-jar.sour { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.5); }
+  .s3-jar.sour span { color: #ff8f99; }
+  .s3-jar.dusty { filter: grayscale(1) brightness(.6); }
+  .s3-jar.ok::after { content: ""; position: absolute; right: 8px; top: 30px; width: 14px; height: 14px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .s3-shelfhl { position: absolute; border: 3px dashed var(--cyan); border-radius: 22px; opacity: 0; }
+  .s3-cake { position: absolute; width: 190px; height: 190px; border-radius: 26px; background: #121c2f; border: 2px solid rgba(255,143,177,.7);
+    box-shadow: 0 0 30px rgba(255,143,177,.25); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .s3-cake svg { width: 120px; height: 120px; }
+  .s3-cake b { font-family: var(--mono); font-size: 20px; letter-spacing: .12em; color: #ffb3c8; font-weight: 500; margin-top: 2px; }
+  .s3-chip { display: inline-block; font-family: var(--mono); font-size: 26px; letter-spacing: .08em; padding: 10px 22px; border-radius: 999px;
+    border: 2px solid #33435c; color: #6f7c92; text-transform: uppercase; }
+  .s3-chip.on { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 18px rgba(255,176,32,.3); }
+
+  /* memory bars */
+  .s3-bar { position: absolute; border: 2px solid #2a3a55; border-radius: 18px; overflow: hidden; background: #0a1322; }
+  .s3-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, rgba(63,210,255,.55) 0 42px, transparent 42px 50px); }
+  .s3-bar.bad { border-color: var(--red); }
+  .s3-bar.bad i { background: repeating-linear-gradient(90deg, rgba(255,77,94,.6) 0 42px, transparent 42px 50px); }
+  .s3-nchip { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 10px; background: rgba(255,176,32,.25);
+    border: 2px solid var(--amber); }
+  .s3-nchip.cy { background: rgba(63,210,255,.25); border-color: var(--cyan); }
+  .s3-nchip.red { background: rgba(255,77,94,.25); border-color: var(--red); }
+  .s3-all { position: absolute; border: 3px dashed #3a4a66; border-radius: 26px; }
+  .s3-mem { position: absolute; border: 3px solid var(--cyan); border-radius: 20px; background: rgba(63,210,255,.12);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .s3-mem.bad { border-color: var(--red); background: rgba(255,77,94,.18); }
+  .s3-ghost { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 4px; background: #3a4a66; }
+
+  /* cache card with cells */
+  .s3-cell { position: absolute; border-radius: 10px; background: rgba(63,210,255,.14); border: 2px solid rgba(63,210,255,.42); }
+  .s3-cell.hot { background: rgba(255,176,32,.22); border-color: var(--amber); box-shadow: 0 0 16px rgba(255,176,32,.45); }
+  .s3-cell.hot::after { content: "HOT"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 19px; letter-spacing: .08em; color: var(--amber); }
+  .s3-cell.nolab::after { content: none; }
+  .s3-cell.new { background: rgba(61,220,132,.2); border-color: var(--green); }
+  .s3-cell.gone { background: transparent; border: 2px dashed #3a4a66; box-shadow: none; }
+  .s3-cell.gone::after { content: none; }
+  .s3-hbar { position: absolute; height: 26px; border-radius: 13px; background: #1a2435; overflow: hidden; }
+  .s3-hbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 13px; }
+
+  /* settings menu */
+  .s3-row { position: relative; display: flex; align-items: center; gap: 26px; height: 84px; padding: 0 18px; margin: 0 -18px; border-radius: 16px;
+    border: 2px solid transparent; }
+  .s3-row .m { font-family: var(--mono); font-size: 30px; color: var(--teal); width: 120px; flex: none; }
+  .s3-row .nm { font-size: 36px; font-weight: 750; line-height: 1.05; }
+  .s3-row .sb { display: block; font-family: var(--mono); font-size: 19px; letter-spacing: .08em; color: var(--dim); font-weight: 500; margin-top: 6px; text-transform: uppercase; }
+  .s3-row.bad { border-color: rgba(255,77,94,.8); background: rgba(255,77,94,.08); }
+  .s3-row.good { border-color: rgba(61,220,132,.8); background: rgba(61,220,132,.08); }
+  .s3-row .pill { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 22px; letter-spacing: .12em;
+    padding: 6px 16px; border-radius: 999px; border: 2px solid var(--green); color: var(--green); opacity: 0; }
+
+  /* panels */
+  .s3-panel { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); border-radius: 28px; }
+  .s3-panel.red { border-color: rgba(255,77,94,.75); box-shadow: 0 0 36px rgba(255,77,94,.22); }
+  .s3-panel.cyan { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.22); }
+  .s3-mini { position: absolute; border: 3px solid #2a3a55; border-radius: 24px; background: #09111f; }
+  .s3-mini.bad { border-color: var(--red); }
+
+  /* rule cards */
+  .s3-rc { position: absolute; left: 0; right: 0; height: 320px; }
+  .s3-rc .ttl { font-size: 46px; font-weight: 800; letter-spacing: -.01em; }
+  .s3-rc .ab { position: absolute; right: 34px; top: 30px; }
+  .s3-rc .sub { font-size: 29px; color: #9fabbd; margin-top: 8px; }
+  .s3-rcell { position: absolute; width: 104px; height: 80px; border-radius: 14px; background: rgba(63,210,255,.14); border: 2px solid rgba(63,210,255,.42);
+    display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 30px; color: #c8d3e3; }
+  .s3-rcell.out { background: rgba(255,77,94,.22); border-color: var(--red); color: #ff8f99; }
+  .s3-rbar { position: absolute; height: 10px; border-radius: 5px; background: var(--cyan); box-shadow: 0 0 8px rgba(63,210,255,.5); }
+  .s3-rdot { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 8px rgba(169,139,255,.6); }
+  .s3-hop { position: absolute; width: 124px; height: 100px; border: 4px solid var(--amber); border-radius: 18px; opacity: 0; box-shadow: 0 0 20px rgba(255,176,32,.4); }
+
+  /* slabs */
+  .s3-slab { position: absolute; width: 220px; height: 130px; border: 2px solid #2c3d58; border-radius: 14px; background: #0b1424; }
+  .s3-slab.bad { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.4); }
+  .s3-slab.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.35); }
+  .s3-slab.hl { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.35); }
+  .s3-picker { position: absolute; width: 240px; height: 150px; border: 4px solid var(--cyan); border-radius: 20px; opacity: 0; box-shadow: 0 0 26px rgba(63,210,255,.5); }
+  .s3-flow { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .s3-flow .arr { font-family: var(--mono); font-size: 34px; color: var(--dim); }
+
+  /* checklist */
+  .chk { display: flex; align-items: center; gap: 26px; padding: 30px 34px; }
+  .chk .box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .chk .box svg { width: 32px; height: 32px; opacity: 0; }
+  .chk.done .box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .chk.done .box svg { opacity: 1; }
+  .chk .tx { font-size: 46px; font-weight: 700; line-height: 1.2; }
+  .chk .tx small { display: block; font-family: var(--mono); font-size: 23px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+
+  /* selector */
+  .s3-sel { position: absolute; top: 90px; width: 158px; height: 120px; border-radius: 18px; border: 2px solid #2c3d58; background: #0a1322; text-align: center; }
+  .s3-sel b { display: block; font-family: var(--mono); font-size: 48px; color: var(--teal); margin-top: 12px; font-weight: 700; }
+  .s3-sel span { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .06em; color: var(--dim); margin-top: 4px; text-transform: uppercase; }
+  .s3-sel.on { border-color: var(--amber); box-shadow: 0 0 22px rgba(255,176,32,.4); }
+  .s3-sel.on span { color: var(--amber); }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- A. hook: the full fridge -->
+<section class="scene" id="sA">
+  <div class="kicker abs" style="top:0">A full fridge</div>
+  <div class="s3-fridge" id="aFr" style="left:0;top:70px;width:640px;height:830px">
+    <div class="s3-handle" style="left:608px;top:300px;height:230px"></div>
+  </div>
+  <div class="s3-cake" id="aCake" style="left:0;top:0"><svg viewBox="0 0 120 120"><rect x="10" y="98" width="100" height="6" rx="3" fill="#56627a"/><rect x="20" y="62" width="80" height="36" rx="7" fill="#ff8fb1"/><rect x="29" y="38" width="62" height="28" rx="7" fill="#ffc6d6"/><path d="M20 72 q10 9 20 0 t20 0 t20 0 t20 0" stroke="#fff3f6" stroke-width="4" fill="none"/><rect x="58" y="20" width="4" height="18" rx="2" fill="#ffd27a"/><ellipse cx="60" cy="15" rx="4.5" ry="6.5" fill="#ffb020"/></svg><b>CAKE</b></div>
+  <div class="ptag red" id="aNo" style="left:820px;top:330px">NO ROOM</div>
+  <div class="abs" id="aQ" style="left:0;right:0;top:950px;text-align:center"><div class="h2" style="font-size:58px">What comes out?</div></div>
+  <div class="abs" id="aChips" style="left:0;right:0;top:1060px;display:flex;justify-content:center;gap:20px">
+    <span class="s3-chip" id="aC1">Oldest?</span><span class="s3-chip" id="aC2">Untouched?</span><span class="s3-chip" id="aC3">Random?</span>
+  </div>
+</section>
+
+<!-- B. the interview + the naive answer -->
+<section class="scene" id="sB">
+  <div class="kicker amber abs" style="top:0">The interview</div>
+  <div class="bubble them abs" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="bQ"></span></div>
+  <div class="bubble you abs" id="bYou" style="top:255px;right:0;width:700px">
+    <span class="who">YOU</span>
+    <span style="position:relative;display:inline-block"><span id="bA1"></span><i class="strike" id="bS1"></i></span><br>
+    <span style="position:relative;display:inline-block"><span id="bA2"></span><i class="strike" id="bS2"></i></span>
+  </div>
+  <div class="abs" id="bOne" style="left:0;top:0;width:940px;height:1180px">
+    <div class="abs lbl-mono" style="left:70px;top:580px">Cache memory</div>
+    <div class="s3-bar" id="bBar" style="left:70px;top:620px;width:500px;height:100px"><i id="bFill"></i></div>
+    <div class="ptag red" id="bFull" style="transform:translate(-100%,-115%)">FULL</div>
+    <div class="ptag green" id="bMore" style="transform:translate(-100%,-115%)">+ MORE MEMORY</div>
+    <div id="bChips"></div>
+    <div class="abs lbl-mono" id="bNew" style="left:70px;top:960px">New items</div>
+    <div class="ptag red" id="bRef" style="left:470px;top:840px">REFUSED</div>
+  </div>
+  <div class="abs" id="bTwo" style="left:0;top:0;width:940px;height:1180px;opacity:0">
+    <div class="s3-all" id="bAll"></div>
+    <div class="abs" id="bDots"></div>
+    <div class="abs lbl-mono" id="bAllL" style="left:30px;top:584px;font-size:23px">Everything people might ask for</div>
+    <div class="abs" id="bOurs" style="right:26px;top:578px"><span class="tag c-amber" style="font-size:19px">Our explanation</span></div>
+    <div class="s3-mem" id="bMem" style="left:60px;top:880px;width:300px;height:170px"><div class="lbl-mono" style="color:var(--ink);font-size:23px;line-height:1.35">Memory<br>you can buy</div></div>
+    <div class="ptag red" id="bMemF" style="left:210px;top:880px">FULL</div>
+  </div>
+</section>
+
+<!-- C. where it breaks -->
+<section class="scene" id="sC">
+  <div class="kicker problem abs" style="top:0">Where it breaks</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+  <svg class="links" viewBox="0 0 940 1180"><line x1="470" y1="140" x2="470" y2="300"/><line x1="470" y1="600" x2="470" y2="870"/></svg>
+  <div class="node sm ctr" style="left:470px;top:120px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>App</div>
+  <div class="card abs" id="cCard" style="left:110px;top:300px;width:720px;height:300px;padding:0">
+    <div class="abs" style="left:26px;top:20px;display:flex;align-items:center;gap:14px;font-size:34px;font-weight:700"><svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.8" style="width:42px;height:42px"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>Cache</div>
+    <div class="abs" style="right:26px;top:26px"><span class="tag c-red" style="font-size:22px">Full</span></div>
+    <div id="cCells"></div>
+  </div>
+  <div class="node db ctr" id="cDb" style="left:470px;top:900px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Database</div>
+  <div id="cPk"></div>
+  <div class="ptag" id="cSetT"></div>
+  <div class="ptag red" id="cNever" style="left:520px;top:215px;transform:translate(0,-50%)">NEVER GETS IN</div>
+  <div class="ptag red" id="cMiss" style="left:500px;top:660px;transform:translate(0,-50%)">MISS</div>
+  <div class="ptag red" id="cDrop" style="left:0;top:0">DROPPED</div>
+  <div class="ptag red" id="cEvery" style="left:470px;top:985px;transform:translate(-50%,-50%)">EVERY MISS → DATABASE</div>
+  <div class="abs lbl-mono" style="left:110px;top:1052px">Hit rate</div>
+  <div class="s3-hbar" style="left:110px;width:720px;top:1094px"><i id="cHit"></i></div>
+</section>
+
+<!-- D. Twitter's Twemcache -->
+<section class="scene" id="sD">
+  <div class="kicker abs" style="top:0">Twitter · Twemcache</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-cyan" style="font-size:20px">From its README</span></div>
+  <div class="card hot abs" id="dA" style="top:70px;left:0;right:0;padding:34px 40px">
+    <div class="lbl-mono">Twitter's cache</div>
+    <div class="h1" style="font-size:96px;margin-top:8px">Twemcache</div>
+    <div class="body" id="dQ" style="font-size:33px;margin-top:14px">“heavily modified” for “the large scale production environment at Twitter”</div>
+    <div class="mono" id="dF" style="font-size:30px;margin-top:18px;color:#c8d3e3"><span class="muted" style="letter-spacing:.12em;font-size:24px">FORK OF </span><span class="c-teal">memcached</span> <span id="dV" class="c-cyan"></span></div>
+  </div>
+  <div class="card abs" id="dB" style="top:500px;left:0;right:0;padding:26px 40px 30px">
+    <div class="abs" id="dSweep" style="left:14px;right:14px;height:84px;border-radius:16px;background:linear-gradient(90deg,transparent,rgba(63,210,255,.28) 30%,rgba(63,210,255,.28) 70%,transparent);opacity:0"></div>
+    <div style="display:flex;align-items:baseline;gap:22px;height:120px">
+      <span id="dN" class="c-cyan" style="font-size:118px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;width:80px"></span>
+      <span style="font-size:42px;font-weight:750">eviction settings</span>
+    </div>
+    <div id="dRows" style="margin-top:6px">
+      <div class="s3-row"><span class="m">-M 0</span><span><span class="nm">No eviction</span><span class="sb">reply with a server error</span></span></div>
+      <div class="s3-row"><span class="m">-M 1</span><span><span class="nm">Item LRU</span><span class="sb">least recently updated, same slab class</span></span></div>
+      <div class="s3-row"><span class="m">-M 2</span><span><span class="nm">Random</span><span class="sb">all items in a randomly chosen slab</span></span><span class="pill">DEFAULT</span></div>
+      <div class="s3-row"><span class="m">-M 4</span><span><span class="nm">Slab LRA</span><span class="sb">least recently accessed slab</span></span></div>
+      <div class="s3-row"><span class="m">-M 8</span><span><span class="nm">Slab LRC</span><span class="sb">least recently created slab</span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- E. eviction is not invalidation -->
+<section class="scene" id="sE">
+  <div class="kicker fix abs" style="top:0">The idea first</div>
+  <div class="card good abs" id="eRv" style="top:60px;left:0;right:0;text-align:center;padding:30px 30px 34px">
+    <div class="h1" style="font-size:80px;line-height:1.08"><span class="c-green">Eviction</span> <span class="muted">is not</span><br><span class="c-red">invalidation</span></div>
+  </div>
+  <div class="s3-panel" id="eL" style="left:0;top:330px;width:450px;height:820px">
+    <div class="kicker problem abs" style="left:30px;top:28px;font-size:25px">Invalidation</div>
+    <div class="s3-mini" id="eLf" style="left:30px;top:84px;width:390px;height:300px"></div>
+    <div class="abs" style="left:30px;top:560px;right:24px">
+      <div id="eL1" style="font-size:40px;font-weight:750">The data changed</div>
+      <div id="eL2" class="body" style="font-size:30px;margin-top:6px">so the copy is wrong</div>
+      <div id="eL3" style="margin-top:22px"><span class="tag c-red" style="font-size:21px">Driven by correctness</span></div>
+      <div id="eL4" class="mono muted" style="font-size:20px;letter-spacing:.08em;margin-top:18px">S2E07 · DELETE ON WRITE</div>
+    </div>
+      </div>
+  <div class="s3-panel" id="eR" style="left:490px;top:330px;width:450px;height:820px">
+    <div class="kicker abs" style="left:30px;top:28px;font-size:25px">Eviction</div>
+    <div class="s3-mini" id="eRf" style="left:30px;top:84px;width:390px;height:300px"></div>
+    <div class="abs" style="left:30px;top:560px;right:24px">
+      <div id="eR1" style="font-size:40px;font-weight:750">The data is fine</div>
+      <div id="eR2" class="body" style="font-size:30px;margin-top:6px">you just need room</div>
+      <div id="eR3" style="margin-top:22px"><span class="tag c-cyan" style="font-size:21px">Driven by space</span></div>
+    </div>
+    <div class="ptag" id="eRfull" style="left:225px;top:84px;color:var(--amber);border-color:var(--amber)">FULL</div>
+    <div class="s3-cake" id="eCake" style="width:104px;height:120px;border-radius:18px"><svg viewBox="0 0 120 120" style="width:84px;height:84px"><rect x="10" y="98" width="100" height="6" rx="3" fill="#56627a"/><rect x="20" y="62" width="80" height="36" rx="7" fill="#ff8fb1"/><rect x="29" y="38" width="62" height="28" rx="7" fill="#ffc6d6"/><rect x="58" y="20" width="4" height="18" rx="2" fill="#ffd27a"/><ellipse cx="60" cy="15" rx="4.5" ry="6.5" fill="#ffb020"/></svg></div>
+  </div>
+</section>
+
+<!-- F. common rules -->
+<section class="scene" id="sF">
+  <div class="kicker fix abs" style="top:0">Common eviction rules</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+  <div class="card s3-rc" id="f0" style="top:80px"><div class="ttl">Least recently used</div><span class="tag c-cyan ab">LRU</span><div class="sub">out goes what nobody asked for in the longest time</div></div>
+  <div class="card s3-rc" id="f1" style="top:440px"><div class="ttl">Least frequently used</div><span class="tag c-violet ab">LFU</span><div class="sub">out goes what is asked for least often</div></div>
+  <div class="card s3-rc" id="f2" style="top:800px"><div class="ttl">Random</div><span class="tag c-amber ab">RANDOM</span><div class="sub">cheap to decide, surprisingly decent</div></div>
+</section>
+
+<!-- G. slabs, the random default, the trade -->
+<section class="scene" id="sG">
+  <div class="kicker abs" style="top:0">How Twemcache does it</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-cyan" style="font-size:20px">From its README</span></div>
+  <div class="ptag red" id="gFull" style="left:940px;top:62px;transform:translate(-100%,-50%)">MEMORY FULL</div>
+  <div id="gWall"></div>
+  <div class="s3-picker" id="gPick"></div>
+  <div class="abs lbl-mono" id="gLeg" style="right:0;top:704px;font-size:20px;color:var(--amber)">■ popular item</div>
+  <div class="ptag green" id="gNow">NOW HOLDS LARGE ITEMS</div>
+  <!-- lower: G1 explain slabs -->
+  <div class="abs" id="g1" style="left:0;right:0;top:770px">
+    <div class="s3-flow">
+      <span class="val" id="g1a" style="font-size:29px;padding:12px 18px">Memory</span><span class="arr" id="g1x">→</span><span class="val" id="g1b" style="font-size:29px;padding:12px 18px;border-color:var(--cyan)">Fixed-size slabs</span><span class="arr" id="g1y">→</span><span class="val" id="g1c" style="font-size:29px;padding:12px 18px;border-color:var(--teal)">Equal-size items</span>
+    </div>
+    <div class="lbl-mono" id="g1d" style="text-align:center;margin-top:44px;color:#c8d3e3;font-size:25px">Same item size = one slab class</div>
+    <div class="lbl-mono" id="g1e" style="text-align:center;margin-top:16px;font-size:21px">How memcached avoids fragmenting memory</div>
+  </div>
+  <!-- lower: G2 the default -->
+  <div class="card abs" id="g2" style="left:0;right:0;top:760px;height:330px;display:flex;align-items:center;gap:40px;padding:30px 44px">
+    <svg id="gDice" viewBox="0 0 100 100" style="width:150px;height:150px;flex:none"><rect x="8" y="8" width="84" height="84" rx="18" fill="#0a1322" stroke="var(--amber)" stroke-width="5"/><circle cx="30" cy="30" r="8" fill="var(--amber)"/><circle cx="70" cy="30" r="8" fill="var(--amber)"/><circle cx="50" cy="50" r="8" fill="var(--amber)"/><circle cx="30" cy="70" r="8" fill="var(--amber)"/><circle cx="70" cy="70" r="8" fill="var(--amber)"/></svg>
+    <div>
+      <div style="display:flex;align-items:center;gap:20px"><span class="mono c-teal" style="font-size:34px">-M 2</span><span style="font-size:56px;font-weight:800">Random</span><span class="tag c-green" id="gDef" style="font-size:22px">Default</span></div>
+      <div class="body" style="font-size:32px;margin-top:10px">evict all items from a randomly chosen slab</div>
+    </div>
+  </div>
+  <!-- lower: G3 the trade -->
+  <div class="abs" id="g3" style="left:0;right:0;top:760px;height:420px">
+    <div class="card good abs" id="g3a" style="left:0;right:0;top:0;padding:26px 36px">
+      <div style="font-size:44px;font-weight:780">A freed slab takes any item size</div>
+      <div class="mono muted" style="font-size:22px;letter-spacing:.08em;margin-top:10px">FLEXIBLE MEMORY REUSE</div>
+      <span class="tag c-amber" style="position:absolute;right:30px;top:-18px;font-size:18px;background:#0b1220">Our explanation</span>
+    </div>
+    <div class="abs" id="g3b" style="left:0;right:0;top:200px;height:220px">
+      <div class="lbl-mono" style="text-align:center;color:#ff8f99;font-size:25px">Popular items go too</div>
+      <svg class="links" viewBox="0 0 940 220"><line x1="178" y1="130" x2="380" y2="130"/><line x1="560" y1="130" x2="720" y2="130"/></svg>
+      <div class="node sm ctr" style="left:90px;top:130px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>App</div>
+      <div class="node sm ctr" id="g3c" style="left:470px;top:130px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--teal)"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>Cache</div>
+      <div class="node sm db ctr" id="g3d" style="left:815px;top:130px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Database</div>
+      <div id="g3pk"></div>
+      <div class="ptag red" id="g3m" style="left:470px;top:178px;transform:translate(-50%,0)">MISS</div>
+    </div>
+  </div>
+</section>
+
+<!-- H. every rule is a guess -->
+<section class="scene" id="sH">
+  <div class="kicker amber abs" style="top:0">The trade-off</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+  <div class="abs h2" id="hT" style="top:70px;left:0;right:0;font-size:66px;line-height:1.08">Every rule is a guess<br>about the future.</div>
+  <div class="card abs" id="hL" style="left:0;top:300px;width:455px;height:230px;padding:30px 32px">
+    <div class="kicker" style="font-size:25px">LRU</div>
+    <div style="font-size:36px;font-weight:720;margin-top:12px;line-height:1.2">bets: recently used gets used again</div>
+    <svg viewBox="0 0 60 60" style="position:absolute;right:26px;top:22px;width:54px;height:54px"><circle cx="30" cy="30" r="25" fill="none" stroke="var(--cyan)" stroke-width="4"/><line id="hHand" x1="30" y1="30" x2="30" y2="12" stroke="var(--cyan)" stroke-width="4" stroke-linecap="round"/></svg>
+  </div>
+  <div class="card abs" id="hR" style="left:485px;top:300px;width:455px;height:230px;padding:30px 32px">
+    <div class="kicker amber" style="font-size:25px">Random</div>
+    <div style="font-size:36px;font-weight:720;margin-top:12px;line-height:1.2">makes no guess at all</div>
+    <svg id="hDice" viewBox="0 0 100 100" style="position:absolute;right:26px;top:22px;width:54px;height:54px"><rect x="8" y="8" width="84" height="84" rx="18" fill="none" stroke="var(--amber)" stroke-width="7"/><circle cx="30" cy="30" r="9" fill="var(--amber)"/><circle cx="50" cy="50" r="9" fill="var(--amber)"/><circle cx="70" cy="70" r="9" fill="var(--amber)"/></svg>
+  </div>
+  <div class="card abs" id="hS" style="left:0;right:0;top:580px;height:300px;padding:28px 38px">
+    <div class="lbl-mono" style="color:#c8d3e3">Twemcache · pick the rule with -M</div>
+    <div class="s3-sel" style="left:38px"><b>0</b><span>none</span></div>
+    <div class="s3-sel" style="left:211px"><b>1</b><span>item LRU</span></div>
+    <div class="s3-sel" style="left:384px"><b>2</b><span>random</span></div>
+    <div class="s3-sel" style="left:557px"><b>4</b><span>slab LRA</span></div>
+    <div class="s3-sel" style="left:730px"><b>8</b><span>slab LRC</span></div>
+    <div class="lbl-mono" id="hStack" style="position:absolute;left:38px;top:234px;font-size:21px">Pluggable: no rule fits every workload</div>
+  </div>
+  <div class="abs mono" id="hRet" style="left:0;right:0;top:950px;text-align:center;font-size:23px;line-height:1.5;letter-spacing:.06em;color:#8f9bb0">TWEMCACHE TODAY: “NO LONGER ACTIVELY MAINTAINED”<br>ITS README POINTS TO PELIKAN</div>
+</section>
+
+<!-- I. in your interview -->
+<section class="scene" id="sI">
+  <div class="kicker abs" style="top:0">In your interview</div>
+  <div class="abs" style="top:90px;left:0;right:0">
+    <div class="card chk" id="i1" style="padding:44px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">Say how items leave<small>TTLS · INVALIDATE ON WRITES · EVICT WHEN FULL</small></div></div>
+    <div class="card chk" id="i2" style="margin-top:40px;padding:44px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">Name the rule, and why<small>LRU: RECENT IS POPULAR · LFU: STEADY FAVOURITES</small></div></div>
+    <div class="card chk" id="i3" style="margin-top:40px;padding:44px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">Say what a miss costs<small>AND WHAT HAPPENS WHEN THE CACHE IS COLD OR WIPED</small></div></div>
+  </div>
+</section>
+
+<!-- J. your turn -->
+<section class="scene" id="sJ">
+  <div class="kicker amber abs" style="top:0">Your turn</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Practice question</span></div>
+  <div class="card abs" id="jQ" style="top:70px;left:0;right:0;padding:30px 38px"><div class="h2" style="font-size:50px">A news site's articles: hot for a day, then rarely read.</div></div>
+  <div class="card abs" id="jC" style="top:320px;left:0;right:0;height:400px;padding:0">
+    <svg viewBox="0 0 940 400" style="position:absolute;inset:0;width:940px;height:400px" fill="none">
+      <line x1="70" y1="330" x2="900" y2="330" stroke="#2a3a55" stroke-width="3"/><line x1="70" y1="40" x2="70" y2="330" stroke="#2a3a55" stroke-width="3"/>
+      <path id="jP0" pathLength="1" stroke="var(--cyan)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M80 328 L110 70 C140 230, 190 300, 330 322 L900 326"/>
+      <path id="jP1" pathLength="1" stroke="var(--violet)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M330 328 L360 90 C390 240, 440 305, 580 323 L900 327"/>
+      <path id="jP2" pathLength="1" stroke="var(--teal)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M580 328 L610 80 C640 235, 690 302, 830 322 L900 324"/>
+    </svg>
+    <div class="abs lbl-mono" style="right:40px;top:16px;font-size:20px">Reads per article</div>
+    <div class="abs lbl-mono" style="right:40px;top:348px;font-size:20px">Days →</div>
+    <div class="ptag amber" id="jHot" style="left:110px;top:70px;transform:translate(-10%,-130%)">HOT FOR A DAY</div>
+    <div class="ptag" id="jTail" style="left:560px;top:300px;color:#8f9bb0">THEN RARELY READ</div>
+  </div>
+  <div class="abs" id="jAB" style="left:0;right:0;top:770px;display:flex;justify-content:center;align-items:center;gap:40px">
+    <span class="val" id="jA" style="font-size:64px;font-weight:700;padding:16px 46px;border-color:var(--cyan);color:var(--cyan)">LRU</span>
+    <span id="jQm" class="c-amber" style="font-size:86px;font-weight:900;display:inline-block">?</span>
+    <span class="val" id="jB" style="font-size:64px;font-weight:700;padding:16px 46px;border-color:var(--violet);color:var(--violet)">LFU</span>
+  </div>
+  <div class="abs" id="jCm" style="top:940px;left:0;right:0;text-align:center"><span class="tag c-amber" style="font-size:28px;padding:12px 28px">Comment your answer</span></div>
+  <div class="abs" id="jNext" style="left:0;right:0;top:1040px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next · S3E02</div><div style="font-size:44px;font-weight:750;margin-top:10px;line-height:1.15">Where do a billion files live?</div></div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const W = (id, i) => R.w(id, i);
+const T = (id, w = "start") => R.t(id, w);
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+/** fade in at a (and out at b), opacity only */
+function vis(el, t, a, b = 1e9, d = 0.3) { const o = rp(t, a, a + d) * (1 - rp(t, b - d, b)); el.style.opacity = o; return o; }
+/** pop a centred element (.ctr) in at time a */
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+/** pop a plain element in at time a (scale from its centre) */
+function pop(el, t, a, d = 0.35, extra = "") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${extra} scale(${L(0.6, 1, p)})`; return p;
+}
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.12) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+/** point along a polyline [[x,y],...] at 0..1 */
+function poly(pts, p) {
+  const seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); tot += l; }
+  let d = cl(p) * tot;
+  for (let i = 0; i < seg.length; i++) {
+    if (d <= seg[i] || i === seg.length - 1) { const q = seg[i] ? d / seg[i] : 0; return [L(pts[i][0], pts[i + 1][0], q), L(pts[i][1], pts[i + 1][1], q)]; }
+    d -= seg[i];
+  }
+}
+function mk(parent, cls, html = "") { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
+
+window.EPISODE = {
+  code: "S3E01",
+  asof: "17 Dec 2026",
+  source: "Twitter, Twemcache README, GitHub (project retired; points to Pelikan). Invalidation: R. Nishtala et al., NSDI 2013.",
+  moods: [["hook1", "neutral"], ["ask", "amber"], ["you", "neutral"], [["slip", "but", -0.1], "problem"], ["stat", "neutral"], ["name", "fix"],
+          ["slabs", "neutral"], ["random", "fix"], [["cost", "but", -0.1], "amber"], ["tips", "neutral"], ["turn", "amber"]],
+};
+
+// ---------- A. hook: the full fridge ----------
+const JARS = [["soup", "#3fd2ff"], ["leftovers", "#ffb020"], ["jam", "#ff4d5e"], ["rice", "#dfe6f0"], ["curd", "#a98bff"], ["pickles", "#3ddc84"],
+              ["sauce", "#ff7a59"], ["eggs", "#ffd27a"], ["milk", "#eef3fa"], ["dal", "#ffb020"], ["juice", "#2fe0c0"], ["salad", "#7be08a"]];
+const aFr = $("aFr"), jarsA = [], rowsA = [];
+for (let r = 0; r < 3; r++) {
+  mk(aFr, "s3-shelf").setAttribute("style", `left:24px;width:566px;top:${60 + r * 260 + 160}px`);
+  const hl = mk(aFr, "s3-shelfhl"); hl.setAttribute("style", `left:22px;width:572px;top:${60 + r * 260 - 16}px;height:186px`); rowsA.push(hl);
+}
+JARS.forEach(([n, c], i) => {
+  const r = Math.floor(i / 4), k = i % 4;
+  const d = mk(aFr, "s3-jar", `<i style="background:${c}"></i><span>${n}</span>`);
+  d.style.left = (40 + k * 140) + "px"; d.style.top = (60 + r * 260) + "px"; jarsA.push(d);
+});
+const aFull = mk(aFr, "ptag red"); aFull.textContent = "FULL"; at(aFull, 320, 6);
+const aOld = mk(aFr, "ptag amber"); aOld.textContent = "OLDEST"; at(aOld, 238, 60);
+const aUn = mk(aFr, "ptag amber"); aUn.textContent = "UNTOUCHED · A WEEK"; at(aUn, 238, 320);
+const aRs = mk(aFr, "ptag cyan"); aRs.textContent = "RANDOM SHELF"; aRs.style.transform = "translate(-50%,-50%)";
+R.scene("#sA", { from: 0, to: "ask", update: (t) => {
+  const tf = W("hook1", 3);
+  jarsA.forEach((j, i) => pop(j, t, L(0.25, tf - 0.25, i / 11), 0.3));
+  flash(aFull, t, tf + 0.05);
+  // the cake slides in on "cake", bumps the door on "Something", bobs while it waits
+  const ck = W("hook1", 8), bump = W("hook1", 9);
+  const cx = L(1120, 735, rp(t, ck - 0.45, ck + 0.1, E.out)) - 80 * Math.sin(Math.PI * rp(t, bump, bump + 0.55, E.lin));
+  at($("aCake"), cx, 320 + Math.sin(t * 2.4) * 7);
+  const hitDoor = t >= bump + 0.15 && t < bump + 1.0;
+  aFr.classList.toggle("bad", hitDoor);
+  flash($("aNo"), t, bump + 0.2);
+  $("aNo").style.left = (cx + 95) + "px";
+  R.enter($("aQ"), t, bump + 0.1, 0.4);
+  // hook2: the three candidates
+  const o = W("hook2", 1), u = W("hook2", 3), rnd = W("hook2", 9), land = W("hook2", 11);
+  jarsA[1].classList.toggle("pick", t >= o);
+  flash(aOld, t, o);
+  jarsA[5].classList.toggle("dusty", t >= u);
+  flash(aUn, t, u + 0.1);
+  let row = -1;
+  if (t >= rnd && t < land) row = Math.floor(R.rand(Math.floor((t - rnd) / 0.14) + 3) * 3);
+  else if (t >= land) row = 2;
+  rowsA.forEach((h, i) => { h.style.opacity = i === row ? 1 : 0; });
+  at(aRs, 470, 60 + 2 * 260 - 16); flash(aRs, t, land);
+  [["aC1", o], ["aC2", u], ["aC3", rnd]].forEach(([id, a]) => { R.enter($(id), t, T("hook2") - 0.2, 0.4, 20); $(id).classList.toggle("on", t >= a); });
+}});
+
+// ---------- B. interview, the naive answer, memory runs out ----------
+const bChips = $("bChips"), set1 = [], set2 = [];
+for (let i = 0; i < 6; i++) { set1.push(mk(bChips, "s3-nchip")); set2.push(mk(bChips, "s3-nchip")); }
+const bDots = $("bDots"), dotsB = [];
+for (let i = 0; i < 110; i++) {
+  let x, y, k = 0;
+  do { x = 30 + R.rand(i * 3 + 1 + k * 101) * 880; y = 640 + R.rand(i * 7 + 2 + k * 211) * 490; k++; } while (k < 20 && x > 40 && x < 380 && y > 860 && y < 1070);
+  const d = mk(bDots, "s3-ghost"); dotsB.push({ el: d, x, y, r: R.rand(i * 11 + 5) });
+}
+R.scene("#sB", { from: "ask", to: "break", update: (t) => {
+  R.type($("bQ"), "Your cache is full. What goes?", rp(t, T("ask") + 0.1, T("ask", "end") - 0.1, E.lin));
+  R.enter($("bYou"), t, T("you") - 0.1, 0.35);
+  R.type($("bA1"), "Give it more memory.", rp(t, T("you"), W("you", 6) - 0.15, E.lin));
+  R.type($("bA2"), "Or refuse new items.", rp(t, W("you", 6), T("you", "end"), E.lin));
+  const s = W("slip", 2);
+  strike($("bS1"), t, s, 0.3); strike($("bS2"), t, s + 0.15, 0.3);
+  $("bYou").style.borderColor = t >= s ? "var(--red)" : "";
+  // part one: the cache memory bar
+  const one = vis($("bOne"), t, T("ask") + 0.3, s + 0.2);
+  if (one > 0) {
+    const a = W("you", 4), b = W("you", 7);
+    const bw = L(500, 800, rp(t, a, a + 0.5, E.inOut));
+    $("bBar").style.width = bw + "px";
+    let landed = 0;
+    set1.forEach((c, i) => {
+      const hx = 150 + i * 130, rise = rp(t, T("ask") + 0.5 + i * 0.08, T("ask") + 1.2 + i * 0.08, E.out);
+      const ai = a + 0.45 + i * 0.09, p = rp(t, ai, ai + 0.35, E.inOut);
+      const tx = 70 + 500 + i * 50 + 25, ty = 670;
+      const hy = L(930, 780, rise) + Math.sin(t * 3 + i) * 5;
+      at(c, L(hx, tx, p), L(hy, ty, p));
+      c.style.opacity = rise > 0 && p < 1 ? Math.min(1, rise * 3) : 0;
+      if (p >= 1) landed++;
+    });
+    $("bFill").style.width = (500 + 50 * landed) + "px";
+    const fullNow = t < a || landed === 6;
+    $("bFull").style.opacity = fullNow && t >= T("ask") + 0.6 ? 1 : 0;
+    at($("bFull"), 70 + bw, 620); at($("bMore"), 70 + bw, 620);
+    $("bFull").textContent = t >= a ? "FULL AGAIN" : "FULL";
+    flash($("bMore"), t, a, a + 1.05);
+    set2.forEach((c, i) => {
+      const hx = 150 + i * 130, app = rp(t, a + 1.2 + i * 0.05, a + 1.7 + i * 0.05, E.out);
+      const up = rp(t, b + i * 0.04, b + 0.25 + i * 0.04, E.in), dn = rp(t, b + 0.25 + i * 0.04, b + 0.8 + i * 0.04, E.out);
+      const y = L(L(L(930, 780, app), 744, up), 920, dn) + Math.sin(t * 3 + i) * 5 * (1 - up);
+      at(c, hx, y); c.style.opacity = app > 0 ? Math.min(1, app * 3) : 0;
+      c.className = "s3-nchip" + (up >= 1 ? " red" : "");
+    });
+    flash($("bRef"), t, b + 0.25);
+    $("bNew").style.opacity = rp(t, T("ask") + 0.5, T("ask") + 0.9);
+  }
+  // part two: what people might ask for vs the memory you can buy
+  const two = vis($("bTwo"), t, s + 0.05, 1e9, 0.3);
+  if (two > 0) {
+    const g = rp(t, W("slip", 4) - 0.1, W("slip", 4) + 0.9, E.inOut);
+    const x = L(60, 0, g), y = L(880, 560, g), w = L(300, 940, g), h = L(170, 600, g);
+    Object.assign($("bAll").style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+    $("bAllL").style.opacity = rp(g, 0.6, 1, E.lin); $("bOurs").style.opacity = rp(g, 0.6, 1, E.lin);
+    dotsB.forEach((d) => {
+      const inside = d.x > x + 10 && d.x < x + w - 10 && d.y > y + 50 && d.y < y + h - 10;
+      at(d.el, d.x + Math.sin(t * 1.3 + d.r * 9) * 4, d.y + Math.cos(t * 1.1 + d.r * 7) * 4);
+      d.el.style.opacity = inside && t > W("slip", 4) + d.r * 1.6 ? 0.9 : 0;
+    });
+    const full = W("slip", 5);
+    $("bMem").classList.toggle("bad", t >= full);
+    flash($("bMemF"), t, full);
+  }
+}});
+
+// ---------- C. where it breaks ----------
+const cCells = $("cCells"), cellsC = [];
+for (let i = 0; i < 12; i++) {
+  const c = mk(cCells, "s3-cell" + (i === 3 ? " hot" : ""));
+  const x = 31 + (i % 6) * 112, y = 104 + Math.floor(i / 6) * 84;
+  Object.assign(c.style, { left: x + "px", top: y + "px", width: "98px", height: "70px" }); cellsC.push({ el: c, x: 110 + x + 49, y: 300 + y + 35 });
+}
+const cGhost = mk(cCells, "s3-cell gone"); Object.assign(cGhost.style, { left: (31 + 3 * 112) + "px", top: "104px", width: "98px", height: "70px" });
+const cPk = $("cPk"), pkC = [];
+for (let i = 0; i < 16; i++) pkC.push(mk(cPk, "pkt"));
+const APP = [470, 150], CT = [470, 300], CB = [470, 600], DBp = [470, 868];
+R.scene("#sC", { from: "break", to: "stat", update: (t) => {
+  const s = T("break"), r0 = W("break", 0), r1 = W("break", 4), never = W("break", 7), drop = W("break", 10), every = W("break", 15), lands = W("break", 17);
+  let used = 0;
+  const put = (pt, cls) => { const d = pkC[used++]; at(d, pt[0], pt[1]); d.className = "pkt " + cls; d.style.opacity = 1; };
+  // background hits until the storm
+  if (t < every) for (let i = 0; i < 2; i++) { const ph = ((t - s) / 0.9 + i / 2) % 1; if (ph < 0.95) put([470, L(150, 300, ph)], ""); }
+  // two SET attempts bounce off the full cache
+  let setTag = null;
+  for (const a of [r0, r1]) {
+    if (t >= a && t < a + 0.85) {
+      const p1 = rp(t, a, a + 0.4, E.in), p2 = rp(t, a + 0.42, a + 0.85, E.out);
+      const y = t < a + 0.42 ? L(150, 296, p1) : L(296, 150, p2);
+      const red = t >= a + 0.42;
+      put([470, y], red ? "red" : "green");
+      setTag = { x: 470, y, txt: red ? "REFUSED" : "SET NEW · POPULAR", cls: red ? "red" : "green" };
+    }
+  }
+  const st = $("cSetT");
+  if (setTag) { at(st, setTag.x + 26, setTag.y); st.textContent = setTag.txt; st.className = "ptag " + setTag.cls; st.style.transform = "translate(0,-50%)"; st.style.opacity = 1; }
+  else st.style.opacity = 0;
+  flash($("cNever"), t, never, drop);
+  // misses for the item that never got in, then the storm after the drop
+  const misses = [never + 0.1, never + 0.55];
+  for (let k = 0; k < 10; k++) misses.push(every - 0.1 + k * 0.13);
+  for (const a of misses) {
+    if (t >= a && t < a + 0.85) {
+      const p = rp(t, a, a + 0.85, E.lin), pt = poly([APP, CT, CB, DBp], p);
+      if (pt[1] < 304 || pt[1] > 596) put(pt, "red");
+    }
+  }
+  for (let k = used; k < pkC.length; k++) pkC[k].style.opacity = 0;
+  const missing = (t >= never + 0.3 && t < never + 1.4) || (t >= every + 0.2 && t < T("break", "end") + 0.5);
+  flash($("cMiss"), t, missing ? 0 : 1e9);
+  $("cCard").classList.toggle("bad", missing);
+  // drop the hot item (the wrong one)
+  const hot = cellsC[3], pd = rp(t, drop + 0.1, drop + 0.8, E.in);
+  hot.el.style.transform = `translate(${pd * 520}px, ${-pd * 60}px) rotate(${pd * 25}deg)`;
+  hot.el.style.opacity = 1 - rp(t, drop + 0.5, drop + 0.8);
+  hot.el.classList.toggle("bad", t >= drop + 0.1);
+  if (t >= drop + 0.1) { hot.el.style.borderColor = "var(--red)"; hot.el.style.background = "rgba(255,77,94,.22)"; } else { hot.el.style.borderColor = ""; hot.el.style.background = ""; }
+  cGhost.style.opacity = t >= drop + 0.3 ? 1 : 0;
+  at($("cDrop"), hot.x, 300 + 104); flash($("cDrop"), t, drop + 0.15, every);
+  const sick = t >= lands;
+  $("cDb").classList.toggle("bad", sick);
+  $("cDb").style.transform = `translate(calc(-50% + ${sick ? Math.sin(t * 55) * 5 : 0}px), -50%)`;
+  flash($("cEvery"), t, lands);
+  const hr = 82 - 14 * rp(t, r0, never + 0.6) - 50 * rp(t, drop + 0.3, T("break", "end"));
+  $("cHit").style.width = hr + "%";
+  $("cHit").style.background = hr > 60 ? "var(--green)" : hr > 40 ? "var(--amber)" : "var(--red)";
+}});
+
+// ---------- D. Twitter's Twemcache ----------
+const dRows = [...$("dRows").children];
+R.scene("#sD", { from: "stat", to: "name", update: (t) => {
+  R.enter($("dA"), t, T("stat") - 0.05, 0.4);
+  vis($("dQ"), t, W("stat", 3) - 0.1, 1e9, 0.35);
+  vis($("dF"), t, W("stat", 5) - 0.1, 1e9, 0.35);
+  R.type($("dV"), "1.4.4", rp(t, W("stat", 8) - 0.1, W("stat", 9) - 0.1, E.lin), false);
+  R.enter($("dB"), t, T("stat") + 0.5, 0.45);
+  $("dB").style.filter = `brightness(${L(0.55, 1, rp(t, W("stat", 10) - 0.3, W("stat", 10)))})`;
+  let shown = 0;
+  dRows.forEach((r, i) => { const a = W("stat", 10) + i * 0.14; const p = rp(t, a, a + 0.3); r.style.opacity = L(0.22, 1, p);
+    r.style.transform = `translateX(${(1 - p) * 14}px)`; if (t >= a) shown++; });
+  $("dN").textContent = shown ? String(shown) : "";
+  // while the settings wait, a sweep runs down the empty rows
+  const sw0 = T("stat") + 0.8, sw1 = W("stat", 10) - 0.1;
+  const swp = ((t - sw0) / 1.3) % 1;
+  $("dSweep").style.top = (152 + swp * 336) + "px";
+  $("dSweep").style.opacity = t >= sw0 && t < sw1 ? Math.sin(Math.PI * swp) : 0;
+  // a soft scan down the rows while "One of them is" is said
+  const sc = T("stat2"), dn = W("stat2", 4);
+  dRows.forEach((r, i) => {
+    const scan = t >= sc && t < dn ? Math.max(0, 1 - Math.abs(((t - sc) / 0.22) % 5 - i)) : 0;
+    r.style.background = r.classList.contains("bad") || r.classList.contains("good") ? "" : `rgba(63,210,255,${0.10 * scan})`;
+  });
+  dRows[0].classList.toggle("bad", t >= dn);
+  dRows[2].classList.toggle("good", t >= W("stat2", 10));
+  pop(dRows[2].querySelector(".pill"), t, W("stat2", 10), 0.35, "translateY(-50%)");
+}});
+
+// ---------- E. eviction is not invalidation ----------
+function miniFridge(box, items) {
+  const out = [];
+  items.forEach(([n, c], i) => {
+    const d = mk(box, "s3-jar sm", `<i style="background:${c}"></i><span>${n}</span>`);
+    const x = 22 + (i % 3) * 125, y = 22 + Math.floor(i / 3) * 140;
+    d.style.left = x + "px"; d.style.top = y + "px"; out.push({ el: d, x, y });
+  });
+  return out;
+}
+const eLj = miniFridge($("eLf"), [["milk", "#eef3fa"], ["jam", "#ff4d5e"], ["rice", "#dfe6f0"], ["soup", "#3fd2ff"], ["curd", "#a98bff"], ["eggs", "#ffd27a"]]);
+const eRj = miniFridge($("eRf"), [["soup", "#3fd2ff"], ["rice", "#dfe6f0"], ["pickles", "#3ddc84"], ["jam", "#ff4d5e"], ["curd", "#a98bff"], ["eggs", "#ffd27a"]]);
+R.scene("#sE", { from: "name", to: "rules", update: (t) => {
+  const p = rp(t, W("name", 1) - 0.1, W("name", 1) + 0.35, E.back);
+  $("eRv").style.opacity = cl((t - W("name", 1) + 0.1) / 0.15);
+  $("eRv").style.transform = `scale(${L(0.85, 1, p)})`;
+  const iv = T("inval"), ev = T("evict");
+  const dimL = t < iv ? 0.35 : 1, dimR = t < ev ? 0.35 : 1;
+  vis($("eL"), t, W("name", 3), 1e9, 0.4); vis($("eR"), t, W("name", 3) + 0.1, 1e9, 0.4);
+  $("eL").style.filter = `brightness(${dimL})`; $("eR").style.filter = `brightness(${dimR})`;
+  $("eL").classList.toggle("red", t >= iv && t < ev); $("eR").classList.toggle("cyan", t >= ev);
+  // invalidation: the milk goes sour and leaves now
+  const milk = eLj[0], ch = W("inval", 3), out = W("inval", 9);
+  milk.el.classList.toggle("sour", t >= ch);
+  const pm = rp(t, out + 0.2, out + 0.9, E.in);
+  milk.el.style.transform = `translate(${pm * 150}px, ${pm * 330}px) rotate(${pm * 20}deg)`;
+  milk.el.style.opacity = 1 - rp(t, out + 0.6, out + 0.9);
+  milk.el.querySelector("span").textContent = t >= ch ? "SOUR" : "milk";
+  vis($("eL1"), t, ch - 0.1, 1e9, 0.3); vis($("eL2"), t, W("inval", 6) - 0.1, 1e9, 0.3);
+  vis($("eL3"), t, out, 1e9, 0.3); vis($("eL4"), t, out + 0.4, 1e9, 0.3);
+  // eviction: the data is fine, but there is no room; the pickles make way for the cake
+  const fine = W("evict", 2), room = W("evict", 7), pk = W("evict", 10), way = W("evict", 11), cake = W("evict", 15);
+  eRj.forEach((j) => j.el.classList.toggle("ok", t >= fine && j !== eRj[2] || (j === eRj[2] && t >= fine && t < way)));
+  flash($("eRfull"), t, room, way + 0.4);
+  const pick = eRj[2];
+  pick.el.classList.toggle("dusty", t >= pk);
+  const pp = rp(t, way, way + 0.6, E.inOut);
+  pick.el.style.transform = `translate(${-pp * 250}px, ${pp * 330}px)`;
+  pick.el.style.opacity = 1 - rp(t, way + 0.4, way + 0.75);
+  const cm = rp(t, way + 0.45, cake, E.inOut);
+  const cx0 = 225 - 52, cy0 = 410, cx1 = 30 + pick.x - 2, cy1 = 84 + pick.y - 2;
+  at($("eCake"), L(cx0, cx1, cm), L(cy0, cy1, cm) + Math.sin(t * 2.6) * 5 * (1 - cm));
+  vis($("eCake"), t, room, 1e9, 0.3);
+  vis($("eR1"), t, fine - 0.1, 1e9, 0.3); vis($("eR2"), t, W("evict", 5) - 0.1, 1e9, 0.3); vis($("eR3"), t, way, 1e9, 0.3);
+}});
+
+// ---------- F. common rules ----------
+const rcs = ["f0", "f1", "f2"].map((id) => $(id));
+const recency = [0.9, 0.45, 0.75, 0.14, 0.6, 0.82], freq = [4, 1, 5, 3, 2, 4];
+const rcells = rcs.map((card, k) => [..."ABCDEF"].map((ch, i) => {
+  const c = mk(card, "s3-rcell", ch); c.style.left = (34 + i * 126) + "px"; c.style.top = "168px"; return c;
+}));
+const rbars = recency.map((v, i) => { const b = mk(rcs[0], "s3-rbar"); b.style.left = (34 + i * 126) + "px"; b.style.top = "266px"; return b; });
+freq.forEach((n, i) => { for (let j = 0; j < n; j++) { const d = mk(rcs[1], "s3-rdot"); d.style.left = (40 + i * 126 + j * 19) + "px"; d.style.top = "266px"; } });
+const hop = mk(rcs[2], "s3-hop");
+const choice = [3, 1, 4];
+R.scene("#sF", { from: "rules", to: "slabs", update: (t) => {
+  const on = [W("rules", 2), W("rules", 5), W("rules", 9)];
+  rcs.forEach((c, k) => {
+    R.enter(c, t, T("rules") - 0.05 + k * 0.1, 0.35, 24);
+    c.style.filter = `brightness(${t >= on[k] - 0.1 ? 1 : 0.45})`;
+    c.classList.toggle("hot", t >= on[k] - 0.1);
+    const ch = k === 2 ? on[2] + 0.35 : on[k] + 0.5;
+    rcells[k].forEach((cell, i) => {
+      const out = i === choice[k] && t >= ch;
+      cell.classList.toggle("out", out);
+      const p = out ? rp(t, ch + 0.15, ch + 0.6, E.inOut) : 0;
+      cell.style.transform = `scale(${1 + 0.12 * Math.sin(Math.PI * cl(p * 1.4)) - 0.12 * p})`;
+      cell.style.opacity = 1 - 0.55 * p;
+    });
+  });
+  // LRU bars age slowly; one item gets asked for again partway through
+  rbars.forEach((b, i) => {
+    let v = recency[i] - 0.05 * Math.max(0, t - T("rules"));
+    if (i === 1 && t > W("rules", 3)) v = 0.95 - 0.05 * (t - W("rules", 3));
+    b.style.width = (104 * cl(v, 0.06, 1)) + "px";
+    b.style.background = i === choice[0] && t >= on[0] + 0.5 ? "var(--red)" : "";
+  });
+  // random: the pointer hops, then settles
+  const h0 = W("rules", 8) - 0.15, h1 = on[2] + 0.35;
+  let idx = choice[2];
+  if (t < h1) idx = Math.floor(R.rand(Math.floor((t - h0) / 0.11) + 21) * 6);
+  hop.style.left = (34 + idx * 126 - 10) + "px"; hop.style.top = "158px";
+  hop.style.opacity = t >= h0 ? 1 : 0;
+}});
+
+// ---------- G. slabs ----------
+const gWall = $("gWall"), slabs = [];
+const ROWS = [{ top: 140, cols: 4, rows: 2, name: "Slab class · small items" }, { top: 350, cols: 2, rows: 2, name: "Slab class · medium items" },
+              { top: 560, cols: 2, rows: 1, name: "Slab class · large items" }];
+const rowLabels = ROWS.map((r) => { const d = mk(gWall, "abs lbl-mono", r.name); d.style.left = "0"; d.style.top = (r.top - 36) + "px"; d.style.fontSize = "21px"; return d; });
+const HOT = new Set(["0-0-5", "0-2-1", "0-2-6", "1-1-2", "1-3-0", "2-2-1"]);
+function carve(slab, cols, rows, cls = "") {
+  const cells = [];
+  const cw = (200 - (cols - 1) * 6) / cols, ch = (110 - (rows - 1) * 6) / rows;
+  for (let i = 0; i < cols * rows; i++) {
+    const c = mk(slab, "s3-cell nolab " + cls);
+    Object.assign(c.style, { left: (10 + (i % cols) * (cw + 6)) + "px", top: (10 + Math.floor(i / cols) * (ch + 6)) + "px", width: cw + "px", height: ch + "px" });
+    cells.push(c);
+  }
+  return cells;
+}
+ROWS.forEach((r, ri) => {
+  for (let c = 0; c < 4; c++) {
+    const el = mk(gWall, "s3-slab"); el.style.left = (c * 240) + "px"; el.style.top = r.top + "px";
+    const cells = carve(el, r.cols, r.rows);
+    cells.forEach((cell, i) => { if (HOT.has(`${ri}-${c}-${i}`)) cell.dataset.hot = "1"; });
+    slabs.push({ el, ri, c, cells, x: c * 240, y: r.top });
+  }
+});
+const chosen = slabs[2];  // row 0 (small items), column 2
+const reborn = carve(chosen.el, 2, 1, "new");
+const g3pk = $("g3pk"), pkG = [];
+for (let i = 0; i < 6; i++) pkG.push(mk(g3pk, "pkt red"));
+R.scene("#sG", { from: "slabs", to: "guess", update: (t) => {
+  const s0 = T("slabs"), sl = W("slabs", 4), each = W("slabs", 5), one = W("slabs", 10);
+  const r0 = T("random"), full = W("random", 4), pk0 = W("random", 5), land = W("random", 8), clear = W("random", 9), rnd = W("random", 12);
+  const c0 = T("cost"), frees = W("cost", 1), anySz = W("cost", 6), but = W("cost", 7), pop2 = W("cost", 13);
+  slabs.forEach((s, k) => {
+    s.el.style.opacity = rp(t, s0 + 0.1 + k * 0.05, s0 + 0.4 + k * 0.05);
+    s.cells.forEach((cell, i) => {
+      const a = each + s.ri * 0.32 + i * 0.025;
+      cell.style.opacity = s === chosen && t >= clear ? 1 - rp(t, clear + i * 0.03, clear + 0.4 + i * 0.03) : rp(t, a, a + 0.2);
+      if (s === chosen && t >= clear) {
+        const p = rp(t, clear + i * 0.03, clear + 0.45 + i * 0.03, E.in);
+        cell.style.transform = `translateY(${p * 70}px)`;
+        cell.style.borderColor = "var(--red)"; cell.style.background = "rgba(255,77,94,.25)";
+      } else { cell.style.transform = ""; cell.style.borderColor = ""; cell.style.background = ""; }
+      cell.classList.toggle("hot", cell.dataset.hot === "1" && t >= r0 - 0.2 && !(s === chosen && t >= clear));
+    });
+  });
+  rowLabels.forEach((l, i) => { l.style.opacity = rp(t, each + i * 0.32, each + i * 0.32 + 0.3); });
+  // "slabs": point at one slab
+  slabs[0].el.classList.toggle("hl", t >= sl && t < r0);
+  vis($("gLeg"), t, r0 - 0.1, c0 + 0.1);
+  flash($("gFull"), t, full, c0);
+  // random: the picker hops over the wall, lands, the whole slab empties
+  let k = slabs.indexOf(chosen);
+  if (t < land) k = Math.floor(R.rand(Math.floor((t - pk0) / 0.12) + 7) * 12);
+  const ps = slabs[k];
+  at($("gPick"), ps.x - 10, ps.y - 10);
+  $("gPick").style.opacity = t >= pk0 && t < clear + 0.6 ? 1 : 0;
+  chosen.el.classList.toggle("bad", t >= land && t < frees);
+  // the freed slab is re-carved for large items
+  const rb = rp(t, frees, frees + 0.6, E.back);
+  chosen.el.classList.toggle("good", t >= frees);
+  chosen.el.style.transform = t >= frees ? `scale(${1 + 0.06 * Math.sin(Math.PI * rp(t, frees, frees + 0.8))})` : "";
+  reborn.forEach((c, i) => { c.style.opacity = rp(t, frees + 0.3 + i * 0.25, frees + 0.6 + i * 0.25); c.style.transform = `scale(${L(0.6, 1, rp(t, frees + 0.3 + i * 0.25, frees + 0.7 + i * 0.25, E.back))})`; });
+  at($("gNow"), chosen.x + 110, chosen.y); flash($("gNow"), t, frees + 0.3);
+  void rb;
+  // lower area: explain, the default, the trade
+  const g1 = vis($("g1"), t, W("slabs", 2) - 0.1, r0 + 0.1, 0.3);
+  if (g1 > 0) {
+    vis($("g1a"), t, W("slabs", 2) - 0.1); vis($("g1x"), t, sl - 0.2); vis($("g1b"), t, sl - 0.1);
+    vis($("g1y"), t, each + 0.2); vis($("g1c"), t, W("slabs", 8) - 0.1); vis($("g1d"), t, one - 0.1); vis($("g1e"), t, one + 0.3);
+  }
+  const g2 = vis($("g2"), t, r0 + 0.05, c0 + 0.1, 0.3);
+  if (g2 > 0) {
+    const roll = t >= pk0 && t < land ? (t - pk0) * 900 : 0;
+    $("gDice").style.transform = `rotate(${roll}deg)`;
+    pop($("gDef"), t, rnd - 0.05, 0.35);
+    $("g2").classList.toggle("good", t >= rnd);
+  }
+  const g3 = vis($("g3"), t, c0 + 0.05, 1e9, 0.3);
+  if (g3 > 0) {
+    R.enter($("g3a"), t, c0 + 0.05, 0.4, 20);
+    vis($("g3b"), t, but - 0.1, 1e9, 0.3);
+    pkG.forEach((d, i) => {
+      const a = but + 0.2 + i * 0.32, p = ((t - a) / 1.1);
+      if (t < a) { d.style.opacity = 0; return; }
+      const q = p % 1, pt = poly([[178, 130], [380, 130], [560, 130], [720, 130]], q);
+      const hidden = pt[0] > 384 && pt[0] < 556;
+      at(d, pt[0], pt[1]); d.style.opacity = hidden ? 0 : 1;
+    });
+    const bad = t >= but + 0.4;
+    $("g3c").classList.toggle("bad", bad); $("g3d").classList.toggle("bad", t >= pop2);
+    flash($("g3m"), t, but + 0.4);
+  }
+}});
+
+// ---------- H. every rule is a guess ----------
+const sels = [...$("hS").querySelectorAll(".s3-sel")];
+R.scene("#sH", { from: "guess", to: "tips", update: (t) => {
+  R.enter($("hT"), t, T("guess") - 0.05, 0.4);
+  R.enter($("hL"), t, W("guess", 4) - 0.1, 0.4); R.enter($("hR"), t, W("guess", 7) - 0.1, 0.4);
+  $("hHand").setAttribute("transform", `rotate(${t * 140} 30 30)`);
+  $("hDice").style.transform = `rotate(${Math.floor(t * 4) * 90}deg)`; $("hDice").style.transformOrigin = "50% 50%";
+  R.enter($("hS"), t, W("guess", 9) - 0.25, 0.4);
+  const c0 = W("guess", 10);
+  const idx = t >= c0 ? Math.floor((t - c0) / 0.45) % 5 : -1;
+  sels.forEach((s, i) => s.classList.toggle("on", i === idx));
+  vis($("hStack"), t, W("guess", 9) + 0.1);
+  R.enter($("hRet"), t, T("guess") + 0.8, 0.4, 16);
+}});
+
+// ---------- I. in your interview ----------
+R.scene("#sI", { from: "tips", to: "turn", update: (t) => {
+  [["i1", W("tips", 3)], ["i2", W("tips", 7)], ["i3", W("tips", 14)]].forEach(([id, a], i) => {
+    R.enter($(id), t, T("tips") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.2); $(id).classList.toggle("good", t >= a + 0.2);
+  });
+}});
+
+// ---------- J. your turn ----------
+R.scene("#sJ", { from: "turn", update: (t) => {
+  R.enter($("jQ"), t, T("turn") + 0.3, 0.4);
+  R.enter($("jC"), t, W("turn", 2) + 0.1, 0.4);
+  const dr = [W("turn", 3), W("turn", 7), W("turn", 10)];
+  ["jP0", "jP1", "jP2"].forEach((id, i) => { const p = rp(t, dr[i] - 0.2, dr[i] + 1.1, E.inOut); $(id).style.strokeDasharray = "1"; $(id).style.strokeDashoffset = String(1 - p); });
+  flash($("jHot"), t, W("turn", 5));
+  flash($("jTail"), t, W("turn", 10));
+  pop($("jA"), t, W("turn", 12) - 0.05); pop($("jB"), t, W("turn", 14) - 0.05);
+  const q = W("turn", 13);
+  $("jQm").style.opacity = cl((t - q) / 0.15);
+  $("jQm").style.transform = `translateY(${Math.sin((t - q) * 4) * 8}px)`;
+  R.enter($("jCm"), t, W("turn", 14) + 0.4, 0.4);
+  R.enter($("jNext"), t, W("turn", 15), 0.4);
+}});
+
+window.EPISODE.poster = W("random", 12) + 0.6;
+</script></body></html>

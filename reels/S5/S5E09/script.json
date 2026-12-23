@@ -1,0 +1,27 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.3,
+ "lines": [
+  {"id": "hook", "text": "Fire stations run drills. Nobody waits for a real fire to learn the hose is too short.", "pause": 0.3},
+  {"id": "hook2", "text": "Many teams learn how their system fails in a real outage, with customers watching.", "pause": 0.32},
+  {"id": "ask", "text": "Your interviewer asks: how do you know your system is resilient?", "pause": 0.25},
+  {"id": "you", "text": "You say: we test in staging, we monitor, and we fix outages fast.", "pause": 0.32},
+  {"id": "break1", "text": "But even when every service works, their interactions can cause unpredictable outcomes.", "pause": 0.25},
+  {"id": "break2", "text": "Retry storms. Bad fallbacks. Cascading failures. And systems behave differently under real traffic.", "pause": 0.32},
+  {"id": "name", "text": "This is chaos engineering: break things on purpose, before customers find the weakness.", "pause": 0.3},
+  {"id": "s1", "text": "First, define steady state: throughput, error rate, latency.", "pause": 0.25},
+  {"id": "s2", "text": "Predict it holds in a control group and an experiment group.", "pause": 0.25},
+  {"id": "s3", "text": "Then inject a real fault: a server crash, a cut link, a traffic spike.", "pause": 0.25},
+  {"id": "s4", "text": "If the two groups split, you've found a weakness.", "pause": 0.32},
+  {"id": "nflx", "text": "Netflix's Chaos Monkey randomly terminates instances and containers in production, so engineers build resilient services.", "pause": 0.32},
+  {"id": "zom1", "text": "Zomato's New Year's Eve prep rested on chaos tests: slow upstreams, injected cache misses.", "pause": 0.25},
+  {"id": "zom2", "text": "Plus 14,000 minutes of benchmarking across 100-plus services, without a single service outage.",
+   "say": "Plus fourteen thousand minutes of benchmarking across a hundred-plus services, without a single service outage.", "pause": 0.32},
+  {"id": "cost", "text": "The cost: some real risk. So keep the blast radius small.", "pause": 0.32},
+  {"id": "iyi", "text": "In your interview: name steady-state metrics, pick an experiment, start small with an abort switch, and automate.", "pause": 0.32},
+  {"id": "turn1", "text": "Your turn. You drop a cache, and latency climbs. Did the experiment fail?", "pause": 0.25},
+  {"id": "turn2", "text": "Tell me in the comments."}
+ ]
+}

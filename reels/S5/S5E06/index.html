@@ -1,0 +1,844 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S5E06 · Fail gracefully, not completely</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+.scene > * { position: absolute; }
+.g6-ks { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+.g6-pill { font-family: var(--mono); font-size: 22px; display: inline-block; letter-spacing: .1em; padding: 8px 18px; border-radius: 999px;
+  border: 2px solid currentColor; text-transform: uppercase; white-space: nowrap; background: rgba(4,7,13,.6); }
+.g6-stamp { position: absolute; font-weight: 900; font-size: 84px; letter-spacing: .01em; color: var(--red); border: 7px solid var(--red);
+  border-radius: 22px; padding: 4px 34px 8px; background: rgba(40,6,12,.7); text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 0 44px rgba(255,77,94,.35); opacity: 0; }
+
+/* our own app drawing (generic, no real app or logo) */
+.g6-app { position: absolute; width: 520px; height: 960px; border-radius: 48px; border: 3px solid #2c3d58;
+  background: linear-gradient(180deg, #0b1424, #060b15); box-shadow: 0 30px 90px rgba(0,0,0,.55); overflow: hidden; transform-origin: 0 0; }
+.g6-app .tb { position: absolute; left: 30px; right: 30px; top: 24px; height: 34px; display: flex; align-items: center; gap: 12px;
+  font-family: var(--mono); font-size: 19px; letter-spacing: .14em; color: #8f9bb0; }
+.g6-app .tb i { width: 28px; height: 28px; border-radius: 8px; background: var(--cyan); display: grid; place-items: center; }
+.g6-app .tb b { margin-left: auto; font-weight: 500; letter-spacing: .2em; }
+.g6-pl { position: absolute; left: 20px; top: 74px; width: 480px; height: 270px; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 55%, #0f3a2c, #08161a 75%); border: 2px solid #1d3b37; }
+.g6-pl svg { position: absolute; left: 0; top: 0; }
+.g6-pl .lv { position: absolute; left: 14px; top: 12px; font-family: var(--mono); font-size: 17px; letter-spacing: .12em; color: #fff;
+  background: #e5384b; border-radius: 8px; padding: 3px 10px; }
+.g6-pl .pg { position: absolute; left: 16px; right: 16px; bottom: 14px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); }
+.g6-pl .pg i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 4px; background: #e5384b; }
+.g6-pl .pg b { position: absolute; right: -7px; top: -5px; width: 17px; height: 17px; border-radius: 50%; background: #fff; }
+.g6-p0 { position: absolute; right: 12px; top: 10px; font-size: 17px !important; padding: 4px 12px !important; color: var(--green);
+  background: rgba(4,20,12,.85) !important; opacity: 0; }
+.g6-sec { position: absolute; left: 20px; width: 480px; border-radius: 20px; background: #0d1727; border: 2px solid #1b2a40; overflow: hidden; }
+.g6-sec .hh { position: absolute; left: 18px; top: 14px; font-size: 24px; font-weight: 750; color: #c6cfdc; }
+.g6-sec .ct { position: absolute; left: 18px; right: 18px; top: 56px; bottom: 16px; transform-origin: 50% 0; }
+.g6-sec .off { position: absolute; left: 18px; right: 18px; top: 58px; height: 62px; border: 2px dashed #3a4a63; border-radius: 14px;
+  display: grid; place-items: center; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: #8592a8; opacity: 0; text-transform: uppercase; }
+.g6-sec.hot { border-color: var(--amber); box-shadow: 0 0 30px rgba(255,176,32,.25); }
+.g6-sec.gone { border-color: #243248; background: #0a121f; }
+.g6-sec.gone .hh { color: #59667c; }
+.g6-sec .tile { position: absolute; top: 0; width: 136px; height: 108px; border-radius: 14px; background: #142238;
+  background-image: linear-gradient(90deg, #142238 0%, #213552 50%, #142238 100%); background-size: 600px 100%; }
+.g6-sec .tile.full { background-size: 100% 100%; }
+.g6-sec .spin { position: absolute; left: 50%; top: 22px; margin-left: -32px; width: 64px; height: 64px; }
+.g6-sec .cch { position: absolute; right: 16px; top: 12px; font-size: 16px !important; padding: 3px 11px !important; color: var(--amber); opacity: 0; }
+.g6-sec .av { position: absolute; left: 0; width: 40px; height: 40px; border-radius: 50%; background: #26354d; }
+.g6-sec .ln { position: absolute; left: 56px; height: 14px; border-radius: 7px; background: #1d2b42; }
+
+/* nodes and links */
+.g6-nd { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+  background: #0d1626; border: 2px solid #26354d; border-radius: 22px; font-size: 30px; font-weight: 750; line-height: 1.12; }
+.g6-nd small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 6px; }
+.g6-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+.g6-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+.g6-nd.bad small { color: var(--red); }
+.g6-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+.g6-nd.good small { color: var(--green); }
+.g6-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); }
+.g6-nd.warn small { color: var(--amber); }
+.pkt.a { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+.pkt.r { background: var(--red); box-shadow: 0 0 14px var(--red); }
+.pkt.g { background: var(--green); box-shadow: 0 0 14px var(--green); }
+
+/* interview: the client page */
+.bubble.you { right: 0; }
+.g6-cli { position: absolute; left: 0; top: 50px; width: 190px; height: 330px; border-radius: 30px; border: 3px solid #2c3d58; background: #08101c; overflow: hidden; }
+.g6-cli .b { position: absolute; left: 14px; right: 14px; border-radius: 10px; background: #172437; }
+.g6-cli .err { position: absolute; inset: 0; background: rgba(120,14,28,.92); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 10px; font-size: 24px; font-weight: 800; line-height: 1.15; padding: 0 12px; opacity: 0; }
+.g6-cli .err i { width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; display: grid; place-items: center; font-style: normal; font-size: 36px; }
+.g6-x { position: absolute; width: 64px; height: 64px; border-radius: 50%; background: var(--red); display: grid; place-items: center;
+  box-shadow: 0 0 26px rgba(255,77,94,.6); opacity: 0; }
+
+/* stat cards */
+.g6-dot { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #16233a; }
+.g6-dot.c { background: var(--cyan); box-shadow: 0 0 10px rgba(63,210,255,.55); }
+.g6-dot.k { background: #22314d; }
+.g6-dot.v { background: var(--violet); box-shadow: 0 0 10px rgba(169,139,255,.55); }
+
+/* break: thread pool */
+.g6-slot { position: absolute; width: 92px; height: 70px; border-radius: 14px; border: 2px solid #22324a; background: #0b1424; }
+.g6-slot.c { border-color: var(--cyan); background: rgba(63,210,255,.18); }
+.g6-slot.a { border-color: var(--amber); background: rgba(255,176,32,.2); }
+.g6-bar { position: absolute; left: 300px; right: 0; height: 30px; border-radius: 15px; background: #141f31; overflow: hidden; }
+.g6-bar i { position: absolute; top: 0; bottom: 0; }
+.g6-bar i.c { left: 0; background: var(--cyan); }
+.g6-bar i.a { background: var(--amber); }
+.g6-chip { position: absolute; width: 380px; height: 150px; border-radius: 22px; border: 2px solid #26354d; background: #0d1626; }
+.g6-chip .nm { position: absolute; left: 26px; top: 22px; font-size: 38px; font-weight: 800; }
+.g6-chip .st { position: absolute; left: 26px; top: 82px; font-family: var(--mono); font-size: 22px; letter-spacing: .1em; }
+
+/* ranking ladder */
+.g6-tier { position: absolute; left: 0; width: 940px; border-radius: 26px; border: 2px solid #1b2638; background: #0b1424; }
+.g6-tier .pn { position: absolute; left: 28px; top: 50%; transform: translateY(-50%); width: 120px; height: 120px; border-radius: 24px;
+  display: grid; place-items: center; font-family: var(--mono); font-size: 52px; font-weight: 800; border: 3px solid currentColor; }
+.g6-tier .tl { position: absolute; left: 178px; top: 26px; font-family: var(--mono); font-size: 22px; letter-spacing: .12em; }
+.g6-tier .its { position: absolute; left: 178px; right: 24px; top: 70px; display: flex; flex-wrap: wrap; gap: 14px; }
+.g6-it { font-size: 27px; font-weight: 750; padding: 8px 16px; border-radius: 16px; background: #111c2e; border: 2px solid #22324a; color: #c6cfdc; white-space: nowrap; }
+.g6-it.on { border-color: var(--green); color: var(--ink); background: rgba(61,220,132,.12); }
+
+/* switches */
+.g6-sw { position: absolute; left: 30px; right: 30px; height: 112px; }
+.g6-sw .nm { position: absolute; left: 0; top: 0; font-size: 28px; font-weight: 750; }
+.g6-seg { position: absolute; left: 0; top: 46px; width: 354px; height: 52px; border-radius: 26px; background: #0a1220; border: 2px solid #26354d; }
+.g6-seg .k { position: absolute; top: 3px; width: 112px; height: 42px; border-radius: 21px; background: var(--green); box-shadow: 0 0 16px rgba(61,220,132,.5); }
+.g6-seg span { position: absolute; top: 0; width: 116px; height: 48px; display: grid; place-items: center; font-family: var(--mono); font-size: 19px;
+  letter-spacing: .1em; color: #6b7890; z-index: 1; }
+.g6-seg span.cur { color: #061019; font-weight: 700; }
+.g6-code { font-family: var(--mono); font-size: 25px; line-height: 1.55; background: #070d18; border: 2px solid #1a2638; border-radius: 22px;
+  padding: 22px 26px; color: #c8d3e3; white-space: pre; }
+.g6-code .c { color: #4e5b70; } .g6-code .o { color: var(--red); } .g6-code .y { color: var(--amber); }
+
+/* panic-mode cycle */
+.g6-cy { position: absolute; width: 380px; height: 150px; border-radius: 24px; border: 2px solid #26354d; background: #0d1626;
+  display: flex; align-items: center; gap: 18px; padding: 0 24px; font-size: 30px; font-weight: 750; line-height: 1.15; color: #6b7890; }
+.g6-cy b { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 3px solid #2a3a55; display: grid; place-items: center;
+  font-family: var(--mono); font-size: 24px; }
+.g6-cy.on { color: var(--ink); }
+.quote { font-size: 38px; font-weight: 700; line-height: 1.22; color: #dfe7f2; }
+.quote em { font-style: normal; color: var(--green); }
+
+/* rows (interview checklist) */
+.g6-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 24px; background: #0b1424; border: 2px solid #1b2638;
+  border-radius: 24px; padding: 22px 28px; font-size: 40px; font-weight: 750; line-height: 1.15; color: #56637a; }
+.g6-row .ck { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #2a3a55; flex: none; display: grid; place-items: center; }
+.g6-row .ck svg { opacity: 0; }
+.g6-row .sub { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: .08em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+.g6-row.on { color: var(--ink); border-color: rgba(61,220,132,.7); box-shadow: 0 0 30px rgba(61,220,132,.16); }
+.g6-row.on .ck { border-color: var(--green); background: rgba(61,220,132,.15); }
+.g6-row.on .ck svg { opacity: 1; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · HOOK: the match at its peak, one row won't load -->
+<section class="scene" id="sHook">
+  <div class="kicker" id="hkK" style="left:0;top:0">Live match · at its peak</div>
+  <div id="hkApp" style="left:0;top:66px"></div>
+  <svg class="links" width="940" height="1180" id="hkLinks">
+    <path id="hkL1" d="M520 230 C560 230 560 230 600 230"/>
+    <path id="hkL2" d="M520 520 C560 520 560 520 600 520"/>
+  </svg>
+  <div class="g6-nd good" id="hkV" style="left:600px;top:170px;width:340px;height:120px">Video service<small id="hkVs">PLAYING</small></div>
+  <div class="g6-nd" id="hkR" style="left:600px;top:460px;width:340px;height:120px">Recommendations<small id="hkRs">SERVICE</small></div>
+  <div id="hkPk" style="left:0;top:0"></div>
+  <div class="g6-pill c-amber" id="hkTag" style="left:600px;top:620px;font-size:24px">Struggling</div>
+  <svg id="hkClock" width="120" height="120" viewBox="0 0 120 120" style="left:820px;top:600px">
+    <circle cx="60" cy="60" r="48" stroke="#2a3a55" stroke-width="8" fill="none"/>
+    <circle id="hkArc" cx="60" cy="60" r="48" stroke="#ffb020" stroke-width="8" fill="none" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="0 302"/>
+  </svg>
+  <div class="g6-ks" id="hkSk" style="left:600px;top:760px;width:340px;line-height:1.4">Our sketch · a generic streaming app</div>
+</section>
+
+<!-- 2 · THE INTERVIEW -->
+<section class="scene" id="sAsk">
+  <div class="bubble them" id="bThem" style="left:0;top:0;width:820px"><span class="who">INTERVIEWER</span><span id="qT"></span></div>
+  <div class="bubble you" id="bYou" style="top:190px;width:760px"><span class="who">YOU</span><span id="yT"></span></div>
+  <div class="g6-x" id="yX" style="left:124px;top:262px"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 4 L22 22 M22 4 L4 22" stroke="#fff" stroke-width="5"/></svg></div>
+  <div id="naive" style="left:0;top:440px;width:940px;height:450px">
+    <svg class="links" width="940" height="450">
+      <path id="nvC" d="M190 215 L285 215"/>
+      <path id="nv0" d="M455 215 C530 215 520 53 600 53"/>
+      <path id="nv1" d="M455 215 C530 215 520 157 600 157"/>
+      <path id="nv2" d="M455 215 C530 215 520 261 600 261"/>
+      <path id="nv3" d="M455 215 C530 215 520 365 600 365"/>
+    </svg>
+    <div class="g6-cli" id="cli">
+      <div class="b" style="top:30px;height:96px;background:#123528"></div>
+      <div class="b" style="top:140px;height:44px"></div>
+      <div class="b" style="top:196px;height:44px"></div>
+      <div class="b" style="top:252px;height:44px"></div>
+      <div class="err" id="cliErr"><i>!</i>Something went wrong</div>
+    </div>
+    <div class="g6-nd" id="nvApi" style="left:285px;top:170px;width:170px;height:90px">API</div>
+    <div class="g6-nd good" id="nvS0" style="justify-content:flex-start;padding-left:28px;left:600px;top:14px;width:340px;height:78px;flex-direction:row;gap:14px">Video<small style="margin:0;white-space:nowrap" id="nvS0s">CORE</small></div>
+    <div class="g6-nd" id="nvS1" style="justify-content:flex-start;padding-left:28px;left:600px;top:118px;width:340px;height:78px;flex-direction:row;gap:14px">Recommendations</div>
+    <div class="g6-nd" id="nvS2" style="justify-content:flex-start;padding-left:28px;left:600px;top:222px;width:340px;height:78px;flex-direction:row;gap:14px">Comments</div>
+    <div class="g6-nd" id="nvS3" style="justify-content:flex-start;padding-left:28px;left:600px;top:326px;width:340px;height:78px;flex-direction:row;gap:14px">Live count</div>
+    <div id="nvPk"></div>
+    <div class="g6-ks" style="left:0;top:404px;position:absolute;font-size:19px">Extras: our example</div>
+  </div>
+  <div class="bubble them" id="bFollow" style="left:0;top:930px;width:880px"><span class="who">INTERVIEWER · FOLLOW-UP</span><span id="fT"></span></div>
+</section>
+
+<!-- 3 · THE SCALE -->
+<section class="scene" id="sStat">
+  <div class="card" id="stA" style="left:0;top:0;width:940px;height:540px">
+    <div class="kicker">Hotstar · 2019</div>
+    <div class="stat" style="position:absolute;left:38px;top:110px"><div class="num c-cyan" style="font-size:150px"><span id="stN1"></span><small id="stM1">M</small></div>
+      <div class="lbl">people watching<br>at once</div></div>
+    <div id="stCrowd" style="position:absolute;left:470px;top:96px;width:440px;height:400px"></div>
+    <div class="g6-ks" style="position:absolute;left:38px;bottom:30px;font-size:19px">Their slides · as published</div>
+  </div>
+  <div class="card" id="stB" style="left:0;top:580px;width:940px;height:540px">
+    <div class="kicker c-violet">Zomato · New Year’s Eve 2023</div>
+    <div class="stat" style="position:absolute;left:38px;top:110px"><div class="num c-violet" style="font-size:150px" id="stN2"></div>
+      <div class="lbl">microservices<br>running that night</div></div>
+    <div id="stCloud" style="position:absolute;left:470px;top:80px;width:440px;height:420px"></div>
+    <div class="g6-ks" style="position:absolute;left:38px;bottom:30px;font-size:19px">Their post · as published</div>
+  </div>
+</section>
+
+<!-- 4 · WHERE IT BREAKS (our reading) -->
+<section class="scene" id="sBreak">
+  <div class="kicker problem" id="bkK" style="left:0;top:0">Where it breaks</div>
+  <div class="g6-pill c-amber" id="bkOurs" style="right:0;top:-6px">Our sketch</div>
+  <div class="card" id="bkPool" style="left:0;top:66px;width:940px;height:470px">
+    <div class="g6-ks">Server threads · all busy?</div>
+    <div id="bkSlots" style="position:absolute;left:38px;top:84px;width:864px;height:250px"></div>
+    <div style="position:absolute;left:38px;top:352px;display:flex;gap:34px;font-size:27px;font-weight:700;align-items:center">
+      <span><i style="display:inline-block;width:26px;height:26px;border-radius:7px;background:rgba(63,210,255,.35);border:2px solid #3fd2ff;vertical-align:middle;margin-right:10px"></i>video, quick</span>
+      <span><i style="display:inline-block;width:26px;height:26px;border-radius:7px;background:rgba(255,176,32,.35);border:2px solid #ffb020;vertical-align:middle;margin-right:10px"></i>extras, slow</span>
+    </div>
+    <div style="position:absolute;left:38px;top:408px;display:flex;align-items:center;gap:12px">
+      <span class="g6-ks" style="font-size:19px;color:#ff8a95" id="bkWaitL">Video waiting</span><span id="bkWait" style="display:flex;gap:8px"></span></div>
+  </div>
+  <div id="bkRes" style="left:0;top:580px;width:940px;height:330px">
+    <div class="g6-ks" style="position:absolute;left:0;top:0">What the extras still eat</div>
+    <div id="bkR0" style="position:absolute;left:0;right:0;top:56px;height:60px"><div style="font-size:34px;font-weight:750">Threads</div><div class="g6-bar" style="top:10px"><i class="c"></i><i class="a"></i></div></div>
+    <div id="bkR1" style="position:absolute;left:0;right:0;top:150px;height:60px"><div style="font-size:34px;font-weight:750">Database reads</div><div class="g6-bar" style="top:10px"><i class="c"></i><i class="a"></i></div></div>
+    <div id="bkR2" style="position:absolute;left:0;right:0;top:244px;height:60px"><div style="font-size:34px;font-weight:750">Network</div><div class="g6-bar" style="top:10px"><i class="c"></i><i class="a"></i></div></div>
+  </div>
+  <div id="bkReq" style="left:0;top:580px;width:940px;height:560px">
+    <div class="g6-ks" style="position:absolute;left:0;top:0">One page request · one response</div>
+    <div class="g6-chip" id="bkCv" style="left:0;top:56px"><div class="nm">Video</div><div class="st" id="bkCvS">READY</div></div>
+    <div class="g6-chip" id="bkCr" style="left:420px;top:56px;width:520px"><div class="nm">Recommendations</div><div class="st" id="bkCrS" style="color:var(--amber)">STILL WAITING</div>
+      <svg width="64" height="64" viewBox="0 0 64 64" style="position:absolute;right:26px;top:42px"><circle cx="32" cy="32" r="24" stroke="#2a3a55" stroke-width="7" fill="none"/>
+        <path id="bkSpin" d="M32 8 A24 24 0 0 1 56 32" stroke="#ffb020" stroke-width="7" fill="none" stroke-linecap="round"/></svg></div>
+    <div style="position:absolute;left:0;top:240px;width:940px">
+      <div class="g6-ks" id="bkTimL" style="font-size:20px">Response held until every part is back</div>
+      <div class="g6-bar" style="left:0;top:44px;height:26px"><i class="a" id="bkTim" style="left:0;width:0"></i></div>
+    </div>
+    <div class="g6-stamp" id="bkStamp" style="left:220px;top:356px">Video lost</div>
+  </div>
+</section>
+
+<!-- 5 · THE CONCEPT, NAMED -->
+<section class="scene" id="sName">
+  <div class="card good" id="nmCard" style="left:0;top:0;width:940px;height:330px">
+    <div class="kicker fix">This is called</div>
+    <div class="h1 c-green" style="font-size:96px;margin-top:12px;line-height:1">Graceful<br>degradation</div>
+  </div>
+  <div class="h2" id="nmSub" style="left:0;top:370px;font-size:46px">Rank your features. Know what to drop.</div>
+  <div class="g6-tier" id="nmT0" style="top:470px;height:210px">
+    <div class="pn c-green">P0</div><div class="tl c-green">MUST ALWAYS WORK</div>
+    <div class="its"><span class="g6-it" id="nmI0">Play the video</span><span class="g6-it" id="nmI1">Place the order</span><span class="g6-it" id="nmI2">Pay</span></div>
+  </div>
+  <div class="g6-tier" id="nmT1" style="top:705px;height:160px">
+    <div class="pn c-cyan" style="width:96px;height:96px;font-size:40px">P1</div><div class="tl c-cyan">NICE TO HAVE</div>
+    <div class="its" style="top:62px"><span class="g6-it">Search</span></div>
+  </div>
+  <div class="g6-tier" id="nmT2" style="top:890px;height:160px">
+    <div class="pn" style="width:96px;height:96px;font-size:40px;color:#8f9bb0">P2</div><div class="tl muted">FIRST TO GO</div>
+    <div class="its" style="top:62px"><span class="g6-it">Recommendations</span><span class="g6-it">Comments</span><span class="g6-it">Live count</span></div>
+  </div>
+  <div class="g6-ks" id="nmTag" style="left:0;top:1080px;font-size:19px">Ranking: our example</div>
+</section>
+
+<!-- 6 · KILL SWITCHES + DEGRADED MODE -->
+<section class="scene" id="sKill">
+  <div class="kicker fix" id="klK" style="left:0;top:0">Kill switches · degraded modes</div>
+  <div class="g6-pill c-amber" id="klOurs" style="right:0;top:-6px;font-size:19px">Our example</div>
+  <div id="klApp" style="left:0;top:66px"></div>
+  <div class="card" id="klPanel" style="left:520px;top:66px;width:420px;height:560px;padding:26px 0">
+    <div class="g6-ks" style="padding-left:30px">Flags · no deploy</div>
+    <div class="g6-sw" style="top:76px"><div class="nm">Video <span class="g6-ks c-green" style="font-size:18px">P0</span></div>
+      <div class="g6-seg" style="border-color:rgba(61,220,132,.6)"><span style="left:0;width:354px;color:var(--green);font-weight:700">ALWAYS ON · LOCKED</span></div></div>
+    <div class="g6-sw" id="klS0" style="top:196px"><div class="nm">Recommendations</div><div class="g6-seg"><i class="k"></i><span style="left:0">ON</span><span style="left:118px">LITE</span><span style="left:236px">OFF</span></div></div>
+    <div class="g6-sw" id="klS1" style="top:316px"><div class="nm">Comments</div><div class="g6-seg"><i class="k"></i><span style="left:0">ON</span><span style="left:118px">LITE</span><span style="left:236px">OFF</span></div></div>
+    <div class="g6-sw" id="klS2" style="top:436px"><div class="nm">Live count</div><div class="g6-seg"><i class="k"></i><span style="left:0">ON</span><span style="left:118px">LITE</span><span style="left:236px">OFF</span></div></div>
+  </div>
+  <div class="g6-code" id="klLog" style="left:520px;top:660px;width:420px;height:250px"></div>
+  <div class="g6-pill c-green" id="klNoDep" style="left:520px;top:940px;font-size:23px;padding:10px 20px">Instantly · no deploy</div>
+  <div class="g6-ks" id="klCacheL" style="left:520px;top:1010px;width:420px;line-height:1.4;font-size:20px;color:var(--amber)">Degraded mode: cached picks instead of nothing</div>
+</section>
+
+<!-- 7 · HOTSTAR: PANIC MODE (their slide) -->
+<section class="scene" id="sHot">
+  <div class="kicker fix" id="htK" style="left:0;top:0">Hotstar · their slide</div>
+  <div class="h1" id="htH" style="left:0;top:50px;font-size:84px">“Panic mode”</div>
+  <svg class="links" width="940" height="1180" id="htSvg">
+    <circle cx="470" cy="580" r="290" stroke="#22324a" stroke-width="4" fill="none" stroke-dasharray="14 12"/>
+    <path id="htArc" d="" style="stroke:#3ddc84;stroke-width:7;fill:none;stroke-linecap:round;filter:drop-shadow(0 0 8px rgba(61,220,132,.6))"/>
+  </svg>
+  <div class="pkt g" id="htDot" style="width:26px;height:26px;margin:-13px 0 0 -13px"></div>
+  <div class="g6-cy" id="htN0" style="left:280px;top:215px"><b>1</b>Turn off non&#8209;critical services</div>
+  <div class="g6-cy" id="htN1" style="left:531px;top:650px"><b>2</b>P0 services must be always up</div>
+  <div class="g6-cy" id="htN2" style="left:29px;top:650px"><b>3</b>Graceful degradation</div>
+  <div class="g6-ks" id="htTl" style="left:0;top:930px">Their closing slide · key takeaways</div>
+  <div id="htTk" style="left:0;top:976px;width:940px;display:flex;flex-wrap:wrap;gap:16px">
+    <span class="g6-pill c-green" style="font-size:25px;padding:10px 22px">Okay to degrade gracefully</span>
+    <span class="g6-pill c-cyan" style="font-size:25px;padding:10px 22px">Understand your user journey</span>
+  </div>
+</section>
+
+<!-- 8 · ZOMATO: KILL SWITCHES (their post) -->
+<section class="scene" id="sZom">
+  <div class="kicker fix c-violet" id="zmK" style="left:0;top:0">Zomato · NYE 2023 · their post</div>
+  <div class="card" id="zmQ" style="left:0;top:56px;width:940px;padding:26px 34px">
+    <div class="quote" style="font-size:35px">“To prevent <em>lower-tier dependencies</em> from impacting <em>critical services</em>, kill switches are implemented…”</div>
+  </div>
+  <svg class="links" width="940" height="1180" id="zmSvg">
+    <path id="zl0" d="M130 760 C130 690 290 690 290 622 C290 560 400 540 400 470"/>
+    <path id="zl1" d="M470 760 L470 470"/>
+    <path id="zl2" d="M810 760 C810 690 650 690 650 622 C650 560 540 540 540 470"/>
+  </svg>
+  <div class="g6-nd good" id="zmCrit" style="left:170px;top:340px;width:600px;height:130px">Critical services<small id="zmCritS">CORE BUSINESS FUNCTIONS</small></div>
+  <div class="g6-nd" id="zmD0" style="left:0;top:760px;width:260px;height:96px">Dependency</div>
+  <div class="g6-nd" id="zmD1" style="left:340px;top:760px;width:260px;height:96px">Dependency</div>
+  <div class="g6-nd" id="zmD2" style="left:680px;top:760px;width:260px;height:96px">Dependency</div>
+  <div class="g6-ks" id="zmTier" style="left:0;top:872px;width:940px;text-align:center">Lower tier · our diagram</div>
+  <svg id="zmSw" width="940" height="1180" style="left:0;top:0;overflow:visible"></svg>
+  <div id="zmPk" style="left:0;top:0"></div>
+  <div class="g6-pill c-amber" id="zmChaos" style="left:0;top:500px;font-size:24px">Chaos test</div>
+  <div class="card" id="zmQ2" style="left:0;top:930px;width:940px;padding:22px 34px">
+    <div class="g6-ks" style="font-size:19px">Their chaos tests included</div>
+    <div class="quote" style="font-size:31px;margin-top:8px">“activation of kill switches to trigger degraded mode, testing system sanity”</div>
+  </div>
+</section>
+
+<!-- 9 · THE COST -->
+<section class="scene" id="sCost">
+  <div class="kicker amber" id="csK" style="left:0;top:0">The cost</div>
+  <div class="card" id="csA" style="left:0;top:60px;width:940px;height:520px">
+    <div class="g6-ks">Traffic over the night</div>
+    <div class="g6-pill c-amber" style="position:absolute;right:30px;top:26px;font-size:18px">Our reading</div>
+    <svg width="880" height="420" viewBox="0 0 880 420" style="position:absolute;left:30px;top:80px" id="csSvg">
+      <defs><clipPath id="csClip"><rect id="csClipR" x="0" y="-40" width="0" height="500"/></clipPath></defs>
+      <rect id="csBand" x="470" y="20" width="250" height="360" rx="14" fill="rgba(255,176,32,.12)" stroke="#ffb020" stroke-width="2" stroke-dasharray="8 8" opacity="0"/>
+      <text id="csBandT" x="458" y="50" text-anchor="end" style="font-family:'JB Mono';font-size:22px;letter-spacing:.08em;fill:#ffb020" opacity="0">CUT-DOWN APP</text>
+      <line x1="10" y1="380" x2="870" y2="380" stroke="#22304a" stroke-width="2"/>
+      <g clip-path="url(#csClip)"><path id="csLine" d="" stroke="#eef3fa" stroke-width="5" fill="none"/></g>
+      <g id="csDots"></g>
+      <text x="866" y="410" text-anchor="end" style="font-family:'JB Mono';font-size:18px;letter-spacing:.08em;fill:#6b7890">PEAK = MOST USERS</text>
+    </svg>
+  </div>
+  <div class="card" id="csB" style="left:0;top:620px;width:940px;height:500px">
+    <div class="g6-ks">A switch nobody has flipped</div>
+    <div id="csTog" style="position:absolute;left:38px;top:96px;width:300px;height:150px;border-radius:75px;background:#0a1220;border:3px solid #3a4a63">
+      <div id="csKnob" style="position:absolute;left:12px;top:12px;width:120px;height:120px;border-radius:50%;background:#8592a8"></div></div>
+    <div class="g6-stamp" id="csQ" style="left:370px;top:118px;font-size:54px;padding:2px 24px 6px">May not work</div>
+    <div class="body" style="position:absolute;left:38px;top:290px;right:38px;font-size:34px;color:#dfe7f2">Switches must be built, reviewed and tested.</div>
+    <div class="g6-ks" style="position:absolute;left:38px;top:400px;right:38px;font-size:19px;line-height:1.5">Zomato’s post: kill switch reviews, and chaos tests that trigger them</div>
+  </div>
+</section>
+
+<!-- 10 · IN YOUR INTERVIEW -->
+<section class="scene" id="sIyi">
+  <div class="kicker" id="iyK" style="left:0;top:0">In your interview</div>
+  <div class="quote" id="iyQ" style="left:0;top:52px;font-size:40px;color:#9aa6ba">“What happens under extreme load?”</div>
+  <div class="g6-row" id="iy1" style="top:160px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Name the P0 path<span class="sub">THE ONE THING USERS CAME FOR</span></span></div>
+  <div class="g6-row" id="iy2" style="top:340px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>What you’d switch off<span class="sub">KILL SWITCH · CACHED FALLBACK</span></span></div>
+  <div class="g6-row" id="iy3" style="top:520px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Who flips it, how it’s tested<span class="sub">AUTOMATED THRESHOLD OR A PERSON</span></span></div>
+  <div class="card" id="iyRecap" style="left:0;top:730px;width:940px">
+    <div class="g6-ks">Recap</div>
+    <div class="body" style="margin-top:12px;color:#dfe7f2">Rank features. Protect P0. Switch off or simplify the rest under pressure. <b class="c-green">Build and test the switches before you need them.</b></div>
+  </div>
+</section>
+
+<!-- 11 · YOUR TURN -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber" id="tnK" style="left:0;top:0">Your turn</div>
+  <div class="card" id="tnCard" style="left:0;top:60px;width:940px;height:560px;border-color:rgba(255,176,32,.7)">
+    <div class="g6-pill c-amber" style="font-size:19px">Practice question</div>
+    <div id="tn1" style="position:absolute;left:38px;top:110px;width:540px;font-size:42px;font-weight:800;line-height:1.15">A video app under extreme load.</div>
+    <div id="tn2" style="position:absolute;left:38px;top:250px;width:540px;font-size:42px;font-weight:800;line-height:1.15;color:var(--amber)">What do you switch off first?</div>
+    <div id="tn3" style="position:absolute;left:38px;top:390px;width:540px;font-size:36px;font-weight:750;line-height:1.2;color:#c6cfdc">And what does the screen show instead?</div>
+  </div>
+  <div id="tnApp" style="left:640px;top:100px"></div>
+  <div class="g6-pill" id="tnPill" style="left:0;top:660px;background:var(--cyan);color:#061019;border-color:var(--cyan);font-size:26px;padding:12px 26px">Tell me in the comments</div>
+  <div class="card" id="tnSrc" style="left:0;top:750px;width:940px;padding:24px 32px">
+    <div class="g6-ks" style="color:var(--cyan)">Sources · as of 2019 and Dec 2023</div>
+    <div style="font-size:24px;line-height:1.35;margin-top:10px;font-weight:600">G. Kamboj (Hotstar), “Scaling hotstar.com for 25 million concurrent viewers”, AWS re:Invent 2019 (CMY302), slides. Zomato Engineering, “A Tale of Scale”, NYE 2023, 29 Feb 2024.</div>
+    <div style="font-size:21px;line-height:1.35;margin-top:8px;color:var(--dim)">Neither source names the features it switches off; every feature example here is our own.</div>
+  </div>
+  <div id="tnNext" style="left:0;top:1060px">
+    <div class="g6-ks">Next episode · S5E07</div>
+    <div style="font-size:38px;font-weight:800;margin-top:8px">The saga that Uber moved away from</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const E_ = R.ease;
+const SVGNS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+function pop(el, t, a, dur = 0.4) {
+  const p = R.ramp(t, a, a + dur, E_.back);
+  el.style.opacity = R.clamp(R.ramp(t, a, a + dur * 0.6));
+  el.style.transform = `scale(${0.7 + 0.3 * p})`;
+  return p;
+}
+function stamp(el, t, a, rot = -6) {
+  const p = R.ramp(t, a, a + 0.28, E_.out);
+  el.style.opacity = p;
+  el.style.transform = `rotate(${rot}deg) scale(${1.9 - 0.9 * p})`;
+  return p;
+}
+const on = (el, v) => el.classList.toggle("on", !!v);
+function makePk(box, n, cls) { const out = []; for (let i = 0; i < n; i++) { const el = document.createElement("div"); el.className = "pkt " + (cls || ""); box.appendChild(el); out.push(el); } return out; }
+function place(el, path, p) { const pt = R.along(path, p); el.style.left = pt.x + "px"; el.style.top = pt.y + "px"; }
+
+/* ---------- our generic app drawing ---------- */
+const APP_HTML = `
+  <div class="tb"><i><svg width="12" height="14" viewBox="0 0 12 14"><path d="M1 1 L11 7 L1 13 Z" fill="#061019"/></svg></i>STREAMING APP<b>•••</b></div>
+  <div class="g6-pl">
+    <svg width="480" height="270" viewBox="0 0 480 270">
+      <ellipse cx="240" cy="140" rx="214" ry="116" fill="rgba(61,220,132,.06)" stroke="rgba(61,220,132,.45)" stroke-width="3"/>
+      <ellipse cx="240" cy="140" rx="96" ry="54" fill="none" stroke="rgba(61,220,132,.2)" stroke-width="2"/>
+      <rect x="229" y="88" width="22" height="104" rx="3" fill="rgba(220,200,150,.28)"/>
+      <path class="trail" d="" stroke="rgba(255,255,255,.35)" stroke-width="3" fill="none" stroke-dasharray="4 6"/>
+      <circle class="ball" r="8" fill="#ffffff"/>
+    </svg>
+    <span class="lv">● LIVE</span>
+    <span class="g6-pill g6-p0">P0 · still playing</span>
+    <div class="pg"><i></i><b></b></div>
+  </div>
+  <div class="g6-sec s-recs" style="top:370px;height:200px"><div class="hh">People also watched</div>
+    <span class="g6-pill cch">Cached</span>
+    <div class="ct"><div class="tile" style="left:0"></div><div class="tile" style="left:154px"></div><div class="tile" style="left:308px"></div>
+      <svg class="spin" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" stroke="rgba(255,255,255,.12)" stroke-width="7" fill="none"/>
+        <path class="arc" d="M32 8 A24 24 0 0 1 56 32" stroke="#3fd2ff" stroke-width="7" fill="none" stroke-linecap="round"/></svg></div>
+    <div class="off">Temporarily unavailable</div></div>
+  <div class="g6-sec s-com" style="top:590px;height:172px"><div class="hh">Comments</div>
+    <div class="ct"><div class="av" style="top:4px"></div><div class="ln" style="top:6px;width:150px"></div><div class="ln" style="top:28px;width:330px"></div>
+      <div class="av" style="top:58px;background:#2b2546"></div><div class="ln" style="top:60px;width:120px"></div><div class="ln lnT" style="top:82px;width:60px;background:none"></div></div>
+    <div class="off">Temporarily unavailable</div></div>
+  <div class="g6-sec s-live" style="top:782px;height:150px"><div class="hh">Watching now</div>
+    <div class="ct"><svg width="444" height="70" viewBox="0 0 444 70"><path class="spark" d="" stroke="#3fd2ff" stroke-width="4" fill="none"/></svg></div>
+    <div class="off">Temporarily unavailable</div></div>`;
+const TILE_COL = ["linear-gradient(135deg,#2b5876,#4e4376)", "linear-gradient(135deg,#7b3f2a,#c0603a)", "linear-gradient(135deg,#1f5a4a,#2f8f6f)"];
+function makeApp(box, scale) {
+  const el = document.createElement("div");
+  el.className = "g6-app";
+  el.innerHTML = APP_HTML;
+  el.style.transform = `scale(${scale})`;
+  box.appendChild(el);
+  const q = (s) => el.querySelector(s);
+  return { el, ball: q(".ball"), trail: q(".trail"), pgb: q(".pg b"), p0: q(".g6-p0"), recs: q(".s-recs"), com: q(".s-com"), live: q(".s-live"),
+    tiles: [...el.querySelectorAll(".tile")], spin: q(".spin"), arc: q(".spin .arc"), cch: q(".cch"), spark: q(".spark"), lnT: q(".lnT") };
+}
+/* st: { recs: "loading"|"stuck"|"ok"|"cached", recsOff, comOff, liveOff (0..1), q: [bool,bool,bool], recsHot } */
+function drawApp(A, t, st) {
+  // the match: a ball bowled down the pitch, then hit away
+  const cyc = t * 0.55, k = Math.floor(cyc), p = cyc - k;
+  let x, y;
+  const ang = -2.75 + 2.3 * R.rand(k + 3);
+  if (p < 0.42) { const q = p / 0.42; x = 240; y = 92 + 96 * q; A.trail.setAttribute("d", ""); }
+  else { const q = E_.out((p - 0.42) / 0.58); x = 240 + Math.cos(ang) * 200 * q; y = 188 + Math.sin(ang) * 96 * q;
+    A.trail.setAttribute("d", `M240,188 L${x.toFixed(1)},${y.toFixed(1)}`); }
+  A.ball.setAttribute("cx", x); A.ball.setAttribute("cy", y);
+  A.pgb.style.transform = `scale(${1 + 0.25 * Math.sin(t * 6)})`;
+  // recommendations row
+  const mode = st.recs || "ok";
+  const shimmer = ((t * 420) % 900) - 300;
+  A.tiles.forEach((el, i) => {
+    if (mode === "ok") { el.classList.add("full"); el.style.backgroundImage = TILE_COL[i]; el.style.filter = ""; }
+    else if (mode === "cached") { el.classList.add("full"); el.style.backgroundImage = TILE_COL[i]; el.style.filter = "grayscale(1) brightness(.75)"; }
+    else { el.classList.remove("full"); el.style.backgroundImage = ""; el.style.filter = ""; el.style.backgroundPosition = `${shimmer - i * 154}px 0`; }
+  });
+  const loading = mode === "loading" || mode === "stuck";
+  A.spin.style.opacity = loading ? 1 : 0;
+  A.spin.style.transform = `rotate(${(t * 300) % 360}deg)`;
+  A.arc.setAttribute("stroke", mode === "stuck" ? "#ffb020" : "#3fd2ff");
+  A.cch.style.opacity = mode === "cached" ? 1 : 0;
+  A.recs.classList.toggle("hot", !!st.recsHot);
+  // comments: someone typing
+  A.lnT.innerHTML = [0, 1, 2].map((d) => `<i style="display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:#5a6a85;opacity:${0.35 + 0.65 * (Math.sin(t * 7 - d) > 0.3 ? 1 : 0)}"></i>`).join("");
+  // live count sparkline, scrolling
+  let d = "";
+  for (let i = 0; i <= 37; i++) { const xx = i * 12; const v = 35 + 16 * Math.sin((i + t * 4) * 0.55) + 9 * Math.sin((i + t * 4) * 1.7); d += (i ? " L" : "M") + xx + "," + v.toFixed(1); }
+  A.spark.setAttribute("d", d);
+  // switched-off sections
+  [[A.recs, st.recsOff || 0, 0], [A.com, st.comOff || 0, 1], [A.live, st.liveOff || 0, 2]].forEach(([el, off, i]) => {
+    const ct = el.querySelector(".ct"), ob = el.querySelector(".off");
+    const qq = st.q && st.q[i];
+    const o = qq ? 1 : off;
+    ct.style.opacity = 1 - o;
+    ct.style.transform = `scaleY(${1 - 0.7 * o})`;
+    ob.style.opacity = o;
+    ob.style.transform = `translateY(${(1 - Math.min(1, off * 1.2 + (qq ? 1 : 0))) * 16}px)`;
+    ob.textContent = qq ? "?  ?  ?" : "Temporarily unavailable";
+    ob.style.borderColor = qq ? "#ffb020" : "";
+    ob.style.color = qq ? "#ffb020" : "";
+    el.classList.toggle("gone", o > 0.5 && !qq);
+  });
+}
+
+/* ---------- builds ---------- */
+const hkApp = makeApp($("#hkApp"), 1.0);
+const klApp = makeApp($("#klApp"), 0.94);
+const tnApp = makeApp($("#tnApp"), 0.5);
+const hkPkV = makePk($("#hkPk"), 3, "g");
+const hkPkR = makePk($("#hkPk"), 3, "a");
+const nvPaths = ["#nv0", "#nv1", "#nv2", "#nv3"].map((s) => $(s));
+const nvPk = nvPaths.map(() => makePk($("#nvPk"), 2));
+const nvPkC = makePk($("#nvPk"), 3);
+
+// stat: a crowd (Hotstar) and a cloud of services (Zomato)
+const crowd = [];
+for (let r = 0; r < 12; r++) for (let c = 0; c < 13; c++) {
+  const el = document.createElement("div"); el.className = "g6-dot";
+  el.style.left = c * 34 + "px"; el.style.top = r * 33 + "px";
+  $("#stCrowd").appendChild(el);
+  crowd.push({ el, k: R.rand(r * 13 + c + 1) * 0.8 + (Math.hypot(c - 6, r - 5.5) / 9) * 0.2 });
+}
+const cloud = [];
+for (let i = 0; i < 300; i++) {
+  const a = R.rand(i + 11) * Math.PI * 2, rr = Math.sqrt(R.rand(i + 517)) ;
+  const x = 220 + Math.cos(a) * 205 * rr, y = 210 + Math.sin(a) * 195 * rr;
+  const el = document.createElement("div"); el.className = "g6-dot";
+  el.style.width = el.style.height = "13px"; el.style.left = x - 6 + "px"; el.style.top = y - 6 + "px";
+  $("#stCloud").appendChild(el);
+  cloud.push({ el, k: rr * 0.85 + R.rand(i + 77) * 0.15 });
+}
+
+// break: thread pool slots
+const slots = [];
+for (let i = 0; i < 24; i++) {
+  const el = document.createElement("div"); el.className = "g6-slot";
+  el.style.left = (i % 8) * 110 + "px"; el.style.top = Math.floor(i / 8) * 86 + "px";
+  $("#bkSlots").appendChild(el);
+  slots.push({ el, th: R.rand(i + 31) * 0.9 + 0.05 });
+}
+const waits = [...Array(10)].map(() => { const e = document.createElement("i");
+  e.style.cssText = "display:inline-block;width:22px;height:22px;border-radius:50%;background:#3fd2ff;box-shadow:0 0 10px rgba(63,210,255,.6)"; $("#bkWait").appendChild(e); return e; });
+
+// zomato: kill switches drawn on each link
+const zsw = [[290, 622], [470, 622], [650, 622]].map(([x, y], i) => {
+  const g = svgEl("g", {}, $("#zmSw"));
+  svgEl("rect", { x: x - 40, y: y - 46, width: 80, height: 92, rx: 16, fill: "#0b1322", stroke: "#2c3d58", "stroke-width": 2 }, g);
+  svgEl("circle", { cx: x, cy: y + 26, r: 7, fill: "#8fa3c0" }, g);
+  svgEl("circle", { cx: x, cy: y - 26, r: 7, fill: "#8fa3c0" }, g);
+  const lever = svgEl("line", { x1: x, y1: y + 26, x2: x, y2: y - 26, stroke: "#3ddc84", "stroke-width": 6, "stroke-linecap": "round" }, g);
+  return { g, lever, x, y };
+});
+function setSwitch(s, openP, col) {
+  const th = 42 * openP * Math.PI / 180;   // the lever pivots on its lower terminal
+  s.lever.setAttribute("x2", s.x + 52 * Math.sin(th));
+  s.lever.setAttribute("y2", s.y + 26 - 52 * Math.cos(th));
+  s.lever.setAttribute("stroke", col);
+}
+const zmPaths = ["#zl0", "#zl1", "#zl2"].map((s) => $(s));
+const zmPk = zmPaths.map((p, i) => makePk($("#zmPk"), 3, i === 1 ? "r" : ""));
+// where a packet stops when the switch is open: just below the switch's lower terminal
+const zmStop = zmPaths.map((p) => { const L = p.getTotalLength(); for (let k = 0; k <= 200; k++) { if (p.getPointAtLength(L * k / 200).y <= 622 + 40) return k / 200; } return 0.4; });
+
+// cost: traffic curve + users under it
+const CX = (u) => 10 + 860 * u;
+const CY = (u) => 380 - 300 * (0.12 + 0.25 * u + 0.75 * Math.exp(-Math.pow((u - 0.69) / 0.11, 2)));
+{ let d = ""; for (let u = 0; u <= 1.0001; u += 0.005) d += (d ? " L" : "M") + CX(u).toFixed(1) + "," + CY(u).toFixed(1); $("#csLine").setAttribute("d", d); }
+const csDots = [];
+for (let i = 0; i < 150; i++) {
+  const u = R.rand(i + 901), top = CY(u), v = R.rand(i + 333);
+  const yy = 372 - (372 - top - 12) * v;
+  if (yy > 374 || 372 - top < 22) continue;
+  const c = svgEl("circle", { cx: CX(u).toFixed(1), cy: yy.toFixed(1), r: 7, fill: "#16233a" }, $("#csDots"));
+  csDots.push({ c, u });
+}
+
+/* ---------- the episode ---------- */
+window.EPISODE = {
+  code: "S5E06",
+  asof: "2019 and Dec 2023",
+  source: "G. Kamboj (Hotstar), re:Invent 2019 (CMY302) slides; Zomato Engineering, \u201cA Tale of Scale\u201d (NYE 2023), 29 Feb 2024.",
+  poster: R.t("kill", "end") - 0.1,
+  moods: [["ask", "amber"], ["you", "neutral"], ["slip", "problem"], ["stat1", "neutral"], ["break1", "problem"],
+          ["name", "fix"], ["cost", "amber"], ["iyi", "fix"], ["turn1", "amber"]],
+};
+
+// 1 · hook
+R.scene("#sHook", { from: 0, to: "ask", update(t) {
+  const un = R.w("hook", "Under"), wl = R.w("hook", "won't");
+  R.enter($("#hkK"), t, 0.1);
+  R.enter($("#hkApp"), t, 0, 0.6, 40);
+  R.enter($("#hkV"), t, 0.9); R.enter($("#hkR"), t, un - 0.2);
+  $("#hkLinks").style.opacity = R.ramp(t, 0.9, 1.3);
+  drawApp(hkApp, t, { recs: t >= wl ? "stuck" : "loading", recsHot: t >= un });
+  const L1 = $("#hkL1"), L2 = $("#hkL2");
+  hkPkV.forEach((el, i) => { place(el, L1, ((t * 0.9) + i / 3) % 1); el.style.opacity = R.ramp(t, 1.0, 1.3); });
+  // recommendations: requests go out and crawl
+  hkPkR.forEach((el, i) => { place(el, L2, (((t - un) * 0.25) + i / 3) % 1); el.style.opacity = R.ramp(t, un, un + 0.3); });
+  $("#hkR").className = "g6-nd" + (t >= wl ? " warn" : "");
+  $("#hkRs").textContent = t >= wl ? "SERVICE · SLOW" : "SERVICE";
+  pop($("#hkTag"), t, wl + 0.1);
+  R.enter($("#hkClock"), t, wl, 0.3, 10);
+  const ck = R.ramp(t, wl, R.t("ask") + 0.2, E_.lin);
+  $("#hkArc").setAttribute("stroke-dasharray", `${(302 * ck).toFixed(1)} 302`);
+  R.enter($("#hkSk"), t, wl + 0.4);
+}});
+
+// 2 · the interview
+const QT = "What happens under extreme load?";
+const YT = "Every feature matters. If any part fails, show an error.";
+const FT = "Would viewers rather lose the video, or the recommendations?";
+R.scene("#sAsk", { from: "ask", to: "stat1", update(t) {
+  const a = R.t("ask"), y = R.t("you"), s = R.t("slip"), fu = R.w("slip", "follow-up"), lo = R.w("slip", "lose"),
+    vi = R.w("slip", "video"), rc = R.w("slip", "recommendations");
+  R.enter($("#bThem"), t, a - 0.05);
+  R.type($("#qT"), QT, R.ramp(t, a + 0.1, R.t("ask", "end"), E_.lin));
+  R.enter($("#bYou"), t, y);
+  R.type($("#yT"), YT, R.ramp(t, R.w("you", "every"), R.t("you", "end") - 0.1, E_.lin));
+  R.enter($("#naive"), t, R.w("you", "every") - 0.1);
+  const broken = t >= fu, wrecked = t >= lo;
+  // packets: client -> API -> every service
+  nvPkC.forEach((el, i) => { place(el, $("#nvC"), ((t - a) * 0.8 + i / 3) % 1); el.className = "pkt" + (wrecked ? " r" : ""); el.style.opacity = R.ramp(t, y + 0.3, y + 0.6) * (wrecked ? 0.5 : 1); });
+  nvPk.forEach((list, li) => list.forEach((el, i) => {
+    const slow = li === 1 && broken;
+    const ph = slow ? ((t - fu) * 0.12 + i / 2) % 0.55 : ((t - a) * 0.7 + i / 2 + li * 0.17) % 1;
+    place(el, nvPaths[li], ph);
+    el.className = "pkt" + (slow ? " r" : li === 0 ? " g" : "");
+    el.style.opacity = R.ramp(t, y + 0.5, y + 0.8);
+  }));
+  $("#nvS1").className = "g6-nd" + (broken ? " bad" : "");
+  $("#nvS1").style.transform = broken && t < fu + 0.5 ? `translateX(${Math.sin(t * 60) * 6}px)` : "";
+  $("#nvApi").className = "g6-nd" + (wrecked ? " bad" : " hot");
+  $("#cli").style.borderColor = wrecked ? "var(--red)" : "";
+  $("#cliErr").style.opacity = R.ramp(t, lo, lo + 0.3);
+  pop($("#yX"), t, lo + 0.15);
+  $("#bYou").style.borderColor = t >= lo + 0.15 ? "rgba(255,77,94,.8)" : "";
+  // the video service was healthy the whole time
+  $("#nvS0s").textContent = t >= vi ? "WAS FINE" : "CORE";
+  $("#nvS0s").style.fontSize = t >= vi ? "21px" : "";
+  $("#nvS0").style.boxShadow = t >= vi ? `0 0 ${26 + 16 * Math.abs(Math.sin(t * 5))}px rgba(61,220,132,.45)` : "";
+  $("#nvS1").style.boxShadow = t >= rc ? `0 0 ${26 + 16 * Math.abs(Math.sin(t * 5))}px rgba(255,77,94,.55)` : "";
+  R.enter($("#bFollow"), t, fu - 0.3);
+  R.type($("#fT"), FT, R.ramp(t, R.w("slip", "would"), R.t("slip", "end"), E_.lin));
+}});
+
+// 3 · the scale
+R.scene("#sStat", { from: "stat1", to: "break1", update(t) {
+  const a = R.t("stat1"), n1 = R.w("stat1", "25.3"), b = R.t("stat2"), n2 = R.w("stat2", "300");
+  R.enter($("#stA"), t, a);
+  const p1 = R.ramp(t, n1, n1 + 0.45, E_.out);
+  $("#stN1").textContent = t >= n1 ? (25.3 * p1).toFixed(1) : "";
+  $("#stM1").style.opacity = t >= n1 ? 1 : 0;
+  const cp = R.ramp(t, n1, R.t("stat1", "end") + 0.2, E_.inOut);
+  crowd.forEach((d) => { const lit = cp > d.k; d.el.className = "g6-dot" + (lit ? " c" : ""); d.el.style.opacity = lit ? 0.6 + 0.4 * Math.abs(Math.sin(t * 2.2 + d.k * 20)) : 1; });
+  R.enter($("#stB"), t, b - 0.1);
+  const p2 = R.ramp(t, n2, n2 + 0.45, E_.out);
+  $("#stN2").textContent = t >= n2 ? Math.round(300 * p2) + (p2 >= 1 ? "+" : "") : "";
+  const sp = R.ramp(t, n2 - 0.2, n2 + 1.1, E_.inOut);
+  cloud.forEach((d) => { const lit = sp > d.k; d.el.className = "g6-dot" + (lit ? " v" : " k"); d.el.style.opacity = lit ? 0.55 + 0.45 * Math.abs(Math.sin(t * 1.8 + d.k * 31)) : 1; });
+}});
+
+// 4 · where it breaks
+R.scene("#sBreak", { from: "break1", to: "name", update(t) {
+  const a = R.t("break1"), b = R.t("break2"), ho = R.w("break2", "hold"), lo = R.w("break2", "lose");
+  R.enter($("#bkK"), t, a); pop($("#bkOurs"), t, a + 0.3);
+  R.enter($("#bkPool"), t, a);
+  const load = R.ramp(t, a + 0.2, R.t("break1", "end") + 0.3, E_.inOut);
+  slots.forEach((s, i) => {
+    const amber = load * 0.95 > s.th;
+    const blink = Math.sin(t * 7 + i * 2.3) > 0.1 - load * 0.2;
+    s.el.className = "g6-slot" + (amber ? " a" : blink ? " c" : "");
+    s.el.style.opacity = amber ? 0.75 + 0.25 * Math.abs(Math.sin(t * 1.5 + i)) : 1;
+  });
+  const nw = Math.floor(R.ramp(t, a + 0.8, b + 0.6, E_.lin) * 10);
+  waits.forEach((e, i) => { e.style.opacity = i < nw ? 1 : 0; const red = i < nw && t >= R.w("break1", "network"); e.style.background = red ? "#ff4d5e" : "#3fd2ff"; e.style.boxShadow = red ? "0 0 10px rgba(255,77,94,.6)" : "0 0 10px rgba(63,210,255,.6)"; });
+  // what the extras eat
+  const rs = $("#bkRes");
+  rs.style.opacity = (1 - R.ramp(t, b - 0.2, b + 0.15)) * R.ramp(t, R.w("break1", "Extras") - 0.2, R.w("break1", "Extras") + 0.2);
+  [["threads", "#bkR0"], ["database", "#bkR1"], ["network", "#bkR2"]].forEach(([w, s], i) => {
+    const s0 = R.w("break1", w);
+    R.enter($(s), t, s0 - 0.15, 0.3, 14);
+    const g = R.ramp(t, s0, s0 + 1.1, E_.out);
+    const [c, am] = $(s).querySelectorAll(".g6-bar i");
+    const cw = 58 - 40 * g, aw = 26 + 56 * g;
+    c.style.width = cw + "%"; am.style.left = cw + "%"; am.style.width = aw + "%";
+    c.style.background = g > 0.8 ? "#3a6f85" : "var(--cyan)";
+  });
+  // one request, held up by the slow extra
+  R.enter($("#bkReq"), t, b - 0.05);
+  const tm = R.ramp(t, ho - 0.2, lo + 0.2, E_.lin);
+  $("#bkTim").style.width = 100 * tm + "%";
+  $("#bkTim").style.background = t >= lo ? "var(--red)" : "var(--amber)";
+  $("#bkSpin").parentNode.style.transform = `rotate(${(t * 260) % 360}deg)`;
+  const lost = t >= lo;
+  $("#bkCv").style.borderColor = lost ? "var(--red)" : t >= ho ? "var(--amber)" : "var(--green)";
+  $("#bkCvS").textContent = lost ? "NEVER SENT" : t >= ho ? "READY · HELD UP" : "READY";
+  $("#bkCvS").style.color = lost ? "var(--red)" : t >= ho ? "var(--amber)" : "var(--green)";
+  $("#bkCr").style.borderColor = "var(--amber)";
+  stamp($("#bkStamp"), t, lo + 0.1);
+}});
+
+// 5 · named
+R.scene("#sName", { from: "name", to: "kill", update(t) {
+  const a = R.t("name"), rk = R.w("name", "Rank"), p0 = R.w("name", "P0");
+  pop($("#nmCard"), t, a, 0.45);
+  R.enter($("#nmSub"), t, rk - 0.1);
+  R.enter($("#nmT0"), t, rk + 0.2, 0.4, 24); R.enter($("#nmT1"), t, rk + 0.4, 0.4, 24); R.enter($("#nmT2"), t, rk + 0.6, 0.4, 24);
+  $("#nmT0").style.borderColor = t >= p0 ? "rgba(61,220,132,.8)" : "";
+  $("#nmT0").style.boxShadow = t >= p0 ? `0 0 ${30 + 14 * Math.sin(t * 4)}px rgba(61,220,132,.25)` : "";
+  on($("#nmI0"), t >= R.w("name", "video") - 0.1);
+  on($("#nmI1"), t >= R.w("name", "order") - 0.1);
+  on($("#nmI2"), t >= R.w("name", "order") + 0.35);
+  $("#nmT2").style.opacity = parseFloat($("#nmT2").style.opacity || 0) * (t >= R.t("name", "end") ? 0.65 + 0.35 * Math.abs(Math.sin(t * 3)) : 1);
+  R.enter($("#nmTag"), t, p0);
+}});
+
+// 6 · kill switches + degraded mode
+const SEG_X = [3, 121, 239];
+function seg(sw, pos) { // pos 0 = ON, 1 = LITE, 2 = OFF (fractional while sliding)
+  const k = sw.querySelector(".k");
+  k.style.left = R.lerp(SEG_X[0], SEG_X[2], pos / 2) + "px";
+  const col = pos < 0.5 ? "var(--green)" : pos < 1.5 ? "var(--amber)" : "#ff4d5e";
+  k.style.background = col; k.style.boxShadow = `0 0 16px ${pos < 0.5 ? "rgba(61,220,132,.5)" : pos < 1.5 ? "rgba(255,176,32,.5)" : "rgba(255,77,94,.5)"}`;
+  sw.querySelectorAll("span").forEach((s, i) => s.classList.toggle("cur", Math.round(pos) === i));
+}
+const LOG = [["recs", "off", "o"], ["comments", "off", "o"], ["live_count", "off", "o"], ["recs", "cached", "y"]];
+R.scene("#sKill", { from: "kill", to: "hot", update(t) {
+  const a = R.t("kill"), of = R.w("kill", "off"), dp = R.w("kill", "deploy"), sm = R.w("kill", "simpler"), ca = R.w("kill", "cached");
+  R.enter($("#klK"), t, a - 0.1); pop($("#klOurs"), t, a + 0.2);
+  R.enter($("#klApp"), t, a - 0.1, 0.45, 30);
+  R.enter($("#klPanel"), t, a);
+  const flips = [of - 0.25, of + 0.1, of + 0.45];
+  const offP = flips.map((f) => R.ramp(t, f, f + 0.3, E_.inOut));
+  const lite = R.ramp(t, sm, sm + 0.35, E_.inOut);
+  seg($("#klS0 .g6-seg"), 2 * offP[0] - lite);
+  seg($("#klS1 .g6-seg"), 2 * offP[1]);
+  seg($("#klS2 .g6-seg"), 2 * offP[2]);
+  const back = R.ramp(t, ca - 0.1, ca + 0.4, E_.inOut);
+  drawApp(klApp, t, { recs: t >= sm ? "cached" : "ok", recsOff: offP[0] * (1 - back), comOff: offP[1], liveOff: offP[2] });
+  pop(klApp.p0, t, of - 0.4);
+  klApp.p0.style.boxShadow = `0 0 ${10 + 10 * Math.abs(Math.sin(t * 4))}px rgba(61,220,132,.6)`;
+  R.enter($("#klLog"), t, of - 0.4);
+  const times = [...flips, sm + 0.1];
+  let html = '<span class="c"># flags, live</span>\n';
+  LOG.forEach(([k, v, c], i) => { if (t >= times[i]) html += `${k} = <span class="${c}">${v}</span>\n`; });
+  $("#klLog").innerHTML = html + (Math.floor(t * 2.5) % 2 ? "▍" : " ");
+  pop($("#klNoDep"), t, dp - 0.1);
+  R.enter($("#klCacheL"), t, ca - 0.1);
+}});
+
+// 7 · Hotstar: panic mode
+const HC = { x: 470, y: 580, r: 290 };
+const ANG = [-90, 30, 150];
+const pt = (deg) => [HC.x + HC.r * Math.cos(deg * Math.PI / 180), HC.y + HC.r * Math.sin(deg * Math.PI / 180)];
+R.scene("#sHot", { from: "hot", to: "zom", update(t) {
+  const a = R.t("hot"), tu = R.w("hot", "turn"), p0 = R.w("hot", "P0"), al = R.w("hot", "always");
+  R.enter($("#htK"), t, a); R.enter($("#htH"), t, a + 0.1);
+  $("#htSvg").style.opacity = R.ramp(t, a + 0.1, a + 0.5);
+  const lit = [tu - 0.1, p0 - 0.1, al + 0.45];
+  ["#htN0", "#htN1", "#htN2"].forEach((s, i) => {
+    R.enter($(s), t, a + 0.15 + i * 0.12, 0.35, 16);
+    const isOn = t >= lit[i];
+    on($(s), isOn);
+    const col = ["#ffb020", "#3ddc84", "#3fd2ff"][i];
+    $(s).style.borderColor = isOn ? col : "";
+    $(s).style.boxShadow = isOn ? `0 0 30px ${col}44` : "";
+    $(s).querySelector("b").style.borderColor = isOn ? col : "";
+    $(s).querySelector("b").style.color = isOn ? col : "";
+  });
+  // the loop: a dot travels 1 -> 2 -> 3 -> 1, and the arc it has drawn glows
+  let deg;
+  if (t < lit[1]) deg = R.lerp(-90, 30, R.ramp(t, lit[0], lit[1], E_.inOut));
+  else if (t < lit[2]) deg = R.lerp(30, 150, R.ramp(t, lit[1], lit[2], E_.inOut));
+  else deg = 150 + ((t - lit[2]) * 95);
+  const [dx, dy] = pt(deg);
+  $("#htDot").style.left = dx + "px"; $("#htDot").style.top = dy + "px";
+  $("#htDot").style.opacity = R.ramp(t, lit[0], lit[0] + 0.2);
+  const d0 = -90, d1 = Math.min(deg, 269.9);
+  const [sx, sy] = pt(d0), [ex, ey] = pt(d1);
+  $("#htArc").setAttribute("d", t >= lit[0] ? `M${sx},${sy} A${HC.r},${HC.r} 0 ${d1 - d0 > 180 ? 1 : 0} 1 ${ex.toFixed(1)},${ey.toFixed(1)}` : "");
+  R.enter($("#htTl"), t, p0 + 0.2);
+  [...$("#htTk").children].forEach((el, i) => pop(el, t, p0 + 0.4 + i * 0.3, 0.35));
+}});
+
+// 8 · Zomato: kill switches, and chaos tests that flip them
+R.scene("#sZom", { from: "zom", to: "cost", update(t) {
+  const a = R.t("zom"), ks = R.w("zom", "kill"), hu = R.w("zom", "hurt"), ch = R.w("zom", "chaos"), fl = R.w("zom", "flipped");
+  R.enter($("#zmK"), t, a); R.enter($("#zmQ"), t, a + 0.05);
+  ["#zmCrit", "#zmD0", "#zmD1", "#zmD2", "#zmTier"].forEach((s, i) => R.enter($(s), t, a + 0.2 + i * 0.08, 0.35, 16));
+  $("#zmSvg").style.opacity = R.ramp(t, a + 0.3, a + 0.6);
+  $("#zmSw").style.opacity = R.ramp(t, a + 0.3, a + 0.6);
+  // the failing dependency (B) sends trouble upward until its switch opens
+  const cut = R.ramp(t, ks + 0.15, ks + 0.45, E_.inOut);
+  const test = [R.ramp(t, fl, fl + 0.3, E_.inOut), 0, R.ramp(t, fl + 0.35, fl + 0.65, E_.inOut)];
+  zsw.forEach((s, i) => { const o = i === 1 ? cut : test[i]; setSwitch(s, o, o > 0.5 ? (i === 1 ? "#ff4d5e" : "#ffb020") : "#3ddc84"); });
+  $("#zmD1").className = "g6-nd bad";
+  $("#zmD0").className = "g6-nd" + (test[0] > 0.5 ? " warn" : "");
+  $("#zmD2").className = "g6-nd" + (test[2] > 0.5 ? " warn" : "");
+  zmPk.forEach((list, li) => list.forEach((el, i) => {
+    let ph = ((t - a) * 0.55 + i / 3) % 1;
+    const opened = li === 1 ? cut > 0.5 : test[li] > 0.5;
+    let op = R.ramp(t, a + 0.5, a + 0.8);
+    if (opened) { const st = zmStop[li]; op *= ph < st ? 1 : 0.2; ph = Math.min(ph, st); }
+    place(el, zmPaths[li], ph);
+    el.style.opacity = op;
+  }));
+  const hit = t < ks + 0.3 && t > a + 0.9;
+  $("#zmCrit").className = "g6-nd " + (hit ? "warn" : "good");
+  $("#zmCritS").textContent = hit ? "SLOWED BY A DEPENDENCY" : t >= fl + 0.7 ? "DEGRADED MODE ON" : "CORE BUSINESS FUNCTIONS";
+  pop($("#zmChaos"), t, ch - 0.1);
+  $("#zmChaos").style.left = "20px";
+  R.enter($("#zmQ2"), t, ch - 0.2);
+}});
+
+// 9 · the cost
+R.scene("#sCost", { from: "cost", to: "iyi", update(t) {
+  const a = R.t("cost"), pk = R.w("cost", "peak"), cu = R.w("cost", "cut-down"), sw = R.w("cost", "switch"), mn = R.w("cost", "may");
+  R.enter($("#csK"), t, a); R.enter($("#csA"), t, a + 0.05);
+  const dr = R.ramp(t, a + 0.2, pk + 0.5, E_.lin);
+  $("#csClipR").setAttribute("width", 880 * dr);
+  const band = R.ramp(t, cu - 0.3, cu + 0.1);
+  $("#csBand").setAttribute("opacity", band); $("#csBandT").setAttribute("opacity", band);
+  csDots.forEach((d) => {
+    const shown = CX(d.u) <= 880 * dr;
+    const inBand = CX(d.u) >= 470 && CX(d.u) <= 720;
+    d.c.setAttribute("fill", !shown ? "#0f1828" : inBand && band > 0.5 ? "#ffb020" : "#3fd2ff");
+    d.c.setAttribute("opacity", shown ? 0.85 : 0.3);
+  });
+  R.enter($("#csB"), t, sw - 0.6);
+  // the switch tries to move and jams
+  const tryP = R.ramp(t, sw, sw + 2.4, E_.lin);
+  const jig = tryP > 0 && tryP < 1 ? Math.max(0, Math.sin(tryP * Math.PI * 5)) * 26 : 0;
+  $("#csKnob").style.transform = `translateX(${jig}px)`;
+  $("#csTog").style.borderColor = t >= mn ? "var(--red)" : "#3a4a63";
+  stamp($("#csQ"), t, mn - 0.05, -4);
+}});
+
+// 10 · in your interview
+R.scene("#sIyi", { from: "iyi", to: "turn1", update(t) {
+  const a = R.t("iyi");
+  R.enter($("#iyK"), t, a); R.enter($("#iyQ"), t, a + 0.1);
+  const marks = [R.w("iyi", "P0"), R.w("iyi", "switch"), R.w("iyi", "who")];
+  ["#iy1", "#iy2", "#iy3"].forEach((s, i) => { R.enter($(s), t, a + 0.15 + i * 0.1, 0.35, 20); on($(s), t >= marks[i]); });
+  R.enter($("#iyRecap"), t, R.w("iyi", "tested") - 0.2);
+}});
+
+// 11 · your turn
+R.scene("#sTurn", { from: "turn1", update(t) {
+  const a = R.t("turn1"), b = R.t("turn2");
+  R.enter($("#tnK"), t, a); R.enter($("#tnCard"), t, a + 0.05);
+  R.enter($("#tnApp"), t, a + 0.2);
+  R.enter($("#tn1"), t, R.w("turn1", "video") - 0.2, 0.35, 16);
+  R.enter($("#tn2"), t, R.w("turn1", "What") - 0.1, 0.35, 16);
+  R.enter($("#tn3"), t, b - 0.1, 0.35, 16);
+  // which row goes? each one flickers between on and "?"
+  const qs = [0, 1, 2].map((i) => t >= R.w("turn1", "What") && Math.floor(t * 1.6 + i * 0.67) % 3 === i);
+  drawApp(tnApp, t, { recs: "ok", q: qs });
+  pop($("#tnPill"), t, R.w("turn2", "Tell") - 0.1);
+  R.enter($("#tnSrc"), t, R.w("turn2", "Tell") + 0.3);
+  R.enter($("#tnNext"), t, R.w("turn2", "Tell") + 0.6);
+}});
+</script></body></html>

@@ -1,0 +1,21 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "Every click on LinkedIn makes a tiny record. Search and ads want it now. The warehouse, tonight.", "pause": 0.3},
+    {"id": "ask", "text": "Your interviewer asks: how does every team get every record?", "pause": 0.25},
+    {"id": "you", "text": "You say: a message queue. Push each message, wait for the acknowledgement, delete it.", "pause": 0.35},
+    {"id": "stat", "text": "LinkedIn's 2011 Kafka paper: hundreds of gigabytes a day. Real-time uses needed it within a few seconds.",
+     "say": "LinkedIn's twenty eleven Kafka paper: hundreds of gigabytes a day. Real-time uses needed it within a few seconds.", "pause": 0.35},
+    {"id": "break", "text": "The paper says classic queues didn't fit. A round trip per message is too slow.", "pause": 0.25},
+    {"id": "pile", "text": "They expect messages read almost at once. Pile them up for the nightly warehouse, and performance suffers.", "pause": 0.3},
+    {"id": "pull", "text": "Pushing can flood a consumer. Kafka consumers pull, as fast as each can sustain.", "pause": 0.35},
+    {"id": "name", "text": "This is called a log, split into partitions. Messages are only appended, each numbered by its offset.", "pause": 0.3},
+    {"id": "book", "text": "Each consumer keeps its own bookmark. The broker keeps messages, read or not, typically seven days.", "pause": 0.25},
+    {"id": "rewind", "text": "Found a bug? Rewind and read again.", "pause": 0.3},
+    {"id": "groups", "text": "In one consumer group, each message goes to one reader. Separate groups each get every message.", "pause": 0.35},
+    {"id": "cost", "text": "The cost? In the paper's words, Kafka only guarantees at-least-once delivery.", "pause": 0.25},
+    {"id": "dup", "text": "After a crash, some messages may come twice. Order holds only within a partition.", "pause": 0.35},
+    {"id": "tips", "text": "In your interview: name the partition key, say at-least-once, and how you handle duplicates.", "pause": 0.35},
+    {"id": "turn", "text": "Your turn: a user follows, then unfollows. The events land in different partitions. What might a consumer see? Tell me in the comments."}
+  ]
+}

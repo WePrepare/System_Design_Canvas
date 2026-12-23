@@ -1,0 +1,5 @@
+**/out/
+*.wav
+.heavy.lock
+**/_tools/
+__pycache__/

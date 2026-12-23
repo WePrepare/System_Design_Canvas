@@ -1,0 +1,105 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.2,
+ "lines": [
+  {
+   "id": "hook",
+   "text": "One morning, apps stop loading pictures and files. Nobody hacked anything.",
+   "pause": 0.25
+  },
+  {
+   "id": "ask",
+   "text": "Your interviewer asks: how available should your app be?",
+   "pause": 0.25
+  },
+  {
+   "id": "you",
+   "text": "You say: 99.9%. Cloud storage doesn't go down.",
+   "say": "You say: ninety-nine point nine percent. Cloud storage doesn't go down.",
+   "pause": 0.25
+  },
+  {
+   "id": "slip",
+   "text": "Then the follow-up: how much downtime is that?",
+   "pause": 0.3
+  },
+  {
+   "id": "cmd",
+   "text": "In 2017, someone at AWS runs a command to remove a few S3 servers.",
+   "say": "In twenty seventeen, someone at A W S runs a command to remove a few S three servers.",
+   "pause": 0.2
+  },
+  {
+   "id": "typo",
+   "text": "One input is wrong. A larger set is removed.",
+   "pause": 0.25
+  },
+  {
+   "id": "index",
+   "text": "They held up S3's index, the map of every object. Until it restarts, S3 can't serve requests.",
+   "say": "They held up S three's index, the map of every object. Until it restarts, S three can't serve requests.",
+   "pause": 0.25
+  },
+  {
+   "id": "down",
+   "text": "Everything built on it goes down too. Even the status page can't update: it depends on S3.",
+   "say": "Everything built on it goes down too. Even the status page can't update: it depends on S three.",
+   "pause": 0.25
+  },
+  {
+   "id": "back",
+   "text": "Back to normal at 1:54 PM: about four hours, seventeen minutes.",
+   "say": "Back to normal at one fifty-four P M: about four hours, seventeen minutes.",
+   "pause": 0.3
+  },
+  {
+   "id": "plaza",
+   "text": "A toll plaza. Latency: one car's delay. Throughput: cars per hour. Availability: is it open at all?",
+   "pause": 0.25
+  },
+  {
+   "id": "nines",
+   "text": "Three nines allows about 43 minutes of downtime a month.",
+   "say": "Three nines allows about forty-three minutes of downtime a month.",
+   "pause": 0.2
+  },
+  {
+   "id": "six",
+   "text": "That one morning would use up roughly six months of it.",
+   "pause": 0.25
+  },
+  {
+   "id": "mult",
+   "text": "Dependencies multiply. Three of them at 99.9%? At most about 99.7%.",
+   "say": "Dependencies multiply. Three of them at ninety-nine point nine percent? At most about ninety-nine point seven.",
+   "pause": 0.3
+  },
+  {
+   "id": "guard",
+   "text": "The fix: the tool now works slowly, and stops at a minimum.",
+   "pause": 0.2
+  },
+  {
+   "id": "cells",
+   "text": "And they start splitting the index into smaller cells, so a failure hits less.",
+   "pause": 0.25
+  },
+  {
+   "id": "cost",
+   "text": "The cost? Routine work slows down, on purpose.",
+   "pause": 0.25
+  },
+  {
+   "id": "intv",
+   "text": "In your interview: turn nines into minutes, multiply dependencies, ask what fails with each.",
+   "pause": 0.25
+  },
+  {
+   "id": "turn",
+   "text": "Your service needs two others, each 99.9%. What's the most it can promise? Tell me in the comments.",
+   "say": "Your service needs two others, each ninety-nine point nine percent. What's the most it can promise? Tell me in the comments."
+  }
+ ]
+}

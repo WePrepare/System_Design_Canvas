@@ -1,0 +1,105 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.2,
+ "lines": [
+  {
+   "id": "hi",
+   "text": "You text a friend. It lands before you put your phone down.",
+   "pause": 0.3
+  },
+  {
+   "id": "ask",
+   "text": "Your interviewer asks: hundreds of millions of people. How many servers?",
+   "pause": 0.25
+  },
+  {
+   "id": "you",
+   "text": "You say: one server, one database. Every phone asks it for new messages.",
+   "pause": 0.25
+  },
+  {
+   "id": "slip",
+   "text": "Then the follow-up: how many messages a second?",
+   "pause": 0.35
+  },
+  {
+   "id": "wa",
+   "text": "WhatsApp, 2014: 147 million phones connected at the same time.",
+   "say": "WhatsApp, twenty fourteen: a hundred forty-seven million phones connected at the same time.",
+   "pause": 0.2
+  },
+  {
+   "id": "msgs",
+   "text": "Every day, 19 billion messages came in. 40 billion went out.",
+   "say": "Every day, nineteen billion messages came in. Forty billion went out.",
+   "pause": 0.3
+  },
+  {
+   "id": "div",
+   "text": "A day has 86,400 seconds. Divide.",
+   "say": "A day has eighty-six thousand four hundred seconds. Divide.",
+   "pause": 0.2
+  },
+  {
+   "id": "persec",
+   "text": "About 220,000 messages in, every second. About 460,000 out.",
+   "say": "About two hundred twenty thousand messages in, every second. About four hundred sixty thousand out.",
+   "pause": 0.3
+  },
+  {
+   "id": "over",
+   "text": "That's far beyond one ordinary server.",
+   "pause": 0.3
+  },
+  {
+   "id": "conn",
+   "text": "And every connected phone keeps a line open, even when nobody's typing.",
+   "pause": 0.35
+  },
+  {
+   "id": "name",
+   "text": "This is back-of-envelope estimation. Do the sums before you draw boxes.",
+   "pause": 0.25
+  },
+  {
+   "id": "recipe",
+   "text": "Write the givens. Make them per second. Count the work, and what's held open. Compare to one machine.",
+   "pause": 0.3
+  },
+  {
+   "id": "check",
+   "text": "And the real design? About 150 chat servers, each holding about a million phones.",
+   "say": "And the real design? About a hundred fifty chat servers, each holding about a million phones.",
+   "pause": 0.2
+  },
+  {
+   "id": "math",
+   "text": "Divide: about 980,000 phones each. The sums match.",
+   "say": "Divide: about nine hundred eighty thousand phones each. The sums match.",
+   "pause": 0.35
+  },
+  {
+   "id": "avg",
+   "text": "One catch: those are daily averages.",
+   "pause": 0.2
+  },
+  {
+   "id": "peak",
+   "text": "Their own peak: 712,000 out a second. About one and a half times the average.",
+   "say": "Their own peak: seven hundred twelve thousand out a second. About one and a half times the average.",
+   "pause": 0.35
+  },
+  {
+   "id": "intv",
+   "text": "In your interview: get the numbers, divide by 86,400, then draw the boxes.",
+   "say": "In your interview: get the numbers, divide by eighty-six thousand four hundred, then draw the boxes.",
+   "pause": 0.3
+  },
+  {
+   "id": "turn",
+   "text": "Two million phones online. Each server holds a million. How many servers? Tell me in the comments."
+  }
+ ]
+}

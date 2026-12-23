@@ -1,0 +1,27 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "feed", "text": "You open your feed. A post, its author, their photo, some comments, the likes.", "pause": 0.3},
+    {"id": "ask", "text": "Your interviewer asks: does the phone ask five times, or once?", "pause": 0.25},
+    {"id": "you", "text": "You say: one URL per thing, called one by one. That's REST, a good default.",
+     "say": "You say: one U R L per thing, called one by one. That's REST, a good default.", "pause": 0.35},
+    {"id": "y2012", "text": "In 2012, Facebook's phone apps were thin wrappers around its mobile website. They were slow and crashed often.",
+     "say": "In twenty twelve, Facebook's phone apps were thin wrappers around its mobile website. They were slow and crashed often.", "pause": 0.3},
+    {"id": "native", "text": "Rebuilt natively, they needed News Feed as data. With REST, that could take several round trips.", "pause": 0.25},
+    {"id": "wait", "text": "On a phone network, each trip makes you wait.", "pause": 0.35},
+    {"id": "built", "text": "So Facebook built GraphQL. The phone sends one query, and the answer comes back in the same shape.",
+     "say": "So Facebook built Graph Q L. The phone sends one query, and the answer comes back in the same shape.", "pause": 0.3},
+    {"id": "who", "text": "Who shapes the answer, then? With REST, the server. With GraphQL, the client.",
+     "say": "Who shapes the answer, then? With REST, the server. With Graph Q L, the client.", "pause": 0.25},
+    {"id": "grpc", "text": "Between back-end services, a third style: gRPC. Typed function calls, fast and strict.",
+     "say": "Between back-end services, a third style: G R P C. Typed function calls, fast and strict.", "pause": 0.35},
+    {"id": "top", "text": "GraphQL sat on Facebook's existing code. New fields got added; old ones kept working.",
+     "say": "Graph Q L sat on Facebook's existing code. New fields got added; old ones kept working.", "pause": 0.25},
+    {"id": "scale", "text": "By 2015: hundreds of billions of calls a day. Nearly 1,000 app versions. Three years of apps on one API version.",
+     "say": "By twenty fifteen: hundreds of billions of calls a day. Nearly a thousand app versions. Three years of apps on one A P I version.", "pause": 0.35},
+    {"id": "cost", "text": "The cost? One query can ask for a lot. Caching gets harder. And the schema becomes a product of its own.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview: ask who the clients are, pick the style that fits, name one cost.", "pause": 0.3},
+    {"id": "turn", "text": "Your service calls another 10,000 times a second, inside one data centre. Which style first? Tell me in the comments.",
+     "say": "Your service calls another ten thousand times a second, inside one data center. Which style first? Tell me in the comments."}
+  ]
+}

@@ -1,0 +1,92 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.5,
+ "lines": [
+  {
+   "id": "hook",
+   "text": "The match is at its peak. Under the video, the \"people also watched\" row won't load.",
+   "pause": 0.35
+  },
+  {
+   "id": "ask",
+   "text": "Your interviewer asks: what happens under extreme load?",
+   "pause": 0.3
+  },
+  {
+   "id": "you",
+   "text": "You say: every feature matters. If any part fails, show an error.",
+   "pause": 0.3
+  },
+  {
+   "id": "slip",
+   "text": "Then the follow-up: would viewers rather lose the video, or the recommendations?",
+   "pause": 0.4
+  },
+  {
+   "id": "stat1",
+   "text": "Hotstar, 2019: 25.3 million people watching at once.",
+   "say": "Hotstar, twenty nineteen: twenty-five point three million people watching at once.",
+   "pause": 0.3
+  },
+  {
+   "id": "stat2",
+   "text": "Zomato, New Year's Eve 2023: over 300 microservices.",
+   "say": "Zomato, New Year's Eve, twenty twenty-three: over three hundred microservices.",
+   "pause": 0.4
+  },
+  {
+   "id": "break1",
+   "text": "Under load, everything slows together. Extras still eat threads, database reads and network.",
+   "pause": 0.3
+  },
+  {
+   "id": "break2",
+   "text": "A slow extra can hold up the request carrying the video. Viewers lose what they came for.",
+   "pause": 0.45
+  },
+  {
+   "id": "name",
+   "text": "This is graceful degradation. Rank your features. P0 must always work: play the video, place the order.",
+   "say": "This is graceful degradation. Rank your features. P zero must always work: play the video, place the order.",
+   "pause": 0.3
+  },
+  {
+   "id": "kill",
+   "text": "The rest get kill switches: off instantly, without a deploy. Or a simpler mode, like cached recommendations.",
+   "pause": 0.4
+  },
+  {
+   "id": "hot",
+   "text": "Hotstar called it panic mode: turn off non-critical services. P0 services must be always up.",
+   "say": "Hotstar called it panic mode: turn off non-critical services. P zero services must be always up.",
+   "pause": 0.35
+  },
+  {
+   "id": "zom",
+   "text": "Zomato built kill switches so lower-tier dependencies can't hurt critical services, and flipped them in chaos tests.",
+   "pause": 0.4
+  },
+  {
+   "id": "cost",
+   "text": "The cost? At the peak, most users see the cut-down app. And a switch nobody has flipped may not work.",
+   "pause": 0.4
+  },
+  {
+   "id": "iyi",
+   "text": "In your interview: name the P0 path. Say what you'd switch off, who flips it, and how it's tested.",
+   "say": "In your interview: name the P zero path. Say what you'd switch off, who flips it, and how it's tested.",
+   "pause": 0.4
+  },
+  {
+   "id": "turn1",
+   "text": "Your turn. A video app under extreme load. What do you switch off first?",
+   "pause": 0.3
+  },
+  {
+   "id": "turn2",
+   "text": "And what does the screen show instead? Tell me in the comments."
+  }
+ ]
+}

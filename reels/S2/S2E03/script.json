@@ -1,0 +1,28 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "You're logged in. Your taps land on different servers. None asks you to log in again.", "pause": 0.3},
+    {"id": "ask", "text": "Your interviewer asks: how do you scale the app tier?", "pause": 0.25},
+    {"id": "you", "text": "You say: keep each session in one server's memory, and send the user back there.", "pause": 0.3},
+    {"id": "slip", "text": "Sticky sessions. Sounds fine, until that server dies. Everyone on it is logged out.", "pause": 0.3},
+    {"id": "glue", "text": "Users glued to servers? Load can't even out.", "pause": 0.35},
+    {"id": "name", "text": "The fix: keep the state somewhere else.", "pause": 0.25},
+    {"id": "store", "text": "Servers keep nothing about you between requests. Sessions go to a shared store. Any server can answer.", "pause": 0.35},
+    {"id": "ig", "text": "Instagram, 2011: its app servers grew from just a few to over 25.",
+     "say": "Instagram, twenty eleven: its app servers grew from just a few to over twenty-five.", "pause": 0.25},
+    {"id": "easy", "text": "Easy, the post says, because they're stateless. Sessions lived in Redis.",
+     "say": "Easy, the post says, because they're stateless. Sessions lived in Reddiss.", "pause": 0.35},
+    {"id": "come", "text": "But in the cloud, servers come and go. Who keeps track?", "pause": 0.3},
+    {"id": "eureka", "text": "Netflix's Eureka: each service registers, then sends a heartbeat every 30 seconds.",
+     "say": "Netflix's Eureka: each service registers, then sends a heartbeat every thirty seconds.", "pause": 0.25},
+    {"id": "gone", "text": "Stop renewing, and it's removed in about 90 seconds.",
+     "say": "Stop renewing, and it's removed in about ninety seconds.", "pause": 0.3},
+    {"id": "cache", "text": "Clients cache the list, so they work reasonably well even with every Eureka server down.", "pause": 0.4},
+    {"id": "cost", "text": "The cost? An extra hop to Redis. And Redis becomes critical: Instagram ran it in master-replica pairs.",
+     "say": "The cost? An extra hop to Reddiss. And Reddiss becomes critical: Instagram ran it in master-replica pairs.", "pause": 0.3},
+    {"id": "stale", "text": "Clients may also briefly try a server that's gone.", "pause": 0.4},
+    {"id": "intv", "text": "In your interview: stateless servers, sessions in Redis or signed tokens, health checks, and how servers are found.",
+     "say": "In your interview: stateless servers, sessions in Reddiss or signed tokens, health checks, and how servers are found.", "pause": 0.4},
+    {"id": "turn", "text": "Put the session in a signed token instead. Now how do you log someone out? Tell me in the comments."}
+  ]
+}

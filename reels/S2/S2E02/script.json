@@ -1,0 +1,27 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "You open a search page. Behind that one address sit many machines.", "pause": 0.3},
+    {"id": "ask", "text": "Your interviewer asks: who decides which server gets your request?", "pause": 0.25},
+    {"id": "you", "text": "You say: one load balancer box. It takes turns: A, then B, then C.", "pause": 0.35},
+    {"id": "stat", "text": "As of 2016, almost all of Google's incoming user traffic went through one system: Maglev.",
+     "say": "As of twenty sixteen, almost all of Google's incoming user traffic went through one system: Maglev.", "pause": 0.3},
+    {"id": "speed", "text": "One Maglev machine can fill a 10-gigabit link with small packets.",
+     "say": "One Maglev machine can fill a ten-gigabit link with small packets.", "pause": 0.4},
+    {"id": "box", "text": "But one box has a ceiling.", "pause": 0.25},
+    {"id": "grow", "text": "To grow, you usually buy new hardware.", "pause": 0.3},
+    {"id": "split", "text": "And a connection is many packets. Take turns, and packet two hits a server that's never heard of you.", "pause": 0.4},
+    {"id": "name", "text": "You need a host at the door who remembers you.", "pause": 0.3},
+    {"id": "spread", "text": "Spread new connections evenly.", "pause": 0.25},
+    {"id": "stick", "text": "Keep each one on the same server.", "pause": 0.3},
+    {"id": "survive", "text": "If a server dies, move as few as possible.", "pause": 0.4},
+    {"id": "maglev", "text": "Maglev does this in software, on ordinary Linux servers. To grow, add machines.", "pause": 0.3},
+    {"id": "hash", "text": "Each machine hashes the packet's five-tuple, and records the pick in a connection table.", "pause": 0.35},
+    {"id": "katran", "text": "Meta's Katran works at layer four: addresses and ports only. Layer-seven balancers behind it read the request.",
+     "say": "Meta's Katran works at layer four: addresses and ports only. Layer seven balancers behind it read the request.", "pause": 0.4},
+    {"id": "cost", "text": "The cost? Building your own is a big project. And that connection table has a fixed size.", "pause": 0.4},
+    {"id": "intv", "text": "In your interview: L4 or L7, how it picks, what happens when a server dies. And run more than one.",
+     "say": "In your interview: L four or L seven, how it picks, what happens when a server dies. And run more than one.", "pause": 0.4},
+    {"id": "turn", "text": "Every Maglev machine announces the same address. So who decides which Maglev gets your packet? Tell me in the comments."}
+  ]
+}

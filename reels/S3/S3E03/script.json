@@ -1,0 +1,23 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "You order dinner. The restaurant's tablet beeps, a delivery rider is found, an SMS goes out.", "pause": 0.3},
+    {"id": "ask", "text": "Your interviewer asks: should Order placed wait for all that?", "pause": 0.25},
+    {"id": "you", "text": "You say: yes. Call each service in turn, then reply.", "pause": 0.3},
+    {"id": "stat", "text": "Then New Year's Eve 2023: Zomato peaked at 8,400 orders a minute.",
+     "say": "Then New Year's Eve, twenty twenty-three: Zomato peaked at eight thousand four hundred orders a minute.", "pause": 0.25},
+    {"id": "kafka", "text": "Kafka moved over 450 million messages a minute. About 7.5 million a second.",
+     "say": "Kafka moved over four hundred fifty million messages a minute. About seven point five million a second.", "pause": 0.35},
+    {"id": "chain", "text": "In a chain, you wait for every step, added up.", "pause": 0.2},
+    {"id": "hang", "text": "One slow service, even analytics, and every order hangs.", "pause": 0.4},
+    {"id": "name", "text": "The fix is a message queue. Answer now, do the rest later.", "pause": 0.3},
+    {"id": "kitchen", "text": "Like a kitchen: the waiter pins a ticket and walks back. Cooks take it at their own pace.", "pause": 0.3},
+    {"id": "flow", "text": "A typical design: the order service saves the order, publishes one event, and replies.", "pause": 0.25},
+    {"id": "subs", "text": "Restaurant, delivery rider, SMS, analytics: each reads it when ready. A spike queues, then drains.", "pause": 0.35},
+    {"id": "zomato", "text": "Zomato's post calls Kafka the backbone of its event-driven architecture.", "pause": 0.2},
+    {"id": "chaos", "text": "Its chaos tests made services unrealistically slow, to check the core survived.", "pause": 0.35},
+    {"id": "cost", "text": "The cost: placed isn't done. Retries can deliver an event twice, so handlers must be safe to repeat.", "pause": 0.35},
+    {"id": "tips", "text": "In your interview: split now from later, queue the rest, say what happens when a consumer slows or fails.", "pause": 0.35},
+    {"id": "turn", "text": "Your turn: the SMS service crashes and gets the same event twice. How do you avoid a second text? Tell me in the comments."}
+  ]
+}

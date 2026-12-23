@@ -1,0 +1,25 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.6,
+  "lines": [
+    {"id": "hook", "text": "It's the busiest shopping week of the year. Your carts live on ten servers, and you need an eleventh.", "pause": 0.35},
+    {"id": "ask", "text": "The interviewer asks: which server gets each cart?", "pause": 0.25},
+    {"id": "you", "text": "You say: hash the cart number, mod the number of servers.", "pause": 0.3},
+    {"id": "slip", "text": "Sounds right. Here's where the round slips away.", "pause": 0.4},
+    {"id": "stat", "text": "Amazon's Dynamo paper: in one holiday-season day, tens of millions of cart requests, and well over 3 million checkouts.",
+     "say": "Amazon's Dynamo paper: in one holiday-season day, tens of millions of cart requests, and well over three million checkouts.", "pause": 0.4},
+    {"id": "brk1", "text": "Add the eleventh server, and mod 10 becomes mod 11.",
+     "say": "Add the eleventh server, and mod ten becomes mod eleven.", "pause": 0.3},
+    {"id": "brk2", "text": "A cart stays only if both answers match. That's about one in eleven.", "pause": 0.3},
+    {"id": "brk3", "text": "So about 90% of carts move, in your busiest week.",
+     "say": "So about ninety percent of carts move, in your busiest week.", "pause": 0.45},
+    {"id": "name", "text": "Dynamo's answer is called consistent hashing.", "pause": 0.35},
+    {"id": "ring1", "text": "Put servers and carts on one ring, like a clock face.", "pause": 0.25},
+    {"id": "ring2", "text": "Each cart belongs to the next server clockwise.", "pause": 0.35},
+    {"id": "add", "text": "Add a server at four o'clock. Only the carts just before it move. The rest stay put.", "pause": 0.45},
+    {"id": "vnodes", "text": "Dynamo adds virtual nodes: each server takes many spots, so load evens out, and bigger machines take more.", "pause": 0.35},
+    {"id": "pref", "text": "For copies, keep going clockwise. Three copies: its home node, plus the next two.", "pause": 0.45},
+    {"id": "cost", "text": "The cost? Without virtual nodes, load is uneven. And Dynamo only looks things up by key.", "pause": 0.45},
+    {"id": "tips", "text": "In your interview: draw the ring, say what moves when a node joins, then add virtual nodes and replicas.", "pause": 0.4},
+    {"id": "twist", "text": "Your turn: a server on the ring dies. Whose carts move? And to which server? Tell me in the comments."}
+  ]
+}

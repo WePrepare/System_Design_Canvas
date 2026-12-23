@@ -1,0 +1,751 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S2E05 only: every episode class starts with d5- */
+  .d5-abs { position: absolute; }
+  .d5-ctr { position: absolute; transform: translate(-50%, -50%); }
+  .d5-lbl { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .node.d5-sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.d5-sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .node.d5-db .ico { color: var(--violet); }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .node.warn { border-color: var(--amber); box-shadow: 0 0 30px rgba(255,176,32,.3); }
+  .node.warn .ico { color: var(--amber); }
+  .d5-d { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 12px rgba(63,210,255,.6); opacity: 0; }
+  .d5-tag { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; letter-spacing: .08em;
+    padding: 7px 16px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; text-transform: uppercase; }
+  .d5-tag.red { border-color: var(--red); color: #ff8f99; }
+  .d5-tag.green { border-color: var(--green); color: var(--green); }
+  .d5-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .d5-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .d5-tag.violet { border-color: var(--violet); color: var(--violet); }
+  .d5-strike { position: absolute; left: -8px; right: -8px; top: 54%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .d5-sl { position: relative; display: block; width: fit-content; }
+  .d5-q { font-size: 36px; font-weight: 700; line-height: 1.3; }
+  .d5-q small { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); font-weight: 500; margin-top: 12px; }
+  .d5-stamp { position: absolute; left: 10px; right: 10px; text-align: center; font-weight: 900; font-size: 92px; line-height: 1;
+    letter-spacing: -.03em; text-transform: uppercase; color: var(--red); text-shadow: 0 0 34px rgba(255,77,94,.55); opacity: 0;
+    padding: 26px 0 22px; background: rgba(22,6,12,.92); border: 4px solid var(--red); border-radius: 22px; box-shadow: 0 0 50px rgba(255,77,94,.35); }
+  svg.d5-tr path { fill: none; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+  svg.d5-tr path.calm { stroke: var(--cyan); filter: drop-shadow(0 0 6px rgba(63,210,255,.5)); }
+  svg.d5-tr path.bad { stroke: var(--red); filter: drop-shadow(0 0 6px rgba(255,77,94,.6)); }
+  svg.d5-tr line { stroke: #1d2a3f; stroke-width: 2; }
+
+  /* 1. hook: chat rows */
+  .d5-row { position: absolute; left: 0; right: 0; height: 74px; }
+  .d5-av { position: absolute; left: 30px; top: 12px; width: 48px; height: 48px; border-radius: 50%; }
+  .d5-nm { position: absolute; left: 98px; top: 14px; height: 16px; border-radius: 8px; background: #3a4a66; }
+  .d5-tx { position: absolute; left: 98px; top: 40px; height: 20px; border-radius: 10px; background: #22304a; }
+
+  /* 2. RAM gauge */
+  .d5-ram { position: relative; height: 36px; border-radius: 18px; background: #1a2435; margin-top: 12px; border: 2px solid #26354d; }
+  .d5-ram i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 18px; background: var(--cyan); box-shadow: 0 0 14px rgba(63,210,255,.4); }
+
+  /* 3. bars */
+  .d5-bar { position: absolute; border-radius: 18px 18px 6px 6px; overflow: hidden; }
+  .d5-bar i { position: absolute; inset: 0; background-image: repeating-linear-gradient(180deg, rgba(255,255,255,.13) 0 7px, transparent 7px 30px); }
+  .d5-val { position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; font-weight: 800;
+    font-size: 110px; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; opacity: 0; }
+  .d5-val small { display: block; font-size: 34px; font-weight: 650; letter-spacing: 0; color: #b4bfcf; margin-top: 8px; }
+  .d5-date { position: absolute; transform: translateX(-50%); font-family: var(--mono); font-size: 30px; letter-spacing: .12em; color: #b4bfcf; opacity: 0; white-space: nowrap; }
+
+  /* 4. RAM box */
+  .d5-ramb { position: absolute; border: 3px dashed rgba(63,210,255,.55); border-radius: 26px; background: rgba(63,210,255,.03); }
+  .d5-fill { position: absolute; height: 100px; border-radius: 14px; }
+  .d5-fl { position: absolute; font-family: var(--mono); font-size: 25px; letter-spacing: .06em; color: #eef3fa; font-weight: 600;
+    text-shadow: 0 1px 6px rgba(0,0,0,.7); white-space: nowrap; }
+
+  /* 5. chips */
+  .d5-pill { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: 62px; padding: 10px 30px; border-radius: 20px;
+    border: 3px solid #33435c; background: #0d1626; }
+  .d5-qc { position: absolute; width: 455px; height: 120px; padding: 18px 24px; border-radius: 22px; background: #0d1626; border: 2px solid #26354d; opacity: 0; }
+  .d5-qc b { display: block; font-size: 34px; font-weight: 750; }
+  .d5-qc b span { font-family: var(--mono); color: var(--green); margin-right: 12px; font-size: 28px; }
+  .d5-qc small { display: block; font-family: var(--mono); font-size: 20px; letter-spacing: .04em; color: var(--dim); margin-top: 8px; white-space: nowrap; }
+
+  /* 6. measure */
+  .d5-cell { position: absolute; width: 62px; height: 46px; border-radius: 9px; background: #16213a; border: 2px solid #1f2b40; }
+  .d5-wt { position: absolute; bottom: 10px; font-family: var(--mono); font-size: 28px; font-weight: 700; letter-spacing: .08em; padding: 14px 24px;
+    border-radius: 14px; border: 2px solid currentColor; background: #0a1322; }
+  .d5-ful { position: absolute; width: 0; height: 0; border-left: 34px solid transparent; border-right: 34px solid transparent; border-bottom: 60px solid #3a4a66; }
+  .d5-strip { position: absolute; left: 34px; right: 34px; height: 76px; border-radius: 14px; background: #0a1220; border: 2px solid #1d2a3f; overflow: hidden; }
+  .d5-tk { position: absolute; top: 14px; width: 5px; height: 48px; border-radius: 3px; }
+  .d5-win { position: absolute; right: 0; top: 0; bottom: 0; width: 170px; background: rgba(255,176,32,.14); border-left: 3px solid var(--amber); }
+  .d5-big { font-family: var(--mono); font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+
+  /* 7. requirements */
+  .d5-rq { position: absolute; left: 38px; right: 38px; height: 84px; display: flex; align-items: center; border-radius: 14px; padding-left: 20px; opacity: 0; }
+  .d5-rq.on { background: rgba(63,210,255,.08); box-shadow: inset 5px 0 0 var(--cyan); }
+  .d5-rq .t { font-size: 36px; font-weight: 700; line-height: 1.15; }
+  .d5-rq .t small { display: block; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 4px; }
+  .d5-ck { position: absolute; right: 22px; top: 15px; width: 54px; height: 54px; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .d5-ck svg { width: 32px; height: 32px; opacity: 0; }
+  .d5-rq.done .d5-ck { border-color: var(--green); background: rgba(61,220,132,.14); }
+  .d5-rq.done .d5-ck svg { opacity: 1; }
+  .d5-fam { display: inline-block; text-align: center; padding: 20px 30px; border-radius: 20px; border: 2px solid #33435c; background: #0d1626; }
+  .d5-fam b { display: block; font-size: 42px; font-weight: 750; }
+  .d5-fam small { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: var(--dim); margin-top: 6px; }
+
+  /* 9. tombstones */
+  .d5-ms { position: absolute; width: 48px; height: 36px; border-radius: 8px; background: #22304a; }
+  .d5-ms.ts { background: #3b4458; border-radius: 22px 22px 5px 5px; height: 40px; margin-top: -4px; }
+  .d5-ms.ts::after { content: ""; position: absolute; left: 21px; top: 9px; width: 6px; height: 18px; background: #0b1220; border-radius: 2px; }
+  .d5-ms.ts::before { content: ""; position: absolute; left: 16px; top: 13px; width: 16px; height: 5px; background: #0b1220; border-radius: 2px; }
+  .d5-track { position: relative; height: 36px; border-radius: 18px; background: #1a2435; }
+  .d5-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 18px; background: var(--amber); }
+
+  /* 10. checklist */
+  .d5-chk { display: flex; align-items: center; gap: 30px; padding: 56px 44px; }
+  .d5-chk .d5-box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .d5-chk .d5-box svg { width: 32px; height: 32px; opacity: 0; }
+  .d5-chk.done .d5-box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .d5-chk.done .d5-box svg { opacity: 1; }
+  .d5-chk .d5-cx { font-size: 50px; font-weight: 700; line-height: 1.2; }
+  .d5-chk .d5-cx small { display: block; font-family: var(--mono); font-size: 24px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: keep every message; it gets slow, unpredictably -->
+<section class="scene" id="s1">
+  <div class="kicker d5-abs" style="top:0">Keep every message</div>
+  <div class="card d5-abs" id="chat1" style="top:60px;left:0;right:0;height:440px;padding:0;overflow:hidden">
+    <div class="d5-lbl d5-abs" style="left:34px;top:24px"># general</div>
+    <div class="d5-abs" style="right:26px;top:16px"><span class="tag c-cyan" style="font-size:20px;padding:5px 14px">Kept forever</span></div>
+    <div id="rows1" class="d5-abs" style="left:0;right:0;top:66px;bottom:0;overflow:hidden"></div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180"><path d="M470 500 V566"/></svg>
+  <div class="node d5-db d5-ctr" id="db1" style="left:470px;top:615px" data-ico="db">Database</div>
+  <div id="pk1"></div>
+  <div class="card d5-abs" id="lat1" style="top:720px;left:0;right:0;height:400px;padding:24px 34px">
+    <div class="d5-lbl">Response time</div>
+    <div class="d5-abs" id="q1" style="right:26px;top:16px;opacity:0"><span class="tag c-red" style="font-size:20px;padding:5px 14px">Next slow answer: ?</span></div>
+    <svg class="d5-tr d5-abs" id="tr1" style="left:34px;top:80px;overflow:visible" width="872" height="290"></svg>
+  </div>
+</section>
+
+<!-- 2. the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber d5-abs" style="top:0">The interview</div>
+  <div class="bubble them d5-abs" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you d5-abs" id="you2" style="top:300px;right:0;width:800px;max-width:800px;font-size:42px;opacity:0">
+    <span class="who">YOU</span>
+    <span class="d5-sl"><span id="a2"></span><i class="d5-strike" id="a2s"></i></span>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk2"><path d="M470 607 V683"/><path d="M470 757 V830"/></svg>
+  <div class="node d5-sm d5-ctr" id="cl2" style="left:470px;top:570px" data-ico="user">Client</div>
+  <div class="node d5-sm d5-ctr" id="ap2" style="left:470px;top:720px" data-ico="srv">App service</div>
+  <div class="card d5-abs" id="db2" style="top:830px;left:60px;right:60px;height:250px;padding:26px 34px">
+    <div style="display:flex;align-items:center;gap:18px"><span id="dbi2" style="width:54px;height:54px;color:var(--violet)"></span>
+      <div><div style="font-size:42px;font-weight:750;line-height:1.1">MongoDB</div><div class="d5-lbl" style="font-size:20px;margin-top:4px">One replica set · document DB</div></div></div>
+    <div class="d5-lbl" style="margin-top:24px;font-size:22px">RAM</div>
+    <div class="d5-ram" id="ram2" style="width:470px"><i id="rf2"></i></div>
+    <div class="d5-tag green" id="pr2" style="right:34px;top:34px;transform:none">+ more RAM</div>
+  </div>
+  <div id="pk2"></div>
+</section>
+
+<!-- 3. the scale -->
+<section class="scene" id="s3">
+  <div class="kicker d5-abs" style="top:0">Discord · 2016 → 2017</div>
+  <div class="card hot d5-abs" id="c3" style="top:60px;left:0;right:0;height:1040px;padding:30px 38px">
+    <div class="d5-lbl">Messages sent a day</div>
+  </div>
+  <div class="d5-abs" style="left:60px;right:60px;top:1000px;height:3px;background:#2a3a55"></div>
+  <div class="d5-bar" id="b3a" style="left:110px;width:280px;top:1000px;height:0;background:linear-gradient(180deg,#3fd2ff,#1d6f9a)"><i id="b3at"></i></div>
+  <div class="d5-bar" id="b3b" style="left:550px;width:280px;top:1000px;height:0;background:linear-gradient(180deg,#a98bff,#5a3fb0)"><i id="b3bt"></i></div>
+  <div class="d5-bar" id="b3c" style="left:550px;width:280px;top:300px;height:60px;border:3px dashed var(--violet);border-bottom:none;background:rgba(169,139,255,.08);opacity:0"></div>
+  <div class="d5-val c-cyan" id="v3a" style="left:250px;top:760px">40<small>million</small></div>
+  <div class="d5-val c-violet" id="v3b" style="left:690px;top:280px">120<small>million +</small></div>
+  <div class="d5-date" id="d3a" style="left:250px;top:1022px">JUL 2016</div>
+  <div class="d5-date" id="d3b" style="left:690px;top:1022px">JAN 2017</div>
+</section>
+
+<!-- 4. where it breaks: RAM, then unpredictable latency -->
+<section class="scene" id="s4">
+  <div class="kicker problem d5-abs" style="top:0">Where it breaks</div>
+  <div class="card d5-abs" id="rs4" style="top:60px;left:0;right:0;height:136px;padding:22px 34px;opacity:0">
+    <div class="d5-lbl">Everything on Discord</div>
+    <div class="d5-abs" style="right:26px;top:16px"><span class="tag c-amber" style="font-size:20px;padding:5px 14px">By design · migrate later</span></div>
+    <div style="font-size:46px;font-weight:750;margin-top:12px">One MongoDB replica set</div>
+  </div>
+  <div class="d5-ramb" id="rb4" style="left:0;width:700px;top:236px;height:300px;opacity:0">
+    <div class="d5-abs" style="left:24px;top:-21px"><span class="tag c-cyan" style="font-size:22px;padding:5px 16px;background:#07111d">RAM</span></div>
+  </div>
+  <div class="d5-fill" id="f4a" style="left:22px;top:276px;background:linear-gradient(90deg,#1d6f9a,#3fd2ff)"></div>
+  <div class="d5-fill" id="f4ao" style="top:276px;background:linear-gradient(90deg,#ff4d5e,#a3202f);border-radius:0 14px 14px 0"></div>
+  <div class="d5-fill" id="f4b" style="left:22px;top:400px;background:linear-gradient(90deg,#5a3fb0,#a98bff)"></div>
+  <div class="d5-fill" id="f4bo" style="top:400px;background:linear-gradient(90deg,#ff4d5e,#a3202f);border-radius:0 14px 14px 0"></div>
+  <div class="d5-fl" id="l4a" style="left:46px;top:310px">DATA · messages</div>
+  <div class="d5-fl" id="l4b" style="left:46px;top:434px">INDEX · channel_id, created_at</div>
+  <div class="d5-tag red" id="nf4" style="left:822px;top:236px">Doesn't fit</div>
+  <div class="d5-abs" id="n4" style="left:0;right:0;top:568px;display:flex;align-items:baseline;gap:22px;opacity:0">
+    <span style="font-size:76px;font-weight:800;letter-spacing:-.03em">100 million</span><span style="font-size:32px;color:#b4bfcf">messages stored</span>
+    <span class="tag c-amber" style="font-size:22px;margin-left:auto">Nov 2015</span>
+  </div>
+  <div class="card bad d5-abs" id="qt4" style="top:700px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="d5-q">“…the data and the index could no longer fit in RAM…”<small>DISCORD'S POST</small></div>
+  </div>
+  <div class="card d5-abs" id="lat4" style="top:920px;left:0;right:0;height:250px;padding:20px 34px;opacity:0">
+    <div class="mono c-amber" style="font-size:21px;letter-spacing:.03em">“latencies started to become unpredictable”</div>
+    <svg class="d5-tr d5-abs" id="tr4" style="left:34px;top:70px;overflow:visible" width="872" height="160"></svg>
+    <div class="d5-tag cyan" id="fa4" style="left:110px;top:150px">Fast</div>
+    <div class="d5-tag red" id="sl4" style="left:772px;top:40px">Suddenly slow</div>
+    <div class="d5-tag" id="oe4" style="left:300px;top:150px;font-size:19px;padding:4px 12px;color:var(--dim)">Our explanation</div>
+  </div>
+  <div class="d5-stamp" id="st4" style="top:690px">Unpredictable</div>
+</section>
+
+<!-- 5. the concept named -->
+<section class="scene" id="s5">
+  <div class="kicker fix d5-abs" style="top:0">The fix</div>
+  <div class="d5-abs" style="top:66px;left:0;right:0;display:flex;justify-content:center">
+    <div class="d5-sl" id="vs5"><span class="d5-pill" id="p5a">SQL</span><span style="font-size:48px;color:var(--dim);margin:0 26px" id="o5">or</span><span class="d5-pill" id="p5b">NoSQL</span><span style="font-size:62px;font-weight:800;margin-left:10px" id="qm5">?</span><i class="d5-strike" id="x5"></i></div>
+  </div>
+  <div class="card good d5-abs" id="rv5" style="top:226px;left:0;right:0;text-align:center;padding:32px 30px;opacity:0">
+    <div class="kicker fix" style="font-size:25px">This is called</div>
+    <div class="h1" style="margin-top:14px;font-size:80px">Choosing by access pattern</div>
+    <div class="mono muted" style="font-size:23px;margin-top:18px;letter-spacing:.06em">DESCRIBE THE WORKLOAD BEFORE NAMING A DATABASE</div>
+  </div>
+  <div id="qc5"></div>
+  <div class="d5-abs" id="oc5" style="top:1040px;left:0;right:0;text-align:center;opacity:0"><span class="tag" style="color:var(--dim);font-size:21px">Our checklist</span></div>
+</section>
+
+<!-- 6. how Discord chose: 1, measure -->
+<section class="scene" id="s6">
+  <div class="kicker fix d5-abs" style="top:0">1 · Measure the workload</div>
+  <div class="d5-abs" style="top:-6px;right:0"><span class="tag c-green" style="font-size:20px">How Discord chose</span></div>
+  <div id="pa6" class="d5-abs" style="left:0;right:0;top:0;height:1180px">
+    <div class="card d5-abs" id="gc6" style="top:60px;left:0;right:0;height:520px;padding:26px 34px">
+      <div class="d5-lbl">Reads · where they land</div>
+      <div class="d5-abs" id="xr6" style="right:26px;top:18px;opacity:0"><span class="tag c-amber" style="font-size:20px;padding:5px 14px">“Extremely random”</span></div>
+    </div>
+    <div id="cells6"></div>
+    <div id="rd6"></div>
+    <div class="card d5-abs" id="bc6" style="top:620px;left:0;right:0;height:330px;padding:26px 34px;opacity:0">
+      <div class="d5-lbl">Read : write</div>
+      <div class="d5-abs d5-big c-green" id="ff6" style="left:0;right:0;top:20px;text-align:center;font-size:64px;opacity:0">≈ 50 / 50</div>
+    </div>
+    <div class="d5-abs" id="beam6" style="left:120px;top:850px;width:700px;height:12px;background:#4a5b78;border-radius:6px;transform-origin:350px 6px;opacity:0">
+      <div class="d5-wt c-cyan" style="left:10px">READS</div>
+      <div class="d5-wt c-violet" style="right:10px">WRITES</div>
+    </div>
+    <div class="d5-ful" id="fu6" style="left:436px;top:858px;opacity:0"></div>
+  </div>
+  <div id="pb6" class="d5-abs" style="left:0;right:0;top:0;height:1180px;opacity:0">
+    <div class="card d5-abs" id="sv6a" style="top:60px;left:0;right:0;height:300px;padding:24px 34px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:40px;font-weight:750">Large public servers</span><span class="mono c-amber" style="font-size:30px">millions / year</span></div>
+      <div class="d5-strip" id="st6a" style="top:100px"><div class="d5-win"></div></div>
+      <div class="d5-abs d5-lbl" style="left:34px;top:206px;color:var(--amber)">Read the last hour constantly</div>
+      <div class="d5-abs d5-lbl" style="right:34px;top:206px;font-size:20px">last hour ↑</div>
+    </div>
+    <div class="card d5-abs" id="sv6b" style="top:400px;left:0;right:0;height:300px;padding:24px 34px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:40px;font-weight:750">Private text servers</span><span class="mono c-cyan" style="font-size:25px">100,000 – 1 million / year</span></div>
+      <div class="d5-strip" id="st6b" style="top:100px"></div>
+      <div class="d5-abs d5-lbl" style="left:34px;top:206px">Read rarely</div>
+    </div>
+    <div class="card d5-abs" id="sv6c" style="top:740px;left:0;right:0;height:300px;padding:24px 34px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:40px;font-weight:750">Voice-heavy servers</span><span class="mono" style="font-size:30px;color:#b4bfcf">under 1,000 / year</span></div>
+      <div class="d5-strip" id="st6c" style="top:100px"></div>
+      <div class="d5-abs d5-lbl" style="left:34px;top:206px">A few messages, scattered on disk</div>
+    </div>
+    <div id="rp6"></div>
+  </div>
+</section>
+
+<!-- 7. 2, requirements; 3, choose -->
+<section class="scene" id="s7">
+  <div class="kicker fix d5-abs" id="k7a" style="top:0">2 · Write requirements</div>
+  <div class="kicker fix d5-abs" id="k7b" style="top:0;opacity:0">3 · Choose</div>
+  <div class="d5-abs" style="top:-6px;right:0"><span class="tag c-green" style="font-size:20px">How Discord chose</span></div>
+  <div class="card d5-abs" id="rc7" style="top:60px;left:0;right:0;height:716px;padding:24px 34px">
+    <div class="d5-lbl">Discord's requirements</div>
+    <div class="d5-abs d5-lbl c-green" id="ch7" style="right:34px;top:24px;opacity:0">Cassandra</div>
+  </div>
+  <div id="rq7"></div>
+  <div class="card d5-abs" id="q7" style="top:812px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="d5-q">“Cassandra was the only database that fulfilled all of our requirements.”<small>DISCORD'S POST</small></div>
+  </div>
+  <div class="card good d5-abs" id="f7" style="top:812px;left:0;right:0;height:350px;padding:24px 34px;opacity:0">
+    <div class="d5-abs" style="left:150px;right:150px;top:44px;height:22px;border:3px solid var(--green);border-bottom:none;border-radius:12px 12px 0 0"></div>
+    <div class="d5-abs" style="left:0;right:0;top:20px;text-align:center"><span class="tag c-green" style="font-size:22px;background:#08140e">Both NoSQL</span></div>
+    <div class="d5-abs" style="left:0;right:0;top:92px;display:flex;justify-content:center;align-items:center;gap:30px">
+      <div class="d5-fam"><b>MongoDB</b><small>DOCUMENT</small></div>
+      <span style="font-size:52px;color:var(--green)">→</span>
+      <div class="d5-fam" style="border-color:var(--green)"><b>Cassandra</b><small>WIDE-COLUMN</small></div>
+    </div>
+    <div class="d5-abs" id="fw7" style="left:0;right:0;top:262px;text-align:center;font-size:44px;font-weight:750;opacity:0">SQL didn't lose. <span class="c-green">The workload chose.</span></div>
+  </div>
+</section>
+
+<!-- 8. 4, the dark launch -->
+<section class="scene" id="s8">
+  <div class="kicker fix d5-abs" style="top:0">4 · Test without risk</div>
+  <div class="d5-abs" style="top:-6px;right:0"><span class="tag c-green" style="font-size:20px">How Discord chose</span></div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk8"><path id="p8a" d="M470 157 V240 H230 V381"/><path id="p8b" d="M470 157 V240 H710 V381"/></svg>
+  <div class="node d5-sm d5-ctr" id="ap8" style="left:470px;top:120px" data-ico="srv">App</div>
+  <div class="node d5-db d5-ctr" id="mg8" style="left:230px;top:430px" data-ico="db">MongoDB</div>
+  <div class="node d5-db d5-ctr" id="cs8" style="left:710px;top:430px" data-ico="db">Cassandra</div>
+  <i class="d5-strike d5-abs" id="mx8" style="left:90px;right:auto;width:280px;top:428px"></i>
+  <div id="pk8"></div>
+  <div class="d5-tag amber" id="dl8" style="left:660px;top:66px">Dark launch</div>
+  <div class="d5-tag cyan" id="wb8" style="left:470px;top:300px">Write both</div>
+  <div class="d5-tag violet" id="rb8" style="left:470px;top:352px">Read both</div>
+  <div class="d5-tag green" id="pm8" style="left:710px;top:512px">Primary</div>
+  <div class="card d5-abs" id="ts8" style="top:580px;left:0;right:0;height:250px;padding:26px 34px;opacity:0">
+    <div class="d5-lbl">In testing</div>
+    <div class="d5-abs" style="left:34px;top:76px"><div class="d5-big c-green" style="font-size:84px">&lt; 1 ms</div><div class="d5-lbl" style="margin-top:6px">Writes</div></div>
+    <div class="d5-abs" style="left:490px;top:76px"><div class="d5-big c-green" style="font-size:84px">&lt; 5 ms</div><div class="d5-lbl" style="margin-top:6px">Reads</div></div>
+  </div>
+  <div class="card good d5-abs" id="po8" style="top:870px;left:0;right:0;padding:30px 36px;opacity:0">
+    <div style="font-size:50px;font-weight:750">MongoDB phased out</div>
+    <div class="d5-lbl" style="margin-top:12px;color:#b4bfcf">Within a week of making Cassandra primary</div>
+  </div>
+</section>
+
+<!-- 9. the cost -->
+<section class="scene" id="s9">
+  <div class="kicker amber d5-abs" style="top:0">What it cost them</div>
+  <div class="card d5-abs" id="ca9" style="top:60px;left:0;right:0;height:420px;padding:30px 36px;opacity:0;border-color:rgba(255,176,32,.6)">
+    <div class="h2" style="font-size:50px">Weaker consistency, on purpose</div>
+    <div class="d5-lbl" style="margin-top:12px;font-size:20px;letter-spacing:.06em">The post: “an AP database” · trades strong consistency for availability</div>
+  </div>
+  <div class="d5-abs" id="beam9" style="left:60px;top:380px;width:820px;height:12px;background:#4a5b78;border-radius:6px;transform-origin:410px 6px;opacity:0">
+    <div class="d5-wt c-green" style="left:0">Availability</div>
+    <div class="d5-wt" style="right:0;color:#8f9bb0;font-size:24px">Strong consistency</div>
+  </div>
+  <div class="d5-ful" id="fu9" style="left:436px;top:388px;opacity:0"></div>
+  <div class="card d5-abs" id="cb9" style="top:520px;left:0;right:0;height:580px;padding:30px 36px;opacity:0;border-color:rgba(255,176,32,.6)">
+    <div class="h2" style="font-size:50px">Deletes leave tombstones</div>
+    <div class="d5-lbl" style="margin-top:12px;font-size:20px">One channel · millions of messages deleted</div>
+  </div>
+  <div id="ms9"></div>
+  <div class="d5-abs d5-lbl" id="ll9" style="left:38px;top:890px;opacity:0;font-size:21px">Loading the channel</div>
+  <div class="d5-track" id="tk9" style="position:absolute;left:38px;right:38px;top:928px;opacity:0"><i id="tf9"></i></div>
+  <div class="d5-abs" id="tw9" style="left:38px;top:984px;display:flex;align-items:baseline;gap:18px;opacity:0"><span class="c-amber" style="font-size:84px;font-weight:800;letter-spacing:-.02em">20 s</span><span style="font-size:34px;color:#b4bfcf">to load</span></div>
+  <div class="d5-abs" id="tg9" style="right:38px;top:986px;text-align:right;opacity:0">
+    <div><span class="tag c-amber" style="font-size:19px;padding:5px 12px">About six months in</span></div>
+    <div style="margin-top:10px"><span class="tag c-red" style="font-size:19px;padding:5px 12px">Constant 10 s GC pauses</span></div>
+  </div>
+</section>
+
+<!-- 10. in your interview -->
+<section class="scene" id="s10">
+  <div class="kicker d5-abs" style="top:0">In your interview</div>
+  <div class="d5-abs" style="top:90px;left:0;right:0">
+    <div class="card d5-chk" id="k10a"><div class="d5-box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="d5-cx">Describe the workload<small>READS · WRITES · GROWTH · CONSISTENCY</small></div></div>
+    <div class="card d5-chk" id="k10b" style="margin-top:48px"><div class="d5-box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="d5-cx">Pick a family<small>AND SAY ONE THING YOU LOSE</small></div></div>
+    <div class="card d5-chk" id="k10c" style="margin-top:48px"><div class="d5-box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="d5-cx">Migrate with double writes<small>WRITE BOTH · COMPARE · THEN SWITCH</small></div></div>
+  </div>
+</section>
+
+<!-- 11. your turn -->
+<section class="scene" id="s11">
+  <div class="kicker amber d5-abs" style="top:0">Your turn</div>
+  <div class="d5-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">What if</span></div>
+  <div class="card d5-abs" id="wc11" style="top:70px;left:0;right:0;height:380px;padding:26px 34px">
+    <div class="d5-lbl">Same choice · new workload</div>
+    <div class="d5-abs" style="left:34px;top:92px"><span class="d5-sl" style="font-size:52px;font-weight:750;color:#8f9bb0" id="cm11a">Chat messages<i class="d5-strike" id="cs11"></i></span></div>
+    <div class="d5-abs" id="bt11" style="left:34px;top:190px;opacity:0"><span style="font-size:60px;font-weight:800" class="c-amber">Bank transfers</span></div>
+    <div class="d5-abs" id="tr11" style="left:34px;right:34px;top:292px;height:60px;opacity:0">
+      <span class="d5-tag" style="left:100px;top:30px;opacity:1">Account A</span>
+      <span class="d5-tag" style="left:772px;top:30px;opacity:1">Account B</span>
+      <div class="d5-abs" style="left:200px;right:200px;top:28px;height:4px;background:#2a3a55"></div>
+      <div class="d5-d" id="tx11" style="background:var(--amber);box-shadow:0 0 14px var(--amber)"></div>
+    </div>
+  </div>
+  <div class="d5-abs" id="qq11" style="top:540px;left:0;right:0;text-align:center;opacity:0"><div class="h1 c-amber" style="font-size:104px">Still Cassandra?</div></div>
+  <div class="d5-abs" id="cm11" style="top:720px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Comment your answer</span></div>
+  <div class="d5-abs" id="nx11" style="top:930px;left:0;right:0;text-align:center;opacity:0">
+    <div class="d5-lbl" style="font-size:22px">Next episode · S2E06</div>
+    <div style="font-size:44px;font-weight:750;margin-top:12px">The index that costs you consistency</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const W = (id, i) => R.w(id, i);
+const ICO = {
+  srv: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  db: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  user: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+};
+document.querySelectorAll("[data-ico]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO[el.dataset.ico]));
+$("dbi2").innerHTML = ICO.db.replace('class="ico"', 'style="width:54px;height:54px"');
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.12) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+function mk(box, cls, n) { const out = []; for (let i = 0; i < n; i++) { const d = document.createElement("div"); d.className = cls; box.appendChild(d); out.push(d); } return out; }
+function dotc(el, c) { el.style.background = c; el.style.boxShadow = `0 0 12px ${c}`; }
+function sw(el, t, a, b, d = 0.3) { el.style.opacity = rp(t, a, a + d) * (1 - rp(t, b - 0.25, b)); }
+const COL = { cyan: "var(--cyan)", red: "var(--red)", green: "var(--green)", amber: "var(--amber)", violet: "var(--violet)", grey: "#9fb3cf" };
+
+/** A response-time trace drawn left to right from t0 to t1; after tBad it spikes (red). force: times that must spike high. */
+function trace(svg, { w, h, n, t0, t1, tBad, seed, prob = 0.24, force = [] }) {
+  svg.innerHTML = [0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${w}" y1="${h * f}" y2="${h * f}"/>`).join("") +
+    '<path class="calm"/><path class="bad"/><circle r="9" fill="#eef3fa"/>';
+  const [pc, pb] = svg.querySelectorAll("path"), head = svg.querySelector("circle");
+  const forceI = force.map((ft) => Math.round((ft - t0) / (t1 - t0) * n));
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const ti = L(t0, t1, i / n);
+    let y = h - 22 - 12 * R.rand(seed + i);
+    const bad = ti >= tBad;
+    if (bad && (R.rand(seed + i * 7 + 3) < prob || forceI.includes(i))) y = forceI.includes(i) ? 14 : h - 22 - (50 + (h - 90) * R.rand(seed + i + 50));
+    pts.push({ x: (i * w) / n, y, ti, bad });
+  }
+  const xAt = (tm) => w * cl((tm - t0) / (t1 - t0));
+  const update = (t) => {
+    let dc = "", db = "", last = null;
+    pts.forEach((p, i) => {
+      if (p.ti > t) return;
+      if (!p.bad) dc += (dc ? " L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+      else {
+        if (!db) { const q = pts[Math.max(0, i - 1)]; db = `M${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }
+        db += ` L${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+      }
+      last = p;
+    });
+    pc.setAttribute("d", dc || "M0 0"); pb.setAttribute("d", db || "M0 0");
+    pc.style.opacity = dc ? 1 : 0; pb.style.opacity = db ? 1 : 0;
+    if (last) { head.setAttribute("cx", last.x); head.setAttribute("cy", last.y); head.style.opacity = 1; head.setAttribute("fill", last.bad ? "#ff8f99" : "#eef3fa"); }
+    else head.style.opacity = 0;
+  };
+  return { update, xAt, pts };
+}
+
+window.EPISODE = {
+  code: "S2E05",
+  asof: "13 Jan 2017",
+  source: "Stanislav Vishnevskiy, “How Discord Stores Billions of Messages”, Discord Blog.",
+  moods: [["hook1", "neutral"], ["ask", "amber"], ["you", "neutral"], ["slip", "problem"], ["stat", "neutral"], ["break", "problem"],
+          ["name", "fix"], ["cost", "amber"], ["tips", "neutral"], ["twist", "amber"]],
+  poster: W("unpred", 2) + 0.7,
+};
+
+// ---------- 1. hook ----------
+const ROWS1 = 34, STEP1 = 0.36, T01 = 0.15;
+const AV1 = ["#3fd2ff", "#a98bff", "#2fe0c0", "#ffb020", "#ff8fb0", "#3ddc84"];
+$("rows1").innerHTML = Array.from({ length: ROWS1 }, (_, k) =>
+  `<div class="d5-row" id="r1_${k}"><i class="d5-av" style="background:${AV1[Math.floor(R.rand(k + 5) * 6)]};opacity:.75"></i>` +
+  `<i class="d5-nm" style="width:${80 + 90 * R.rand(k + 11)}px"></i><i class="d5-tx" style="width:${240 + 420 * R.rand(k + 23)}px"></i></div>`).join("");
+const pk1 = mk($("pk1"), "d5-d", 4);
+const tr1 = trace($("tr1"), { w: 872, h: 290, n: 84, t0: 0.3, t1: R.t("ask") - 0.05, tBad: W("hook2", 2), seed: 7, force: [W("hook2", 7)] });
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  const f = Math.min(ROWS1 - 1, Math.max(0, (t - T01) / STEP1));
+  const fe = Math.floor(f) + E.out(cl((f - Math.floor(f)) / 0.55));
+  for (let k = 0; k < ROWS1; k++) {
+    const el = $("r1_" + k), off = fe - k;
+    el.style.top = (374 - 74 * off) + "px";
+    el.style.opacity = off < 0 ? 0 : cl(off / 0.6) * (1 - cl((10 - (374 - 74 * off)) / 50));
+  }
+  pk1.forEach((d, j) => {
+    const k = Math.floor(f) - (Math.floor(f) % 4) + j - (j > Math.floor(f) % 4 ? 4 : 0);
+    const tk = T01 + k * STEP1 + 0.15, p = (t - tk) / 0.35;
+    at(d, 470, L(500, 566, cl(p)));
+    d.style.opacity = k >= 0 && p >= 0 && p <= 1 ? 1 - rp(p, 0.85, 1) : 0;
+    dotc(d, t > W("hook2", 2) ? COL.amber : COL.cyan);
+  });
+  popc($("db1"), t, 0.2);
+  $("db1").classList.toggle("warn", t >= W("hook2", 2) && t < W("hook2", 7));
+  $("db1").classList.toggle("bad", t >= W("hook2", 7));
+  R.enter($("lat1"), t, 0.25, 0.4);
+  tr1.update(t);
+  R.enter($("q1"), t, W("hook2", 6), 0.35, 0);
+}});
+
+// ---------- 2. interview ----------
+const pk2 = mk($("pk2"), "d5-d", 6);
+R.scene("#s2", { from: "ask", to: "stat", update: (t) => {
+  R.type($("q2"), "Your database keeps slowing down. What do you change?", rp(t, R.t("ask"), R.t("ask", "end"), E.lin));
+  R.enter($("you2"), t, R.t("you") - 0.1, 0.35);
+  R.type($("a2"), "Nothing. Just add more memory.", rp(t, W("you", 2), R.t("you", "end") - 0.05, E.lin));
+  const sl = W("slip", 2);
+  strike($("a2s"), t, sl, 0.35);
+  $("you2").style.borderColor = t >= sl ? "var(--red)" : "";
+  const d0 = R.t("ask") + 0.3;
+  popc($("cl2"), t, d0); popc($("ap2"), t, d0 + 0.15);
+  $("lk2").style.opacity = rp(t, d0, d0 + 0.4);
+  R.enter($("db2"), t, d0 + 0.3, 0.4);
+  // RAM: the data grows; "more memory" makes the bar longer
+  const grow = W("you", 5);
+  const cap = L(500, 720, rp(t, grow, grow + 0.5, E.back));
+  const used = L(350, 500, rp(t, d0, R.t("stat"), E.lin));
+  $("ram2").style.width = cap + "px";
+  $("rf2").style.width = Math.min(used, cap - 4) + "px";
+  const full = used / cap;
+  $("rf2").style.background = t >= sl ? "var(--red)" : full > 0.85 ? "var(--amber)" : "var(--cyan)";
+  popc($("pr2"), t, grow + 0.1, 0.4, "translate(0,0)");
+  $("db2").classList.toggle("bad", t >= sl);
+  pk2.forEach((d, k) => {
+    const ph = ((t - d0) / 1.4 + k / 6) % 1;
+    const y = ph < 0.5 ? L(607, 683, ph / 0.5) : L(757, 830, (ph - 0.5) / 0.5);
+    at(d, 470, y);
+    const edge = ph < 0.5 ? ph / 0.5 : (ph - 0.5) / 0.5;
+    d.style.opacity = t > d0 + 0.4 ? cl(edge / 0.15) * (1 - rp(edge, 0.85, 1)) : 0;
+    dotc(d, t >= sl ? COL.red : COL.cyan);
+  });
+}});
+
+// ---------- 3. the scale ----------
+R.scene("#s3", { from: "stat", to: "break", update: (t) => {
+  R.enter($("c3"), t, R.t("stat"), 0.4);
+  const a = W("stat", 1), b = W("stat", 10);
+  const pa = rp(t, a - 0.1, a + 0.6, E.out), pb = rp(t, b - 0.1, b + 0.8, E.out);
+  const ha = 213 * pa, hb = 640 * pb;
+  $("b3a").style.height = ha + "px"; $("b3a").style.top = (1000 - ha) + "px";
+  $("b3b").style.height = hb + "px"; $("b3b").style.top = (1000 - hb) + "px";
+  $("b3at").style.backgroundPosition = `0 ${-t * 70}px`; $("b3bt").style.backgroundPosition = `0 ${-t * 110}px`;
+  $("b3c").style.opacity = rp(t, b + 0.7, b + 1.1);
+  $("b3a").style.opacity = cl((t - a + 0.1) / 0.1); $("b3b").style.opacity = cl((t - b + 0.1) / 0.1);
+  popc($("v3a"), t, a, 0.4, "translate(-50%,-100%)");
+  popc($("v3b"), t, b + 0.5, 0.4, "translate(-50%,-100%)");
+  R.enter($("d3a"), t, W("stat", 7) - 0.1, 0.35, 10);
+  R.enter($("d3b"), t, W("stat", 13) - 0.1, 0.35, 10);
+  ["d3a", "d3b"].forEach((id) => { $(id).style.transform = "translateX(-50%) " + $(id).style.transform; });
+}});
+
+// ---------- 4. where it breaks ----------
+const tr4 = trace($("tr4"), { w: 872, h: 160, n: 60, t0: R.t("unpred"), t1: R.t("name") - 0.1, tBad: W("unpred", 4), seed: 31, prob: 0.3, force: [W("unpred", 5) + 0.15] });
+R.scene("#s4", { from: "break", to: "name", update: (t) => {
+  const B = R.t("break"), U = R.t("unpred");
+  R.enter($("rs4"), t, W("break", 4) - 0.1, 0.4);
+  R.enter($("rb4"), t, W("break", 5), 0.4, 0);
+  // data and index grow with the stored messages until they spill past RAM
+  const g = rp(t, W("break", 8) - 0.2, W("break", 17) + 0.5, E.inOut);
+  const wa = L(380, 905, g), wb = L(540, 830, g), IN = 672;
+  const op = rp(t, W("break", 5), W("break", 5) + 0.4);
+  [["f4a", "f4ao", wa], ["f4b", "f4bo", wb]].forEach(([i, o, w]) => {
+    $(i).style.width = Math.min(w, IN) + "px"; $(i).style.opacity = op;
+    $(i).style.borderRadius = w > IN ? "14px 0 0 14px" : "14px";
+    $(o).style.left = (22 + IN) + "px"; $(o).style.width = Math.max(0, w - IN) + "px"; $(o).style.opacity = op;
+  });
+  $("l4a").style.opacity = op; $("l4b").style.opacity = op;
+  const over = W("break", 17);
+  $("rb4").style.borderColor = t >= over ? "rgba(255,77,94,.8)" : "";
+  popc($("nf4"), t, over + 0.2);
+  R.enter($("n4"), t, W("break", 9) - 0.05, 0.35, 16);
+  R.enter($("qt4"), t, over, 0.4);
+  // unpredictable latency
+  R.enter($("lat4"), t, U - 0.15, 0.35);
+  tr4.update(t);
+  flash($("fa4"), t, W("unpred", 3));
+  flash($("sl4"), t, W("unpred", 5) + 0.15);
+  flash($("oe4"), t, W("unpred", 3));
+  const ps = rp(t, W("unpred", 2), W("unpred", 2) + 0.4, E.back);
+  $("st4").style.opacity = cl((t - W("unpred", 2)) / 0.15) * (1 - rp(t, W("unpred", 4) + 0.2, W("unpred", 4) + 0.5));
+  $("st4").style.transform = `rotate(-4deg) scale(${L(1.4, 1, ps)})`;
+}});
+
+// ---------- 5. the concept named ----------
+const Q5 = [["Shape of the data", "tables? documents? lists?"], ["Read pattern", "one key? a range? any field?"], ["Write pattern", "ratio? bursts? append-only?"],
+            ["Growth", "add machines, no hand-splitting?"], ["Failure", "a machine dies. then?"], ["Consistency", "latest write at once?"]];
+$("qc5").innerHTML = Q5.map(([a, b], i) => `<div class="d5-qc" id="qc5_${i}" style="left:${(i % 2) * 485}px;top:${590 + Math.floor(i / 2) * 140}px"><b><span>${i + 1}</span>${a}</b><small>${b}</small></div>`).join("");
+R.scene("#s5", { from: "name", to: "measure", update: (t) => {
+  popc($("p5a"), t, W("name", 4) - 0.1, 0.35, "translate(0,0)");
+  $("o5").style.opacity = cl((t - W("name", 5) + 0.1) / 0.15);
+  popc($("p5b"), t, W("name", 6) - 0.1, 0.35, "translate(0,0)");
+  $("qm5").style.opacity = cl((t - W("name", 6) - 0.1) / 0.15);
+  const n = W("name", 7);
+  strike($("x5"), t, n - 0.1, 0.35);
+  $("vs5").style.opacity = 1 - 0.55 * rp(t, n + 0.2, n + 0.6);
+  const p = rp(t, n - 0.05, n + 0.4, E.back);
+  $("rv5").style.opacity = cl((t - n + 0.05) / 0.15);
+  $("rv5").style.transform = `scale(${L(0.85, 1, p)})`;
+  Q5.forEach((_, i) => R.enter($("qc5_" + i), t, W("name", 9) + i * 0.12, 0.35, 24));
+  R.enter($("oc5"), t, W("name", 9) + 0.6, 0.35, 0);
+}});
+
+// ---------- 6. measure ----------
+const CW6 = 71, CH6 = 55, CX6 = 48, CY6 = 160;
+$("cells6").innerHTML = Array.from({ length: 72 }, (_, i) => `<i class="d5-cell" id="ce6_${i}" style="left:${CX6 + (i % 12) * CW6}px;top:${CY6 + Math.floor(i / 12) * CH6}px"></i>`).join("");
+const rd6 = mk($("rd6"), "d5-d", 14).map((el, i) => ({ el, o: R.rand(i + 77) }));
+// three strips of message ticks
+function ticks(box, n, seed, col) {
+  const out = [];
+  for (let i = 0; i < n; i++) { const d = document.createElement("i"); d.className = "d5-tk"; d.style.background = col; box.appendChild(d); out.push({ d, x: R.rand(seed + i) * 1040 }); }
+  return out;
+}
+const tkA = ticks($("st6a"), 110, 300, "rgba(255,176,32,.7)");
+const tkB = ticks($("st6b"), 22, 500, "rgba(63,210,255,.6)");
+const tkC = [80, 330, 470, 700].map((x, i) => { const d = document.createElement("i"); d.className = "d5-tk"; d.style.background = "#8f9bb0"; $("st6c").appendChild(d); return { d, x }; });
+const rp6 = mk($("rp6"), "d5-d", 10).map((el, i) => ({ el, o: R.rand(i + 404), x: 760 + 130 * R.rand(i + 414) }));
+const rq6 = mk($("rp6"), "d5-d", 1)[0];
+R.scene("#s6", { from: "measure", to: "reqs", update: (t) => {
+  const M = R.t("measure"), S = R.t("servers");
+  $("pa6").style.opacity = 1 - rp(t, S - 0.1, S + 0.25);
+  $("pb6").style.opacity = rp(t, S - 0.1, S + 0.25);
+  // random reads light up cells anywhere
+  const lit = new Array(72).fill(0);
+  const act = 5 + 9 * rp(t, M, W("measure", 5));
+  rd6.forEach((d, i) => {
+    const u = (t - M) / 0.8 + d.o, c = Math.floor(u), ph = u - c;
+    const cell = Math.floor(R.rand(i * 31 + c * 7 + 1) * 72);
+    const cx = CX6 + (cell % 12) * CW6 + 31, cy = CY6 + Math.floor(cell / 12) * CH6 + 23;
+    const on = t > M + 0.15 && i < act;
+    if (ph < 0.45) { at(d.el, cx, L(130, cy, E.in(ph / 0.45))); d.el.style.opacity = on ? cl(ph / 0.1) : 0; }
+    else { d.el.style.opacity = 0; if (on) lit[cell] = Math.max(lit[cell], 1 - (ph - 0.45) / 0.55); }
+  });
+  lit.forEach((v, i) => {
+    const el = $("ce6_" + i);
+    el.style.background = v > 0 ? `rgba(63,210,255,${0.15 + 0.6 * v})` : "#16213a";
+    el.style.borderColor = v > 0 ? `rgba(63,210,255,${0.4 + 0.6 * v})` : "#1f2b40";
+  });
+  R.enter($("xr6"), t, W("measure", 4), 0.35, 0);
+  // the balance settles level: about 50/50
+  const bA = W("measure", 7) - 0.3;
+  R.enter($("bc6"), t, bA, 0.35);
+  $("beam6").style.opacity = rp(t, bA, bA + 0.35); $("fu6").style.opacity = rp(t, bA, bA + 0.35);
+  const tt = Math.max(0, t - bA), settle = W("measure", 12) + 0.3 - bA;
+  const ang = 11 * Math.cos(tt * 5.2) * Math.max(0, 1 - tt / settle);
+  $("beam6").style.transform = `rotate(${ang}deg)`;
+  popc($("ff6"), t, W("measure", 12), 0.4, "translate(0,0)");
+  // three kinds of servers
+  R.enter($("sv6a"), t, S, 0.4); R.enter($("sv6b"), t, W("servers", 7), 0.4); R.enter($("sv6c"), t, W("servers", 13) - 0.1, 0.4);
+  [[tkA, 60], [tkB, 30], [tkC, 12]].forEach(([arr, sp]) => arr.forEach((k) => {
+    const x = ((k.x - (t - S) * sp) % 1040 + 1040) % 1040 - 100;
+    k.d.style.left = x + "px";
+  }));
+  // reads keep hitting the last hour of a public server
+  rp6.forEach((d, i) => {
+    const u = (t - S) / 0.7 + d.o, ph = u - Math.floor(u);
+    at(d.el, d.x, L(168, 210, E.in(ph)));
+    d.el.style.opacity = t > S + 0.2 && ph < 0.9 ? cl(ph / 0.15) * (1 - rp(ph, 0.75, 0.9)) : 0;
+    dotc(d.el, COL.amber);
+  });
+  // a rare read on a private server
+  const v = ((t - S) / 2.6) % 1;
+  at(rq6, 380, L(490, 545, E.in(cl(v / 0.4))));
+  rq6.style.opacity = t > W("servers", 7) + 0.3 && v < 0.45 ? cl(v / 0.1) * (1 - rp(v, 0.35, 0.45)) : 0;
+}});
+
+// ---------- 7. requirements + choose ----------
+const RQ7 = [["Linear scalability", "NO MANUAL RE-SHARDING"], ["Automatic failover", ""], ["Low maintenance", ""], ["Proven", ""],
+             ["Predictable performance", "ALERT IF API p95 &gt; 80 ms"], ["Not a blob store", ""], ["Open source", ""]];
+const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>';
+$("rq7").innerHTML = RQ7.map(([a, b], i) => `<div class="d5-rq" id="rq7_${i}" style="top:${130 + i * 92}px"><div class="t">${a}${b ? `<small>${b}</small>` : ""}</div><div class="d5-ck">${CK}</div></div>`).join("");
+R.scene("#s7", { from: "reqs", to: "dark", update: (t) => {
+  const C = R.t("choose");
+  $("k7a").style.opacity = 1 - rp(t, C - 0.1, C + 0.2); $("k7b").style.opacity = rp(t, C - 0.1, C + 0.2);
+  const hi = { 0: [W("reqs", 2), W("reqs", 6)], 1: [W("reqs", 6), W("reqs", 9)], 4: [W("reqs", 9), C + 0.2] };
+  RQ7.forEach((_, i) => {
+    const el = $("rq7_" + i);
+    R.enter(el, t, W("reqs", 1) + i * 0.22, 0.3, 14);
+    el.classList.toggle("on", !!hi[i] && t >= hi[i][0] && t < hi[i][1]);
+    const ck = W("choose", 1) + i * 0.12;
+    el.classList.toggle("done", t >= ck);
+  });
+  $("rc7").classList.toggle("good", t >= W("choose", 1) + 0.9);
+  R.enter($("ch7"), t, W("choose", 1) - 0.1, 0.3, 0);
+  sw($("q7"), t, C + 0.1, W("choose", 5) + 0.1);
+  R.enter($("f7"), t, W("choose", 5) + 0.05, 0.35);
+  if (t < W("choose", 5)) $("f7").style.opacity = 0;
+  R.enter($("fw7"), t, W("choose", 8) - 0.1, 0.35, 12);
+}});
+
+// ---------- 8. dark launch ----------
+const P8 = [[[470, 157], [470, 240], [230, 240], [230, 381]], [[470, 157], [470, 240], [710, 240], [710, 381]]];
+function plen(pts) { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; }
+function pdist(pts, dist) {
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (dist <= d || i === pts.length - 1) { const f = d ? cl(dist / d) : 1; return [L(pts[i - 1][0], pts[i][0], f), L(pts[i - 1][1], pts[i][1], f)]; }
+    dist -= d;
+  }
+  return pts[pts.length - 1];
+}
+const poly = (pts, p) => pdist(pts, cl(p) * plen(pts));
+const pk8 = mk($("pk8"), "d5-d", 16);
+R.scene("#s8", { from: "dark", to: "cost", update: (t) => {
+  const D = R.t("dark"), sw8 = W("dark", 12), out = W("dark", 15);
+  popc($("ap8"), t, D + 0.05); popc($("mg8"), t, D + 0.15); popc($("cs8"), t, D + 0.25);
+  $("lk8").style.opacity = rp(t, D, D + 0.4);
+  $("p8a").style.opacity = 1 - 0.75 * rp(t, sw8, sw8 + 0.5);
+  popc($("dl8"), t, W("dark", 1));
+  flash($("wb8"), t, W("dark", 2), sw8);
+  flash($("rb8"), t, W("dark", 5), sw8);
+  const mgOff = rp(t, sw8, sw8 + 0.5);
+  $("mg8").style.opacity = Math.min(cl((t - D - 0.15) / 0.12), 1 - 0.6 * mgOff);
+  $("cs8").classList.toggle("good", t >= sw8);
+  popc($("pm8"), t, sw8 + 0.1);
+  strike($("mx8"), t, out, 0.35);
+  pk8.forEach((d, k) => {
+    const pair = Math.floor(k / 2), side = k % 2, read = pair >= 4;
+    const st = read ? W("dark", 5) : W("dark", 2);
+    const ph = ((t - st) / 1.3 + (pair % 4) / 4) % 1;
+    const toMongo = side === 0;
+    const p = read ? 1 - ph : ph;
+    const [x, y] = poly(P8[side], p);
+    at(d, x, y);
+    let op = t > st ? cl(ph / 0.1) * (1 - rp(ph, 0.88, 1)) : 0;
+    if (t >= sw8) op *= toMongo ? 1 - rp(t, sw8, sw8 + 0.4) : 1;
+    d.style.opacity = op;
+    dotc(d, read ? COL.violet : COL.cyan);
+  });
+  R.enter($("ts8"), t, W("dark", 6), 0.4);
+  R.enter($("po8"), t, out - 0.1, 0.4);
+}});
+
+// ---------- 9. the cost ----------
+const MS9 = Array.from({ length: 48 }, (_, i) => ({ x: 38 + (i % 16) * 54, y: 690 + Math.floor(i / 16) * 56, o: R.rand(i + 600) }));
+$("ms9").innerHTML = MS9.map((m, i) => `<i class="d5-ms" id="ms9_${i}" style="left:${m.x}px;top:${m.y}px"></i>`).join("");
+R.scene("#s9", { from: "cost", to: "tips", update: (t) => {
+  const C = R.t("cost"), dl = W("cost", 7);
+  R.enter($("ca9"), t, C + 0.05, 0.4);
+  $("beam9").style.opacity = rp(t, C + 0.2, C + 0.5); $("fu9").style.opacity = rp(t, C + 0.2, C + 0.5);
+  const tilt = rp(t, W("cost", 2), W("cost", 3) + 0.4, E.back);
+  $("beam9").style.transform = `rotate(${-9 * tilt + 0.6 * Math.sin(t * 2.2) * tilt}deg)`;
+  R.enter($("cb9"), t, dl - 0.3, 0.4);
+  const tsA = W("cost", 8), tsB = W("cost", 9) + 0.4;
+  MS9.forEach((m, i) => {
+    const el = $("ms9_" + i);
+    el.style.opacity = rp(t, dl - 0.2 + i * 0.006, dl + 0.1 + i * 0.006);
+    const when = L(tsA, tsB, (i % 16) / 15 * 0.7 + m.o * 0.3);
+    el.classList.toggle("ts", m.o < 0.86 && t >= when);
+  });
+  const ld = W("cost", 10);
+  R.enter($("ll9"), t, ld - 0.1, 0.3, 0); R.enter($("tk9"), t, ld - 0.1, 0.3, 0);
+  $("tf9").style.width = (100 * (0.04 + 0.3 * rp(t, ld, R.t("tips"), E.out))) + "%";
+  R.enter($("tw9"), t, W("cost", 13) - 0.05, 0.35, 12);
+  R.enter($("tg9"), t, W("cost", 14) + 0.2, 0.35, 0);
+}});
+
+// ---------- 10. in your interview ----------
+R.scene("#s10", { from: "tips", to: "twist", update: (t) => {
+  const marks = [["k10a", W("tips", 5)], ["k10b", W("tips", 12)], ["k10c", W("tips", 16)]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, R.t("tips") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.1);
+    $(id).classList.toggle("good", t >= a + 0.1);
+  });
+}});
+
+// ---------- 11. your turn ----------
+R.scene("#s11", { from: "twist", update: (t) => {
+  const A = R.t("twist"), bk = W("twist", 5);
+  R.enter($("wc11"), t, A + 0.05, 0.4);
+  strike($("cs11"), t, bk - 0.1, 0.35);
+  R.enter($("bt11"), t, bk, 0.35, 16);
+  R.enter($("tr11"), t, bk + 0.3, 0.35, 0);
+  const ph = ((t - bk - 0.3) / 1.4) % 1;
+  at($("tx11"), L(200, 672, E.inOut(cl(ph / 0.8))), 30);
+  $("tx11").style.opacity = t > bk + 0.4 ? 1 - rp(ph, 0.8, 0.95) : 0;
+  const s = W("twist", 7);
+  const p = rp(t, s - 0.05, s + 0.35, E.back);
+  $("qq11").style.opacity = cl((t - s + 0.05) / 0.15);
+  $("qq11").style.transform = `scale(${L(0.8, 1, p) * (1 + 0.02 * Math.sin((t - s) * 4) * cl(t - s - 0.4))})`;
+  R.enter($("cm11"), t, W("twist", 9), 0.4);
+  R.enter($("nx11"), t, W("twist", 11), 0.4);
+}});
+</script></body></html>

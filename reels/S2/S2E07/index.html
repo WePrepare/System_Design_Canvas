@@ -1,0 +1,561 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S2E07 only */
+  .abs { position: absolute; }
+  .ctr { position: absolute; transform: translate(-50%, -50%); }
+  .node.sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .node.db .ico { color: var(--violet); }
+  .node.nbk .ico { color: var(--teal); }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .ptag { position: absolute; transform: translate(-50%, -150%); font-family: var(--mono); font-size: 24px; letter-spacing: .06em;
+    padding: 6px 14px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; }
+  .ptag.red { border-color: var(--red); color: #ff8f99; }
+  .ptag.green { border-color: var(--green); color: var(--green); }
+  .ptag.amber { border-color: var(--amber); color: var(--amber); }
+  .ptag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .pkt { opacity: 0; }
+  .pkt.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .pkt.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .pkt.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .pkt.violet { background: var(--violet); box-shadow: 0 0 16px var(--violet); }
+  .strike { position: absolute; left: -8px; right: -8px; top: 52%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .hbar { position: relative; height: 16px; border-radius: 8px; background: #1a2435; margin-top: 24px; overflow: hidden; }
+  .hbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+  .lbl-mono { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .big-mono { font-family: var(--mono); font-weight: 700; font-size: 92px; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; }
+  .nb { background: repeating-linear-gradient(180deg, transparent 0 58px, rgba(47,224,192,.10) 58px 60px), linear-gradient(180deg, #0f1a2c, #0a1322);
+    border: 2px solid rgba(47,224,192,.55); border-radius: 22px; padding: 22px 28px; }
+  .nbrow { position: relative; font-family: var(--mono); font-size: 32px; line-height: 60px; color: #d6e0ee; white-space: nowrap; }
+  .nbrow b { color: var(--teal); font-weight: 600; }
+  .stamp { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; font-size: 112px; line-height: .95;
+    letter-spacing: -.03em; text-transform: uppercase; }
+  .lrow { display: flex; align-items: center; justify-content: space-between; height: 58px; font-family: var(--mono); font-size: 32px; color: #c8d3e3; }
+  .lrow .again { font-size: 22px; letter-spacing: .12em; color: var(--red); border: 2px solid var(--red); border-radius: 999px; padding: 3px 14px; }
+  .loadbar { position: absolute; height: 18px; border-radius: 9px; background: #1a2435; overflow: hidden; }
+  .loadbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; }
+  .codeline { display: block; border-radius: 8px; padding: 0 10px; margin: 0 -10px; }
+  .codeline.on { background: rgba(63,210,255,.14); box-shadow: inset 4px 0 0 var(--cyan); }
+  .codeline.onw { background: rgba(61,220,132,.14); box-shadow: inset 4px 0 0 var(--green); }
+  .cdot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #9fb3cf; box-shadow: 0 0 10px rgba(159,179,207,.5); }
+  .cdot.gold { width: 30px; height: 30px; margin: -15px 0 0 -15px; background: var(--amber); box-shadow: 0 0 22px var(--amber); }
+  .ring { position: absolute; width: 120px; height: 120px; transform: translate(-50%, -50%); }
+  .chk { display: flex; align-items: center; gap: 26px; padding: 30px 34px; }
+  .chk .box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .chk .box svg { width: 32px; height: 32px; opacity: 0; }
+  .chk.done .box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .chk.done .box svg { opacity: 1; }
+  .chk .tx { font-size: 40px; font-weight: 700; line-height: 1.2; }
+  .chk .tx small { display: block; font-family: var(--mono); font-size: 23px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+  .val { font-family: var(--mono); font-size: 34px; padding: 14px 24px; border-radius: 16px; background: #0a1322; border: 2px solid #2a3a55; white-space: nowrap; }
+  .hbars .row { margin-top: 34px; }
+  .hbars .bar { height: 30px; border-radius: 15px; background: #1a2435; position: relative; overflow: hidden; margin-top: 14px; }
+  .hbars .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 15px; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: a friend remembers -->
+<section class="scene" id="s1">
+  <div class="kicker abs" style="top:0">Ask a friend</div>
+  <div class="card abs" id="h1c" style="top:90px;left:0;right:0;height:380px;padding:44px 40px">
+    <div class="lbl-mono">First time</div>
+    <div class="big-mono" style="margin-top:30px"><span id="h1q"></span><span id="h1a" class="c-ink"></span></div>
+    <div class="hbar" style="margin-top:34px"><i id="h1bar"></i></div>
+    <div class="lbl-mono c-amber" id="h1lab" style="margin-top:18px">Working it out…</div>
+  </div>
+  <div class="card abs" id="h2c" style="top:530px;left:0;right:0;height:300px;padding:44px 40px">
+    <div class="lbl-mono">Asked again</div>
+    <div class="big-mono" style="margin-top:30px">47 × 23 = <span id="h2a" class="c-green" style="display:inline-block">1,081</span></div>
+  </div>
+  <div class="abs" id="h2tag" style="top:900px;left:0;right:0;text-align:center">
+    <span class="tag c-green" style="font-size:32px;padding:14px 32px">Straight from memory</span>
+  </div>
+</section>
+
+<!-- 2. the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber abs" style="top:0">The interview</div>
+  <div class="bubble them abs" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you abs" id="you2" style="top:370px;right:0;width:800px">
+    <span class="who">YOU</span><span style="position:relative;display:inline-block"><span id="a2"></span><i class="strike" id="a2s"></i></span>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180"><line id="l2a" x1="150" y1="700" x2="470" y2="960"/><line id="l2b" x1="470" y1="700" x2="470" y2="960"/><line id="l2c" x1="790" y1="700" x2="470" y2="960"/></svg>
+  <div class="node sm ctr" id="n2a" style="left:150px;top:680px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>App</div>
+  <div class="node sm ctr" id="n2b" style="left:470px;top:680px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>App</div>
+  <div class="node sm ctr" id="n2c" style="left:790px;top:680px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>App</div>
+  <div class="node db ctr" id="n2d" style="left:470px;top:990px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database<span class="sub">THE TRUTH</span></span></div>
+  <div class="pkt" id="p2a"></div><div class="pkt" id="p2b"></div><div class="pkt" id="p2c"></div>
+  <div class="abs" id="t2" style="top:1100px;left:0;right:0;text-align:center"><span class="tag c-amber" style="font-size:28px;padding:10px 24px">Interviewer: every time?</span></div>
+</section>
+
+<!-- 3. the scale -->
+<section class="scene" id="s3">
+  <div class="kicker abs" style="top:0">Facebook · as of 2013</div>
+  <div class="card hot stat abs" id="c3a" style="top:70px;left:0;right:0">
+    <div class="num c-cyan" style="font-size:108px"><span id="n3">0</span><span style="font-size:.6em">+</span></div>
+    <div class="lbl">requests per second, handled by its memcache system</div>
+  </div>
+  <div class="card stat abs" id="c3b" style="top:440px;left:0;right:0">
+    <div class="num c-violet" style="font-size:108px" id="n3b">Trillions</div>
+    <div class="lbl">of items stored</div>
+  </div>
+  <div class="abs body" id="q3" style="top:770px;left:0;right:0;font-size:32px;color:#8f9bb0">“the largest memcached installation in the world”<br><span class="mono" style="font-size:22px;letter-spacing:.1em">THE PAPER, TO ITS AUTHORS' KNOWLEDGE</span></div>
+  <div class="abs" id="rain3" style="top:930px;left:-70px;width:1080px;height:200px"></div>
+</section>
+
+<!-- 4. where it breaks -->
+<section class="scene" id="s4">
+  <div class="kicker problem abs" style="top:0">The naive way</div>
+  <div class="abs" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+  <div class="card abs" style="top:60px;left:0;right:0;height:430px;overflow:hidden;padding:26px 34px">
+    <div class="lbl-mono">Reads coming in</div>
+    <div class="abs" style="left:34px;right:34px;top:78px;bottom:0;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 40px,#000 calc(100% - 50px),transparent 100%)"><div id="log4" class="abs" style="left:0;right:0;top:0"></div></div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180"><line x1="110" y1="620" x2="470" y2="930"/><line x1="350" y1="620" x2="470" y2="930"/><line x1="590" y1="620" x2="470" y2="930"/><line x1="830" y1="620" x2="470" y2="930"/></svg>
+  <div class="node sm ctr" style="left:110px;top:610px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>App</div>
+  <div class="node sm ctr" style="left:350px;top:610px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>App</div>
+  <div class="node sm ctr" style="left:590px;top:610px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>App</div>
+  <div class="node sm ctr" style="left:830px;top:610px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>App</div>
+  <div id="pk4"></div>
+  <div class="node db ctr" id="n4d" style="left:470px;top:960px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Database</div>
+  <div class="loadbar" style="left:170px;width:600px;top:1060px"><i id="ld4"></i></div>
+  <div class="abs lbl-mono" style="left:170px;top:1092px">Load</div>
+  <div class="abs" id="bn4" style="left:0;right:0;top:1086px;text-align:right;padding-right:170px"><span class="tag c-red">Bottleneck</span></div>
+</section>
+
+<!-- 5. the concept named -->
+<section class="scene" id="s5">
+  <div class="kicker fix abs" style="top:0">The fix</div>
+  <div class="card good abs" id="rv5" style="top:60px;left:0;right:0;text-align:center;padding:34px 30px">
+    <div class="kicker fix" style="font-size:25px">This is called</div>
+    <div class="h1" style="margin-top:16px;font-size:88px">Look-aside cache</div>
+    <div class="mono muted" style="font-size:23px;margin-top:18px;letter-spacing:.06em">the paper: “demand-filled look-aside cache”</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180"><line x1="470" y1="495" x2="170" y2="650"/><line x1="470" y1="495" x2="760" y2="750"/></svg>
+  <div class="node sm ctr" style="left:470px;top:470px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>App</div>
+  <div class="abs" id="nb5" style="left:0;top:630px;width:520px">
+    <div class="node nbk sm" style="position:relative;display:inline-flex;margin-bottom:16px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></svg><span>Cache<span class="sub">IN MEMORY</span></span></div>
+    <div class="nb"><div class="nbrow"><b>post:42</b> → <span id="nb5a"></span></div><div class="nbrow"><b>profile:7</b> → <span id="nb5b"></span></div><div class="nbrow"><b>post:9</b> → <span id="nb5c"></span></div></div>
+  </div>
+  <div class="node db ctr" style="left:760px;top:790px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Database<span class="sub">THE TRUTH</span></span></div>
+  <div class="pkt" id="p5a"></div><div class="pkt" id="p5b"></div>
+  <div class="abs" id="sd5" style="left:0;right:0;top:1090px;text-align:center"><span class="tag c-teal" style="font-size:24px">Beside the database, not in front of it</span></div>
+</section>
+
+<!-- 6. read path, then write path -->
+<section class="scene" id="s6">
+  <div class="kicker abs" id="k6r" style="top:0">Read path</div>
+  <div class="kicker fix abs" id="k6w" style="top:0;opacity:0">Write path</div>
+  <svg class="links" viewBox="0 0 940 1180"><line x1="470" y1="130" x2="200" y2="330"/><line x1="470" y1="130" x2="740" y2="330"/></svg>
+  <div class="node sm ctr" style="left:470px;top:110px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>App</div>
+  <div class="node nbk ctr" id="n6c" style="left:200px;top:350px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>Cache</div>
+  <div class="node db ctr" id="n6d" style="left:740px;top:350px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Database</div>
+  <div class="nb abs" style="left:0;top:440px;width:400px;height:104px;padding:20px 26px"><div class="nbrow" id="r6c" style="opacity:0"><b>post:42</b> = <span>v1</span><i class="strike" id="r6s"></i></div></div>
+  <div class="card abs" style="left:540px;top:440px;width:400px;height:104px;padding:20px 26px;border-radius:22px"><div class="nbrow"><b style="color:var(--violet)">post:42</b> = <span id="v6d">v1</span></div></div>
+  <div class="ptag red" id="m6" style="left:200px;top:300px">MISS</div>
+  <div class="ptag green" id="f6" style="left:200px;top:300px">FILLED</div>
+  <div class="ptag red" id="x6" style="left:200px;top:300px">DELETED</div>
+  <div class="ptag green" id="h6" style="left:200px;top:300px">STILL GONE · HARMLESS</div>
+  <div class="ptag amber" id="u6" style="left:740px;top:300px">v1 → v2</div>
+  <div class="pkt" id="p6"></div><div class="ptag cyan" id="p6t" style="transform:translate(-50%,-160%)"></div>
+  <div class="code abs" id="code6" style="left:0;right:0;top:610px;font-size:31px;line-height:1.55"><span class="codeline" id="c6a"><span class="c">// read</span></span><span class="codeline" id="c6b">v = cache.<span class="k">get</span>(k)</span><span class="codeline" id="c6c"><span class="k">if</span> (!v) { v = db.<span class="k">get</span>(k); cache.<span class="k">set</span>(k, v) }</span><span class="codeline" id="c6d"><span class="c">// write</span></span><span class="codeline" id="c6e">db.<span class="k">update</span>(k, v); cache.<span class="k">delete</span>(k)</span></div>
+  <div class="card good abs" id="q6" style="left:0;right:0;top:965px;padding:26px 34px">
+    <div style="font-size:40px;font-weight:750">“because deletes are idempotent”</div>
+    <div class="mono muted" style="font-size:23px;margin-top:10px;letter-spacing:.06em">THE PAPER · DOING IT TWICE IS HARMLESS</div>
+  </div>
+</section>
+
+<!-- 7. thundering herd -->
+<section class="scene" id="s7">
+  <div class="kicker problem abs" style="top:0">Hot key</div>
+  <svg class="links" viewBox="0 0 940 1180"><line x1="470" y1="590" x2="470" y2="930"/></svg>
+  <div class="node nbk ctr" id="n7c" style="left:470px;top:560px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>Cache</div>
+  <div class="val ctr" id="r7" style="left:470px;top:680px;border-color:var(--amber)"><span style="position:relative;display:inline-block">post:42 <span class="c-amber">HOT</span><i class="strike" id="r7s"></i></span></div>
+  <div class="node db ctr" id="n7d" style="left:470px;top:960px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Database</div>
+  <div id="dots7"></div>
+  <div class="ptag red" id="m7" style="left:640px;top:560px;transform:translate(0,-50%)">MISS × MANY</div>
+  <div class="stamp c-red" id="st7" style="top:150px;text-shadow:0 0 40px rgba(255,77,94,.5)">Thundering<br>herd</div>
+</section>
+
+<!-- 8. leases -->
+<section class="scene" id="s8">
+  <div class="kicker fix abs" style="top:0">Facebook's fix: leases</div>
+  <svg class="links" viewBox="0 0 940 1180"><line x1="470" y1="590" x2="470" y2="930"/></svg>
+  <div class="node nbk ctr" id="n8c" style="left:470px;top:560px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>Cache</div>
+  <div class="val ctr" id="r8" style="left:470px;top:680px;border-color:var(--green);opacity:0">post:42 = <span class="c-green">v2</span></div>
+  <div class="node db good ctr" id="n8d" style="left:470px;top:960px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Database</div>
+  <svg class="ring" id="ring8" style="left:150px;top:560px" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" stroke="#1a2435" stroke-width="10" fill="none"/><circle id="ring8a" cx="60" cy="60" r="50" stroke="var(--amber)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/><text x="60" y="70" text-anchor="middle" fill="#eef3fa" font-family="JB Mono" font-size="30" font-weight="700">10s</text></svg>
+  <div class="abs lbl-mono" id="ring8t" style="left:25px;top:630px;width:250px;text-align:center;font-size:20px;line-height:1.35">1 token / key<br>default</div>
+  <div id="dots8"></div>
+  <div class="ptag amber" id="tk8" style="transform:translate(-50%,-170%)">LEASE · 64-BIT TOKEN</div>
+  <div class="ptag amber" id="w8" style="left:470px;top:350px;transform:translate(-50%,-50%)">WAIT BRIEFLY</div>
+  <div class="ptag green" id="hit8" style="left:640px;top:680px;transform:translate(0,-50%)">RETRY → HIT</div>
+  <div class="ptag green" id="db8" style="left:620px;top:960px;transform:translate(0,-50%)">ONE QUERY</div>
+</section>
+
+<!-- 9. before -> after -->
+<section class="scene" id="s9">
+  <div class="kicker abs" style="top:0">Peak database queries / sec</div>
+  <div class="abs lbl-mono" style="top:50px;font-size:22px">Herd-prone keys · measured over a week</div>
+  <div class="card abs hbars" style="top:120px;left:0;right:0;padding:54px 46px 64px">
+    <div class="row" style="margin-top:0">
+      <div class="lbl-mono c-red" style="font-size:26px">Without leases</div>
+      <div style="position:relative;display:inline-block;margin-top:10px"><span class="num c-red" style="font-size:168px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums" id="n9a">0</span><i class="strike" id="s9a" style="background:#eef3fa;box-shadow:none;height:8px"></i></div>
+      <div class="bar" style="height:40px;border-radius:20px"><i id="b9a" style="background:var(--red)"></i></div>
+    </div>
+    <div class="row" style="margin-top:80px">
+      <div class="lbl-mono c-green" style="font-size:26px">With leases</div>
+      <div style="margin-top:10px"><span class="num c-green" style="font-size:168px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums" id="n9b">0</span></div>
+      <div class="bar" style="height:40px;border-radius:20px"><i id="b9b" style="background:var(--green)"></i></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. the cost -->
+<section class="scene" id="s10">
+  <div class="kicker amber abs" style="top:0">What it costs</div>
+  <div class="card abs" id="c10a" style="top:190px;left:0;right:0;display:flex;gap:40px;align-items:center;padding:56px 44px">
+    <svg viewBox="0 0 120 120" style="width:140px;height:140px;flex:none"><circle cx="60" cy="60" r="48" stroke="#1a2435" stroke-width="10" fill="none"/><circle id="r10" cx="60" cy="60" r="48" stroke="var(--amber)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="80 222" transform="rotate(-90 60 60)"/></svg>
+    <div><div class="h2" style="font-size:60px">Some requests wait</div><div class="body" style="font-size:34px;margin-top:12px">told to wait briefly, instead of reading the database</div></div>
+  </div>
+  <div class="card abs" id="c10b" style="top:600px;left:0;right:0;display:flex;gap:40px;align-items:center;padding:56px 44px">
+    <div class="val" style="border-color:var(--amber);flex:none;text-align:center;width:140px;padding:14px 0;line-height:1.1">v1<br><span class="c-amber" style="font-size:22px">STALE</span></div>
+    <div><div class="h2" style="font-size:60px">Slightly outdated data</div><div class="body" style="font-size:34px;margin-top:12px">values “marked as stale”, for apps that can work with them</div></div>
+  </div>
+</section>
+
+<!-- 11. in your interview -->
+<section class="scene" id="s11">
+  <div class="kicker abs" style="top:0">In your interview</div>
+  <div class="abs" style="top:90px;left:0;right:0">
+    <div class="card chk" id="k11a" style="padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Cache on a miss<small style="font-size:24px">LOOK-ASIDE: READ CACHE → MISS → READ DB → FILL</small></div></div>
+    <div class="card chk" id="k11b" style="margin-top:40px;padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Delete on an edit, say why<small style="font-size:24px">UPDATE DB, THEN DELETE THE KEY</small></div></div>
+    <div class="card chk" id="k11c" style="margin-top:40px;padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx" style="font-size:48px">Watch for a herd<small style="font-size:24px">AND STALE SETS · LEASES HANDLE BOTH</small></div></div>
+  </div>
+</section>
+
+<!-- 12. your turn: the stale set -->
+<section class="scene" id="s12">
+  <div class="kicker amber abs" style="top:0">Your turn</div>
+  <svg class="links" viewBox="0 0 940 1180"><line x1="200" y1="190" x2="470" y2="420"/><line x1="740" y1="190" x2="470" y2="420"/></svg>
+  <div class="node sm ctr" style="left:200px;top:150px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span>Server A<span class="sub">NEW · v2</span></span></div>
+  <div class="node sm ctr" style="left:740px;top:150px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg><span>Server B<span class="sub">OLD · v1 · SLOW</span></span></div>
+  <div class="node nbk ctr" id="n12c" style="left:470px;top:440px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>Cache</div>
+  <div class="val ctr" id="v12" style="left:470px;top:560px">cache: post:42 = <span id="v12v">…</span></div>
+  <div class="val ctr" id="d12" style="left:470px;top:665px;border-color:rgba(169,139,255,.6)">database: post:42 = <span class="c-violet">v2</span></div>
+  <div class="pkt green" id="p12a"></div><div class="ptag green" id="p12at">SET v2</div>
+  <div class="pkt red" id="p12b"></div><div class="ptag red" id="p12bt">SET v1</div>
+  <div class="ptag red" id="st12" style="left:770px;top:560px;transform:translate(0,-50%)">STALE SET</div>
+  <div class="abs" id="q12" style="top:780px;left:0;right:0;text-align:center"><div class="h1 c-amber" style="font-size:100px">What stops it?</div></div>
+  <div class="abs" id="cm12" style="top:950px;left:0;right:0;text-align:center"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Comment your answer</span></div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const W = (id, i) => R.w(id, i);
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+/** fade an element in at time a (opacity only, no transform) */
+function fin(el, t, a, d = 0.3) { const p = rp(t, a, a + d); el.style.opacity = p; return p; }
+/** pop a centred element (.ctr) in at time a */
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+/** move a packet (and its tag) from A to B over [a, a+d]; shown while moving and for `hold` s after */
+function pkt(dot, tag, A, B, t, a, d, hold = 0) {
+  const p = rp(t, a, a + d, E.inOut);
+  const vis = t >= a && t <= a + d + hold ? 1 : 0;
+  const x = L(A[0], B[0], p), y = L(A[1], B[1], p);
+  at(dot, x, y); dot.style.opacity = vis;
+  if (tag) { at(tag, x, y); tag.style.opacity = vis;
+    tag.style.transform = B[0] < A[0] - 5 ? "translate(calc(-100% - 22px), -50%)" : "translate(22px, -50%)"; }
+}
+/** a tag that flashes in at a and stays until b */
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.12) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+
+window.EPISODE = {
+  code: "S2E07",
+  asof: "2013",
+  source: "R. Nishtala et al., “Scaling Memcache at Facebook”, NSDI 2013.",
+  moods: [["hook1", "neutral"], ["ask", "amber"], ["you", "neutral"], ["slip", "problem"], ["stat", "neutral"], ["break", "problem"], ["name", "fix"],
+          ["herd", "problem"], ["lease", "fix"], ["cost", "amber"], ["tips", "neutral"], ["twist", "amber"]],
+  poster: W("herd", 18) + 0.6,
+};
+
+// ---------- 1. hook ----------
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  R.type($("h1q"), "47 × 23 = ", rp(t, W("hook1", 0), W("hook1", 3) + 0.3, E.lin), false);
+  const work = rp(t, W("hook1", 3), R.t("hook1", "end") + 0.2, E.inOut);
+  $("h1bar").style.width = (work * 100) + "%";
+  const done = t >= R.t("hook1", "end") + 0.2;
+  $("h1a").textContent = t < W("hook1", 3) + 0.3 ? "" : done ? "1,081" : "?";
+  $("h1lab").textContent = done ? "Worked out" : "Working it out…";
+  $("h1lab").style.color = done ? "var(--dim)" : "var(--amber)";
+  R.enter($("h2c"), t, R.t("hook2"), 0.4);
+  const pa = rp(t, W("hook2", 2), W("hook2", 2) + 0.35, E.back);
+  $("h2a").style.opacity = t >= W("hook2", 2) ? 1 : 0;
+  $("h2a").style.transform = `scale(${L(0.6, 1, pa)})`;
+  $("h2a").style.textShadow = `0 0 ${30 * (1 - rp(t, W("hook2", 2), W("hook2", 2) + 1))}px rgba(61,220,132,.9)`;
+  R.enter($("h2tag"), t, W("hook2", 3), 0.4);
+}});
+
+// ---------- 2. interview ----------
+R.scene("#s2", { from: "ask", to: "stat", update: (t) => {
+  R.type($("q2"), "How do you serve the same post, over and over?", rp(t, R.t("ask"), R.t("ask", "end"), E.lin));
+  R.enter($("you2"), t, R.t("you") - 0.1, 0.35);
+  R.type($("a2"), "Read it from the database.", rp(t, R.t("you"), R.t("you", "end") - 0.1, E.lin));
+  strike($("a2s"), t, W("slip", 3), 0.4);
+  $("you2").style.borderColor = t >= W("slip", 3) ? "var(--red)" : "";
+  const d0 = R.t("you", "end") - 0.2;
+  for (const [i, id] of ["n2a", "n2b", "n2c"].entries()) popc($(id), t, d0 + i * 0.08);
+  popc($("n2d"), t, d0 + 0.3);
+  for (const [i, id] of ["l2a", "l2b", "l2c"].entries()) $(id).style.opacity = rp(t, d0, d0 + 0.4);
+  const ends = [[150, 700], [470, 700], [790, 700]];
+  ["p2a", "p2b", "p2c"].forEach((id, i) => {
+    const per = 0.9, ph = ((t - d0 - 0.5 - i * 0.3) % per + per) % per / per;
+    const on = t > d0 + 0.5 + i * 0.3;
+    const x = L(ends[i][0], 470, ph), y = L(ends[i][1], 960, ph);
+    at($(id), x, y); $(id).style.opacity = on ? 1 : 0;
+  });
+  R.enter($("t2"), t, R.t("slip"), 0.4);
+  $("n2d").classList.toggle("bad", t >= W("slip", 3));
+}});
+
+// ---------- 3. scale ----------
+const rain = $("rain3");
+for (let i = 0; i < 34; i++) { const d = document.createElement("div"); d.className = "pkt"; d.style.opacity = 1; rain.appendChild(d); }
+R.scene("#s3", { from: "stat", to: "break", update: (t) => {
+  R.enter($("c3a"), t, R.t("stat"), 0.4);
+  R.count($("n3"), 0, 1e9, rp(t, R.t("stat") + 0.1, W("stat", 11), E.out));
+  R.enter($("c3b"), t, W("stat", 14) - 0.15, 0.4);
+  R.enter($("q3"), t, W("stat", 16) + 0.2, 0.5);
+  const dens = rp(t, W("stat", 6), W("stat", 11));
+  [...rain.children].forEach((d, i) => {
+    const sp = 380 + 420 * R.rand(i + 3), y = 20 + 160 * R.rand(i + 50);
+    const x = ((t * sp + 1200 * R.rand(i + 9)) % 1200) - 60;
+    at(d, x, y); d.style.opacity = i < 6 + dens * 28 ? 0.85 : 0;
+  });
+}});
+
+// ---------- 4. naive breaks ----------
+const keys = ["post:42", "profile:7", "post:42", "post:42", "post:9", "profile:7", "post:42", "post:42", "profile:7", "post:42",
+              "post:9", "post:42", "profile:7", "post:42", "post:42", "post:9", "post:42", "profile:7", "post:42", "post:42"];
+const seen = new Set();
+$("log4").innerHTML = keys.map((k) => { const again = seen.has(k); seen.add(k);
+  return `<div class="lrow"><span>GET ${k}</span>${again ? '<span class="again">AGAIN</span>' : ""}</div>`; }).join("");
+const pk4 = $("pk4");
+for (let i = 0; i < 16; i++) { const d = document.createElement("div"); d.className = "pkt"; pk4.appendChild(d); }
+R.scene("#s4", { from: "break", to: "name", update: (t, local) => {
+  $("log4").style.transform = `translateY(${-Math.max(0, local - 0.3) * 78}px)`;
+  const srcs = [[110, 640], [350, 640], [590, 640], [830, 640]];
+  const stress = rp(t, R.t("break"), W("break", 10), E.inOut);
+  [...pk4.children].forEach((d, i) => {
+    const s = srcs[i % 4], per = L(1.1, 0.55, stress);
+    const ph = ((local * (1 / per) + R.rand(i + 1)) % 1);
+    at(d, L(s[0], 470, ph), L(s[1], 925, ph));
+    d.style.opacity = i < 6 + stress * 10 ? 1 : 0;
+    d.className = "pkt" + (stress > 0.6 ? " red" : "");
+  });
+  const ld = L(0.3, 1, stress);
+  $("ld4").style.width = (ld * 100) + "%";
+  $("ld4").style.background = stress > 0.6 ? "var(--red)" : "var(--amber)";
+  $("n4d").classList.toggle("bad", stress > 0.6);
+  const shake = t > W("break", 10) ? Math.sin(t * 60) * 4 : 0;
+  $("n4d").style.transform = `translate(calc(-50% + ${shake}px), -50%)`;
+  R.enter($("bn4"), t, W("break", 10), 0.3, 0);
+}});
+
+// ---------- 5. concept named ----------
+R.scene("#s5", { from: "name", to: "read", update: (t) => {
+  R.enter($("nb5"), t, W("name", 4) - 0.1, 0.45);
+  R.type($("nb5a"), "the post", rp(t, W("name", 4) + 0.3, W("name", 4) + 0.8, E.lin), false);
+  R.type($("nb5b"), "the profile", rp(t, W("name", 4) + 0.6, W("name", 4) + 1.1, E.lin), false);
+  R.type($("nb5c"), "the post", rp(t, W("name", 4) + 0.9, W("name", 4) + 1.4, E.lin), false);
+  const p = rp(t, W("name", 5) - 0.1, W("name", 5) + 0.35, E.back);
+  $("rv5").style.opacity = cl((t - W("name", 5) + 0.1) / 0.15);
+  $("rv5").style.transform = `scale(${L(0.85, 1, p)})`;
+  R.enter($("sd5"), t, W("name", 8), 0.4);
+  // requests keep flowing: app -> cache mostly, app -> database now and then
+  const ph = ((t - R.t("name")) / 1.1) % 1, ph2 = ((t - R.t("name")) / 2.2 + 0.5) % 1;
+  at($("p5a"), L(470, 180, ph), L(495, 645, ph)); $("p5a").style.opacity = t > W("name", 4) ? 1 : 0;
+  at($("p5b"), L(470, 760, ph2), L(495, 750, ph2)); $("p5b").style.opacity = t > W("name", 4) ? 0.8 : 0;
+}});
+
+// ---------- 6. read + write ----------
+R.scene("#s6", { from: "read", to: "herd", update: (t) => {
+  const APP = [470, 150], CA = [200, 305], DB = [740, 305];
+  const ws = R.t("write");
+  const k = rp(t, ws - 0.1, ws + 0.3);
+  $("k6r").style.opacity = 1 - k; $("k6w").style.opacity = k;
+  const dot = $("p6"), tg = $("p6t");
+  // the one packet: pick the leg that is active now
+  const legs = [
+    [W("read", 0), 0.55, APP, CA, "GET post:42", ""],
+    [W("read", 8), 0.45, APP, DB, "GET post:42", ""],
+    [W("read", 8) + 0.5, 0.45, DB, APP, "v1", "violet"],
+    [W("read", 14), 0.5, APP, CA, "SET v1", "green"],
+    [W("write", 3), 0.55, APP, DB, "UPDATE v2", "amber"],
+    [W("write", 7), 0.5, APP, CA, "DELETE", "red"],
+    [W("write", 13), 0.5, APP, CA, "DELETE again", "red"],
+  ];
+  let shown = false;
+  for (const [a, d, A, B, label, cls] of legs) {
+    if (t >= a && t <= a + d) { pkt(dot, tg, A, B, t, a, d); tg.textContent = label; dot.className = "pkt " + cls; shown = true; }
+  }
+  if (!shown) { dot.style.opacity = 0; tg.style.opacity = 0; }
+  const miss = W("read", 0) + 0.55, filled = W("read", 14) + 0.5, upd = W("write", 3) + 0.55,
+        del = W("write", 7) + 0.5, del2 = W("write", 13) + 0.5;
+  flash($("m6"), t, miss, W("read", 8) + 0.6);
+  flash($("f6"), t, filled, ws - 0.1);
+  flash($("u6"), t, upd, upd + 1.4);
+  flash($("x6"), t, del, W("write", 13));
+  flash($("h6"), t, del2);
+  $("r6c").style.opacity = t < filled ? 0 : t < del + 0.6 ? 1 : 1 - 0.6 * rp(t, del + 0.6, del + 1.0);
+  strike($("r6s"), t, del, 0.3);
+  $("v6d").textContent = t >= upd ? "v2" : "v1";
+  $("v6d").style.color = t >= upd ? "var(--amber)" : "";
+  $("n6c").classList.toggle("bad", t >= miss && t < W("read", 8) + 0.6);
+  $("n6c").classList.toggle("good", t >= filled && t < ws);
+  // code lines follow the voice
+  const on = (id, a, b, cls = "on") => { $(id).classList.toggle(cls, t >= a && t < b); };
+  on("c6b", W("read", 0), W("read", 3));
+  on("c6c", W("read", 3), ws - 0.1);
+  on("c6e", W("write", 0), 1e9, "onw");
+  R.enter($("q6"), t, W("write", 12) - 0.1, 0.4);
+}});
+
+// ---------- 7 + 8. the herd, then leases ----------
+function crowd(id, n, seed) {
+  const box = $(id); const out = [];
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("div"); d.className = "cdot"; box.appendChild(d);
+    const col = i % 10, row = Math.floor(i / 10);
+    out.push({ el: d, x: 75 + col * 88 + (R.rand(seed + i) - 0.5) * 40, y: 110 + row * 70 + (R.rand(seed + 99 + i) - 0.5) * 30, r: R.rand(seed + 7 * i) });
+  }
+  return out;
+}
+const herd = crowd("dots7", 40, 11);
+R.scene("#s7", { from: "herd", to: "lease", update: (t) => {
+  const del = W("herd", 0), go = W("herd", 6), hit = W("herd", 13);
+  strike($("r7s"), t, W("herd", 5), 0.35);
+  $("r7").style.opacity = 1 - rp(t, W("herd", 5) + 0.6, W("herd", 5) + 1.0);
+  herd.forEach((d, i) => {
+    const jx = Math.sin(t * 5 + i) * 4, jy = Math.cos(t * 4 + i * 1.7) * 4;
+    const cx = 470 + (d.x - 470) * 0.28, cy = 560 + (d.r - 0.5) * 50;
+    const ang = (i / herd.length) * Math.PI * 2, rad = 120 + 50 * d.r;
+    const dx = 470 + Math.cos(ang) * rad * 1.6, dy = 960 + Math.sin(ang) * rad * 0.55;
+    const p1 = rp(t, go + d.r * 0.5, go + d.r * 0.5 + 0.55, E.in);
+    const p2 = rp(t, hit + d.r * 0.4, hit + d.r * 0.4 + 0.5, E.out);
+    let x = L(d.x, cx, p1), y = L(d.y, cy, p1);
+    x = L(x, dx, p2); y = L(y, dy, p2);
+    at(d.el, x + jx, y + jy);
+    d.el.style.background = p1 > 0.5 ? "var(--red)" : "";
+    d.el.style.boxShadow = p1 > 0.5 ? "0 0 12px var(--red)" : "";
+  });
+  flash($("m7"), t, go + 0.5, hit + 0.6);
+  $("n7c").classList.toggle("bad", t >= go + 0.4 && t < hit + 0.6);
+  const hot = t >= hit + 0.3;
+  $("n7d").classList.toggle("bad", hot);
+  $("n7d").style.transform = `translate(calc(-50% + ${hot ? Math.sin(t * 55) * 5 : 0}px), -50%)`;
+  const p = rp(t, W("herd", 17), W("herd", 17) + 0.4, E.back);
+  $("st7").style.opacity = cl((t - W("herd", 17)) / 0.15);
+  $("st7").style.transform = `rotate(-4deg) scale(${L(1.4, 1, p)})`;
+}});
+
+const lease = crowd("dots8", 40, 11);
+const holder = 14;  // one dot in the middle of the crowd gets the lease
+lease[holder].el.classList.add("gold");
+R.scene("#s8", { from: "lease", to: "result", update: (t) => {
+  const tok = W("lease", 10), wt = W("wait", 10), rt = W("wait", 13);
+  lease.forEach((d, i) => {
+    const jx = Math.sin(t * 5 + i) * 4, jy = Math.cos(t * 4 + i * 1.7) * 4;
+    let x = d.x, y = d.y;
+    if (i === holder) {
+      const a = rp(t, tok + 0.2, tok + 0.8, E.inOut), b = rp(t, tok + 0.8, tok + 1.4, E.inOut), c = rp(t, rt - 1.0, rt - 0.3, E.inOut);
+      x = L(L(L(d.x, 470, a), 470, b), 470, c); y = L(L(L(d.y, 488, a), 893, b), 625, c);
+      at(d.el, x, y);
+      at($("tk8"), x, y); $("tk8").style.transform = "translate(26px, -50%)"; const overNode = cl((y - 495) / 15) * cl((625 - y) / 15);  // hide the tag while the dot crosses the cache box
+      $("tk8").style.opacity = t >= tok ? cl((t - tok) / 0.15) * (1 - rp(t, rt - 0.3, rt)) * (1 - overNode) : 0;
+      d.el.style.opacity = 1 - rp(t, rt - 0.3, rt);
+      return;
+    }
+    const slot = i < holder ? i : i - 1, n = lease.length - 1;
+    const qx = 80 + (slot % 20) * 41, qy = 405 + Math.floor(slot / 20) * 40;
+    const q = rp(t, wt + d.r * 0.3, wt + d.r * 0.3 + 0.5, E.inOut);
+    const h = rp(t, rt + d.r * 0.5, rt + d.r * 0.5 + 0.45, E.in);
+    x = L(L(d.x, qx, q), 470 + (qx - 470) * 0.15, h); y = L(L(d.y, qy, q), 560, h);
+    at(d.el, x + jx * (1 - q * 0.7), y + jy * (1 - q * 0.7));
+    d.el.style.opacity = 1 - rp(t, rt + d.r * 0.5 + 0.35, rt + d.r * 0.5 + 0.5);
+    d.el.style.background = h > 0.2 ? "var(--green)" : q > 0.5 ? "var(--amber)" : "";
+    d.el.style.boxShadow = h > 0.2 ? "0 0 12px var(--green)" : q > 0.5 ? "0 0 12px rgba(255,176,32,.7)" : "";
+  });
+  flash($("db8"), t, tok + 1.4, rt + 0.6);
+  flash($("w8"), t, wt + 0.4, rt);
+  const filled = rt - 0.3;
+  $("r8").style.opacity = cl((t - filled) / 0.15);
+  $("n8c").classList.toggle("good", t >= filled);
+  flash($("hit8"), t, rt + 0.3);
+  const rg = rp(t, W("wait", 2), W("wait", 8) + 0.3, E.out);
+  $("ring8").style.opacity = rp(t, W("wait", 0), W("wait", 0) + 0.3);
+  $("ring8t").style.opacity = rp(t, W("wait", 0), W("wait", 0) + 0.3);
+  $("ring8a").setAttribute("stroke-dashoffset", String(314 * (1 - ((t - W("wait", 0)) / 3 % 1 + 1) % 1)));
+  void rg;
+}});
+
+// ---------- 9. before -> after ----------
+R.scene("#s9", { from: "result", to: "cost", update: (t) => {
+  const a = W("result", 8), b = W("result", 12);
+  R.count($("n9a"), 0, 17000, rp(t, a - 0.2, a + 0.7));
+  $("b9a").style.width = (100 * rp(t, a - 0.2, a + 0.7)) + "%";
+  R.count($("n9b"), 0, 1300, rp(t, b - 0.1, b + 0.5));
+  // never show a counter sitting at 0 before the voice reaches it
+  $("n9a").style.opacity = t >= a - 0.2 ? 1 : 0;
+  $("n9b").style.opacity = t >= b - 0.1 ? 1 : 0;
+  $("b9b").style.width = (100 * 1300 / 17000 * rp(t, b - 0.1, b + 0.5)) + "%";
+  strike($("s9a"), t, b + 0.4, 0.35);
+}});
+
+// ---------- 10. cost ----------
+R.scene("#s10", { from: "cost", to: "tips", update: (t) => {
+  R.enter($("c10a"), t, W("cost", 0) - 0.15, 0.4);
+  $("r10").setAttribute("transform", `rotate(${-90 + t * 240} 60 60)`);
+  R.enter($("c10b"), t, W("cost", 3) - 0.15, 0.4);
+}});
+
+// ---------- 11. in your interview ----------
+R.scene("#s11", { from: "tips", to: "twist", update: (t) => {
+  const marks = [["k11a", W("tips", 3)], ["k11b", W("tips", 7)], ["k11c", W("tips", 12)]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, R.t("tips") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.2);
+    $(id).classList.toggle("good", t >= a + 0.2);
+  });
+}});
+
+// ---------- 12. your turn ----------
+R.scene("#s12", { from: "twist", update: (t) => {
+  const go = W("twist", 2), last = W("twist", 13);
+  pkt($("p12a"), $("p12at"), [200, 190], [470, 400], t, go, 0.6);
+  pkt($("p12b"), $("p12bt"), [740, 190], [470, 400], t, go, last - go + 0.1);
+  const vA = t >= go + 0.6, vB = t >= last + 0.1;
+  $("v12v").textContent = vB ? "v1" : vA ? "v2" : "…";
+  $("v12v").style.color = vB ? "var(--red)" : vA ? "var(--green)" : "";
+  $("v12").style.borderColor = vB ? "var(--red)" : vA ? "var(--green)" : "";
+  $("n12c").classList.toggle("bad", vB);
+  flash($("st12"), t, last + 0.1);
+  const p = rp(t, W("twist", 14) - 0.05, W("twist", 14) + 0.35, E.back);
+  $("q12").style.opacity = cl((t - W("twist", 14) + 0.05) / 0.15);
+  $("q12").style.transform = `scale(${L(0.8, 1, p) * (1 + 0.025 * Math.sin((t - W("twist", 14)) * 4) * cl(t - W("twist", 14) - 0.4))})`;
+  R.enter($("cm12"), t, W("twist", 17), 0.4);
+  R.enter($("d12"), t, R.t("twist") + 0.2, 0.4, 0); $("d12").style.transform = "translate(-50%,-50%)";
+}});
+</script></body></html>

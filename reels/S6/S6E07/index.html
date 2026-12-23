@@ -1,0 +1,828 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S6E07 only: every episode class starts with s67- */
+  .s67-abs { position: absolute; }
+  .s67-ctr { position: absolute; transform: translate(-50%, -50%); }
+  .s67-lbl { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .s67-tag { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; letter-spacing: .08em;
+    padding: 7px 16px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; text-transform: uppercase; }
+  .s67-tag.red { border-color: var(--red); color: #ff8f99; }
+  .s67-tag.green { border-color: var(--green); color: var(--green); }
+  .s67-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .s67-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .s67-tag.gold { border-color: #ffd36b; color: #ffd36b; }
+  .s67-d { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 12px rgba(63,210,255,.6); opacity: 0; }
+  .s67-strike { position: absolute; left: -8px; right: -8px; top: 54%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .s67-sl { position: relative; display: block; width: fit-content; }
+  .s67-stamp { position: absolute; left: 30px; right: 30px; text-align: center; font-weight: 900; font-size: 62px; line-height: 1;
+    letter-spacing: -.02em; text-transform: uppercase; color: var(--red); text-shadow: 0 0 34px rgba(255,77,94,.55); opacity: 0;
+    padding: 24px 0 20px; background: rgba(22,6,12,.94); border: 4px solid var(--red); border-radius: 22px; box-shadow: 0 0 50px rgba(255,77,94,.35); }
+  .s67-x { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #1a0b12; border: 3px solid var(--red);
+    color: var(--red); display: flex; align-items: center; justify-content: center; opacity: 0; box-shadow: 0 0 18px rgba(255,77,94,.5); }
+  .s67-x svg { width: 24px; height: 24px; }
+  .s67-spin { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 5px solid rgba(255,176,32,.25);
+    border-top-color: var(--amber); opacity: 0; }
+
+  /* globe + cities */
+  .s67-globe-o { fill: url(#s67gg); stroke: #2b3f60; stroke-width: 3; }
+  .s67-globe-l { fill: none; stroke: rgba(90,130,190,.28) !important; stroke-width: 2 !important; }
+  .s67-city { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 0 6px rgba(63,210,255,.18), 0 0 22px rgba(63,210,255,.7); }
+  .s67-ring { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid var(--green); opacity: 0; }
+  .s67-cc { position: absolute; padding: 16px 22px; border-radius: 20px; background: rgba(11,18,32,.94); border: 2px solid #26354d; white-space: nowrap; }
+  .s67-cc b { display: block; font-size: 36px; font-weight: 800; letter-spacing: -.01em; }
+  .s67-cc i { display: block; font-style: normal; font-family: var(--mono); font-size: 22px; letter-spacing: .1em; color: var(--dim); margin-top: 6px; text-transform: uppercase; }
+
+  /* analog clock (no numbers) */
+  .s67-clk circle.f { fill: #0a1220; stroke: #3a4a66; stroke-width: 4; }
+  .s67-clk line { stroke-linecap: round; }
+  .s67-clk .tk { stroke: #3a4a66; stroke-width: 3; }
+  .s67-clk .hh { stroke: #c8d3e3; stroke-width: 5; }
+  .s67-clk .sh { stroke: var(--cyan); stroke-width: 3; }
+  .s67-clk.bad circle.f { stroke: var(--red); }
+  .s67-clk.bad .sh { stroke: var(--red); }
+  .s67-clk.good circle.f { stroke: var(--green); }
+
+  .s67-dc { position: absolute; display: flex; align-items: center; gap: 24px; padding: 22px 26px; }
+  .s67-dc .nm { font-size: 40px; font-weight: 800; line-height: 1.05; }
+  .s67-dc .nm small { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+  .s67-chip { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 24px; font-weight: 700; padding: 6px 14px;
+    border-radius: 12px; border: 2px solid #2a3a55; background: #0d1626; color: #c8d3e3; white-space: nowrap; }
+  .s67-chip.green { border-color: var(--green); color: var(--green); background: rgba(61,220,132,.1); }
+  .s67-chip.red { border-color: var(--red); color: #ff8f99; background: rgba(255,77,94,.1); }
+  .s67-chip.amber { border-color: var(--amber); color: var(--amber); background: rgba(255,176,32,.1); }
+  .s67-chip.cyan { border-color: var(--cyan); color: var(--cyan); background: rgba(63,210,255,.1); }
+
+  /* timelines */
+  .s67-axis { position: absolute; height: 4px; background: #33445f; border-radius: 2px; }
+  .s67-axis::after { content: ""; position: absolute; right: -4px; top: -8px; border: 10px solid transparent; border-left: 16px solid #33445f; border-right: 0; }
+  .s67-ev { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 18px rgba(63,210,255,.6); opacity: 0; }
+  .s67-ev.v { background: var(--violet); box-shadow: 0 0 18px rgba(169,139,255,.6); }
+  .s67-ev.ghost { background: transparent; border: 3px dashed #4a5a76; box-shadow: none; }
+  .s67-ev.bad { background: var(--red); box-shadow: 0 0 22px rgba(255,77,94,.7); }
+  .s67-evl { position: absolute; transform: translate(-50%, 0); text-align: center; white-space: nowrap; opacity: 0; }
+  .s67-evl b { display: block; font-size: 28px; font-weight: 800; }
+  .s67-evl i { display: block; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .12em; color: var(--dim); margin-top: 4px; }
+
+  /* uncertainty band */
+  .s67-band { position: absolute; border-radius: 12px; background: rgba(63,210,255,.16); border-left: 5px solid var(--cyan); border-right: 5px solid var(--cyan);
+    box-shadow: inset 0 0 30px rgba(63,210,255,.12); }
+  .s67-band.g { background: rgba(61,220,132,.14); border-color: var(--green); }
+  .s67-band.v { background: rgba(169,139,255,.16); border-color: var(--violet); }
+  .s67-tl { position: absolute; width: 4px; margin-left: -2px; background: #ffd36b; box-shadow: 0 0 14px rgba(255,211,107,.8); border-radius: 2px; }
+  .s67-mk { position: absolute; width: 5px; margin-left: -2.5px; border-radius: 3px; opacity: 0; }
+  .s67-tick { position: absolute; width: 3px; height: 16px; margin-left: -1.5px; background: #2a3a55; }
+
+  /* interview checklist */
+  .s67-chk { display: flex; align-items: center; gap: 30px; padding: 40px 42px; }
+  .s67-chk .s67-box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .s67-chk .s67-box svg { width: 32px; height: 32px; opacity: 0; }
+  .s67-chk.done .s67-box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .s67-chk.done .s67-box svg { opacity: 1; }
+  .s67-chk .s67-tx { font-size: 46px; font-weight: 700; line-height: 1.2; }
+  .s67-chk .s67-tx small { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 10px; }
+
+  .s67-ico { color: var(--teal); }
+  .s67-pn { position: absolute; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; background: #0d1626; border: 3px solid #2a3a55;
+    display: flex; align-items: center; justify-content: center; }
+  .s67-pn svg { width: 40px; height: 40px; color: var(--cyan); }
+  .s67-pn.ld { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.4); }
+  .s67-pn.ld svg { color: var(--amber); }
+  .s67-pn.ok { border-color: var(--green); box-shadow: 0 0 22px rgba(61,220,132,.35); }
+  .s67-crown { position: absolute; width: 64px; height: 46px; margin: -23px 0 0 -32px; filter: drop-shadow(0 0 12px rgba(255,176,32,.7)); opacity: 0; }
+  .s67-crown svg { width: 100%; height: 100%; display: block; }
+  .s67-q { font-size: 36px; font-weight: 650; line-height: 1.3; color: #dfe6f0; }
+  .s67-q small { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: var(--dim); font-weight: 500; margin-top: 14px; }
+  .s67-stat { position: absolute; top: 830px; width: 290px; height: 230px; padding: 30px 26px; opacity: 0; }
+  .s67-stat b { display: block; font-size: 58px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .s67-stat span { display: block; font-size: 30px; color: #b4bfcf; margin-top: 14px; line-height: 1.2; }
+  .s67-code { font-family: var(--mono); font-size: 40px; color: #c8d3e3; white-space: nowrap; }
+  .s67-code .k { color: var(--violet); } .s67-code .n { color: var(--teal); } .s67-code .s { color: var(--amber); }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: a transfer in Mumbai, a read in London -->
+<section class="scene" id="s1">
+  <div class="kicker s67-abs" style="top:0">A bank transfer</div>
+  <div class="h2 s67-abs" style="top:52px">One database, two continents</div>
+  <svg class="links" viewBox="0 0 940 1180">
+    <defs><radialGradient id="s67gg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#13233d"/><stop offset="1" stop-color="#070d18"/></radialGradient></defs>
+    <circle class="s67-globe-o" cx="470" cy="620" r="390"/>
+    <path id="gl1" class="s67-globe-l"/>
+    <path id="arc1" style="stroke:rgba(63,210,255,.55);stroke-width:4;stroke-dasharray:10 10"/>
+  </svg>
+  <div class="s67-ring" id="rp1"></div>
+  <div class="s67-city" id="cL1"></div>
+  <div class="s67-city" id="cM1"></div>
+  <div class="s67-d" id="pk1a"></div><div class="s67-d" id="pk1b"></div>
+  <div class="s67-cc" id="ccL1" style="opacity:0"><b>London</b><i id="stL1">Data centre</i></div>
+  <div class="s67-cc" id="ccM1" style="opacity:0"><b>Mumbai</b><i id="stM1">Data centre</i></div>
+  <div class="s67-tag cyan" id="ms1">A millisecond later</div>
+  <div class="s67-tag amber" id="q1" style="left:470px;top:1110px">Does London see the transfer?</div>
+</section>
+
+<!-- 2. the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber s67-abs" style="top:0">The interview</div>
+  <div class="bubble them s67-abs" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you s67-abs" id="you2" style="top:300px;right:0;width:820px;max-width:820px;opacity:0">
+    <span class="who">YOU</span>
+    <span class="s67-sl"><span id="a2a"></span><i class="s67-strike" id="a2sa"></i></span>
+    <span class="s67-sl"><span id="a2b"></span><i class="s67-strike" id="a2sb"></i></span>
+  </div>
+  <div class="card s67-dc" id="dM2" style="top:610px;left:0;width:450px;height:250px;opacity:0">
+    <svg class="s67-clk" id="kM2" width="150" height="150" viewBox="-50 -50 100 100"></svg>
+    <div class="nm">Mumbai<small>SERVER CLOCK</small><div style="margin-top:14px"><span class="s67-chip" id="tM2">T1</span></div></div>
+  </div>
+  <div class="card s67-dc" id="dL2" style="top:610px;left:490px;width:450px;height:250px;opacity:0">
+    <svg class="s67-clk" id="kL2" width="150" height="150" viewBox="-50 -50 100 100"></svg>
+    <div class="nm">London<small>SERVER CLOCK</small><div style="margin-top:14px"><span class="s67-chip" id="tL2">T2</span></div></div>
+  </div>
+  <div class="card s67-abs" id="or2" style="top:900px;left:0;right:0;height:130px;padding:0 34px;display:flex;align-items:center;gap:22px;opacity:0">
+    <span class="s67-lbl" style="font-size:22px">Order by timestamp</span>
+    <span class="s67-chip cyan">T1</span><span class="mono" style="font-size:30px;color:var(--dim)">→</span><span class="s67-chip cyan">T2</span>
+  </div>
+  <div class="s67-tag green" id="ok2" style="left:470px;top:1090px">Looks fine</div>
+  <div class="s67-tag red" id="bd2" style="left:470px;top:1090px">Until the clocks disagree</div>
+</section>
+
+<!-- 3. where it breaks: Mumbai's clock runs fast -->
+<section class="scene" id="s3">
+  <div class="kicker problem s67-abs" style="top:0">Where it breaks</div>
+  <div class="s67-abs" style="top:-6px;right:0"><span class="tag c-red" style="font-size:22px">Our example</span></div>
+  <div class="card s67-dc" id="dM3" style="top:66px;left:0;width:450px;height:160px;padding:18px 22px;gap:20px;opacity:0">
+    <svg class="s67-clk" id="kM3" width="110" height="110" viewBox="-50 -50 100 100"></svg>
+    <div class="nm" style="font-size:34px">Mumbai<div style="margin-top:12px"><span class="s67-chip red" id="fM3" style="opacity:0">+5 ms fast</span></div></div>
+  </div>
+  <div class="card s67-dc" id="dL3" style="top:66px;left:490px;width:450px;height:160px;padding:18px 22px;gap:20px;opacity:0">
+    <svg class="s67-clk" id="kL3" width="110" height="110" viewBox="-50 -50 100 100"></svg>
+    <div class="nm" style="font-size:34px">London<div style="margin-top:12px"><span class="s67-chip green" id="fL3" style="opacity:0">Accurate</span></div></div>
+  </div>
+  <!-- card A: what really happened -->
+  <div class="card s67-abs" id="cA3" style="top:260px;left:0;right:0;height:250px;opacity:0"></div>
+  <div class="s67-lbl s67-abs" id="lA3" style="top:282px;left:36px;opacity:0">What really happened</div>
+  <div class="s67-axis" id="xA3" style="left:40px;width:850px;top:438px;opacity:0"></div>
+  <div class="s67-ev" id="e1A3" style="left:230px;top:440px"></div>
+  <div class="s67-ev v" id="e2A3" style="left:490px;top:440px"></div>
+  <div class="s67-evl" id="l1A3" style="left:230px;top:330px"><b>T1 · Transfer in</b><i>MUMBAI</i></div>
+  <div class="s67-evl" id="l2A3" style="left:490px;top:330px"><b>T2 · Spend it</b><i>LONDON</i></div>
+  <div class="s67-tag" id="lt3" style="left:360px;top:482px;font-size:20px;padding:4px 12px">T2 really came later →</div>
+  <!-- card B: what the timestamps say -->
+  <div class="card s67-abs" id="cB3" style="top:550px;left:0;right:0;height:260px;opacity:0"></div>
+  <div class="s67-lbl s67-abs" id="lB3" style="top:572px;left:36px;opacity:0">What the timestamps say</div>
+  <div class="s67-axis" id="xB3" style="left:40px;width:850px;top:708px;opacity:0"></div>
+  <div class="s67-ev ghost" id="e0B3" style="left:230px;top:710px"></div>
+  <div class="s67-ev" id="e1B3" style="left:230px;top:710px"></div>
+  <div class="s67-ev v" id="e2B3" style="left:490px;top:710px"></div>
+  <div class="s67-evl" id="l1B3" style="left:650px;top:615px;transform:none;text-align:left"><b>T1 · Transfer in</b><i>MUMBAI STAMP</i></div>
+  <div class="s67-evl" id="l2B3" style="left:490px;top:615px"><b>T2 · Spend it</b><i id="l2B3i">LONDON STAMP</i></div>
+  <svg class="links" viewBox="0 0 940 1180"><path id="br3" d="M230 742 V756 H630 V742" style="stroke:var(--red);stroke-width:4"/></svg>
+  <div class="s67-abs mono c-red" id="bt3" style="left:330px;width:200px;text-align:center;top:760px;font-size:24px;font-weight:700;letter-spacing:.08em;opacity:0">+5 MS</div>
+  <!-- the reader -->
+  <div class="card bad s67-abs" id="rd3" style="top:850px;left:0;right:0;height:230px;padding:26px 34px;opacity:0">
+    <div class="s67-lbl" style="font-size:22px">A reader, in timestamp order</div>
+    <div style="display:flex;align-items:center;gap:18px;margin-top:22px"><span class="s67-chip red">1</span><span style="font-size:38px;font-weight:750">Spend it</span><span class="s67-lbl" style="font-size:20px">· London</span></div>
+    <div style="display:flex;align-items:center;gap:18px;margin-top:16px"><span class="s67-chip">2</span><span style="font-size:38px;font-weight:750;color:#8f9bb0">Transfer in</span><span class="s67-lbl" style="font-size:20px">· Mumbai</span></div>
+  </div>
+  <div class="s67-stamp" id="sp3" style="top:905px">Effect without cause</div>
+</section>
+
+<!-- 4. scale: Spanner's design target -->
+<section class="scene" id="s4">
+  <div class="kicker s67-abs" style="top:0">Google's Spanner</div>
+  <div class="s67-abs" style="top:-6px;right:0"><span class="tag c-cyan" style="font-size:22px">Design target · the paper</span></div>
+  <div class="card s67-abs" id="cb4" style="top:62px;left:0;right:0;height:118px;padding:18px 30px;opacity:0">
+    <div class="s67-lbl" style="font-size:20px">Seen in S5E07</div>
+    <div style="font-size:30px;font-weight:650;margin-top:8px;color:#c6cfdc">Uber moved to Cloud Spanner, the later public service</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180">
+    <circle class="s67-globe-o" cx="470" cy="500" r="275"/>
+    <path id="gl4" class="s67-globe-l"/>
+    <g id="dots4"></g>
+  </svg>
+  <div class="card s67-stat" id="st4a" style="left:0"><b class="c-cyan">millions</b><span>of machines</span></div>
+  <div class="card s67-stat" id="st4b" style="left:325px"><b class="c-cyan">hundreds</b><span>of data centres</span></div>
+  <div class="card s67-stat" id="st4c" style="left:650px"><b class="c-cyan">trillions</b><span>of rows</span></div>
+</section>
+
+<!-- 5. the concept named: external consistency -->
+<section class="scene" id="s5">
+  <div class="kicker fix s67-abs" style="top:0">The concept</div>
+  <div class="card good s67-abs" id="c5" style="top:60px;left:0;right:0;height:290px;padding:30px 38px;opacity:0">
+    <div class="s67-lbl" style="color:var(--green)">This is called</div>
+    <div class="h1" id="n5" style="font-size:72px;margin-top:12px;opacity:0">External consistency</div>
+    <div id="qt5" style="font-size:27px;line-height:1.35;color:#b4bfcf;margin-top:18px;opacity:0">“…the first system to provide such guarantees at global scale.”<span class="mono" style="display:block;font-size:19px;letter-spacing:.12em;color:var(--dim);margin-top:6px">THE PAPER'S CLAIM</span></div>
+  </div>
+  <div class="card s67-abs" id="d5" style="top:400px;left:0;right:0;height:560px;opacity:0"></div>
+  <div class="s67-lbl s67-abs" id="dl5" style="top:428px;left:36px;opacity:0">If T1 commits before T2 starts…</div>
+  <div class="s67-abs" id="b1t5" style="left:80px;top:520px;height:56px;width:340px;border-radius:14px;background:#14223a;opacity:0"></div>
+  <div class="s67-abs" id="b1_5" style="left:80px;top:520px;height:56px;width:0;border-radius:14px;background:rgba(63,210,255,.35);border:2px solid var(--cyan)"></div>
+  <div class="s67-abs mono" id="b1l5" style="left:100px;top:528px;font-size:30px;font-weight:800;opacity:0">T1</div>
+  <div class="s67-abs" id="b2t5" style="left:520px;top:630px;height:56px;width:340px;border-radius:14px;background:#14223a;opacity:0"></div>
+  <div class="s67-abs" id="b2_5" style="left:520px;top:630px;height:56px;width:0;border-radius:14px;background:rgba(169,139,255,.35);border:2px solid var(--violet)"></div>
+  <div class="s67-abs mono" id="b2l5" style="left:540px;top:638px;font-size:30px;font-weight:800;opacity:0">T2</div>
+  <div class="s67-mk" id="m1_5" style="left:420px;top:500px;height:210px;background:var(--green)"></div>
+  <div class="s67-mk" id="m2_5" style="left:520px;top:500px;height:210px;background:var(--violet)"></div>
+  <div class="s67-tag green" id="t1_5" style="left:420px;top:478px;font-size:21px">Commits</div>
+  <div class="s67-tag" id="t2_5" style="left:540px;top:732px;font-size:21px;color:var(--violet);border-color:var(--violet)">Starts</div>
+  <div class="s67-axis" id="x5" style="left:60px;width:820px;top:770px;opacity:0"></div>
+  <div class="s67-abs" id="sw5" style="left:80px;top:505px;width:3px;height:250px;background:rgba(238,243,250,.5);opacity:0"></div>
+  <div class="s67-abs" id="eq5" style="left:0;right:0;top:830px;display:flex;justify-content:center;align-items:center;gap:22px;opacity:0">
+    <span class="s67-chip cyan" style="font-size:30px;padding:10px 18px">T1's timestamp</span>
+    <span id="lt5" style="font-size:64px;font-weight:900;color:var(--green);opacity:0">&lt;</span>
+    <span class="s67-chip" style="font-size:30px;padding:10px 18px;color:var(--violet);border-color:var(--violet)">T2's timestamp</span>
+  </div>
+</section>
+
+<!-- 6. TrueTime: an interval, not a point -->
+<section class="scene" id="s6">
+  <div class="kicker fix s67-abs" style="top:0">TrueTime</div>
+  <div class="s67-abs" style="top:-6px;right:0"><span class="tag c-green" style="font-size:22px">As the paper describes</span></div>
+  <div class="h2 s67-abs" id="h6" style="top:62px;opacity:0">Nobody knows the exact time</div>
+  <div id="tk6"></div>
+  <div class="s67-axis" style="left:20px;width:880px;top:488px"></div>
+  <div class="s67-band" id="bd6" style="top:360px;height:84px"></div>
+  <div class="s67-tl" id="tl6" style="top:340px;height:124px"></div>
+  <div class="s67-abs mono" id="tll6" style="top:300px;font-size:21px;letter-spacing:.12em;color:#ffd36b;transform:translateX(-50%);white-space:nowrap">TRUE TIME</div>
+  <div class="s67-abs" id="pt6" style="left:470px;top:402px;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--cyan);box-shadow:0 0 20px var(--cyan)"></div>
+  <div class="s67-tag cyan" id="pl6" style="left:470px;top:300px">One clock reading</div>
+  <div class="s67-tag amber" id="pq6" style="left:470px;top:300px;font-size:30px">Exact? Nobody knows</div>
+  <div class="s67-abs mono c-cyan" id="le6" style="top:520px;font-size:24px;letter-spacing:.1em;transform:translateX(-50%);opacity:0">EARLIEST</div>
+  <div class="s67-abs mono c-cyan" id="la6" style="top:520px;font-size:24px;letter-spacing:.1em;transform:translateX(-50%);opacity:0">LATEST</div>
+  <div class="s67-tag gold" id="in6" style="left:470px;top:620px">The true time is always inside</div>
+  <div class="card s67-abs" id="cd6" style="top:720px;left:0;right:0;height:220px;padding:34px 40px;opacity:0">
+    <div class="s67-code"><span class="k" id="cd6a"></span><span id="cd6b"></span></div>
+    <div class="s67-lbl" id="cd6c" style="font-size:21px;margin-top:22px;opacity:0">An interval guaranteed to contain the true time</div>
+  </div>
+</section>
+
+<!-- 7. GPS and atomic clocks keep it small -->
+<section class="scene" id="s7">
+  <div class="kicker s67-abs" style="top:0">What keeps it small</div>
+  <div class="s67-abs" style="top:-6px;right:0"><span class="tag c-cyan" style="font-size:22px">As the paper describes</span></div>
+  <div class="s67-ctr" id="ig7" style="left:150px;top:150px;opacity:0"><svg width="130" height="130" viewBox="0 0 64 64" data-i="sat"></svg></div>
+  <div class="s67-ctr" id="ia7" style="left:790px;top:150px;opacity:0"><svg width="130" height="130" viewBox="0 0 64 64" data-i="atom"></svg></div>
+  <div class="s67-ctr mono c-teal" id="lg7" style="left:150px;top:245px;font-size:26px;letter-spacing:.12em;opacity:0">GPS</div>
+  <div class="s67-ctr mono c-violet" id="la7" style="left:790px;top:245px;font-size:26px;letter-spacing:.12em;opacity:0;white-space:nowrap">ATOMIC CLOCKS</div>
+  <div class="s67-d" id="pk7a"></div><div class="s67-d" id="pk7b"></div><div class="s67-d" id="pk7c"></div><div class="s67-d" id="pk7d"></div>
+  <div class="s67-band" id="bd7" style="top:300px;height:70px"></div>
+  <div class="s67-tl" id="tl7" style="top:286px;height:98px"></div>
+  <div class="s67-abs mono c-cyan" id="e7a" style="top:250px;font-size:34px;font-weight:700;transform:translateX(-50%)">ε</div>
+  <div class="s67-abs mono c-cyan" id="e7b" style="top:250px;font-size:34px;font-weight:700;transform:translateX(-50%)">ε</div>
+  <div class="s67-tag cyan" id="eu7" style="left:470px;top:412px">ε = the uncertainty</div>
+  <div class="card s67-abs" id="ch7" style="top:470px;left:0;right:0;height:600px;opacity:0"></div>
+  <div class="s67-lbl s67-abs" id="chl7" style="top:494px;left:36px;opacity:0">In production · ε is a sawtooth</div>
+  <svg class="links" viewBox="0 0 940 1180" id="sv7">
+    <line x1="150" y1="1010" x2="890" y2="1010" style="stroke:#33445f"/>
+    <line x1="150" y1="560" x2="150" y2="1010" style="stroke:#33445f"/>
+    <line id="g4_7" x1="150" y1="800" x2="890" y2="800" style="stroke:var(--amber);stroke-width:3;stroke-dasharray:12 10;opacity:0"/>
+    <path id="saw7" style="stroke:var(--cyan);stroke-width:5;stroke-linejoin:round"/>
+  </svg>
+  <div class="s67-abs mono" id="y1_7" style="left:20px;width:110px;text-align:right;top:930px;font-size:28px;font-weight:700;color:#c8d3e3;opacity:0">1 ms</div>
+  <div class="s67-abs mono" id="y7_7" style="left:20px;width:110px;text-align:right;top:600px;font-size:28px;font-weight:700;color:#c8d3e3;opacity:0">7 ms</div>
+  <div class="s67-abs mono c-amber" id="y4_7" style="left:20px;width:110px;text-align:right;top:782px;font-size:28px;font-weight:700;opacity:0">4 ms</div>
+  <div class="s67-tag amber" id="m4_7" style="left:705px;top:1045px;font-size:22px">4 ms most of the time</div>
+  <div class="s67-d" id="rid7"></div>
+</section>
+
+<!-- 8. commit wait, then a read that starts afterwards -->
+<section class="scene" id="s8">
+  <div class="kicker fix s67-abs" style="top:0">Commit wait</div>
+  <div class="s67-abs" style="top:-6px;right:0"><span class="tag c-green" style="font-size:22px">Our explanation</span></div>
+  <div class="card s67-abs" id="cc8" style="top:62px;left:0;right:0;height:150px;padding:0 36px;display:flex;align-items:center;justify-content:space-between;opacity:0">
+    <div style="font-size:42px;font-weight:800">Transfer<span class="s67-lbl" style="font-size:22px;margin-left:16px">Mumbai</span></div>
+    <div style="position:relative;width:420px;height:70px">
+      <span class="s67-chip cyan s67-abs" id="sa8" style="right:0;top:12px;font-size:26px;opacity:0">Timestamp s picked</span>
+      <span class="s67-chip amber s67-abs" id="sb8" style="right:0;top:12px;font-size:26px;opacity:0"><i class="s67-spin" id="spn8" style="position:relative;margin:0;width:26px;height:26px;border-width:4px;opacity:1"></i>Hidden · waiting</span>
+      <span class="s67-chip green s67-abs" id="sc8" style="right:0;top:12px;font-size:26px;opacity:0">✓ Visible</span>
+    </div>
+  </div>
+  <div class="s67-lbl s67-abs" id="lm8" style="top:244px;left:0;opacity:0">Mumbai · TT.now()</div>
+  <div class="s67-band" id="bm8" style="top:310px;height:64px;opacity:0"></div>
+  <div class="s67-tl" id="tm8" style="top:298px;height:88px;opacity:0"></div>
+  <div class="s67-axis" id="xm8" style="left:0;width:900px;top:404px;opacity:0"></div>
+  <div class="s67-mk" id="ms8" style="top:284px;height:136px;background:#ffd36b"></div>
+  <div class="s67-abs" id="msl8" style="top:428px;transform:translateX(-50%);text-align:center;white-space:nowrap;opacity:0">
+    <div class="mono" style="font-size:30px;font-weight:800;color:#ffd36b">s</div><div class="mono" style="font-size:19px;letter-spacing:.12em;color:#c9b27a">THE COMMIT'S TIMESTAMP</div></div>
+  <div class="s67-tag green" id="af8" style="top:520px">TT.after(s) ✓ · surely passed</div>
+  <div class="s67-lbl s67-abs" id="ll8" style="top:574px;right:0;text-align:right;opacity:0">London · a read starts afterwards</div>
+  <div class="s67-band v" id="bl8" style="top:636px;height:56px;opacity:0"></div>
+  <div class="s67-tl" id="tlL8" style="top:626px;height:76px;opacity:0"></div>
+  <div class="s67-axis" id="xl8" style="left:0;width:900px;top:722px;opacity:0"></div>
+  <div class="s67-abs" id="sd8" style="top:548px;height:186px;width:0;border-left:4px dashed rgba(255,211,107,.55);margin-left:-2px;opacity:0"></div>
+  <div class="s67-mk" id="mr8" style="top:620px;height:118px;background:var(--violet)"></div>
+  <div class="s67-abs" id="mrl8" style="top:744px;transform:translateX(-50%);text-align:center;white-space:nowrap;opacity:0">
+    <div class="mono" style="font-size:30px;font-weight:800;color:var(--violet)">r</div><div class="mono" style="font-size:19px;letter-spacing:.12em;color:#a99bd6">THE READ'S TIMESTAMP</div></div>
+  <div class="card s67-abs" id="qc8" style="top:850px;left:0;right:0;height:200px;padding:30px 36px;opacity:0">
+    <div class="s67-q">“If the uncertainty is large, Spanner slows down to wait out that uncertainty.”<small>THE PAPER</small></div>
+  </div>
+  <div class="card good s67-abs" id="rc8" style="top:850px;left:0;right:0;height:200px;padding:30px 36px;display:flex;align-items:center;gap:26px;opacity:0">
+    <span class="mono" style="font-size:56px;font-weight:800;color:var(--violet)">r</span><span class="mono" style="font-size:56px;font-weight:800;color:var(--green)">&gt;</span><span class="mono" style="font-size:56px;font-weight:800;color:#ffd36b">s</span>
+    <div style="margin-left:18px"><div style="font-size:38px;font-weight:750">London sees the transfer</div><div class="s67-lbl" style="font-size:20px;margin-top:8px">A later timestamp · it reads after the commit</div></div>
+  </div>
+</section>
+
+<!-- 9. how Spanner does it: Paxos groups + two-phase commit -->
+<section class="scene" id="s9">
+  <div class="kicker s67-abs" style="top:0">How Spanner does it</div>
+  <div class="s67-abs" style="top:-6px;right:0"><span class="tag c-cyan" style="font-size:22px">As the paper describes</span></div>
+  <svg class="links" viewBox="0 0 940 1180">
+    <circle id="rg9a" cx="235" cy="400" r="140" style="fill:none;stroke:#26354d;stroke-width:4;stroke-dasharray:10 12;opacity:0"/>
+    <circle id="rg9b" cx="705" cy="400" r="140" style="fill:none;stroke:#26354d;stroke-width:4;stroke-dasharray:10 12;opacity:0"/>
+    <path id="arc9" d="M235 228 Q470 90 705 228" style="stroke:var(--amber);stroke-width:4;stroke-dasharray:12 10;opacity:0"/>
+  </svg>
+  <div id="pn9"></div>
+  <div id="pk9"></div>
+  <div class="s67-tag amber" id="ph9" style="left:470px;top:130px">1 · Prepare</div>
+  <div class="s67-tag green" id="ph9b" style="left:470px;top:130px">2 · Commit</div>
+  <div class="s67-ctr s67-lbl" id="lg9a" style="left:235px;top:582px;font-size:22px;opacity:0;white-space:nowrap">Paxos group · shard 1</div>
+  <div class="s67-ctr s67-lbl" id="lg9b" style="left:705px;top:582px;font-size:22px;opacity:0;white-space:nowrap">Paxos group · shard 2</div>
+  <div class="s67-tag cyan" id="tw9" style="left:470px;top:650px">Writes go through each group's leader</div>
+  <div class="card s67-abs" id="tx9" style="top:720px;left:0;right:0;height:250px;padding:30px 36px;opacity:0">
+    <div class="s67-lbl" style="font-size:22px">One transaction · two shards <span style="color:var(--amber)">· our example</span></div>
+    <div style="display:flex;gap:22px;margin-top:26px">
+      <span class="s67-chip cyan" style="font-size:28px;padding:10px 18px">Account A · shard 1</span>
+      <span class="s67-chip cyan" style="font-size:28px;padding:10px 18px">Account B · shard 2</span>
+    </div>
+    <div style="margin-top:30px"><span class="tag c-amber" id="tp9" style="font-size:24px;opacity:0">Two-phase commit across groups</span></div>
+  </div>
+</section>
+
+<!-- 10. what it costs -->
+<section class="scene" id="s10">
+  <div class="kicker amber s67-abs" style="top:0">What it costs</div>
+  <div class="card s67-abs" id="c10a" style="top:62px;left:0;right:0;height:400px;padding:32px 38px;opacity:0">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="h2" style="font-size:50px">Waiting on purpose</div><span class="tag c-amber" style="font-size:20px">Our reading</span></div>
+    <div class="s67-lbl" style="margin-top:44px;font-size:21px">One commit · time →</div>
+  </div>
+  <div class="s67-abs" id="b10a" style="left:40px;top:300px;height:64px;width:0;border-radius:14px 0 0 14px;background:rgba(63,210,255,.35);border:2px solid var(--cyan)"></div>
+  <div class="s67-abs" id="b10b" style="left:440px;top:300px;height:64px;width:0;border-radius:0 14px 14px 0;background:rgba(255,176,32,.35);border:2px solid var(--amber)"></div>
+  <div class="s67-abs mono" id="b10al" style="left:64px;top:316px;font-size:26px;font-weight:700;letter-spacing:.06em;opacity:0">THE WORK</div>
+  <div class="s67-abs mono c-amber" id="b10bl" style="left:462px;top:316px;font-size:26px;font-weight:700;letter-spacing:.06em;opacity:0">COMMIT WAIT</div>
+  <svg class="links" viewBox="0 0 940 1180"><path id="br10" d="M440 384 V398 H740 V384" style="stroke:var(--amber);stroke-width:4"/></svg>
+  <div class="s67-abs mono c-amber" id="bt10" style="left:365px;width:450px;text-align:center;top:406px;font-size:22px;letter-spacing:.08em;white-space:nowrap;opacity:0">UNCERTAINTY, WAITED OUT</div>
+  <div class="card s67-abs" id="c10b" style="top:500px;left:0;right:0;height:520px;padding:32px 38px;opacity:0">
+    <div class="h2" style="font-size:50px">Special hardware</div>
+    <div class="s67-lbl" style="margin-top:12px;font-size:21px">In the data centres</div>
+  </div>
+  <div class="s67-ctr" id="hr10" style="left:470px;top:760px;opacity:0"><svg width="150" height="190" viewBox="0 0 60 76" data-i="rack"></svg></div>
+  <div class="s67-ctr" id="hg10" style="left:200px;top:740px;opacity:0"><svg width="130" height="130" viewBox="0 0 64 64" data-i="sat"></svg><div class="mono c-teal" style="text-align:center;font-size:22px;letter-spacing:.12em;margin-top:6px">GPS RECEIVERS</div></div>
+  <div class="s67-ctr" id="ha10" style="left:740px;top:740px;opacity:0"><svg width="130" height="130" viewBox="0 0 64 64" data-i="atom"></svg><div class="mono c-violet" style="text-align:center;font-size:22px;letter-spacing:.12em;margin-top:6px;white-space:nowrap">ATOMIC CLOCKS</div></div>
+  <div class="s67-d" id="pk10a"></div><div class="s67-d" id="pk10b"></div>
+  <div class="s67-abs" id="ex10" style="left:38px;right:38px;top:930px;font-size:27px;line-height:1.3;color:#b4bfcf;opacity:0">Failures can cause “excursions” from the normal uncertainty.<span class="mono" style="display:block;font-size:19px;letter-spacing:.12em;color:var(--dim);margin-top:6px">THE PAPER</span></div>
+</section>
+
+<!-- 11. in your interview -->
+<section class="scene" id="s11">
+  <div class="kicker s67-abs" style="top:0">In your interview</div>
+  <div class="s67-abs" style="top:80px;left:0;right:0">
+    <div class="card s67-chk" id="k11a"><div class="s67-box" data-i2="okg"></div><div class="s67-tx">Name the guarantee<small>EXTERNAL CONSISTENCY? SERIALIZABLE? AND WHY</small></div></div>
+    <div class="card s67-chk" id="k11b" style="margin-top:36px"><div class="s67-box" data-i2="okg"></div><div class="s67-tx">Consensus per shard<small>PAXOS OR RAFT · TWO-PHASE COMMIT ACROSS</small></div></div>
+    <div class="card s67-chk" id="k11c" style="margin-top:36px"><div class="s67-box" data-i2="okg"></div><div class="s67-tx">How you order time<small>TIMESTAMP AUTHORITY · HYBRID CLOCKS ·<br>TRUETIME-STYLE · WHAT DISTANCE COSTS</small></div></div>
+  </div>
+</section>
+
+<!-- 12. your turn -->
+<section class="scene" id="s12">
+  <div class="kicker amber s67-abs" style="top:0">Your turn</div>
+  <div class="s67-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Practice question</span></div>
+  <div class="card s67-abs" id="c12" style="top:60px;left:0;right:0;height:520px;opacity:0"></div>
+  <svg class="links" viewBox="0 0 940 1180">
+    <path id="lg12" d="M230 190 L400 260"/><path id="la12" d="M710 190 L540 260"/>
+  </svg>
+  <div class="s67-ctr" id="ig12" style="left:200px;top:180px;opacity:0"><svg width="110" height="110" viewBox="0 0 64 64" data-i="sat"></svg></div>
+  <div class="s67-ctr" id="ia12" style="left:740px;top:180px;opacity:0"><svg width="110" height="110" viewBox="0 0 64 64" data-i="atom"></svg></div>
+  <div class="s67-x" id="xg12" style="left:245px;top:135px"></div>
+  <div class="s67-x" id="xa12" style="left:785px;top:135px"></div>
+  <div class="s67-ctr" id="dc12" style="left:470px;top:300px;opacity:0;text-align:center"><svg width="96" height="122" viewBox="0 0 60 76" data-i="rack"></svg><div class="s67-lbl" style="font-size:20px;margin-top:6px;white-space:nowrap">A data centre</div></div>
+  <div class="s67-band" id="bd12" style="top:450px;height:56px;opacity:0"></div>
+  <div class="s67-abs mono c-amber" id="eq12" style="left:0;right:0;text-align:center;top:520px;font-size:28px;font-weight:700;letter-spacing:.1em;opacity:0">ε = ?  ·  COMMITS = ?</div>
+  <div class="s67-abs" id="qq12" style="top:640px;left:0;right:0;text-align:center;opacity:0">
+    <div class="h1 c-amber" style="font-size:64px;line-height:1.12">GPS and atomic clocks fail.<br>What happens to its commits?</div>
+  </div>
+  <div class="s67-abs" id="cm12" style="top:905px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Tell me in the comments</span></div>
+  <div class="s67-abs" id="nx12" style="top:1010px;left:0;right:0;text-align:center;opacity:0">
+    <div class="s67-lbl" style="font-size:22px">Next episode · S7E01</div>
+    <div style="font-size:44px;font-weight:750;margin-top:10px">Forty-five minutes, five phases</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const T = (id) => R.t(id), TE = (id) => R.t(id, "end"), W = (id, i) => R.w(id, i);
+
+// ---------- icons (our own drawings) ----------
+const ICON = {
+  sat: '<g fill="none" stroke="#2fe0c0" stroke-width="2.4" stroke-linejoin="round"><rect x="24" y="24" width="16" height="16" rx="2" transform="rotate(45 32 32)"/>' +
+       '<rect x="4" y="10" width="16" height="10" rx="1.5" transform="rotate(45 12 15)"/><rect x="44" y="44" width="16" height="10" rx="1.5" transform="rotate(45 52 49)"/>' +
+       '<path d="M21 21 L26 26 M38 38 L43 43"/><path d="M40 20 a8 8 0 0 1 4 4 M43 14 a14 14 0 0 1 7 7" stroke-linecap="round"/></g>',
+  atom: '<g fill="none" stroke="#a98bff" stroke-width="2.4"><ellipse cx="32" cy="32" rx="26" ry="10"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(60 32 32)"/>' +
+        '<ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(120 32 32)"/></g><circle cx="32" cy="32" r="5" fill="#a98bff"/>',
+  rack: '<g fill="none" stroke="#3fd2ff" stroke-width="2.4"><rect x="6" y="4" width="48" height="68" rx="4"/><rect x="12" y="12" width="36" height="12" rx="2"/>' +
+        '<rect x="12" y="30" width="36" height="12" rx="2"/><rect x="12" y="48" width="36" height="12" rx="2"/></g>' +
+        '<circle cx="18" cy="18" r="2" fill="#3ddc84"/><circle cx="18" cy="36" r="2" fill="#3ddc84"/><circle cx="18" cy="54" r="2" fill="#3ddc84"/>',
+};
+const ICO2 = {
+  srv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  crown: '<svg viewBox="0 0 48 34"><path d="M4 31 L2 8 L14 18 L24 3 L34 18 L46 8 L44 31 Z" fill="#ffb020" stroke="#ffe3a6" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="22" r="3" fill="#fff3d0"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  okg: '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+};
+document.querySelectorAll("[data-i]").forEach((el) => { el.innerHTML = ICON[el.dataset.i]; });
+document.querySelectorAll("[data-i2]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO2[el.dataset.i2]));
+document.querySelectorAll(".s67-x").forEach((el) => { el.innerHTML = ICO2.x; });
+
+// ---------- helpers ----------
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function popn(el, t, a, d = 0.4) { const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12); el.style.transform = `scale(${L(0.6, 1, p)})`; return p; }
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.15) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+function dotc(el, c) { el.style.background = c; el.style.boxShadow = `0 0 12px ${c}`; }
+function cyc(t, t0, per) { return t < t0 ? -1 : ((t - t0) / per) % 1; }
+function mk(box, cls, n) { const out = []; for (let i = 0; i < n; i++) { const d = document.createElement("div"); d.className = cls; box.appendChild(d); out.push(d); } return out; }
+const COL = { cyan: "#3fd2ff", red: "#ff4d5e", green: "#3ddc84", amber: "#ffb020", violet: "#a98bff", gold: "#ffd36b", teal: "#2fe0c0" };
+function qb(p0, c, p1, p) { const u = 1 - p; return [u * u * p0[0] + 2 * u * p * c[0] + p * p * p1[0], u * u * p0[1] + 2 * u * p * c[1] + p * p * p1[1]]; }
+function band(el, x0, x1) { el.style.left = x0 + "px"; el.style.width = Math.max(x1 - x0, 0) + "px"; }
+
+// globe: orthographic wireframe (our drawing, no map data)
+const RAD = Math.PI / 180;
+function proj(cx, cy, r, lon0, lat0, lat, lon) {
+  const f = lat * RAD, dl = (lon - lon0) * RAD, s0 = Math.sin(lat0 * RAD), c0 = Math.cos(lat0 * RAD);
+  const cosc = s0 * Math.sin(f) + c0 * Math.cos(f) * Math.cos(dl);
+  return [cx + r * Math.cos(f) * Math.sin(dl), cy - r * (c0 * Math.sin(f) - s0 * Math.cos(f) * Math.cos(dl)), cosc];
+}
+function globe(path, cx, cy, r, lon0, lat0) {
+  let d = "";
+  const line = (pts) => { let pen = false; for (const [la, lo] of pts) { const [x, y, c] = proj(cx, cy, r, lon0, lat0, la, lo);
+    if (c > 0) { d += (pen ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); pen = true; } else pen = false; } };
+  for (let lo = -180; lo < 180; lo += 20) { const pts = []; for (let la = -90; la <= 90; la += 5) pts.push([la, lo]); line(pts); }
+  for (let la = -60; la <= 60; la += 20) { const pts = []; for (let lo = -180; lo <= 180; lo += 5) pts.push([la, lo]); line(pts); }
+  path.setAttribute("d", d);
+}
+
+// analog clock with no numbers
+function buildClock(svg) {
+  let s = '<circle class="f" r="46"/>';
+  for (let k = 0; k < 12; k++) { const a = k * 30 * RAD; s += `<line class="tk" x1="${(38 * Math.sin(a)).toFixed(1)}" y1="${(-38 * Math.cos(a)).toFixed(1)}" x2="${(43 * Math.sin(a)).toFixed(1)}" y2="${(-43 * Math.cos(a)).toFixed(1)}"/>`; }
+  s += '<line class="hh" x1="0" y1="4" x2="0" y2="-22"/><line class="sh" x1="0" y1="8" x2="0" y2="-38"/><circle r="4" fill="#c8d3e3"/>';
+  svg.innerHTML = s;
+}
+function setClock(svg, deg, hourDeg = 300) {
+  svg.querySelector(".sh").setAttribute("transform", `rotate(${deg})`);
+  svg.querySelector(".hh").setAttribute("transform", `rotate(${hourDeg})`);
+}
+document.querySelectorAll(".s67-clk").forEach(buildClock);
+
+window.EPISODE = {
+  code: "S6E07",
+  asof: "2012",
+  source: "J. C. Corbett et al., “Spanner: Google’s Globally-Distributed Database”, OSDI 2012.",
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], [["slip", "Here's"], "problem"], ["scale", "neutral"], ["name", "fix"],
+          ["gps", "neutral"], ["wait", "fix"], ["paxos", "neutral"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+  poster: 0,
+};
+
+// ---------- 1. hook ----------
+const MUM = [19.08, 72.88], LON = [51.51, -0.13];
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  const lon0 = 33 + t * 0.9, lat0 = 30;
+  globe($("gl1"), 470, 620, 390, lon0, lat0);
+  const [xL, yL] = proj(470, 620, 390, lon0, lat0, LON[0], LON[1]);
+  const [xM, yM] = proj(470, 620, 390, lon0, lat0, MUM[0], MUM[1]);
+  const cm = W("hook", "commits"), ml = W("hook", "millisecond"), rd = W("hook", "reads");
+  at($("cL1"), xL, yL); at($("cM1"), xM, yM);
+  popn($("cM1"), t, 0.15); popn($("cL1"), t, 0.35);
+  // ripple at Mumbai on "commits"
+  const rpp = cyc(t, cm, 1.4);
+  at($("rp1"), xM, yM);
+  $("rp1").style.opacity = rpp < 0 ? 0 : 1 - rpp;
+  $("rp1").style.transform = `scale(${1 + rpp * 4})`;
+  $("cM1").style.background = t >= cm ? COL.green : COL.cyan;
+  // city cards
+  at($("ccM1"), xM - 150, yM + 36); R.enter($("ccM1"), t, 0.3, 0.4, 16);
+  $("ccM1").style.borderColor = t >= cm ? "rgba(61,220,132,.8)" : "#26354d";
+  $("stM1").textContent = t >= cm ? "Transfer · committed ✓" : "Data centre";
+  $("stM1").style.color = t >= cm ? COL.green : "";
+  at($("ccL1"), xL - 150, yL - 150); R.enter($("ccL1"), t, 0.5, 0.4, 16);
+  $("ccL1").style.borderColor = t >= rd ? "rgba(255,176,32,.8)" : "#26354d";
+  $("stL1").textContent = t >= rd ? "Reads the balance · ?" : "Data centre";
+  $("stL1").style.color = t >= rd ? COL.amber : "";
+  // the link between them
+  const c = [(xL + xM) / 2, Math.min(yL, yM) - 150];
+  $("arc1").setAttribute("d", `M${xM} ${yM} Q${c[0]} ${c[1]} ${xL} ${yL}`);
+  $("arc1").style.opacity = rp(t, cm, cm + 0.4);
+  $("arc1").style.strokeDashoffset = -t * 30;
+  [$("pk1a"), $("pk1b")].forEach((d, j) => {
+    const ph = cyc(t, cm + 0.2 + j * 0.9, 1.8);
+    if (ph < 0) { d.style.opacity = 0; return; }
+    const [x, y] = qb([xM, yM], c, [xL, yL], ph); at(d, x, y); d.style.opacity = Math.sin(Math.PI * ph); dotc(d, COL.green);
+  });
+  const mt = popc($("ms1"), t, ml);
+  at($("ms1"), xL + 70, yL + 78);
+  popc($("q1"), t, rd + 0.3);
+}});
+
+// ---------- 2. interview ----------
+const Q2 = "Can you guarantee London always sees it?";
+const A2a = "Stamp each transaction with the server's clock.", A2b = "Order by timestamp.";
+R.scene("#s2", { from: "ask", to: "brk", update: (t) => {
+  const A = T("ask"), Y = T("you");
+  R.type($("q2"), Q2, rp(t, W("ask", "can") - 0.1, TE("ask") - 0.1, E.lin));
+  R.enter($("you2"), t, Y - 0.1, 0.35, 16);
+  R.type($("a2a"), A2a, rp(t, Y + 0.3, W("you", "Order") - 0.2, E.lin));
+  R.type($("a2b"), A2b, rp(t, W("you", "Order") - 0.1, TE("you"), E.lin));
+  R.enter($("dM2"), t, A + 0.3, 0.4); R.enter($("dL2"), t, A + 0.45, 0.4);
+  const sl = W("slip", "slips");
+  const jump = rp(t, sl, sl + 0.35, E.back) * 40;
+  setClock($("kM2"), t * 48 + jump, 300 + jump * 0.08); setClock($("kL2"), t * 48, 300);
+  $("kM2").classList.toggle("bad", t >= sl);
+  const st = W("you", "stamp");
+  $("tM2").className = "s67-chip" + (t >= st + 0.2 ? " cyan" : ""); $("tL2").className = "s67-chip" + (t >= st + 0.5 ? " cyan" : "");
+  $("tM2").textContent = t >= st + 0.2 ? "T1 · stamped" : "T1"; $("tL2").textContent = t >= st + 0.5 ? "T2 · stamped" : "T2";
+  if (t >= sl) { $("tM2").className = "s67-chip red"; }
+  R.enter($("or2"), t, W("you", "Order"), 0.4);
+  $("or2").className = "card s67-abs" + (t >= sl ? " bad" : "");
+  flash($("ok2"), t, W("slip", "right"), sl);
+  popc($("bd2"), t, sl + 0.1);
+  strike($("a2sa"), t, sl); strike($("a2sb"), t, sl + 0.12);
+  $("you2").style.borderColor = t >= sl ? "rgba(255,77,94,.8)" : "";
+}});
+
+// ---------- 3. where it breaks ----------
+R.scene("#s3", { from: "brk", to: "scale", update: (t) => {
+  const B = T("brk"), fst = W("brk", "fast"), lat = W("brk", "later"), ear = W("brk", "earlier"), B2 = T("brk2");
+  R.enter($("dM3"), t, B, 0.35); R.enter($("dL3"), t, B + 0.12, 0.35);
+  const drift = rp(t, B + 0.3, fst, E.inOut) * 36;
+  setClock($("kM3"), t * 48 + 40 + drift, 300); setClock($("kL3"), t * 48, 300);
+  $("kM3").classList.toggle("bad", t >= fst - 0.4); $("kL3").classList.toggle("good", t >= fst);
+  popn($("fM3"), t, W("brk", "five")); popn($("fL3"), t, fst + 0.2);
+  // card A
+  ["cA3", "lA3", "xA3"].forEach((id) => R.enter($(id), t, B + 0.6, 0.4, 10));
+  popc($("e1A3"), t, B + 0.9); R.enter($("l1A3"), t, B + 0.9, 0.3, 8); $("l1A3").style.transform = `translate(-50%, ${(1 - rp(t, B + 0.9, B + 1.2)) * 8}px)`;
+  popc($("e2A3"), t, lat); R.enter($("l2A3"), t, lat, 0.3, 8); $("l2A3").style.transform = `translate(-50%, ${(1 - rp(t, lat, lat + 0.3)) * 8}px)`;
+  popc($("lt3"), t, lat + 0.5);
+  // card B: Mumbai's stamp slides 5 ms ahead
+  ["cB3", "lB3", "xB3"].forEach((id) => R.enter($(id), t, B + 0.9, 0.4, 10));
+  const sh = rp(t, fst, fst + 0.8, E.inOut);
+  popc($("e0B3"), t, fst); popc($("e1B3"), t, B + 1.2);
+  $("e1B3").style.left = L(230, 630, sh) + "px";
+  R.enter($("l1B3"), t, fst + 0.6, 0.3, 8);
+  $("br3").style.strokeDasharray = 440; $("br3").style.strokeDashoffset = 440 * (1 - sh);
+  $("bt3").style.opacity = rp(t, fst + 0.4, fst + 0.7);
+  popc($("e2B3"), t, lat + 0.2); R.enter($("l2B3"), t, lat + 0.2, 0.3, 8); $("l2B3").style.transform = `translate(-50%, ${(1 - rp(t, lat + 0.2, lat + 0.5)) * 8}px)`;
+  const bad = t >= ear;
+  $("e2B3").className = "s67-ev " + (bad ? "bad" : "v");
+  $("l2B3i").textContent = bad ? "EARLIER STAMP!" : "LONDON STAMP"; $("l2B3i").style.color = bad ? COL.red : "";
+  $("l2B3").querySelector("b").style.color = bad ? "#ff8f99" : "";
+  // the reader
+  R.enter($("rd3"), t, B2 - 0.1, 0.4);
+  const sp = W("brk2", "causes");
+  const ps = rp(t, sp, sp + 0.3, E.back);
+  $("sp3").style.opacity = cl((t - sp) / 0.1); $("sp3").style.transform = `rotate(-3deg) scale(${L(1.4, 1, ps)})`;
+}});
+
+// ---------- 4. scale ----------
+const DOTS4 = []; for (let i = 0; i < 150; i++) DOTS4.push([L(-38, 64, R.rand(i * 3 + 1)), L(-180, 180, R.rand(i * 3 + 2)), R.rand(i * 3 + 3)]);
+$("dots4").innerHTML = DOTS4.map(() => '<circle r="5" fill="#3fd2ff"/>').join("");
+const D4 = [...$("dots4").children];
+R.scene("#s4", { from: "scale", to: "name", update: (t) => {
+  const S = T("scale"), mi = W("scale", "millions"), hu = W("scale", "hundreds"), tr = W("scale", "trillions");
+  R.enter($("cb4"), t, S + 0.1, 0.4);
+  const lon0 = 20 + (t - S) * 14;
+  globe($("gl4"), 470, 500, 275, lon0, 22);
+  D4.forEach((c, i) => {
+    const [la, lo, r0] = DOTS4[i];
+    const [x, y, v] = proj(470, 500, 275, lon0, 22, la, lo);
+    c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
+    const on = rp(t, hu + r0 * 0.9, hu + r0 * 0.9 + 0.2);
+    c.style.opacity = v > 0.05 ? on * (0.55 + 0.45 * Math.sin(t * 4 + i)) * cl(v * 3) : 0;
+  });
+  popn($("st4a"), t, mi); popn($("st4b"), t, hu); popn($("st4c"), t, tr);
+}});
+
+// ---------- 5. external consistency ----------
+R.scene("#s5", { from: "name", to: "tt", update: (t) => {
+  const N = T("name"), ex = W("name", "external"), iff = W("name", "If"), cm = W("name", "commits"), stt = W("name", "starts"), sm = W("name", "smaller");
+  R.enter($("c5"), t, N, 0.35);
+  popn($("n5"), t, ex - 0.05);
+  R.enter($("qt5"), t, ex + 1.0, 0.4, 10);
+  ["d5", "dl5", "b1t5", "b2t5", "x5"].forEach((id) => R.enter($(id), t, iff - 0.2, 0.35, 8));
+  const w1 = rp(t, iff, cm + 0.2, E.lin), w2 = rp(t, stt, sm + 0.2, E.lin);
+  $("b1_5").style.width = 340 * w1 + "px"; $("b2_5").style.width = 340 * w2 + "px";
+  $("b1_5").style.opacity = w1 > 0.01 ? 1 : 0; $("b2_5").style.opacity = w2 > 0.01 ? 1 : 0;
+  $("b1l5").style.opacity = rp(t, iff, iff + 0.3); $("b2l5").style.opacity = rp(t, stt, stt + 0.3);
+  $("m1_5").style.opacity = rp(t, cm + 0.15, cm + 0.35); popc($("t1_5"), t, cm + 0.15);
+  $("m2_5").style.opacity = rp(t, stt, stt + 0.2); popc($("t2_5"), t, stt);
+  // a sweep line keeps time moving
+  $("sw5").style.opacity = rp(t, iff, iff + 0.3) * 0.8;
+  $("sw5").style.left = L(80, 880, rp(t, iff, sm + 0.6, E.lin)) + "px";
+  R.enter($("eq5"), t, W("name", "first") - 0.1, 0.35, 10);
+  popn($("lt5"), t, sm);
+}});
+
+// ---------- 6. TrueTime ----------
+const TK6 = mk($("tk6"), "s67-tick", 16);
+R.scene("#s6", { from: "tt", to: "gps", update: (t) => {
+  const A = T("tt"), ad = W("tt", "admit"), nb = W("tt", "nobody"), tt = W("tt", "TrueTime"), iv = W("tt", "interval"), hd = W("tt", "holds");
+  TK6.forEach((el, i) => { const x = 20 + ((i * 60 - t * 45) % 960 + 960) % 960; at(el, x, 482); el.style.opacity = x < 890 ? 1 : 0; });
+  R.enter($("h6"), t, ad, 0.4, 12);
+  const g = rp(t, iv, iv + 0.6, E.out), hw = 210 * g;
+  band($("bd6"), 470 - hw, 470 + hw); $("bd6").style.opacity = cl(g * 4);
+  const jit = rp(t, nb, nb + 0.3) * (1 - g);
+  const px = 470 + jit * 22 * Math.sin(t * 17);
+  at($("pt6"), px, 402); $("pt6").style.opacity = R.ramp(t, A, A + 0.3) * (1 - g);
+  flash($("pl6"), t, A + 0.1, nb); flash($("pq6"), t, nb + 0.1, iv + 0.2);
+  // the true time wanders, always inside the interval
+  const tx = 470 + hw * 0.72 * Math.sin(t * 1.3) * Math.cos(t * 0.53);
+  at($("tl6"), tx, 340); $("tl6").style.opacity = cl(g * 3);
+  $("tll6").style.left = tx + "px"; $("tll6").style.opacity = cl(g * 3);
+  $("le6").style.left = 470 - hw + "px"; $("la6").style.left = 470 + hw + "px";
+  $("le6").style.opacity = $("la6").style.opacity = rp(t, iv + 0.4, iv + 0.7);
+  popc($("in6"), t, hd);
+  R.enter($("cd6"), t, tt - 0.15, 0.35, 10);
+  R.type($("cd6a"), "TT.now()", rp(t, tt, tt + 0.5, E.lin), false);
+  R.type($("cd6b"), "  →  [earliest, latest]", rp(t, iv, iv + 0.8, E.lin));
+  $("cd6c").style.opacity = rp(t, hd, hd + 0.4);
+}});
+
+// ---------- 7. GPS + atomic clocks, the sawtooth ----------
+const SAW = (() => { let d = "M170 " + (1010 - 55 * 1); for (let k = 0; k < 5; k++) { const x0 = 170 + k * 140; d += ` L${x0 + 140} ${1010 - 55 * 7} L${x0 + 140} ${1010 - 55 * 1}`; } return d; })();
+$("saw7").setAttribute("d", SAW);
+const sawL = $("saw7").getTotalLength();
+$("saw7").style.strokeDasharray = sawL;
+R.scene("#s7", { from: "gps", to: "wait", update: (t) => {
+  const G = T("gps"), at2 = W("gps", "atomic"), sm = W("gps", "clocks"), pr = W("gps", "production"), o1 = W("gps", "one"), o7 = W("gps", "seven"), o4 = W("gps", "four");
+  popc($("ig7"), t, G); popc($("ia7"), t, at2);
+  $("lg7").style.opacity = rp(t, G + 0.1, G + 0.4); $("la7").style.opacity = rp(t, at2 + 0.1, at2 + 0.4);
+  $("ig7").style.transform = `translate(-50%,-50%) rotate(${Math.sin(t * 1.2) * 6}deg)`;
+  const hw = L(300, 130, rp(t, sm - 0.2, sm + 0.6, E.inOut));
+  band($("bd7"), 470 - hw, 470 + hw);
+  const tx = 470 + hw * 0.6 * Math.sin(t * 1.4);
+  at($("tl7"), tx, 286);
+  $("e7a").style.left = 470 - hw / 2 + "px"; $("e7b").style.left = 470 + hw / 2 + "px";
+  popc($("eu7"), t, G + 0.6);
+  // signals from the clock references into the interval
+  [["pk7a", [150, 150], COL.teal, G + 0.3], ["pk7b", [150, 150], COL.teal, G + 1.0], ["pk7c", [790, 150], COL.violet, at2 + 0.3], ["pk7d", [790, 150], COL.violet, at2 + 1.0]].forEach(([id, p0, c, t0]) => {
+    const ph = cyc(t, t0, 1.4), d = $(id);
+    if (ph < 0) { d.style.opacity = 0; return; }
+    const tgt = [p0[0] < 470 ? 470 - hw : 470 + hw, 335];
+    at(d, L(p0[0], tgt[0], ph), L(p0[1], tgt[1], ph)); d.style.opacity = Math.sin(Math.PI * ph); dotc(d, c);
+  });
+  const uc = W("gps", "uncertainty");
+  ["ch7", "chl7"].forEach((id) => R.enter($(id), t, uc - 0.1, 0.35, 10));
+  $("sv7").style.opacity = rp(t, uc - 0.1, uc + 0.25);
+  const dp = rp(t, pr, o4 + 0.4, E.lin);
+  $("saw7").style.strokeDashoffset = sawL * (1 - dp);
+  popn($("y1_7"), t, o1); popn($("y7_7"), t, o7); popn($("y4_7"), t, o4);
+  $("g4_7").style.opacity = rp(t, o4, o4 + 0.3); popc($("m4_7"), t, o4 + 0.2);
+  // a dot rides the sawtooth once it is drawn
+  const rid = $("rid7");
+  if (dp >= 1) { const p = $("saw7").getPointAtLength(((t - o4 - 0.4) * 160) % sawL); at(rid, 70 + p.x, 230 + p.y); rid.style.opacity = 1; dotc(rid, COL.cyan); rid.style.left = p.x + "px"; rid.style.top = p.y + "px"; }
+  else rid.style.opacity = 0;
+}});
+
+// ---------- 8. commit wait + the read afterwards ----------
+const EPS_M = 110, EPS_L = 82, X0 = 150;
+R.scene("#s8", { from: "wait", to: "paxos", update: (t) => {
+  const A = T("wait"), pk = W("wait", "pick"), hd = W("wait", "hide"), cross = W("wait", "everywhere") + 0.25;
+  const B = T("wait2"), rs = W("wait2", "read"), sees = W("wait2", "sees");
+  const v = (2 * EPS_M) / Math.max(cross - pk, 0.5);
+  const xt = (tt) => X0 + v * (tt - A);
+  const tru = xt(Math.min(t, rs + 1.6));   // the picture slows to a stop after the read is stamped
+  const xs = xt(pk) + EPS_M;
+  R.enter($("cc8"), t, A, 0.35);
+  ["lm8", "bm8", "tm8", "xm8"].forEach((id) => R.enter($(id), t, A + 0.15, 0.35, 8));
+  band($("bm8"), tru - EPS_M, tru + EPS_M);
+  at($("tm8"), tru + EPS_M * 0.3 * Math.sin(t * 2.1), 298);
+  const crossed = t >= cross;
+  $("bm8").className = "s67-band" + (crossed ? " g" : "");
+  // the timestamp s
+  $("ms8").style.left = xs + "px"; $("ms8").style.opacity = rp(t, pk, pk + 0.2);
+  $("ms8").style.transform = `scaleY(${rp(t, pk, pk + 0.35, E.back)})`;
+  $("msl8").style.left = xs + "px"; $("msl8").style.opacity = rp(t, pk + 0.1, pk + 0.4);
+  // state chip
+  flash($("sa8"), t, pk + 0.1, hd); flash($("sb8"), t, hd, cross);
+  $("spn8").style.transform = `rotate(${t * 400}deg)`;
+  $("sc8").style.opacity = rp(t, cross, cross + 0.15);
+  $("sc8").style.transform = `scale(${L(0.7, 1, rp(t, cross, cross + 0.4, E.back))})`;
+  $("cc8").className = "card s67-abs" + (crossed ? " good" : "");
+  $("af8").style.left = xs + "px"; popc($("af8"), t, cross);
+  R.enter($("qc8"), t, hd + 0.3, 0.4); if (t > B - 0.3) $("qc8").style.opacity = 1 - rp(t, B - 0.3, B);
+  // London: a read that starts afterwards
+  ["ll8", "bl8", "tlL8", "xl8"].forEach((id) => R.enter($(id), t, B - 0.1, 0.35, 8));
+  band($("bl8"), tru - EPS_L, tru + EPS_L);
+  at($("tlL8"), tru + EPS_M * 0.3 * Math.sin(t * 2.1), 626);
+  $("sd8").style.left = xs + "px"; $("sd8").style.opacity = rp(t, B, B + 0.3);
+  const xr = xt(rs) + EPS_L;
+  $("mr8").style.left = xr + "px"; $("mr8").style.opacity = rp(t, rs, rs + 0.2);
+  $("mr8").style.transform = `scaleY(${rp(t, rs, rs + 0.35, E.back)})`;
+  $("mrl8").style.left = xr + "px"; $("mrl8").style.opacity = rp(t, rs + 0.1, rs + 0.4);
+  R.enter($("rc8"), t, W("wait2", "later"), 0.4);
+  $("rc8").querySelector("div div").style.color = t >= sees ? "var(--green)" : "";
+}});
+
+// ---------- 9. Paxos groups + two-phase commit ----------
+const G9 = [[235, 400], [705, 400]];
+const PN9 = []; G9.forEach(([cx, cy], g) => { for (let k = 0; k < 5; k++) { const a = (-90 + 72 * k) * RAD; const d = document.createElement("div"); d.className = "s67-pn"; d.innerHTML = ICO2.srv; at(d, cx + 140 * Math.cos(a), cy + 140 * Math.sin(a)); $("pn9").appendChild(d); PN9.push({ el: d, g, k, x: cx + 140 * Math.cos(a), y: cy + 140 * Math.sin(a) }); } });
+const CR9 = G9.map(([cx, cy]) => { const d = document.createElement("div"); d.className = "s67-crown"; d.innerHTML = ICO2.crown; at(d, cx, cy - 140 - 62); $("pn9").appendChild(d); return d; });
+const PK9 = mk($("pk9"), "s67-d", 9);
+R.scene("#s9", { from: "paxos", to: "cost", update: (t) => {
+  const P = T("paxos"), ld = W("paxos", "leaders"), tp = W("paxos", "two");
+  ["rg9a", "rg9b"].forEach((id) => { $(id).style.opacity = rp(t, P, P + 0.4); });
+  PN9.forEach((n, i) => {
+    const p = popc(n.el, t, P + 0.05 + i * 0.04, 0.4, "translate(0,0)");
+    n.el.className = "s67-pn" + (n.k === 0 && t >= ld ? " ld" : "");
+  });
+  CR9.forEach((c, g) => { const p = rp(t, ld + g * 0.1, ld + g * 0.1 + 0.35, E.out); c.style.opacity = p; c.style.transform = `translateY(${(1 - p) * -30}px)`; });
+  $("lg9a").style.opacity = $("lg9b").style.opacity = rp(t, P + 0.3, P + 0.6);
+  // the leader replicates each write to its group
+  PK9.slice(0, 8).forEach((d, j) => {
+    const g = j < 4 ? 0 : 1, k = (j % 4) + 1;
+    const ph = cyc(t, ld + 0.3 + g * 0.2, 1.3);
+    if (ph < 0) { d.style.opacity = 0; return; }
+    const a = PN9[g * 5], b = PN9[g * 5 + k];
+    at(d, L(a.x, b.x, ph), L(a.y, b.y, ph)); d.style.opacity = Math.sin(Math.PI * ph); dotc(d, COL.amber);
+  });
+  popc($("tw9"), t, ld + 0.3);
+  // two-phase commit between the leaders
+  $("arc9").style.opacity = rp(t, tp, tp + 0.3); $("arc9").style.strokeDashoffset = -t * 30;
+  const d = PK9[8], per = 2.4, ph = cyc(t, tp + 0.2, per);
+  if (ph < 0) { d.style.opacity = 0; $("ph9").style.opacity = 0; $("ph9b").style.opacity = 0; }
+  else {
+    const p0 = [235, 228], cc = [470, 90], p1 = [705, 228];
+    let q, col;
+    if (ph < 0.33) { q = qb(p0, cc, p1, ph / 0.33); col = COL.amber; }
+    else if (ph < 0.6) { q = qb(p1, cc, p0, (ph - 0.33) / 0.27); col = COL.cyan; }
+    else { q = qb(p0, cc, p1, cl((ph - 0.6) / 0.33)); col = COL.green; }
+    at(d, q[0], q[1]); d.style.opacity = 1; dotc(d, col);
+    $("ph9").style.opacity = ph < 0.6 ? 1 : 0; $("ph9b").style.opacity = ph >= 0.6 ? 1 : 0;
+    $("ph9").textContent = ph < 0.33 ? "1 · Prepare" : "1 · Prepared ✓";
+  }
+  R.enter($("tx9"), t, tp - 0.2, 0.4);
+  popn($("tp9"), t, tp + 0.4);
+}});
+
+// ---------- 10. the cost ----------
+R.scene("#s10", { from: "cost", to: "intv", update: (t) => {
+  const C = T("cost"), wt = W("cost", "waits"), ro = W("cost", "out"), un = W("cost", "uncertainty"), dc = un + 0.45, gp = W("cost", "special"), am = W("cost", "hardware");
+  R.enter($("c10a"), t, C, 0.35);
+  $("b10a").style.width = 400 * rp(t, C + 0.3, wt, E.out) + "px";
+  $("b10al").style.opacity = rp(t, C + 0.5, C + 0.8);
+  $("b10b").style.width = 300 * rp(t, wt, un + 0.2, E.lin) + "px";
+  $("b10b").style.opacity = t > wt + 0.02 ? 0.75 + 0.25 * Math.sin(t * 5) : 0;
+  $("b10a").style.opacity = t > C + 0.32 ? 1 : 0;
+  $("b10bl").style.opacity = rp(t, wt + 0.2, wt + 0.5);
+  $("br10").style.strokeDasharray = 330; $("br10").style.strokeDashoffset = 330 * (1 - rp(t, ro, ro + 0.4));
+  $("bt10").style.opacity = rp(t, ro + 0.2, ro + 0.5);
+  R.enter($("c10b"), t, dc - 0.2, 0.35);
+  popc($("hr10"), t, dc); popc($("hg10"), t, gp); popc($("ha10"), t, am);
+  [["pk10a", [200, 720], COL.teal, gp + 0.3], ["pk10b", [740, 720], COL.violet, am + 0.3]].forEach(([id, p0, c, t0]) => {
+    const ph = cyc(t, t0, 1.1), d = $(id);
+    if (ph < 0) { d.style.opacity = 0; return; }
+    at(d, L(p0[0], 470, ph), L(p0[1], 740, ph)); d.style.opacity = Math.sin(Math.PI * ph); dotc(d, c);
+  });
+  R.enter($("ex10"), t, am, 0.4, 10);
+}});
+
+// ---------- 11. in your interview ----------
+R.scene("#s11", { from: "intv", to: "turn", update: (t) => {
+  const marks = [["k11a", W("intv", "name")], ["k11b", W("intv", "Consensus")], ["k11c", W("intv", "order")]];
+  let last = -1;
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, T("intv") + 0.1 + i * 0.15, 0.4);
+    const done = t >= a + 0.1;
+    $(id).classList.toggle("done", done); $(id).classList.toggle("good", done);
+    if (done) last = i;
+  });
+  marks.forEach(([id], i) => { $(id).style.transform = i === last ? `scale(${1 + 0.012 * Math.sin(t * 5)})` : ""; });
+}});
+
+// ---------- 12. your turn ----------
+R.scene("#s12", { from: "turn", update: (t) => {
+  const A = T("turn"), fl = W("turn", "fail"), wh = W("turn", "What");
+  R.enter($("c12"), t, A, 0.4);
+  popc($("dc12"), t, A + 0.15); popc($("ig12"), t, A + 0.3); popc($("ia12"), t, A + 0.45);
+  ["lg12", "la12"].forEach((id) => { const p = $(id); p.style.opacity = rp(t, A + 0.4, A + 0.7); p.style.stroke = t >= fl ? COL.red : "#2a3a55"; p.style.strokeDasharray = t >= fl ? "10 10" : "none"; p.style.strokeDashoffset = -t * 20; });
+  popc($("xg12"), t, fl, 0.4, "translate(0,0)"); popc($("xa12"), t, fl + 0.12, 0.4, "translate(0,0)");
+  $("ig12").style.filter = t >= fl ? "grayscale(1) brightness(.6)" : ""; $("ia12").style.filter = t >= fl ? "grayscale(1) brightness(.6)" : "";
+  const hw = 150;
+  band($("bd12"), 470 - hw, 470 + hw); $("bd12").style.opacity = rp(t, A + 0.6, A + 0.9);
+  $("bd12").style.borderColor = t >= fl ? COL.amber : ""; $("bd12").style.background = t >= fl ? `rgba(255,176,32,${0.1 + 0.08 * Math.sin(t * 6)})` : "";
+  $("eq12").style.opacity = rp(t, wh, wh + 0.3) * (0.7 + 0.3 * Math.sin(t * 5));
+  R.enter($("qq12"), t, fl + 0.2, 0.4);
+  R.enter($("cm12"), t, W("turn", "Tell"), 0.4);
+  R.enter($("nx12"), t, W("turn", "comments") - 0.3, 0.4);
+}});
+
+window.EPISODE.poster = W("wait2", "transfer") + 0.3;
+</script></body></html>

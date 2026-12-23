@@ -1,0 +1,29 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.0,
+  "lines": [
+    {"id": "hook", "text": "You tap Request. Nearby, a driver's phone should buzz within moments.", "pause": 0.3},
+    {"id": "hook2", "text": "Prices should follow how busy the area is. And billing must happen exactly once.", "pause": 0.25},
+    {"id": "ask", "text": "Your interviewer says: design ride matching for one big city.", "pause": 0.25},
+    {"id": "brief", "text": "Practice numbers: 50,000 drivers, each sending a location every 4 seconds. 2,000 ride requests a minute.",
+     "say": "Practice numbers: fifty thousand drivers, each sending a location every four seconds. Two thousand ride requests a minute.", "pause": 0.25},
+    {"id": "est", "text": "Estimate: 12,500 location writes a second. Only about 33 requests.",
+     "say": "Estimate: twelve thousand five hundred location writes a second. Only about thirty-three requests.", "pause": 0.25},
+    {"id": "point", "text": "Location data is high-volume and disposable. Trips are precious. Different stores.", "pause": 0.25},
+    {"id": "loc", "text": "Driver pings update an in-memory cache: cell ID to drivers.",
+     "say": "Driver pings update an in-memory cache: cell I D to drivers.", "pause": 0.2},
+    {"id": "match", "text": "Matching reads the request's cell and its neighbours, then offers the trip.", "pause": 0.2},
+    {"id": "price", "text": "Pricing counts supply and demand per cell.", "pause": 0.25},
+    {"id": "trips", "text": "Trips go to a store sharded by trip UUID, which spreads evenly. Events feed billing.",
+     "say": "Trips go to a store sharded by trip U U I D, which spreads evenly. Events feed billing.", "pause": 0.25},
+    {"id": "hot", "text": "A concert ends: one cell becomes a hot key. Split it finer, coalesce reads, raise prices.", "pause": 0.3},
+    {"id": "uber", "text": "At Uber, H3 was built for pricing and dispatch. Surge measures supply and demand in hexagons.",
+     "say": "At Uber, H three was built for pricing and dispatch. Surge measures supply and demand in hexagons.", "pause": 0.25},
+    {"id": "schem", "text": "Trips went to Schemaless: sharded MySQL, cells never overwritten. A new trip triggers billing.",
+     "say": "Trips went to Schemaless: sharded My S Q L, cells never overwritten. A new trip triggers billing.", "pause": 0.25},
+    {"id": "idx", "text": "Its driver index is eventually consistent, usually well under 20 milliseconds behind.",
+     "say": "Its driver index is eventually consistent, usually well under twenty milliseconds behind.", "pause": 0.25},
+    {"id": "cost", "text": "The cost: My trips can briefly miss a trip that just ended.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview: split disposable from durable, choose each shard key, say where you accept lag.", "pause": 0.25},
+    {"id": "turn", "text": "Your turn: billing fails mid-charge. How do you retry without charging twice? Tell me in the comments."}
+  ]
+}

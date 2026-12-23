@@ -1,0 +1,86 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.4,
+ "lines": [
+  {
+   "id": "hook1",
+   "text": "Your payments API serves thousands of businesses. One customer's script fires requests in a tight loop.",
+   "pause": 0.3
+  },
+  {
+   "id": "hook2",
+   "text": "Everyone else's card payments still have to go through.",
+   "pause": 0.4
+  },
+  {
+   "id": "ask",
+   "text": "The interviewer asks: how do you tell one caller to slow down?",
+   "pause": 0.25
+  },
+  {
+   "id": "you",
+   "text": "You say: accept everything, and add servers as traffic grows. Sounds fair.",
+   "pause": 0.35
+  },
+  {
+   "id": "break",
+   "text": "But one caller's flood hits everyone. Slow calls get retried, piling load on what's already overloaded.",
+   "pause": 0.4
+  },
+  {
+   "id": "stat",
+   "text": "Stripe's blog describes four limiters. In one month, one of them rejected millions of requests.",
+   "pause": 0.4
+  },
+  {
+   "id": "name",
+   "text": "This is called rate limiting, with a token bucket.",
+   "pause": 0.25
+  },
+  {
+   "id": "bucket",
+   "text": "Each user gets a bucket. Every request costs a token. Tokens drip back at a steady rate.",
+   "pause": 0.3
+  },
+  {
+   "id": "dry",
+   "text": "Hammer the API and your bucket runs dry: you wait. Everyone else's stays full.",
+   "pause": 0.4
+  },
+  {
+   "id": "four",
+   "text": "Stripe's first: a set number of requests per second, per user. The second: only 20 in progress at once.",
+   "say": "Stripe's first: a set number of requests per second, per user. The second: only twenty in progress at once.",
+   "pause": 0.3
+  },
+  {
+   "id": "shed",
+   "text": "The other two are load shedders, watching the whole system. Test mode goes first, so charges keep flowing.",
+   "pause": 0.4,
+   "say": "The other two are load-shedders, watching the whole system. Test mode goes first, so charges keep flowing."
+  },
+  {
+   "id": "built",
+   "text": "The buckets live in Redis. If Redis breaks, they fail open: requests still go through.",
+   "pause": 0.4,
+   "say": "The buckets live in Reddiss. If Reddiss breaks, they fail open: requests still go through."
+  },
+  {
+   "id": "cost",
+   "text": "The cost: some customers had to change their code. And someone decides whose requests matter less.",
+   "pause": 0.4
+  },
+  {
+   "id": "intv",
+   "text": "In your interview: a token bucket per user, a cap on expensive work, priority shedding, and what the client sees.",
+   "pause": 0.4
+  },
+  {
+   "id": "turn",
+   "text": "Your turn: a bucket of 10 tokens refills 1 a second. 15 requests hit at once. How many succeed immediately? Tell me in the comments.",
+   "say": "Your turn: a bucket of ten tokens refills one a second. Fifteen requests hit at once. How many succeed immediately? Tell me in the comments."
+  }
+ ]
+}

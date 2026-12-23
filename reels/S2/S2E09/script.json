@@ -1,0 +1,25 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook", "text": "Your version 0 works. Then it takes off: ten times the customers, a nightly file ten times bigger.",
+     "say": "Your version zero works. Then it takes off: ten times the customers, a nightly file ten times bigger.", "pause": 0.3},
+    {"id": "ask", "text": "Your interviewer asks: what breaks first, and what do you change, in what order?", "pause": 0.3},
+    {"id": "brief", "text": "Practice numbers: 20 million customers, about 2,000 report requests a second at peak.",
+     "say": "Practice numbers: twenty million customers, about two thousand report requests a second at peak.", "pause": 0.2},
+    {"id": "rows", "text": "200 million new rows a night. Data heading past 20 terabytes.",
+     "say": "Two hundred million new rows a night. Data heading past twenty terabytes.", "pause": 0.35},
+    {"id": "rank", "text": "Rank before you change anything. Report reads hurt first: ten times as many, each a heavy query.", "pause": 0.2},
+    {"id": "rest", "text": "Then the nightly import. Then old data on costly machines. Web servers are easiest.", "pause": 0.35},
+    {"id": "fix", "text": "Don't leap to shards. Cheapest first: more app servers behind the load balancer.", "pause": 0.2},
+    {"id": "cache", "text": "A cache for report results, so sorting and filtering skip the main database.", "pause": 0.2},
+    {"id": "repl", "text": "Read replicas, if reads still dominate. Mind the lag after the import.", "pause": 0.2},
+    {"id": "split", "text": "Only then, split by time: current year on the big machine, older years on cheaper ones.", "pause": 0.35},
+    {"id": "zer", "text": "At Zerodha, the cache came first: a separate Postgres database holding report results, rebuilt every night.", "pause": 0.25},
+    {"id": "shard", "text": "Then about 20 terabytes, split by financial year over four shards.",
+     "say": "Then about twenty terabytes, split by financial year over four shards.", "pause": 0.2},
+    {"id": "link", "text": "Older years on smaller servers, linked back: no query rewrites. Under two hours, zero schema changes.", "pause": 0.35},
+    {"id": "cost", "text": "The cost: a three-year report crosses the network. Slower, but rare.", "pause": 0.35},
+    {"id": "intv", "text": "In your interview: stateless tier, cache, replicas, then shards. Say what triggered each.", "pause": 0.3},
+    {"id": "turn", "text": "Your turn: why split by year, not by customer? Tell me in the comments."}
+  ]
+}

@@ -1,0 +1,98 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.6,
+ "lines": [
+  {
+   "id": "hook1",
+   "text": "India needs runs. A match-night push alert says: India batting. Tune in now.",
+   "pause": 0.3
+  },
+  {
+   "id": "hook2",
+   "text": "Within a minute, a million more people hit play. Then another million.",
+   "pause": 0.45,
+   "say": "Within a minute, a million more people hit play. Then... another million."
+  },
+  {
+   "id": "ask",
+   "text": "Your interviewer asks: how do you handle that spike?",
+   "pause": 0.3
+  },
+  {
+   "id": "you",
+   "text": "You say: easy. Turn on autoscaling.",
+   "say": "You say: easy. Turn on auto scaling.",
+   "pause": 0.25
+  },
+  {
+   "id": "turn",
+   "text": "Then the follow-up: how long till that server is ready?",
+   "pause": 0.45
+  },
+  {
+   "id": "stat1",
+   "text": "India versus New Zealand, 2019 World Cup. On Hotstar, 25.3 million people watched at once.",
+   "say": "India versus New Zealand, twenty nineteen World Cup. On Hotstar, twenty-five point three million people watched at once.",
+   "pause": 0.35
+  },
+  {
+   "id": "stat2",
+   "text": "Viewership grew by over a million a minute. A server took about a minute to start.",
+   "pause": 0.3
+  },
+  {
+   "id": "break1",
+   "text": "Wait for demand and you're a minute behind.",
+   "pause": 0.25
+  },
+  {
+   "id": "break2",
+   "text": "One push can beat even the fastest autoscaler.",
+   "pause": 0.35,
+   "say": "One push can beat even the fastest auto scaler."
+  },
+  {
+   "id": "slide",
+   "text": "Hotstar even titled a slide: why we don't use auto scaling.",
+   "pause": 0.7
+  },
+  {
+   "id": "name",
+   "text": "Start servers before the crowd arrives. That's pre-scaling.",
+   "say": "Start servers before the crowd arrives. That's pre scaling.",
+   "pause": 0.3
+  },
+  {
+   "id": "how1",
+   "text": "Hotstar did that before the match. Then they scaled on concurrency, the number watching at once.",
+   "pause": 0.3
+  },
+  {
+   "id": "how2",
+   "text": "Then they rehearsed. Load generators in four regions simulated a surge, to see what broke first.",
+   "pause": 0.4
+  },
+  {
+   "id": "cost",
+   "text": "Idle servers cost money. And if demand beats your forecast, degrade gracefully.",
+   "pause": 0.4
+  },
+  {
+   "id": "iyi",
+   "text": "In your interview: pre-scale for the event, scale on users, not just CPU, and load test past the peak.",
+   "say": "In your interview: pre scale for the event, scale on users, not just C P U, and load test past the peak.",
+   "pause": 0.4
+  },
+  {
+   "id": "turn1",
+   "text": "A million new viewers a minute. Each server holds ten thousand, and takes a minute to boot.",
+   "pause": 0.3
+  },
+  {
+   "id": "turn2",
+   "text": "How many servers must already be booting? Show your maths in the comments."
+  }
+ ]
+}

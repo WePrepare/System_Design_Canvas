@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../kit/reel.css">
+<script src="voice.js"></script><script src="../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+  <section class="scene" id="s1"><div class="kicker amber">Interviewer</div>
+    <div class="bubble them" style="margin-top:30px"><span class="who">INTERVIEWER</span><span id="q"></span></div></section>
+  <section class="scene" id="s2"><div class="kicker">WhatsApp · 2014</div>
+    <div class="card hot stat" style="margin-top:30px"><div class="num c-cyan"><span id="n">0</span><small>B</small></div><div class="lbl">messages in / day</div></div></section>
+</main></div>
+<script>
+window.EPISODE = { code: "S0E00", asof: "2014", source: "Sample only.", poster: 2, moods: [["num", "fix"]] };
+R.scene("#s1", { from: 0, to: "num", update: (t) => R.type(document.getElementById("q"), "Design a chat app for hundreds of millions of users.", R.ramp(t, R.t("ask"), R.t("ask","end"), R.ease.lin)) });
+R.scene("#s2", { from: "num", update: (t) => R.count(document.getElementById("n"), 0, 19, R.ramp(t, R.w("num","19"), R.w("num","19")+0.8)) });
+</script></body></html>

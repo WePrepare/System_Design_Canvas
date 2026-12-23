@@ -1,0 +1,881 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S1E02 · How does a name become a machine?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  /* episode-only classes carry the s2- prefix so they can't restyle the kit */
+  .s2-abs { position: absolute; }
+  canvas.s2-abs { left: 0; top: 0; }
+  .ico svg, svg.s2-i, .s2-icon svg { width: 100%; height: 100%; }
+  .s2-icon { position: absolute; color: #8f9bb0; }
+  .s2-k { font-family: var(--mono); font-size: 22px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .tag.red { color: var(--red); } .tag.green { color: var(--green); } .tag.amber { color: var(--amber); } .tag.dim { color: #7d8aa0; }
+  .tag.cyan { color: var(--cyan); } .tag.violet { color: var(--violet); }
+  .tag.solid-amber { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .node .s2-nt { display: flex; flex-direction: column; }
+  .node.s2-md { font-size: 32px; padding: 18px 24px; gap: 16px; }
+  .node.s2-md .ico { width: 50px; height: 50px; }
+  .node.sm { font-size: 30px; padding: 16px 20px; gap: 14px; }
+  .node.sm .ico { width: 44px; height: 44px; }
+
+  /* 1 · browser window (our own drawing) */
+  .s2-win { position: absolute; width: 940px; height: 660px; border-radius: 30px; border: 3px solid #2c3d58;
+    background: linear-gradient(180deg, #0d1627, #070c17); overflow: hidden; box-shadow: 0 0 70px rgba(63,210,255,.12); }
+  .s2-wbar { position: absolute; left: 0; right: 0; top: 0; height: 100px; border-bottom: 2px solid #1b2638; }
+  .s2-dots { position: absolute; left: 30px; top: 41px; display: flex; gap: 12px; }
+  .s2-dots i { width: 18px; height: 18px; border-radius: 50%; background: #26354d; }
+  .s2-addr { position: absolute; left: 130px; right: 30px; top: 18px; height: 64px; border-radius: 32px; background: #070d18;
+    border: 2px solid #22324a; display: flex; align-items: center; padding: 0 26px; font-family: var(--mono); font-size: 34px; color: var(--ink); }
+  .s2-aico { width: 34px; height: 34px; color: var(--dim); margin-right: 16px; flex: none; }
+  .s2-caret { width: 3px; height: 38px; background: var(--cyan); margin-left: 2px; }
+  .s2-load { position: absolute; left: 0; top: 99px; height: 5px; width: 0; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  .s2-sk { position: absolute; border-radius: 14px; opacity: 0;
+    background: linear-gradient(90deg, #142036 0%, #1f3050 50%, #142036 100%); background-size: 200% 100%; }
+  .s2-key { position: absolute; width: 340px; height: 130px; border-radius: 26px; background: linear-gradient(180deg, #16243e, #0e1829);
+    border: 3px solid #2f4566; display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 50px; font-weight: 800; }
+  .s2-key span { color: var(--cyan); }
+
+  /* 2 · name vs number */
+  .s2-big { margin: 14px 0 18px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .s2-x { position: absolute; width: 84px; height: 84px; }
+
+  /* 3 · the list on the laptop */
+  .s2-strike { position: absolute; left: 30px; height: 6px; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); width: 0; }
+  .s2-lapscr { position: absolute; left: 20px; top: 0; width: 320px; height: 200px; border: 3px solid #2c3d58; border-radius: 16px;
+    background: #0b1322; overflow: hidden; }
+  .s2-lapscr i { position: absolute; left: 26px; height: 12px; border-radius: 6px; background: #22324a; }
+  .s2-lapbase { position: absolute; left: 0; top: 204px; width: 360px; height: 22px; border-radius: 4px 4px 14px 14px; background: #1f2d44; }
+  .s2-list { position: absolute; border: 2px solid #26354d; border-radius: 24px; background: rgba(9,15,27,.92); overflow: hidden; }
+  .s2-lh { position: absolute; left: 0; right: 0; top: 0; height: 62px; border-bottom: 2px solid #1b2638; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 22px; font-family: var(--mono); font-size: 22px; letter-spacing: .14em; color: var(--dim); }
+  .s2-list.bad { border-color: var(--red); box-shadow: 0 0 40px rgba(255,77,94,.3); }
+  .s2-stamp { position: absolute; font-weight: 850; font-size: 54px; color: var(--red); border: 5px solid var(--red); border-radius: 16px;
+    padding: 8px 26px; text-transform: uppercase; background: rgba(40,6,12,.75); white-space: nowrap; box-shadow: 0 0 30px rgba(255,77,94,.35); opacity: 0; }
+
+  /* 4 · DNS, two sides */
+  .s2-side { position: absolute; left: 0; right: 0; height: 240px; display: flex; align-items: center; gap: 34px; padding: 0 38px;
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); border-radius: 28px; }
+  .s2-side .s2-si { width: 112px; height: 112px; flex: none; color: var(--dim); }
+  .s2-side b { display: block; font-size: 62px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+  .s2-side span.s2-sl { display: block; font-size: 36px; color: #c6cfdc; margin-top: 4px; }
+  .s2-side i { display: block; font-style: normal; font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); margin-top: 12px; }
+  .s2-side.cy { border-color: rgba(63,210,255,.75); box-shadow: 0 0 40px rgba(63,210,255,.22); }
+  .s2-side.cy .s2-si, .s2-side.cy i { color: var(--cyan); }
+  .s2-side.gr { border-color: rgba(61,220,132,.8); box-shadow: 0 0 40px rgba(61,220,132,.22); }
+  .s2-side.gr .s2-si, .s2-side.gr i { color: var(--green); }
+
+  /* 5 · the lookup */
+  .s2-chip { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; font-weight: 700; letter-spacing: .06em;
+    color: #061019; background: var(--green); padding: 6px 16px; border-radius: 999px; box-shadow: 0 0 22px rgba(61,220,132,.6); white-space: nowrap; opacity: 0; }
+  .s2-ttlbar { position: relative; margin-top: 24px; height: 20px; border-radius: 10px; background: #16233a; overflow: hidden; }
+  .s2-ttlbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #1fae6a, #3ddc84); box-shadow: 0 0 14px rgba(61,220,132,.5); }
+
+  /* 6 · protocols */
+  .s2-panel { position: absolute; left: 0; right: 0; height: 280px; border-radius: 28px; border: 2px solid var(--line);
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); opacity: 0; }
+  .s2-panel.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 40px rgba(63,210,255,.22); }
+  .s2-pt { position: absolute; left: 38px; top: 30px; width: 470px; }
+  .s2-pt b { display: block; font-family: var(--mono); font-size: 78px; font-weight: 800; line-height: 1; letter-spacing: -.01em; }
+  .s2-pt i { display: block; font-style: normal; font-family: var(--mono); font-size: 22px; letter-spacing: .14em; color: var(--dim); margin-top: 12px; text-transform: uppercase; }
+  .s2-pt span { display: block; font-size: 32px; line-height: 1.28; color: #c6cfdc; margin-top: 10px; }
+  .s2-pipe { position: absolute; border-radius: 28px; border: 3px solid rgba(169,139,255,.8); background: rgba(40,28,80,.35); }
+  .s2-pipe.g { border-color: rgba(61,220,132,.85); background: rgba(20,70,45,.35); box-shadow: 0 0 24px rgba(61,220,132,.25); }
+
+  /* 7 · the catch */
+  .s2-who { position: absolute; top: 70px; height: 76px; display: flex; align-items: center; gap: 14px; padding: 0 22px; border-radius: 22px;
+    border: 2px solid #26354d; background: #0d1626; font-size: 30px; font-weight: 700; white-space: nowrap; opacity: 0; }
+  .s2-who .s2-wi { width: 40px; height: 40px; color: var(--amber); flex: none; }
+  .s2-log { position: absolute; border: 2px solid #26354d; border-radius: 24px; background: rgba(9,15,27,.92); overflow: hidden; }
+  .s2-log.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.28); }
+  .s2-lrow { position: absolute; left: 24px; right: 24px; height: 46px; display: flex; align-items: center; gap: 16px; font-family: var(--mono);
+    font-size: 26px; color: var(--ink); opacity: 0; }
+  .s2-lrow i { display: block; height: 14px; border-radius: 7px; background: #3a4a63; }
+  .s2-lrow em { font-style: normal; margin-left: auto; font-size: 20px; letter-spacing: .1em; color: var(--red); }
+
+  /* 8 · 1.1.1.1 */
+  .s2-cal { position: absolute; width: 300px; height: 300px; border-radius: 30px; border: 3px solid #2c3d58; background: #0d1626; overflow: hidden; opacity: 0; }
+  .s2-calh { height: 74px; background: var(--red); color: #fff; font-family: var(--mono); font-size: 34px; font-weight: 800; letter-spacing: .2em;
+    display: flex; align-items: center; justify-content: center; }
+  .s2-cald { font-size: 150px; font-weight: 850; text-align: center; line-height: 1.05; margin-top: 4px; }
+  .s2-calf { font-family: var(--mono); font-size: 26px; letter-spacing: .2em; color: var(--dim); text-align: center; }
+  .s2-one { display: inline-block; }
+  .s2-cnt { position: absolute; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; background: var(--amber); color: #1a1205;
+    font-family: var(--mono); font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; opacity: 0;
+    box-shadow: 0 0 22px rgba(255,176,32,.5); }
+
+  /* 9 · speed */
+  .s2-clock { position: absolute; right: 40px; top: 50%; width: 150px; height: 150px; margin-top: -75px; }
+  .s2-clock circle { fill: none; stroke-width: 8; }
+  .s2-clock text { font-family: var(--mono); font-size: 20px; fill: #8f9bb0; text-anchor: middle; letter-spacing: .06em; }
+
+  /* 10 · rows (privacy, checklist) */
+  .s2-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 30px; padding: 24px 32px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); }
+  .s2-row .ri { width: 78px; height: 78px; flex: none; color: var(--dim); }
+  .s2-row .rt b { display: block; font-size: 46px; font-weight: 780; letter-spacing: -.01em; line-height: 1.1; }
+  .s2-row .rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 22px; letter-spacing: .1em; color: var(--dim); margin-top: 8px; line-height: 1.35; }
+  .s2-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s2-row.ok .ri { color: var(--green); }
+  .s2-row.amb { border-color: rgba(255,176,32,.8); box-shadow: 0 0 34px rgba(255,176,32,.22); }
+  .s2-row.amb .ri { color: var(--amber); }
+  .s2-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center;
+    justify-content: center; color: #061019; font-family: var(--mono); font-size: 28px; font-weight: 800; }
+  .s2-chk span { color: var(--dim); }
+  .s2-row.ok .s2-chk { background: var(--green); border-color: var(--green); }
+  .s2-row.amb .s2-chk { background: var(--amber); border-color: var(--amber); }
+  .s2-row.ok .s2-chk span, .s2-row.amb .s2-chk span { color: #061019; }
+  .s2-q { position: absolute; height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-radius: 999px; transform: translate(-50%, -50%);
+    font-family: var(--mono); font-size: 26px; font-weight: 700; white-space: nowrap; }
+  .s2-q svg { width: 30px; height: 30px; }
+
+  /* 11 · cost */
+  .s2-net { position: absolute; border: 3px dashed rgba(255,176,32,.55); border-radius: 40px; }
+  .s2-netl { position: absolute; left: 24px; top: -16px; background: var(--bg); padding: 0 12px; font-family: var(--mono); font-size: 22px;
+    letter-spacing: .14em; color: var(--amber); }
+
+  /* 12 · your turn */
+  .s2-dash { border-style: dashed !important; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · type a name, press Enter -->
+<section class="scene" id="sType">
+  <div class="kicker s2-abs" style="left:0;top:0">Any website · one Enter key</div>
+  <div class="s2-win" id="aWin" style="left:0;top:80px">
+    <div class="s2-wbar"></div>
+    <div class="s2-dots"><i></i><i></i><i></i></div>
+    <div class="s2-addr"><span class="s2-aico" data-i="globe"></span><span id="aUrl"></span><span class="s2-caret" id="aCar"></span></div>
+    <div class="s2-load" id="aLoad"></div>
+    <div class="s2-sk" id="aSk1" style="left:40px;top:140px;width:856px;height:210px"></div>
+    <div class="s2-sk" id="aSk2" style="left:40px;top:384px;width:560px;height:36px"></div>
+    <div class="s2-sk" id="aSk3" style="left:40px;top:444px;width:760px;height:36px"></div>
+    <div class="s2-sk" id="aSk4" style="left:40px;top:504px;width:420px;height:36px"></div>
+    <div class="s2-sk" id="aSk5" style="left:40px;top:572px;width:270px;height:50px"></div>
+  </div>
+  <div class="s2-key" id="aKey" style="left:300px;top:830px">Enter <span>↵</span></div>
+  <div class="s2-abs mono" id="aQ" style="left:0;right:0;top:1060px;text-align:center;font-size:30px;letter-spacing:.1em;color:#8f9bb0">A NAME GOES IN → WHICH MACHINE?</div>
+</section>
+
+<!-- 2 · the interview; names vs numbers -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s2-abs" id="bQ" style="left:0;top:0;width:860px;min-height:200px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="s2-abs" id="bStrip" style="left:0;top:330px;width:940px;height:160px">
+    <div class="node sm" style="left:0;top:24px;width:290px;height:112px;justify-content:center"><span class="mono" style="font-size:30px">example.com</span></div>
+    <div class="s2-abs mono" style="left:290px;top:44px;width:70px;text-align:center;font-size:44px;color:#4a5b76">→</div>
+    <div class="s2-abs" id="bMid" style="left:360px;top:0;width:220px;height:160px;border:3px dashed #4a5b76;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:850;color:var(--amber)">?</div>
+    <div class="s2-abs mono" style="left:580px;top:44px;width:70px;text-align:center;font-size:44px;color:#4a5b76">→</div>
+    <div class="node sm" style="left:650px;top:24px;width:290px;height:112px;justify-content:center"><span class="ico" data-i="globe"></span>The page</div>
+  </div>
+  <div class="card s2-abs" id="bName" style="left:0;top:300px;width:420px;height:270px">
+    <div class="s2-k">What you type</div>
+    <div class="s2-big mono" style="font-size:46px">example.com</div>
+    <span class="tag cyan">a name</span>
+  </div>
+  <div class="s2-abs mono" id="bArr" style="left:420px;top:390px;width:100px;text-align:center;font-size:60px;color:#4a5b76">≠</div>
+  <div class="card s2-abs" id="bNum" style="left:520px;top:300px;width:420px;height:270px">
+    <div class="s2-k">What computers use</div>
+    <div class="s2-big mono" id="bNumT" style="font-size:62px"><span>?</span>.<span>?</span>.<span>?</span>.<span>?</span></div>
+    <span class="tag violet">a number</span>
+  </div>
+  <svg class="links" id="bLinks" width="940" height="1180"><path id="bP1" d="M210 570 C 210 650, 380 650, 410 722"/><path id="bP2" d="M730 570 C 730 650, 560 650, 530 722"/></svg>
+  <div class="node" id="bMac" style="left:290px;top:722px;width:360px;height:140px;justify-content:center"><span class="ico" data-i="server"></span><span class="s2-nt">A machine<span class="sub">KNOWS NUMBERS</span></span></div>
+  <div class="pkt" id="bD1"></div><div class="pkt" id="bD2" style="background:var(--violet);box-shadow:0 0 16px var(--violet)"></div>
+  <div class="s2-x" id="bX" style="left:250px;top:680px"><svg viewBox="0 0 100 100" class="s2-i"><path d="M18 18L82 82M82 18L18 82" stroke="#ff4d5e" stroke-width="14" stroke-linecap="round"/></svg></div>
+  <div class="s2-abs" id="bTitle" style="left:0;right:0;top:960px;text-align:center"><div class="kicker" style="font-size:24px;color:#8f9bb0">This episode</div><div class="h2" style="margin-top:12px">How does a name become a machine?</div></div>
+</section>
+
+<!-- 3 · the naive answer: a list on my laptop -->
+<section class="scene" id="sYou">
+  <div class="bubble you s2-abs" id="cY" style="right:0;top:0;width:860px;min-height:200px"><span class="who">YOU</span><span id="cYt"></span>
+    <div class="s2-strike" id="cS1"></div><div class="s2-strike" id="cS2"></div></div>
+  <div class="s2-abs" id="cLap" style="left:0;top:360px;width:360px;height:280px">
+    <div class="s2-lapscr" id="cScr"><i style="top:34px;width:210px"></i><i style="top:66px;width:250px"></i><i style="top:98px;width:180px"></i><i style="top:130px;width:230px"></i><i style="top:162px;width:150px"></i></div>
+    <div class="s2-lapbase"></div>
+    <div class="s2-abs mono" style="left:0;right:0;top:250px;text-align:center;font-size:22px;letter-spacing:.14em;color:var(--dim)">YOUR LAPTOP</div>
+  </div>
+  <svg class="links" width="940" height="1180"><line id="cLink" x1="346" y1="460" x2="400" y2="460" style="stroke-dasharray:8 8"/></svg>
+  <div class="s2-list" id="cList" style="left:400px;top:280px;width:540px;height:820px">
+    <div class="s2-lh"><span>NAME → NUMBER</span><span class="tag solid-amber" id="cOurs" style="font-size:19px;padding:5px 12px">our reading</span></div>
+  </div>
+  <canvas id="cCv" class="s2-abs" width="940" height="1180"></canvas>
+  <div class="s2-stamp" id="cStamp" style="left:448px;top:640px">Out of date</div>
+</section>
+
+<!-- 4 · this is called DNS: two sides -->
+<section class="scene" id="sName">
+  <div class="kicker fix s2-abs" id="dK" style="left:0;top:20px">This is called</div>
+  <div class="s2-abs" id="dDns" style="left:-8px;top:62px;font-size:230px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--green);text-shadow:0 0 60px rgba(61,220,132,.45)">DNS</div>
+  <div class="body s2-abs" id="dSub" style="left:0;right:0;top:318px;font-size:40px">A directory with <b class="c-green">two kinds of desk</b>.</div>
+  <div class="kicker s2-abs" id="dK2" style="left:0;top:432px">2 sides of DNS</div>
+  <div class="s2-side" id="dR" style="top:490px"><span class="s2-si" data-i="desk"></span><span><b>Resolver</b><span class="s2-sl">the desk you ask</span><i>CONSUMER SIDE · GOES AND FINDS IT</i></span></div>
+  <div class="s2-side" id="dA" style="top:790px"><span class="s2-si" data-i="book"></span><span><b>Authoritative</b><span class="s2-sl">the office that knows</span><i>CONTENT SIDE · HOLDS THE ANSWER</i></span></div>
+  <svg class="links" id="dLinks" width="940" height="1180"><path id="dPath" d="M872 640 C 928 720, 928 830, 872 910" style="stroke-dasharray:8 10"/></svg>
+  <div class="pkt" id="dDot"></div>
+</section>
+
+<!-- 5 · the lookup: ask, answer, remember -->
+<section class="scene" id="sFlow">
+  <svg class="links" id="eLinks" width="940" height="1180">
+    <path id="eP1" d="M430 150 C 410 250, 270 280, 240 360"/>
+    <path id="eP2" d="M330 360 C 380 262, 560 262, 610 360"/>
+    <path id="eP3" d="M610 500 C 560 592, 380 592, 330 500"/>
+    <path id="eP5" d="M170 960 L 170 890" style="opacity:0"/>
+  </svg>
+  <div class="node s2-md" id="eL" style="left:270px;top:30px;width:400px;height:120px"><span class="ico" data-i="laptop"></span><span class="s2-nt">Your laptop<span class="sub" id="eLs">WANTS EXAMPLE.COM</span></span></div>
+  <div class="node s2-md" id="eR" style="left:0;top:360px;width:420px;height:140px"><span class="ico" data-i="desk"></span><span class="s2-nt">Resolver<span class="sub">ASKS AROUND</span></span></div>
+  <div class="node s2-md" id="eA" style="left:520px;top:360px;width:420px;height:140px"><span class="ico" data-i="book"></span><span class="s2-nt">Authoritative<span class="sub">KNOWS THE ANSWER</span></span></div>
+  <div class="card s2-abs" id="eC" style="left:0;top:640px;width:420px;height:250px;padding:26px 30px">
+    <div class="kicker fix" style="font-size:22px">Remembered</div>
+    <div class="mono" style="font-size:28px;margin-top:14px">example.com → <span class="c-green">number</span></div>
+    <div class="s2-ttlbar" id="eBar"><i id="eTtl"></i></div>
+    <div class="mono" style="font-size:20px;letter-spacing:.12em;color:var(--dim);margin-top:12px">TTL · COUNTING DOWN</div>
+  </div>
+  <div class="s2-abs" id="eDef" style="left:520px;top:650px;width:420px">
+    <div class="mono" style="font-size:96px;font-weight:800;color:var(--green);line-height:1">TTL</div>
+    <div class="body" style="margin-top:14px;font-size:34px">How long an answer may be remembered.</div>
+  </div>
+  <div class="node sm" id="eN" style="left:0;top:960px;width:340px;height:110px"><span class="ico" data-i="laptop"></span><span class="s2-nt">Next caller<span class="sub">SAME NAME</span></span></div>
+  <div class="tag green s2-abs" id="eNt" style="left:380px;top:990px">answered at once</div>
+  <div class="s2-chip" id="eChip">number</div>
+  <div class="pkt" id="eD"></div><div class="pkt" id="eD2" style="background:var(--green);box-shadow:0 0 16px var(--green)"></div>
+</section>
+
+<!-- 6 · around the lookup: UDP, TCP, HTTPS -->
+<section class="scene" id="sProto">
+  <div class="kicker s2-abs" style="left:0;top:0">Around the lookup</div>
+  <div class="tag solid-amber s2-abs" style="left:0;top:50px;font-size:21px">our reading · general background, not the post</div>
+  <div class="s2-panel" id="fP1" style="top:120px">
+    <div class="s2-pt"><b class="c-cyan">UDP</b><i>The DNS question</i><span>Usually one small packet. No setup first.</span></div>
+    <span class="s2-icon" data-i="laptop" style="left:528px;top:105px;width:72px;height:72px"></span>
+    <span class="s2-icon" data-i="desk" style="left:848px;top:105px;width:72px;height:72px"></span>
+    <canvas class="s2-abs" id="fC1" width="940" height="280"></canvas>
+  </div>
+  <div class="s2-panel" id="fP2" style="top:440px">
+    <div class="s2-pt"><b class="c-violet">TCP</b><i>The connection</i><span>Reliable and in order. Nothing missing or shuffled.</span></div>
+    <span class="s2-icon" data-i="laptop" style="left:528px;top:105px;width:72px;height:72px"></span>
+    <span class="s2-icon" data-i="server" style="left:848px;top:105px;width:72px;height:72px"></span>
+    <div class="s2-pipe" style="left:612px;top:113px;width:226px;height:56px"></div>
+    <canvas class="s2-abs" id="fC2" width="940" height="280"></canvas>
+  </div>
+  <div class="s2-panel" id="fP3" style="top:760px">
+    <div class="s2-pt"><b class="c-green">HTTPS</b><i>The request</i><span>HTTP inside encryption (TLS): the lock.</span></div>
+    <span class="s2-icon" data-i="laptop" style="left:528px;top:105px;width:72px;height:72px"></span>
+    <span class="s2-icon" data-i="server" style="left:848px;top:105px;width:72px;height:72px"></span>
+    <div class="s2-pipe g" style="left:612px;top:113px;width:226px;height:56px"></div>
+    <span class="s2-icon" id="fLock" data-i="lock" style="left:695px;top:38px;width:60px;height:60px;color:var(--green)"></span>
+    <div class="s2-abs mono" id="fGet" style="left:612px;top:190px;width:226px;text-align:center;font-size:26px;color:var(--cyan)">GET /menu</div>
+    <canvas class="s2-abs" id="fC3" width="940" height="280"></canvas>
+  </div>
+</section>
+
+<!-- 7 · the catch: your network's resolver learns every name -->
+<section class="scene" id="sCatch">
+  <div class="kicker problem s2-abs" style="left:0;top:0">The catch</div>
+  <div class="s2-who" id="gW1" style="left:0;width:200px"><span class="s2-wi" data-i="building"></span>ISP</div>
+  <div class="s2-who" id="gW2" style="left:226px;width:380px"><span class="s2-wi" data-i="wifi"></span>Coffee-shop Wi-Fi</div>
+  <div class="s2-who" id="gW3" style="left:632px;width:308px"><span class="s2-wi" data-i="tower"></span>Mobile network</div>
+  <svg class="links" id="gLinks" width="940" height="1180"><path d="M100 146 C 100 190, 400 190, 440 232"/><path d="M416 146 L 456 232"/><path d="M786 146 C 786 190, 520 190, 490 232"/></svg>
+  <div class="node" id="gR" style="left:170px;top:232px;width:600px;height:130px"><span class="ico" data-i="desk"></span><span class="s2-nt">Resolver<span class="sub">PICKED BY YOUR NETWORK</span></span>
+    <span class="ico" id="gEye" data-i="eye" style="margin-left:auto;width:64px;height:64px;color:var(--red)"></span></div>
+  <div class="s2-log" id="gLog" style="left:170px;top:396px;width:600px;height:290px">
+    <div class="s2-lh" style="color:var(--red)"><span>IT LEARNS EVERY NAME</span></div>
+    <div class="s2-lrow" id="gL0" style="top:80px">example.com<em>SEEN</em></div>
+    <div class="s2-lrow" id="gL1" style="top:130px"><i style="width:230px"></i><em>SEEN</em></div>
+    <div class="s2-lrow" id="gL2" style="top:180px"><i style="width:170px"></i><em>SEEN</em></div>
+    <div class="s2-lrow" id="gL3" style="top:230px"><i style="width:270px"></i><em>SEEN</em></div>
+  </div>
+  <div class="s2-abs mono" id="gPl" style="left:110px;top:712px;font-size:22px;letter-spacing:.12em;color:var(--green)">THE LOCK · WHAT YOU SAY TO THE SITE IS ENCRYPTED</div>
+  <span class="s2-icon" id="gPc" data-i="laptop" style="left:0;top:750px;width:90px;height:90px"></span>
+  <span class="s2-icon" id="gPs" data-i="server" style="left:850px;top:750px;width:90px;height:90px"></span>
+  <div class="s2-pipe g" id="gPipe" style="left:110px;top:758px;width:720px;height:76px"></div>
+  <canvas id="gCv" class="s2-abs" width="940" height="1180"></canvas>
+  <span class="s2-icon" id="gLock" data-i="lock" style="left:436px;top:762px;width:68px;height:68px;color:var(--green)"></span>
+  <div class="s2-abs" id="gS1" style="left:0;right:0;top:900px"><div class="h2" style="font-size:50px">The lock hides <span class="c-green">what you say.</span></div></div>
+  <div class="s2-abs" id="gS2" style="left:0;right:0;top:972px"><div class="h2" style="font-size:50px">Not <span class="c-red">which site you looked up.</span></div></div>
+</section>
+
+<!-- 8 · Cloudflare's 1.1.1.1 -->
+<section class="scene" id="sCf1">
+  <div class="kicker s2-abs" style="left:0;top:0">Cloudflare · 1 Apr 2018</div>
+  <div class="tag dim s2-abs" style="left:0;top:52px">as publicly described</div>
+  <div class="s2-cal" id="hCal" style="left:0;top:140px"><div class="s2-calh">APR</div><div class="s2-cald">1</div><div class="s2-calf">2018</div></div>
+  <div class="s2-abs" id="hWho" style="left:350px;top:160px;width:590px"><div class="h2">Cloudflare opens a resolver</div><div class="body" style="margin-top:12px">a consumer DNS service</div></div>
+  <div class="s2-abs mono" id="hIp" style="left:0;right:0;top:480px;text-align:center;font-size:200px;font-weight:800;letter-spacing:-.02em;line-height:1"><span class="s2-one">1</span>.<span class="s2-one">1</span>.<span class="s2-one">1</span>.<span class="s2-one">1</span></div>
+  <div id="hCnt"></div>
+  <div class="s2-abs" id="hEq" style="left:0;right:0;top:810px;text-align:center"><span class="mono" style="font-size:64px;font-weight:800;color:var(--amber)">four 1s → 4/1</span><div class="s2-k" style="margin-top:12px">the launch date, chosen for the address</div></div>
+  <div class="s2-abs mono" id="hAp" style="left:0;right:0;top:1010px;text-align:center;font-size:22px;letter-spacing:.1em;color:var(--dim)">ALSO 1.0.0.1 · ADDRESSES HELD BY APNIC'S RESEARCH GROUP</div>
+</section>
+
+<!-- 9 · speed at launch -->
+<section class="scene" id="sCf2">
+  <div class="kicker s2-abs" style="left:0;top:0">1.1.1.1 · at launch</div>
+  <div class="tag dim s2-abs" style="left:0;top:52px">as publicly described</div>
+  <div class="card good s2-abs" id="iA" style="left:0;right:0;top:130px;height:360px">
+    <div class="s2-k">In Cloudflare's own testing</div>
+    <div style="font-size:112px;font-weight:850;color:var(--green);letter-spacing:-.03em;line-height:1.05;margin-top:10px">Faster</div>
+    <div class="body" style="font-size:34px;margin-top:8px">than the other consumer resolvers,<br>including Google's <span class="mono" id="iG">8.8.8.8</span></div>
+    <svg class="s2-abs" id="iChev" width="300" height="120" viewBox="0 0 300 120" style="left:560px;top:70px"></svg>
+  </div>
+  <div class="s2-abs" id="iL" style="left:0;right:0;top:530px;height:170px">
+    <div class="s2-k" style="position:absolute;left:0;top:0">One lookup · question out, answer back</div>
+    <span class="s2-icon" data-i="laptop" style="left:0;top:50px;width:96px;height:96px"></span>
+    <svg class="links" width="940" height="170"><line x1="110" y1="98" x2="690" y2="98" style="stroke-dasharray:10 10"/></svg>
+    <div class="node sm" style="left:700px;top:46px;width:240px;height:104px;justify-content:center"><span class="mono" style="font-size:36px">1.1.1.1</span></div>
+    <canvas id="iLc" class="s2-abs" width="940" height="170"></canvas>
+  </div>
+  <div class="card hot stat s2-abs" id="iB" style="left:0;right:0;top:740px;height:320px;padding-top:46px">
+    <div class="num c-cyan">~<span id="iN">0</span><small>ms</small></div>
+    <div class="lbl">average global lookup time</div>
+    <div class="s2-k" style="margin-top:12px">As ranked by DNSPerf · at launch</div>
+    <svg class="s2-clock" viewBox="0 0 150 150"><circle cx="75" cy="75" r="62" stroke="#1d2a40"/><circle id="iRing" cx="75" cy="75" r="62" stroke="#3fd2ff" stroke-dasharray="0 400" transform="rotate(-90 75 75)"/><circle id="iTip" cx="75" cy="13" r="8" fill="#fff" stroke="none"/><text x="75" y="82">LOOKUP</text></svg>
+  </div>
+  <div class="s2-abs body" id="iF" style="left:0;right:0;top:1092px;text-align:center;color:#8f9bb0;font-size:28px">Speed figures were true at launch and change over time.</div>
+</section>
+
+<!-- 10 · privacy as a design rule; encrypted questions -->
+<section class="scene" id="sCf3">
+  <div class="kicker fix s2-abs" style="left:0;top:0">Privacy as a design rule</div>
+  <div class="s2-row" id="jR1" style="top:60px"><span class="ri" data-i="diskoff"></span><span class="rt"><b>Your IP: never written to disk</b><i>THE ADDRESS THAT ASKED</i></span></div>
+  <div class="s2-row" id="jR2" style="top:240px"><span class="ri" data-i="clock"></span><span class="rt"><b>Logs wiped within 24 hours</b><i>KEPT FOR AT MOST 24 HOURS</i></span></div>
+  <div class="s2-row" id="jR3" style="top:420px"><span class="ri" data-i="badge"></span><span class="rt"><b>KPMG audit, every year</b><i>CHECKS THOSE PROMISES</i></span></div>
+  <div class="s2-row" id="jR4" style="top:600px"><span class="ri" data-i="lock"></span><span class="rt"><b>Encrypted questions</b><i>DNS OVER TLS · DNS OVER HTTPS · FROM LAUNCH</i></span></div>
+  <div class="s2-abs" id="jW" style="left:0;right:0;top:790px;height:390px">
+    <span class="s2-icon" data-i="laptop" style="left:0;top:130px;width:100px;height:100px"></span>
+    <svg class="links" width="940" height="390"><line x1="112" y1="180" x2="700" y2="180" style="stroke-dasharray:10 10"/></svg>
+    <div class="node sm" style="left:700px;top:125px;width:240px;height:110px;justify-content:center"><span class="mono" style="font-size:36px">1.1.1.1</span></div>
+    <span class="s2-icon" id="jEye" data-i="eye" style="left:368px;top:0;width:84px;height:84px;color:var(--red)"></span>
+    <div class="s2-q" id="jPk" style="left:300px;top:180px"></div>
+    <div class="s2-abs mono" id="jRd" style="left:0;right:0;top:300px;text-align:center;font-size:26px;letter-spacing:.08em"></div>
+  </div>
+</section>
+
+<!-- 11 · the cost -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s2-abs" style="left:0;top:0">The cost</div>
+  <div class="h2 s2-abs" style="left:0;right:0;top:56px">Taking on the garbage.</div>
+  <div class="s2-net" id="kNet" style="left:120px;top:200px;width:700px;height:430px"><span class="s2-netl">CLOUDFLARE'S NETWORK</span></div>
+  <canvas id="kCv" class="s2-abs" width="940" height="1180"></canvas>
+  <div class="node" id="kNode" style="left:300px;top:355px;width:340px;height:120px;justify-content:center"><span class="mono" style="font-size:46px">1.1.1.1</span></div>
+  <div class="tag red s2-abs" id="kTag" style="left:330px;top:510px;width:280px;text-align:center;background:#12060a">junk traffic</div>
+  <div class="card s2-abs" id="kR1" style="left:0;right:0;top:690px;padding:28px 34px"><div class="body" style="font-size:34px">Before this, APNIC couldn't announce these addresses: the junk would <span class="c-red">overwhelm a conventional network</span>.</div></div>
+  <div class="s2-abs" id="kR2" style="left:0;right:0;top:910px"><div class="h2 c-amber">Cloudflare carried the flood.</div><div class="s2-k" style="margin-top:14px">and studied it, in exchange for running the resolver</div></div>
+</section>
+
+<!-- 12 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s2-abs" style="left:0;top:0">In your interview</div>
+  <div class="h2 s2-abs" style="left:0;right:0;top:62px;color:#c6cfdc;font-size:48px">"What happens when I type a URL?"</div>
+  <div class="s2-row" id="lR1" style="top:190px"><span class="s2-chk"><span>1</span></span><span class="rt"><b>Resolve the name</b><i>RESOLVER → AUTHORITATIVE · CACHE · TTL</i></span></div>
+  <div class="s2-row" id="lR2" style="top:375px"><span class="s2-chk"><span>2</span></span><span class="rt"><b>Connect</b><i>TCP · PLUS TLS FOR HTTPS</i></span></div>
+  <div class="s2-row" id="lR3" style="top:560px"><span class="s2-chk"><span>3</span></span><span class="rt"><b>Send the request</b><i>HTTP REQUEST → RESPONSE</i></span></div>
+  <div class="s2-row" id="lR4" style="top:745px"><span class="s2-chk"><span>!</span></span><span class="rt"><b>Say what the lock doesn't hide</b><i>IT HIDES THE CONTENT, NOT THE LOOKUP,<br>UNLESS THE DNS QUESTION IS ENCRYPTED TOO</i></span></div>
+</section>
+
+<!-- 13 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s2-abs" style="left:0;top:0">Your turn</div>
+  <div class="card s2-abs" style="left:0;right:0;top:64px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="h2" style="font-size:52px">Why couldn't Cloudflare give its resolver <span class="c-amber">a catchy name</span>?</div>
+  </div>
+  <div class="card s2-abs" id="mA" style="left:0;top:420px;width:420px;height:300px">
+    <div class="s2-k">What it used</div>
+    <div class="mono" style="font-size:76px;font-weight:800;margin-top:40px;color:var(--cyan)">1.1.1.1</div>
+  </div>
+  <div class="s2-abs" id="mQ" style="left:420px;top:500px;width:100px;text-align:center;font-size:110px;font-weight:850;color:var(--amber)">?</div>
+  <div class="card s2-abs s2-dash" id="mB" style="left:520px;top:420px;width:420px;height:300px;border-color:rgba(255,176,32,.6)">
+    <div class="s2-k">Why not</div>
+    <div style="font-size:48px;font-weight:750;margin-top:44px;color:#c6cfdc;white-space:nowrap"><span id="mBt"></span><span class="s2-caret" id="mCar" style="display:inline-block;height:46px;vertical-align:-6px;background:var(--amber)"></span></div>
+  </div>
+  <div class="tag solid-amber s2-abs" id="mCm" style="left:0;top:800px">comment your answer</div>
+  <div class="s2-abs" id="mNext" style="left:0;right:0;top:930px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S1E03</div><div style="font-size:42px;font-weight:750;margin-top:10px">Why three ways to ask for the same data?</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg class="s2-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  globe: SV('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  laptop: SV('<rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2 19h20"/>'),
+  desk: SV('<path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.6-2.2 2.5-5.5 2.5"/>'),
+  book: SV('<path d="M3.5 5h6a2.5 2.5 0 0 1 2.5 2.5V20a2 2 0 0 0-2-2H3.5z"/><path d="M20.5 5h-6A2.5 2.5 0 0 0 12 7.5V20a2 2 0 0 1 2-2h6.5z"/>'),
+  lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>'),
+  eye: SV('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  diskoff: SV('<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6"/><path d="M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/><path d="M3 3l18 18"/>'),
+  clock: SV('<circle cx="12" cy="12" r="9"/><path class="s2-hand" d="M12 12V6.5"/><path d="M12 12l3.5 2"/>'),
+  badge: SV('<path d="M12 2.5l2.4 1.8 3-.2.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.2-2.4 1.8-2.4-1.8-3 .2-.9-2.9-2.4-1.8 1-2.8-1-2.8 2.4-1.8.9-2.9 3 .2z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  building: SV('<path d="M4 21V5l8-2.5V21M12 8l8 2.5V21M2.5 21h19M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/>'),
+  wifi: SV('<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2"/>'),
+  tower: SV('<path d="M12 9v12M8 21h8M12 9l-4 12M12 9l4 12"/><circle cx="12" cy="7" r="1.6"/><path d="M7.5 3.5a6 6 0 0 0 0 7M16.5 3.5a6 6 0 0 1 0 7"/>'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+/** fade + rise in at a, fade out at b; returns visibility */
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+const place = (el, pt) => { el.style.left = pt.x + "px"; el.style.top = pt.y + "px"; };
+/** move el along path between a and b; hidden outside that window */
+function hop(el, path, t, a, b, ease = EIO) {
+  if (t < a || t > b) { el.style.opacity = 0; return; }
+  place(el, R.along(path, R.ramp(t, a, b, ease)));
+  el.style.opacity = 1;
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+const ctx = (id) => $(id).getContext("2d");
+const dot = (c, x, y, r, col, blur = 14) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = blur; c.fill(); c.shadowBlur = 0; };
+/** strike a typed bubble's text, line by line */
+function strike(bubbleSel, textSel, ids, t, a) {
+  const bub = $(bubbleSel).getBoundingClientRect();
+  const rs = [...$(textSel).getClientRects()];
+  ids.forEach((id, k) => {
+    const el = $(id), r = rs[k];
+    if (!r) { el.style.width = 0; return; }
+    el.style.left = (r.left - bub.left) + "px"; el.style.top = (r.top - bub.top + r.height / 2 - 3) + "px";
+    el.style.width = r.width * R.ramp(t, a + k * 0.2, a + k * 0.2 + 0.3) + "px";
+  });
+}
+
+// =============== 1 · type a name, press Enter ===============
+R.scene("#sType", { from: 0, to: T("ask", "start", 0.15), fadeIn: 0.25, update(t) {
+  vis($("#aWin"), t, 0.05, 1e9, 0.5, 0.2, 50);
+  const press = W("type", "enter", -0.05);
+  R.type($("#aUrl"), "example.com", R.ramp(t, 0.45, W("type", "name", 0.35), LIN), false);
+  $("#aCar").style.opacity = t < press + 0.1 ? (Math.floor(t * 2.6) % 2 ? 0.25 : 1) : 0;
+  vis($("#aKey"), t, 0.3, 1e9, 0.4, 0.2, 40);
+  const sq = Math.sin(Math.PI * R.ramp(t, press, press + 0.32, LIN));
+  const key = $("#aKey");
+  key.style.transform += ` translateY(${10 * sq}px)`;
+  key.style.boxShadow = `0 ${12 - 10 * sq}px 0 #091120, 0 0 ${40 + 40 * sq}px rgba(63,210,255,${0.12 + 0.35 * sq})`;
+  key.style.borderColor = sq > 0.05 ? "var(--cyan)" : "";
+  $("#aLoad").style.width = 940 * R.ramp(t, press + 0.05, press + 1.3, EO) + "px";
+  $("#aLoad").style.opacity = 1 - R.ramp(t, press + 1.3, press + 1.6);
+  ["#aSk1", "#aSk2", "#aSk3", "#aSk4", "#aSk5"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = R.ramp(t, press + 0.3 + i * 0.12, press + 0.55 + i * 0.12);
+    el.style.backgroundPosition = `${(200 - ((t * 90) % 200))}% 0`;
+  });
+  vis($("#aQ"), t, press + 0.45, 1e9, 0.4);
+} });
+
+// =============== 2 · the interview; names vs numbers ===============
+const qText = "You typed a name and pressed Enter. What just happened?";
+R.scene("#sAsk", { from: "ask", to: "you", update(t) {
+  vis($("#bQ"), t, T("ask"), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", -0.1), T("ask", "end", 0.2), LIN));
+  const n0 = T("nums", "start", -0.15);
+  vis($("#bStrip"), t, T("ask", "start", 0.25), n0 + 0.1, 0.35, 0.25);
+  const mid = $("#bMid");
+  mid.style.transform = `scale(${1 + 0.06 * Math.sin(t * 6)})`;
+  mid.style.borderColor = `rgba(255,176,32,${0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t * 6))})`;
+  vis($("#bName"), t, n0, 1e9, 0.35);
+  vis($("#bArr"), t, n0 + 0.1, 1e9, 0.35);
+  vis($("#bNum"), t, n0 + 0.2, 1e9, 0.35);
+  vis($("#bMac"), t, n0 + 0.3, 1e9, 0.35);
+  $("#bLinks").style.opacity = R.ramp(t, n0 + 0.3, n0 + 0.6);
+  const nm = W("nums", "names", 0.05), nb = W("nums", "numbers", 0.05);
+  // the name travels to the machine and bounces off
+  const d1 = $("#bD1");
+  if (t > nm - 0.55 && t < nm + 0.45) {
+    const go = R.ramp(t, nm - 0.55, nm, EIO), back = R.ramp(t, nm, nm + 0.45, EIO);
+    place(d1, R.along($("#bP1"), go - back)); d1.style.opacity = 1;
+  } else d1.style.opacity = 0;
+  const red = t > nm;
+  d1.style.background = red ? "var(--red)" : "var(--cyan)"; d1.style.boxShadow = red ? "0 0 16px var(--red)" : "";
+  $("#bMac").classList.toggle("bad", t > nm && t < nb);
+  $("#bName").classList.toggle("bad", t > nm && t < nb);
+  const xp = pop($("#bX"), t, nm, 0.3);
+  $("#bX").style.opacity = R.clamp(xp * 1.5) * (1 - R.ramp(t, nb - 0.3, nb));
+  // the number reaches it
+  hop($("#bD2"), $("#bP2"), t, nb - 0.45, nb);
+  $("#bMac").classList.toggle("good", t > nb);
+  $("#bNum").classList.toggle("hot", t > nb - 0.1);
+  [...$("#bNumT").children].forEach((s, i) => {
+    const on = 0.5 + 0.5 * Math.sin(t * 6 - i * 0.9);
+    s.style.color = t > nb - 0.1 ? `rgba(169,139,255,${0.45 + 0.55 * on})` : `rgba(238,243,250,${0.3 + 0.4 * on})`;
+  });
+  vis($("#bTitle"), t, nb + 0.3, 1e9, 0.4);
+} });
+
+// =============== 3 · the naive answer and where it breaks ===============
+const yText = "My laptop keeps a list of every name and its number.";
+R.scene("#sYou", { from: "you", to: "name", update(t) {
+  vis($("#cY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#cYt"), yText, R.ramp(t, W("you", "my", -0.25), T("you", "end", -0.3), LIN));
+  const lapIn = W("you", "laptop", -0.2), listIn = W("you", "list", -0.3);
+  vis($("#cLap"), t, lapIn, 1e9, 0.35);
+  vis($("#cList"), t, listIn, 1e9, 0.35);
+  $("#cLink").style.opacity = R.ramp(t, listIn, listIn + 0.3);
+  const tB = T("break", "start", -0.1), tNew = W("break", "new", -0.1), tOld = W("break", "old", -0.1), tKeep = W("break", "keeps", -0.15);
+  pop($("#cOurs"), t, tB, 0.3);
+  // the list: rows scroll; new rows flood in, old ones move, the list falls behind
+  const c = ctx("#cCv"); c.clearRect(0, 0, 940, 1180);
+  const lv = R.ramp(t, listIn, listIn + 0.35);
+  if (lv > 0) {
+    const fast = Math.max(0, t - tNew);
+    const scroll = 10 * Math.max(0, t - listIn) + 150 * fast + 70 * fast * fast;
+    c.save(); rr(c, 402, 344, 536, 754, 0); c.clip();
+    const top = 356, H = 64;
+    const k0 = Math.max(0, Math.floor((scroll - 60) / H));
+    for (let k = k0; k < k0 + 14; k++) {
+      const y = top + k * H - scroll;
+      if (y > 1098) break;
+      const appear = R.ramp(t, listIn + 0.05 * Math.min(k, 12), listIn + 0.05 * Math.min(k, 12) + 0.3);
+      const isNew = k >= 12 && t > tNew && R.rand(k + 5) < 0.7;
+      const mvAt = tOld + R.rand(k + 70) * 0.7;
+      const moved = !isNew && R.rand(k + 50) < 0.38 && t > mvAt;
+      const dead = t > tKeep;
+      c.globalAlpha = lv * appear * (dead ? 0.55 : 1);
+      const nw = 80 + R.rand(k * 3 + 1) * 110;
+      rr(c, 426, y + 20, nw, 18, 9); c.fillStyle = isNew ? "#3ddc84" : "#3a4a63"; c.fill();
+      c.fillStyle = "#5d6b82"; c.font = "500 26px 'JB Mono'"; c.fillText("→", 628, y + 38);
+      for (let i = 0; i < 4; i++) {
+        let w = 22 + R.rand(k * 7 + i) * 12;
+        if (moved) w = 18 + R.rand(k * 7 + i + Math.floor(t * 9) * 31) * 18;
+        rr(c, 672 + i * 38, y + 20, w, 18, 5);
+        c.fillStyle = moved ? "#ffb020" : isNew ? "#2fae73" : "#2f6f8a"; c.fill();
+      }
+      if (isNew || moved) {
+        const tag = isNew ? "NEW" : "MOVED", col = isNew ? "#3ddc84" : "#ffb020";
+        c.font = "700 18px 'JB Mono'"; const tw = c.measureText(tag).width + 22;
+        rr(c, 924 - tw, y + 13, tw, 32, 16); c.strokeStyle = col; c.lineWidth = 2; c.stroke();
+        c.fillStyle = col; c.fillText(tag, 935 - tw, y + 35);
+      }
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
+  const dead = t > tKeep;
+  $("#cList").classList.toggle("bad", t > tNew);
+  $("#cScr").style.borderColor = dead ? "var(--red)" : "";
+  strike("#cY", "#cYt", ["#cS1", "#cS2"], t, tKeep);
+  $("#cY").style.borderColor = dead ? "rgba(255,77,94,.75)" : "";
+  const sp = R.ramp(t, tKeep + 0.15, tKeep + 0.45, R.ease.back);
+  const st = $("#cStamp"); st.style.opacity = R.clamp(sp * 2); st.style.transform = `rotate(-6deg) scale(${1.5 - 0.5 * sp})`;
+} });
+
+// =============== 4 · DNS: two sides ===============
+R.scene("#sName", { from: T("name", "start", -0.3), to: "flow", update(t) {
+  vis($("#dK"), t, T("name", "start", -0.3), 1e9, 0.3);
+  const dn = W("name", "dns", -0.15);
+  const p = R.ramp(t, dn, dn + 0.4, R.ease.back);
+  const D = $("#dDns"); D.style.opacity = R.clamp(p * 1.4); D.style.transform = `scale(${0.7 + 0.3 * p})`; D.style.transformOrigin = "left center";
+  D.style.textShadow = `0 0 ${50 + 20 * Math.sin(t * 3)}px rgba(61,220,132,.45)`;
+  const two = W("name", "two", -0.15);
+  vis($("#dSub"), t, two, 1e9, 0.35);
+  vis($("#dK2"), t, two + 0.15, 1e9, 0.35);
+  const rv = W("name", "resolver", -0.2), au = W("name", "authoritative", -0.2), kn = W("name", "knows", -0.1);
+  vis($("#dR"), t, rv, 1e9, 0.35, 0.25, 40);
+  vis($("#dA"), t, au, 1e9, 0.35, 0.25, 40);
+  $("#dR").classList.toggle("cy", t > W("name", "ask", -0.15));
+  $("#dA").classList.toggle("gr", t > kn);
+  $("#dLinks").style.opacity = R.ramp(t, au + 0.2, au + 0.5);
+  // a question goes down to the office and the answer comes back up, on a loop
+  const P = $("#dDot");
+  if (t > au + 0.3) {
+    const ph = ((t - au - 0.3) % 1.6) / 1.6;
+    const q = ph < 0.5 ? EIO(ph * 2) : EIO(2 - ph * 2);
+    place(P, R.along($("#dPath"), q)); P.style.opacity = 1;
+    P.style.background = ph < 0.5 ? "var(--cyan)" : "var(--green)"; P.style.boxShadow = ph < 0.5 ? "" : "0 0 16px var(--green)";
+  } else P.style.opacity = 0;
+} });
+
+// =============== 5 · the lookup ===============
+R.scene("#sFlow", { from: "flow", to: "proto", update(t) {
+  const a0 = T("flow", "start");
+  pop($("#eL"), t, a0 - 0.15); pop($("#eR"), t, a0 - 0.05); pop($("#eA"), t, a0 + 0.05);
+  $("#eLinks").style.opacity = R.ramp(t, a0, a0 + 0.3);
+  const asks = W("flow", "asks", -0.1), brings = W("flow", "brings", -0.05), back = W("flow", "back", 0.1), rem = W("flow", "remembers", -0.1);
+  const D = $("#eD");
+  // laptop -> resolver, then resolver -> authoritative
+  if (t >= a0 && t < asks) hop(D, $("#eP1"), t, a0, asks);
+  else if (t >= asks && t < brings) hop(D, $("#eP2"), t, asks, brings);
+  else D.style.opacity = 0;
+  $("#eR").classList.toggle("hot", t > asks - 0.1 && t < brings);
+  $("#eA").classList.toggle("good", t > brings - 0.1);
+  // the number comes back: authoritative -> resolver -> laptop
+  const chip = $("#eChip");
+  const backEnd = Math.min(rem, back + 0.7);
+  if (t >= brings && t < back) { hop(chip, $("#eP3"), t, brings, back); }
+  else if (t >= back && t < backEnd) { place(chip, R.along($("#eP1"), 1 - R.ramp(t, back, backEnd, EIO))); chip.style.opacity = 1; }
+  else chip.style.opacity = 0;
+  const got = t > backEnd;
+  $("#eL").classList.toggle("good", got);
+  $("#eLs").textContent = got ? "GOT THE NUMBER" : "WANTS EXAMPLE.COM";
+  // it remembers, for a TTL
+  vis($("#eC"), t, rem, 1e9, 0.35);
+  const ttl = W("flow", "ttl", -0.15);
+  vis($("#eDef"), t, ttl, 1e9, 0.35);
+  $("#eTtl").style.width = (100 * (1 - 0.6 * R.ramp(t, rem + 0.2, rem + 6, LIN))) + "%";
+  // the next caller is answered at once, from memory
+  const n0 = T("flow", "end", -0.2);
+  vis($("#eN"), t, n0, 1e9, 0.3);
+  $("#eP5").style.opacity = R.ramp(t, n0, n0 + 0.3);
+  const D2 = $("#eD2");
+  let ph2 = -1;
+  if (t > n0 + 0.2) {
+    ph2 = ((t - n0 - 0.2) % 1.1) / 1.1;
+    const q = ph2 < 0.5 ? EIO(ph2 * 2) : EIO(2 - ph2 * 2);
+    place(D2, R.along($("#eP5"), q)); D2.style.opacity = 1;
+  } else D2.style.opacity = 0;
+  pop($("#eNt"), t, n0 + 0.45);
+  $("#eC").classList.toggle("good", ph2 > 0.4 && ph2 < 0.75);
+} });
+
+// =============== 6 · UDP, TCP, HTTPS ===============
+R.scene("#sProto", { from: "proto", to: "catch", update(t) {
+  const a1 = T("proto", "start", -0.1), a2 = W("proto", "tcp", -0.2), a3 = W("proto", "https", -0.2);
+  [["#fP1", a1, a2], ["#fP2", a2, a3], ["#fP3", a3, 1e9]].forEach(([s, a, b], i) => {
+    const el = $(s); const p = R.ramp(t, a1 + i * 0.12, a1 + i * 0.12 + 0.35);
+    const lit = R.ramp(t, a - 0.05, a + 0.25);
+    el.style.opacity = p * (t > b ? 0.5 : 0.3 + 0.7 * lit);
+    el.style.transform = `translateX(${(1 - p) * 80 + (t >= a && t < b ? 0 : 0)}px) scale(${1 + 0.02 * lit * (t < b ? 1 : 0)})`;
+    el.classList.toggle("hot", t >= a && t < b);
+  });
+  // UDP: one small packet hops across, no setup
+  let c = ctx("#fC1"); c.clearRect(0, 0, 940, 280);
+  { const ph = ((t - a1) % 1.2) / 1.0;
+    if (ph >= 0 && ph <= 1) dot(c, R.lerp(612, 840, EIO(ph)), 141 - Math.sin(Math.PI * ph) * 55, 11, "#3fd2ff", 18);
+    c.font = "600 20px 'JB Mono'"; c.fillStyle = "#6fa8c0"; c.textAlign = "center"; c.fillText("ONE PACKET", 726, 230); c.textAlign = "left"; }
+  // TCP: numbered packets flow in order inside a connection
+  c = ctx("#fC2"); c.clearRect(0, 0, 940, 280);
+  if (t > a2) {
+    const s = (t - a2) * 120, gap = 54;
+    for (let j = Math.floor((s - 230) / gap); j <= Math.floor(s / gap); j++) {
+      if (j < 0) continue;
+      const x = 612 + s - j * gap - 34;
+      if (x < 618 || x > 798) continue;
+      rr(c, x, 124, 34, 34, 7); c.fillStyle = "#a98bff"; c.fill();
+      c.fillStyle = "#130b26"; c.font = "800 20px 'JB Mono'"; c.textAlign = "center"; c.fillText(String((j % 9) + 1), x + 17, 148); c.textAlign = "left";
+    }
+    c.font = "600 20px 'JB Mono'"; c.fillStyle = "#a98bff"; c.textAlign = "center"; c.fillText("ARRIVE 1, 2, 3 · IN ORDER", 726, 230); c.textAlign = "left";
+  }
+  // HTTPS: the same pipe, inside a lock; the request becomes unreadable
+  c = ctx("#fC3"); c.clearRect(0, 0, 940, 280);
+  if (t > a3) {
+    const s = (t - a3) * 120, gap = 54;
+    for (let j = Math.floor((s - 230) / gap); j <= Math.floor(s / gap); j++) {
+      if (j < 0) continue;
+      const x = 612 + s - j * gap - 34;
+      if (x < 618 || x > 798) continue;
+      rr(c, x, 124, 34, 34, 7); c.fillStyle = "#3ddc84"; c.fill();
+      c.fillStyle = "#06190f"; c.font = "800 20px 'JB Mono'"; c.textAlign = "center"; c.fillText("•", x + 17, 148); c.textAlign = "left";
+    }
+  }
+  pop($("#fLock"), t, W("proto", "lock", -0.25), 0.35);
+  $("#fLock").style.transform += ` translateY(${Math.sin(t * 4) * 3}px)`;
+  const enc = R.ramp(t, W("proto", "lock", 0), W("proto", "lock", 0.5), LIN);
+  const g = "GET /menu";
+  $("#fGet").textContent = [...g].map((ch, i) => (ch !== " " && i / g.length < enc ? "•" : ch)).join("");
+  $("#fGet").style.color = enc > 0.5 ? "var(--green)" : "var(--cyan)";
+} });
+
+// =============== 7 · the catch ===============
+R.scene("#sCatch", { from: "catch", to: "cf1", update(t) {
+  const c0 = W("catch", "network", -0.3), cp = W("catch", "picks", -0.2), ce = T("sees", "start", -0.15), cl = W("sees", "learns", -0.25);
+  ["#gW1", "#gW2", "#gW3"].forEach((s, i) => pop($(s), t, c0 + i * 0.14));
+  $("#gLinks").style.opacity = R.ramp(t, cp - 0.1, cp + 0.2);
+  vis($("#gR"), t, cp, 1e9, 0.3);
+  // the lock: the content is encrypted
+  const pv = R.ramp(t, ce, ce + 0.35);
+  ["#gPc", "#gPs", "#gPipe", "#gPl"].forEach((s) => ($(s).style.opacity = pv));
+  pop($("#gLock"), t, W("sees", "lock", -0.2), 0.35);
+  const c = ctx("#gCv"); c.clearRect(0, 0, 940, 1180);
+  if (pv > 0) {
+    c.globalAlpha = pv;
+    for (let k = 0; k < 9; k++) {
+      const x = 130 + (((t - ce) * 170 + k * 78) % 680);
+      if (x > 418 && x < 522) continue;
+      dot(c, x, 796, 6, "#3ddc84", 8);
+    }
+    c.globalAlpha = 1;
+  }
+  vis($("#gS1"), t, W("sees", "lock", 0.1), 1e9, 0.35);
+  // ... but the resolver still learns every name
+  vis($("#gLog"), t, cl, 1e9, 0.3);
+  $("#gLog").classList.toggle("bad", t > cl + 0.2);
+  ["#gL0", "#gL1", "#gL2", "#gL3"].forEach((s, k) => vis($(s), t, cl + 0.15 + k * 0.22, 1e9, 0.2, 0.2, 12));
+  const eye = $("#gEye");
+  eye.style.transform = `scaleY(${0.15 + 0.85 * R.ramp(t, cl, cl + 0.3)})`;
+  eye.style.opacity = R.ramp(t, cp, cp + 0.3);
+  $("#gR").classList.toggle("bad", t > cl + 0.1);
+  vis($("#gS2"), t, cl + 0.45, 1e9, 0.35);
+} });
+
+// =============== 8 · Cloudflare's 1.1.1.1 ===============
+let H_CNT = null;
+R.scene("#sCf1", { from: "cf1", to: "cf2", update(t) {
+  pop($("#hCal"), t, T("cf1", "start", -0.05), 0.35);
+  vis($("#hWho"), t, W("cf1", "cloudflare", -0.2), 1e9, 0.35);
+  const ip = W("cf1", "1.1.1.1", -0.25);
+  const pi = R.ramp(t, ip, ip + 0.4, R.ease.back);
+  const el = $("#hIp");
+  if (!H_CNT) { // counters under each 1 (positions measured once, untransformed)
+    el.style.transform = "none";
+    const sc = $("#sCf1").getBoundingClientRect();
+    H_CNT = [...el.querySelectorAll(".s2-one")].map((o) => { const r = o.getBoundingClientRect(); return r.left - sc.left + r.width / 2; });
+    $("#hCnt").innerHTML = H_CNT.map((x, i) => `<div class="s2-cnt" id="hC${i}" style="left:${x}px;top:700px">${i + 1}</div>`).join("");
+  }
+  el.style.opacity = R.clamp(pi * 1.5); el.style.transform = `scale(${0.8 + 0.2 * pi})`;
+  const f = W("cf1", "four", -0.05);
+  [...el.querySelectorAll(".s2-one")].forEach((o, i) => {
+    const on = t > f + i * 0.16;
+    o.style.color = on ? "var(--amber)" : "";
+    o.style.textShadow = on ? "0 0 40px rgba(255,176,32,.55)" : "";
+    pop($("#hC" + i), t, f + i * 0.16, 0.25);
+  });
+  el.style.color = t > ip + 0.3 && t < f ? `rgba(63,210,255,${0.85 + 0.15 * Math.sin(t * 5)})` : "";
+  const q = W("cf1", "4/1", -0.3);
+  vis($("#hEq"), t, q, 1e9, 0.35);
+  $("#hCal").style.boxShadow = t > q ? "0 0 50px rgba(255,176,32,.45)" : "";
+  $("#hCal").style.borderColor = t > q ? "var(--amber)" : "";
+  vis($("#hAp"), t, W("cf1", "resolver", -0.1), 1e9, 0.35);
+} });
+
+// =============== 9 · speed at launch ===============
+{
+  let h = "";
+  for (let k = 0; k < 3; k++) h += `<path id="iCh${k}" d="M0 10 L40 60 L0 110" stroke="#3ddc84" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  $("#iChev").innerHTML = h;
+}
+R.scene("#sCf2", { from: "cf2", to: "cf3", update(t) {
+  const a = T("cf2", "start", -0.05);
+  vis($("#iA"), t, a, 1e9, 0.35);
+  for (let k = 0; k < 3; k++) {
+    const ph = ((t * 1.3 + k / 3) % 1);
+    const ch = $("#iCh" + k);
+    ch.setAttribute("transform", `translate(${40 + ph * 200} 0)`);
+    ch.style.opacity = Math.sin(Math.PI * ph) * R.ramp(t, a, a + 0.4);
+  }
+  // one lookup: a question goes out, the answer comes back, on a loop
+  const l0 = T("cf2", "start", 0.6);
+  vis($("#iL"), t, l0, 1e9, 0.35);
+  const lc = ctx("#iLc"); lc.clearRect(0, 0, 940, 170);
+  if (t > l0 + 0.2) {
+    const ph = ((t - l0 - 0.2) % 0.95) / 0.95;
+    if (ph < 0.4) dot(lc, R.lerp(116, 690, EIO(ph / 0.4)), 98, 10, "#3fd2ff", 16);
+    else if (ph < 0.8) dot(lc, R.lerp(690, 116, EIO((ph - 0.4) / 0.4)), 98, 10, "#3ddc84", 16);
+  }
+  const g = W("cf2", "8.8.8.8", -0.1);
+  $("#iG").style.color = t > g ? "var(--ink)" : "";
+  $("#iG").style.background = t > g ? "rgba(63,210,255,.18)" : "";
+  const d = T("ms", "start", -0.2), n14 = W("ms", "14", 0.25);
+  vis($("#iB"), t, d, 1e9, 0.35);
+  R.count($("#iN"), 0, 14, R.ramp(t, d + 0.1, n14, EO));
+  $("#iRing").setAttribute("stroke-dasharray", `${390 * R.ramp(t, d + 0.1, n14, EO)} 400`);
+  $("#iTip").setAttribute("transform", `rotate(${360 * R.ramp(t, d + 0.1, n14, EO) + Math.max(0, t - n14) * 90} 75 75)`);
+  $("#iTip").style.opacity = R.ramp(t, d + 0.1, d + 0.3);
+  vis($("#iF"), t, W("ms", "14", 0.3), 1e9, 0.4);
+} });
+
+// =============== 10 · privacy as a design rule; encrypted questions ===============
+const LOCK_SM = '<svg viewBox="0 0 24 24" fill="none" stroke="#06190f" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+R.scene("#sCf3", { from: "cf3", to: "cost", update(t) {
+  const ws = [W("cf3", "ip", -0.3), W("cf3", "logs", -0.2), W("cf3", "kpmg", -0.2), T("cf4", "start", -0.1)];
+  ["#jR1", "#jR2", "#jR3", "#jR4"].forEach((s, i) => {
+    const el = $(s); const p = R.ramp(t, ws[i], ws[i] + 0.4, EO);
+    el.style.opacity = p; el.style.transform = `translateX(${(1 - p) * 120}px)`;
+    el.classList.toggle("ok", t > ws[i] + 0.15);
+  });
+  const hand = $("#jR2 .s2-hand");
+  if (hand) { hand.style.transformOrigin = "12px 12px"; hand.style.transform = `rotate(${t * 240}deg)`; }
+  // a watcher on the network: reads the question, until it is encrypted
+  const w0 = W("cf3", "kpmg", 0.1), enc = W("cf4", "question", 0);
+  vis($("#jW"), t, w0, 1e9, 0.35);
+  const locked = t > enc;
+  const pk = $("#jPk");
+  const ph = ((t - w0) % 1.8) / 1.6;
+  pk.innerHTML = locked ? LOCK_SM + "••••••••" : "example.com?";
+  pk.style.background = locked ? "var(--green)" : "#3a1018";
+  pk.style.color = locked ? "#06190f" : "#ff8a95";
+  pk.style.border = locked ? "2px solid var(--green)" : "2px solid var(--red)";
+  pk.style.left = R.lerp(250, 560, EIO(R.clamp(ph))) + "px";
+  pk.style.opacity = ph <= 1 ? Math.min(1, ph * 8, (1 - ph) * 8) : 0;
+  const eye = $("#jEye"); eye.style.color = locked ? "#4e5b70" : "var(--red)";
+  eye.style.transform = `scaleY(${locked ? 0.35 : 1})`;
+  $("#jRd").innerHTML = locked ? '<span style="color:var(--green)">ENCRYPTED · A WATCHER SEES: ••••••••</span>' : '<span style="color:var(--red)">UNENCRYPTED · A WATCHER READS: example.com?</span>';
+} });
+
+// =============== 11 · the cost ===============
+R.scene("#sCost", { from: "cost", to: "intv", update(t) {
+  const a = T("cost", "start"), at = W("cost", "attract", -0.2), fl = W("cost", "flood", -0.1), ca = W("cost", "carry", -0.3);
+  vis($("#kNet"), t, a, 1e9, 0.4);
+  vis($("#kNode"), t, a + 0.1, 1e9, 0.35);
+  pop($("#kTag"), t, fl, 0.3);
+  // junk arrives from everywhere; the network takes it
+  const c = ctx("#kCv"); c.clearRect(0, 0, 940, 1180);
+  if (t > at) {
+    const dens = R.ramp(t, at, fl + 0.6, LIN);
+    const n = Math.floor(20 + 120 * dens);
+    for (let k = 0; k < n; k++) {
+      const per = 1.3 + R.rand(k + 3) * 0.6;
+      const ph = ((t - at) / per + R.rand(k + 11)) % 1;
+      const ang = R.rand(k + 29) * Math.PI * 2;
+      const r = R.lerp(560, 150 + R.rand(k + 41) * 30, EO(ph));
+      const x = 470 + Math.cos(ang) * r, y = 415 + Math.sin(ang) * r * 0.62;
+      const inside = x > 120 && x < 820 && y > 200 && y < 630;
+      c.globalAlpha = R.clamp(ph * 6) * (1 - R.ramp(ph, 0.8, 1, LIN)) * R.ramp(t, at, at + 0.3);
+      c.fillStyle = inside ? "#ffb020" : (k % 3 ? "#7d8aa0" : "#ff4d5e");
+      c.beginPath(); c.arc(x, y, inside ? 5 : 6, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  $("#kNode").classList.toggle("hot", t > fl);
+  if (t > fl) $("#kNode").style.transform += ` translateX(${Math.sin(t * 40) * 1.5}px)`;
+  vis($("#kR1"), t, fl + 0.1, 1e9, 0.35);
+  vis($("#kR2"), t, ca, 1e9, 0.35);
+} });
+
+// =============== 12 · in your interview ===============
+R.scene("#sIntv", { from: "intv", to: "turn", update(t) {
+  const ws = [W("intv", "resolve", -0.1), W("intv", "connect", -0.1), W("intv", "send", -0.1), W("intv", "say", -0.1)];
+  ["#lR1", "#lR2", "#lR3", "#lR4"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.1), T("intv", "start", 0.4 + i * 0.1))) * 40}px)`;
+    el.classList.toggle(i === 3 ? "amb" : "ok", t > ws[i]);
+    el.querySelector(".s2-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+} });
+
+// =============== 13 · your turn ===============
+R.scene("#sTurn", { from: "turn", update(t) {
+  const t0 = T("turn", "start"), cy = W("turn", "catchy", 0);
+  vis($("#mA"), t, t0 + 0.3, 1e9, 0.35);
+  vis($("#mB"), t, cy - 0.2, 1e9, 0.35);
+  const q = $("#mQ");
+  q.style.opacity = R.ramp(t, cy, cy + 0.3);
+  q.style.transform = `translateY(${Math.sin(t * 3.2) * 12}px) rotate(${Math.sin(t * 2.1) * 6}deg)`;
+  // the "name" is typed and deleted, again and again
+  const ph = ((t - cy) % 2.4) / 2.4;
+  const fl = ph < 0.12 ? ph / 0.12 : ph < 0.82 ? 1 : 1 - (ph - 0.82) / 0.18;
+  $("#mBt").textContent = "a catchy name";
+  $("#mBt").style.opacity = t > cy ? 0.3 + 0.7 * fl : 0;
+  $("#mCar").style.opacity = Math.floor(t * 2.6) % 2 ? 0.2 : 1;
+  $("#mB").style.borderColor = `rgba(255,176,32,${0.45 + 0.3 * Math.sin(t * 4)})`;
+  pop($("#mCm"), t, W("turn", "tell", -0.1));
+  vis($("#mNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S1E02",
+  asof: "1 Apr 2018",
+  source: 'Matthew Prince, "Announcing 1.1.1.1: the fastest, privacy-first consumer DNS service", Cloudflare Blog, 1 Apr 2018.',
+  poster: T("name", "end", -0.12),
+  moods: [["ask", "amber"], ["nums", "neutral"], [["break", "new", -0.1], "problem"], [T("name", "start", -0.45), "fix"], ["proto", "neutral"],
+          ["catch", "problem"], ["cf1", "neutral"], ["cf3", "fix"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

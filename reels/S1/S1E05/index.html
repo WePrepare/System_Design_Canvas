@@ -1,0 +1,818 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S1E05 · How many messages is a lot?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .abs { position: absolute; }
+  canvas.abs { left: 0; top: 0; }
+  .ico svg, svg.i { width: 100%; height: 100%; }
+  /* phones (our own drawing) */
+  .e5-phone { position: absolute; width: 400px; height: 700px; border-radius: 60px; border: 3px solid #2c3d58;
+    background: linear-gradient(180deg, #0d1627, #070c17); box-shadow: 0 0 60px rgba(63,210,255,.12); overflow: hidden; transform-origin: 50% 100%; }
+  .e5-phone .notch { position: absolute; left: 140px; top: 20px; width: 120px; height: 24px; border-radius: 12px; background: #02050a; }
+  .e5-phone .hd { position: absolute; left: 0; right: 0; top: 62px; height: 92px; border-bottom: 2px solid #1a2638; display: flex;
+    align-items: center; gap: 18px; padding: 0 28px; font-size: 32px; font-weight: 750; }
+  .e5-phone .av { width: 52px; height: 52px; border-radius: 50%; background: #1b2a42; border: 2px solid #2f4566; flex: none; }
+  .e5-phone .hd i { font-style: normal; font-family: var(--mono); font-size: 18px; letter-spacing: .14em; color: var(--green); font-weight: 500; display: block; margin-top: 2px; }
+  .e5-msg { position: absolute; top: 230px; padding: 18px 30px; border-radius: 30px; font-size: 50px; font-weight: 700; white-space: nowrap; }
+  .e5-msg.out { right: 26px; background: #0f3546; border: 2px solid rgba(63,210,255,.6); border-bottom-right-radius: 8px; }
+  .e5-msg.in { left: 26px; background: #16213a; border: 2px solid #2a3a55; border-bottom-left-radius: 8px; }
+  .e5-msg .tk { font-family: var(--mono); font-size: 24px; margin-left: 14px; color: var(--dim); letter-spacing: -.12em; }
+  .e5-input { position: absolute; left: 22px; right: 22px; bottom: 30px; height: 88px; display: flex; align-items: center; gap: 14px; }
+  .e5-input .fld { flex: 1; height: 88px; border-radius: 44px; background: #111c2e; border: 2px solid #22324a; display: flex; align-items: center;
+    padding: 0 28px; font-size: 40px; font-weight: 600; }
+  .e5-input .fld .ph { color: #4a5870; font-weight: 500; }
+  .e5-input .snd { width: 88px; height: 88px; border-radius: 50%; background: var(--cyan); display: flex; align-items: center; justify-content: center;
+    color: #061019; box-shadow: 0 0 30px rgba(63,210,255,.45); flex: none; }
+  .e5-input .snd svg { width: 44px; height: 44px; }
+  .e5-ring { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 4px solid var(--cyan); opacity: 0; }
+  .e5-mini { position: absolute; width: 64px; height: 104px; border-radius: 15px; border: 3px solid #2c3d58; background: #0b1322; }
+  /* small nodes */
+  .node.sm { font-size: 31px; padding: 18px 20px; gap: 14px; justify-content: center; }
+  .node.sm .ico { width: 46px; height: 46px; }
+  .node .ttl { display: flex; flex-direction: column; }
+  .e5-chip { position: absolute; width: 290px; height: 124px; border-radius: 22px; border: 3px dashed #3a4d6a; background: rgba(13,22,38,.9);
+    display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .e5-chip b { font-family: var(--mono); font-size: 44px; font-weight: 700; color: var(--amber); }
+  .e5-chip i { font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .12em; color: var(--dim); }
+  .e5-chip .ico { width: 44px; height: 44px; color: #5b6a85; }
+  .stamp { position: absolute; font-weight: 850; font-size: 52px; letter-spacing: .01em; color: var(--red); border: 5px solid var(--red);
+    border-radius: 16px; padding: 8px 26px; text-transform: uppercase; background: rgba(40,6,12,.6); white-space: nowrap;
+    box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .strike { position: absolute; height: 6px; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); width: 0; }
+  .tag.red { color: var(--red); } .tag.green { color: var(--green); } .tag.amber { color: var(--amber); } .tag.dim { color: #7d8aa0; }
+  .tag.cyan { color: var(--cyan); } .tag.violet { color: var(--violet); }
+  .tag.solid-amber { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.solid-green { color: #04150b; background: var(--green); border-color: var(--green); }
+  .lbl-m { font-family: var(--mono); font-size: 24px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .stat .num.amber { color: var(--amber); } .stat .num.violet { color: var(--violet); } .stat .num.green { color: var(--green); }
+  .e5-ring24 { position: absolute; width: 150px; height: 150px; }
+  .e5-ring24 circle { fill: none; stroke-width: 8; }
+  .e5-ring24 text { font-family: var(--mono); font-size: 22px; fill: #8f9bb0; text-anchor: middle; letter-spacing: .08em; }
+  /* the sums */
+  .e5-expr { font-family: var(--mono); font-size: 42px; color: #c8d3e3; white-space: nowrap; }
+  .e5-res { font-size: 128px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .e5-res small { font-size: 40px; font-weight: 700; color: #b4bfcf; margin-left: 14px; letter-spacing: 0; }
+  /* envelope */
+  .e5-env text { font-family: var(--mono); }
+  /* rows (recipe, checklist) */
+  .row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 30px; padding: 26px 32px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.92), rgba(10,17,30,.92)); border: 2px solid var(--line); }
+  .row .rt b { display: block; font-size: 46px; font-weight: 780; letter-spacing: -.01em; }
+  .row .rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 23px; letter-spacing: .08em; color: var(--dim); margin-top: 8px; white-space: nowrap; }
+  .row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .row.ok .rt i { color: #9fe8c0; }
+  .e5-n { width: 70px; height: 70px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 30px; color: var(--dim); background: #0b1322; }
+  .row.ok .e5-n { background: var(--green); border-color: var(--green); color: #061019; box-shadow: 0 0 24px rgba(61,220,132,.5); }
+  .e5-n svg { width: 40px; height: 40px; }
+  /* fleet */
+  .e5-zoom { position: absolute; border-radius: 22px; border: 2px solid rgba(61,220,132,.8); background: #0b1626; box-shadow: 0 0 30px rgba(61,220,132,.25); }
+  /* peak bars */
+  .e5-bar { position: absolute; left: 0; height: 58px; border-radius: 10px; width: 0; }
+  .e5-bv { position: absolute; font-family: var(--mono); font-size: 27px; letter-spacing: .06em; white-space: nowrap; line-height: 58px; }
+  .e5-avg { position: absolute; width: 0; border-left: 3px dashed rgba(238,243,250,.55); }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · one message -->
+<section class="scene" id="sHi">
+  <div class="kicker abs" style="left:0;top:0">One message</div>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0"><path id="hArc" d="M220 320 C 330 110, 610 110, 720 320" style="stroke:#3fd2ff;stroke-width:3;stroke-dasharray:10 12;opacity:0"/></svg>
+  <div class="e5-phone" id="hP1" style="left:20px;top:330px">
+    <div class="notch"></div>
+    <div class="hd"><span class="av"></span><span>A friend<i>ONLINE</i></span></div>
+    <div class="e5-msg out" id="hOut">hi<span class="tk" id="hTk">✓</span></div>
+    <div class="e5-input"><div class="fld"><span id="hTy"></span><span class="ph" id="hPh">Message</span></div><div class="snd" id="hSnd" data-i="send"></div></div>
+  </div>
+  <div class="e5-phone" id="hP2" style="left:520px;top:330px">
+    <div class="notch"></div>
+    <div class="hd"><span class="av"></span><span>You<i>ONLINE</i></span></div>
+    <div class="e5-msg in" id="hIn">hi</div>
+    <div class="e5-input"><div class="fld"><span class="ph">Message</span></div><div class="snd" style="background:#1b2a42;box-shadow:none;color:#4a5870" data-i="send"></div></div>
+  </div>
+  <div class="e5-ring" id="hRing" style="left:720px;top:600px"></div>
+  <div class="pkt" id="hPk" style="width:24px;height:24px;margin:-12px 0 0 -12px"></div>
+  <div class="abs lbl-m" style="left:20px;width:400px;top:1060px;text-align:center">you</div>
+  <div class="abs lbl-m" style="left:520px;width:400px;top:1060px;text-align:center">a friend</div>
+</section>
+
+<!-- 2 · the interview + the naive answer -->
+<section class="scene" id="sAsk">
+  <canvas id="aCv" class="abs" width="940" height="1180"></canvas>
+  <div class="bubble them abs" id="aQ" style="left:0;top:0;width:820px;min-height:200px"><span class="who">INTERVIEWER</span><span id="aQt"></span></div>
+  <div class="e5-chip" id="aC1" style="left:0;top:690px"><span class="ico" data-i="server"></span><span><b>1?</b><br><i>SERVER</i></span></div>
+  <div class="e5-chip" id="aC2" style="left:325px;top:690px"><span class="ico" data-i="server"></span><span><b>100?</b><br><i>SERVERS</i></span></div>
+  <div class="e5-chip" id="aC3" style="left:650px;top:690px"><span class="ico" data-i="server"></span><span><b>10,000?</b><br><i>SERVERS</i></span></div>
+  <div class="bubble you abs" id="aY" style="right:0;top:250px;width:820px;min-height:200px"><span class="who">YOU</span><span id="aYt"></span></div>
+  <svg class="links" id="aLinks" width="940" height="1180"></svg>
+  <div id="aPhones"></div>
+  <div class="node sm" id="aSrv" style="left:325px;top:690px;width:290px;height:124px"><span class="ico" data-i="server"></span><span class="ttl">Server<span class="sub">JUST ONE</span></span></div>
+  <div class="node sm" id="aDb" style="left:325px;top:880px;width:290px;height:110px"><span class="ico" data-i="db"></span><span class="ttl">Database<span class="sub">JUST ONE</span></span></div>
+  <div class="abs mono" id="aAsk" style="left:650px;top:706px;font-size:22px;letter-spacing:.1em;color:#8f9bb0;line-height:1.4">EVERY PHONE:<br><span style="color:var(--cyan)">"ANY NEW<br>MESSAGES?"</span></div>
+  <div class="tag solid-amber abs" id="aQs" style="left:110px;top:726px;font-size:26px">? / sec</div>
+  <canvas id="aCv2" class="abs" width="940" height="1180"></canvas>
+  <div class="bubble them abs" id="aF" style="left:0;top:1020px;width:820px;min-height:140px;border-color:rgba(255,176,32,.6)"><span class="who">INTERVIEWER · FOLLOW-UP</span><span id="aFt"></span></div>
+</section>
+
+<!-- 3 · the real numbers -->
+<section class="scene" id="sStats">
+  <div class="kicker abs" style="left:0;top:0">WhatsApp · 2014</div>
+  <div class="tag dim abs" style="left:0;top:52px">from a public talk · 2014 figures</div>
+  <div class="card stat abs" id="sA" style="left:0;top:140px;width:455px;height:330px;padding:40px 34px">
+    <div class="num c-violet" style="font-size:104px"><span id="sAn">0</span><small>M</small></div><div class="lbl">monthly users</div>
+  </div>
+  <div class="card hot stat abs" id="sB" style="left:485px;top:140px;width:455px;height:330px;padding:40px 34px">
+    <div class="num c-cyan" style="font-size:104px"><span id="sBn">0</span><small>M</small></div><div class="lbl">phones connected<br>at the same time</div>
+    <div class="abs mono" id="sLive" style="right:30px;top:30px;font-size:20px;letter-spacing:.14em;color:var(--green)">● LIVE</div>
+  </div>
+  <canvas id="sGcv" class="abs" width="940" height="1180"></canvas>
+  <div class="abs mono" id="sGl" style="left:0;right:0;top:1030px;font-size:22px;letter-spacing:.08em;color:#8f9bb0;text-align:center;line-height:1.6"><span style="color:#a98bff">●</span> 1 DOT = 1 MILLION MONTHLY USERS<br><span style="color:#3fd2ff">●</span> LIT = CONNECTED AT THE SAME TIME</div>
+  <div class="abs stat" id="sC" style="left:0;top:540px"><div class="num c-cyan" style="font-size:112px"><span id="sCn">0</span><small>B</small></div><div class="lbl">messages <b style="color:var(--ink)">in</b> / day</div></div>
+  <div class="abs stat" id="sD" style="right:0;top:540px;text-align:right"><div class="num amber" style="font-size:112px"><span id="sDn">0</span><small>B</small></div><div class="lbl">messages <b style="color:var(--ink)">out</b> / day</div></div>
+  <canvas id="sCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node" id="sSrv" style="left:320px;top:800px;width:300px;height:130px;justify-content:center"><span class="ico" data-i="server"></span><span class="ttl">Servers<span class="sub">WHATSAPP</span></span></div>
+  <svg class="e5-ring24 abs" id="sDay" viewBox="0 0 150 150" style="left:395px;top:970px"><circle cx="75" cy="75" r="62" stroke="#1d2a40"/><circle id="sDayc" cx="75" cy="75" r="62" stroke="#3fd2ff" stroke-dasharray="0 400" transform="rotate(-90 75 75)"/><circle id="sDayt" cx="75" cy="13" r="8" fill="#fff" stroke="none"/><text x="75" y="83">24 H</text></svg>
+</section>
+
+<!-- 4 · do the sums -->
+<section class="scene" id="sDiv">
+  <div class="kicker abs" style="left:0;top:0">Do the sums</div>
+  <div class="tag solid-amber abs" style="right:0;top:-8px">our arithmetic</div>
+  <div class="abs lbl-m" style="left:0;top:70px;color:var(--ink)">1 day</div>
+  <div class="abs lbl-m" id="dU" style="right:0;top:70px;color:var(--cyan)">1 day</div>
+  <canvas id="dCv" class="abs" width="940" height="1180"></canvas>
+  <div class="abs e5-expr" id="dEq" style="left:0;top:212px;font-size:40px"><span id="dE1">24 h</span><span id="dE2"> × 60</span><span id="dE3"> × 60</span><span id="dE4" style="color:var(--cyan)"> = 86,400 s</span></div>
+  <div class="abs mono" id="d1s" style="left:820px;top:212px;width:120px;text-align:right;font-size:26px;letter-spacing:.08em;color:#fff">1 S</div>
+  <div class="abs" id="dBig" style="left:0;right:0;top:420px;text-align:center"><div class="e5-res c-cyan" style="font-size:190px" id="dBn">1</div><div class="body" id="dBl" style="margin-top:18px;font-size:44px;color:#c6cfdc">day</div></div>
+  <div class="card abs" id="dCard" style="left:0;right:0;top:300px;height:640px">
+    <div class="kicker" style="font-size:24px">Messages in</div>
+    <div class="e5-expr" id="dX1" style="margin-top:14px;min-height:50px"></div>
+    <div class="e5-res c-cyan" id="dR1" style="margin-top:18px">≈ <span id="dN1"></span><small>/ s</small></div>
+    <div style="height:2px;background:#1b2638;margin:40px 0 34px"></div>
+    <div class="kicker amber" style="font-size:24px">Messages out</div>
+    <div class="e5-expr" id="dX2" style="margin-top:14px;min-height:50px"></div>
+    <div class="e5-res c-amber" id="dR2" style="margin-top:18px">≈ <span id="dN2"></span><small>/ s</small></div>
+  </div>
+  <div class="tag dim abs" id="dUnits" style="left:0;top:980px;font-size:22px">rounded hard · units kept: messages per second</div>
+</section>
+
+<!-- 5 · one server overflows -->
+<section class="scene" id="sOver">
+  <div class="kicker problem abs" style="left:0;top:0">The one server, every second</div>
+  <div id="oPhones"></div>
+  <canvas id="oCv" class="abs" width="940" height="1180"></canvas>
+  <div class="tag cyan abs" id="oT1" style="left:0;top:470px;background:#06101c;font-size:22px">≈ 220,000 in / s</div>
+  <div class="tag amber abs" id="oT2" style="right:0;top:470px;background:#120d04;font-size:22px">≈ 460,000 out / s</div>
+  <div class="abs mono" id="oLbl" style="left:270px;width:400px;top:740px;text-align:center;font-size:24px;letter-spacing:.12em;color:#8f9bb0">ONE ORDINARY SERVER</div>
+  <div class="stamp" id="oStamp" style="left:110px;top:860px">Far beyond one server</div>
+  <div class="bubble you abs" id="oYou" style="left:120px;top:1030px;width:700px;padding:20px 30px;font-size:36px"><span class="who" style="font-size:20px;margin-bottom:8px">YOU, EARLIER</span><span id="oYt">One server, one database.</span><div class="strike" id="oS"></div></div>
+</section>
+
+<!-- 6 · every line stays open -->
+<section class="scene" id="sConn">
+  <div class="kicker problem abs" style="left:0;top:0">And it holds every line open</div>
+  <div class="abs stat" style="left:0;top:50px"><div class="num" style="font-size:96px"><span id="cN">0</span></div><div class="lbl" style="font-size:30px">phones connected at the same time</div></div>
+  <canvas id="cCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node" id="cSrv" style="left:320px;top:620px;width:300px;height:124px;justify-content:center"><span class="ico" data-i="server"></span><span class="ttl">Server<span class="sub">JUST ONE</span></span></div>
+  <div class="tag red abs" id="cT" style="left:0;right:0;top:1110px;margin:0 auto;width:620px;text-align:center;background:#14060a">idle, but still open</div>
+</section>
+
+<!-- 7 · the name -->
+<section class="scene" id="sName">
+  <div class="kicker fix abs" style="left:0;top:0">This is called</div>
+  <div class="h1 abs" id="nH" style="left:0;right:0;top:50px;font-size:90px">Back-of-envelope<br>estimation.</div>
+  <svg class="abs e5-env" id="nEnv" width="940" height="560" viewBox="0 0 940 560" style="left:0;top:330px">
+    <rect x="30" y="20" width="880" height="520" rx="22" fill="#0e1729" stroke="#2c3d58" stroke-width="3"/>
+    <path d="M30 40 L470 330 L910 40" fill="none" stroke="#24344d" stroke-width="3"/>
+    <path d="M30 520 L360 260 M910 520 L580 260" fill="none" stroke="#1d2b40" stroke-width="3"/>
+    <text id="nL1" x="80" y="140" font-size="40" fill="#eef3fa"></text>
+    <text id="nL2" x="80" y="230" font-size="40" fill="#eef3fa"></text>
+    <text id="nL3" x="80" y="320" font-size="40" fill="#eef3fa"></text>
+    <text id="nL4" x="80" y="440" font-size="44" fill="#ff4d5e" font-weight="700"></text>
+  </svg>
+  <div class="h2 abs c-green" id="nS" style="left:0;right:0;top:940px;font-size:56px">Do the sums before<br>you draw boxes.</div>
+</section>
+
+<!-- 8 · the recipe -->
+<section class="scene" id="sRecipe">
+  <div class="kicker fix abs" style="left:0;top:0">The recipe · four moves</div>
+  <div class="row" id="rR1" style="top:80px;height:210px"><span class="e5-n">1</span><span class="rt"><b>Write the givens</b><i id="rI1"></i></span></div>
+  <div class="row" id="rR2" style="top:320px;height:210px"><span class="e5-n">2</span><span class="rt"><b>Make them per second</b><i id="rI2"></i></span></div>
+  <div class="row" id="rR3" style="top:560px;height:210px"><span class="e5-n">3</span><span class="rt"><b>Count the work + what's open</b><i id="rI3"></i></span></div>
+  <div class="row" id="rR4" style="top:800px;height:210px"><span class="e5-n">4</span><span class="rt"><b>Compare to one machine</b><i id="rI4"></i></span></div>
+  <div class="tag dim abs" id="rHab" style="left:0;top:1060px;font-size:22px">habit: round hard · keep units · say assumptions</div>
+</section>
+
+<!-- 9 · how WhatsApp ran it -->
+<section class="scene" id="sFleet">
+  <div class="kicker fix abs" style="left:0;top:0">How WhatsApp ran it · 2014</div>
+  <div class="tag dim abs" style="left:0;top:52px">from the talk</div>
+  <canvas id="fCv" class="abs" width="940" height="1180"></canvas>
+  <div class="node" id="fOne" style="left:320px;top:255px;width:300px;height:124px;justify-content:center"><span class="ico" data-i="server"></span><span class="ttl">Server<span class="sub">WAS JUST ONE</span></span></div>
+  <div class="abs stat" id="fCnt" style="left:0;top:545px"><div class="num green">~<span id="fN">0</span></div><div class="lbl">chat servers</div></div>
+  <div class="e5-zoom" id="fZoom" style="left:430px;top:550px;width:510px;height:150px">
+    <canvas id="fZcv" class="abs" width="510" height="150"></canvas>
+    <div class="abs" style="left:26px;top:22px;font-size:42px;font-weight:800">≈ 1M phones</div>
+    <div class="abs mono" style="left:26px;top:84px;font-size:21px;letter-spacing:.12em;color:#9fe8c0">ON EACH SERVER</div>
+  </div>
+  <div class="card abs" id="fCard" style="left:0;right:0;top:740px;height:430px;padding:30px 38px">
+    <div class="tag solid-amber abs" style="right:30px;top:30px;font-size:21px">our arithmetic</div>
+    <div class="e5-expr" id="fX">147,000,000 ÷ 150</div>
+    <div style="display:flex;align-items:baseline;gap:22px;margin-top:10px"><span class="e5-res c-amber" style="font-size:104px">≈ <span id="fR"></span></span><span style="font-size:32px;color:#b4bfcf;line-height:1.2">phones<br>per server</span></div>
+    <div id="fOk" style="display:flex;align-items:center;gap:16px;margin-top:18px;font-size:36px;font-weight:750;color:var(--green)"><span class="e5-n" style="width:52px;height:52px;background:var(--green);border-color:var(--green);color:#061019" data-i="check"></span>About 1 million, as in the talk</div>
+    <div id="fX2" class="mono" style="margin-top:22px;padding-top:18px;border-top:2px solid #1b2638;font-size:25px;color:#8f9bb0;letter-spacing:.04em">460,000 OUT/S ÷ 150 ≈ <span style="color:var(--ink)">3,000 MSGS/S PER SERVER</span><br><span style="font-size:21px;color:#6b778c">OUR ARITHMETIC · IF EVENLY SPREAD</span></div>
+  </div>
+</section>
+
+<!-- 10 · the catch: averages vs the peak -->
+<section class="scene" id="sPeak">
+  <div class="kicker amber abs" style="left:0;top:0">One catch</div>
+  <div class="h2 abs" id="pH" style="left:0;right:0;top:56px">A day's average isn't<br>the busiest second.</div>
+  <div class="abs lbl-m" style="left:0;top:262px;color:var(--ink)">messages in / s</div>
+  <div class="e5-bar" id="pB1" style="top:305px;background:rgba(63,210,255,.35);border:2px solid rgba(63,210,255,.7)"></div><div class="e5-bv" id="pV1" style="top:305px;color:#9fdcf2"></div>
+  <div class="e5-bar" id="pB2" style="top:375px;background:var(--amber);box-shadow:0 0 20px rgba(255,176,32,.45)"></div><div class="e5-bv" id="pV2" style="top:375px;color:var(--amber)"></div>
+  <div class="abs lbl-m" style="left:0;top:492px;color:var(--ink)">messages out / s</div>
+  <div class="e5-bar" id="pB3" style="top:535px;background:rgba(63,210,255,.35);border:2px solid rgba(63,210,255,.7)"></div><div class="e5-bv" id="pV3" style="top:535px;color:#9fdcf2"></div>
+  <div class="e5-bar" id="pB4" style="top:605px;background:var(--amber);box-shadow:0 0 20px rgba(255,176,32,.45)"></div><div class="e5-bv" id="pV4" style="top:605px;color:var(--amber)"></div>
+  <div class="abs lbl-m" id="pLl" style="left:0;top:722px;color:var(--ink)">logins / s</div>
+  <div class="e5-bar" id="pB5" style="top:765px;background:var(--amber);box-shadow:0 0 20px rgba(255,176,32,.45)"></div><div class="e5-bv" id="pV5" style="top:765px;color:var(--amber)"></div>
+  <div class="e5-avg" id="pA1" style="top:292px;height:154px"></div>
+  <div class="e5-avg" id="pA2" style="top:522px;height:154px"></div>
+  <div class="abs mono" id="pLeg" style="left:0;top:868px;font-size:22px;letter-spacing:.08em;color:#8f9bb0"><span style="color:#9fdcf2">■</span> DAILY AVERAGE · OUR ARITHMETIC<br><span style="color:var(--amber)">■</span> PEAK · FROM THE TALK'S SLIDES</div>
+  <div class="card abs" id="pX" style="left:0;right:0;top:950px;height:170px;padding:28px 36px;border-color:rgba(255,176,32,.75);box-shadow:0 0 40px rgba(255,176,32,.22)">
+    <div style="display:flex;align-items:baseline;gap:24px"><span style="font-size:96px;font-weight:800;color:var(--amber);letter-spacing:-.03em;line-height:1">≈ 1.5×</span><span style="font-size:34px;color:#c6cfdc;line-height:1.2">peak over<br>the average</span></div>
+    <div class="tag solid-amber abs" style="right:30px;top:30px;font-size:21px">our arithmetic</div>
+  </div>
+</section>
+
+<!-- 11 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker abs" style="left:0;top:0">In your interview</div>
+  <div class="h2 abs" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:48px">"Design a chat app for<br>100 million users."</div>
+  <div class="row" id="iR1" style="top:260px"><span class="e5-n" data-i="check"></span><span class="rt"><b>Get the numbers</b><i>USERS · MESSAGES PER USER PER DAY</i></span></div>
+  <div class="row" id="iR2" style="top:470px"><span class="e5-n" data-i="check"></span><span class="rt"><b>Divide by 86,400</b><i>ROUND HARD: ABOUT 100,000</i></span></div>
+  <div class="row" id="iR3" style="top:680px"><span class="e5-n" data-i="check"></span><span class="rt"><b>Say it per second</b><i>AND STATE THE PEAK YOU ASSUME</i></span></div>
+  <div class="row" id="iR4" style="top:890px"><span class="e5-n" data-i="check"></span><span class="rt"><b>Then draw the boxes</b><i>NOT BEFORE</i></span></div>
+</section>
+
+<!-- 12 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber abs" style="left:0;top:0">Your turn</div>
+  <div class="tag amber abs" style="right:0;top:-8px">practice · made-up numbers</div>
+  <div class="card abs" style="left:0;right:0;top:70px;height:400px;border-color:rgba(255,176,32,.7);box-shadow:0 0 40px rgba(255,176,32,.2)">
+    <div class="h2" id="tL1" style="font-size:54px"><span class="c-cyan">2,000,000</span> phones online.</div>
+    <div class="h2" id="tL2" style="font-size:54px;margin-top:18px">Each server holds <span class="c-green">1,000,000</span>.</div>
+    <div class="h2" id="tL3" style="font-size:66px;margin-top:30px;color:var(--amber)">How many servers?</div>
+  </div>
+  <canvas id="tCv" class="abs" width="940" height="1180"></canvas>
+  <svg class="links abs" width="940" height="1180" style="left:0;top:0"><line id="tArr" x1="445" y1="675" x2="490" y2="675" style="stroke:#3fd2ff"/></svg>
+  <div class="abs" id="tSrv" style="left:500px;top:590px;width:250px;height:170px;border-radius:24px;border:3px dashed var(--green);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,30,20,.4)"><span class="ico" style="width:60px;height:60px;color:var(--green)" data-i="server"></span><span class="mono" style="font-size:22px;color:#9fe8c0;letter-spacing:.06em">1,000,000 EACH</span></div>
+  <div class="abs" id="tX" style="left:770px;top:595px;font-size:120px;font-weight:800;color:var(--amber);letter-spacing:-.02em">×?</div>
+  <div class="tag solid-amber abs" id="tCm" style="left:0;top:960px">comment your answer</div>
+  <div class="abs" id="tNext" style="left:0;right:0;top:1040px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S1E06</div><div style="font-size:40px;font-weight:750;margin-top:8px">What does 99.9% really cost you?</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  phone: SV('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/><path d="M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/>'),
+  send: SV('<path d="M4 12h13M12 6l6 6-6 6"/>', 'stroke-width="2.8"'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+/** fade + rise in at a, fade out at b; returns visibility */
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+const ctx = (id) => $(id).getContext("2d");
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function dot(c, x, y, r, col, blur = 0) {
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col;
+  if (blur) { c.shadowColor = col; c.shadowBlur = blur; }
+  c.fill(); c.shadowBlur = 0;
+}
+/** a number rolling from v0 to v1 on a log scale (for divisions: the big number visibly shrinks) */
+function roll(el, v0, v1, p, fmt = (x) => R.fmt(Math.round(x))) {
+  el.textContent = fmt(p >= 1 ? v1 : Math.exp(R.lerp(Math.log(v0), Math.log(v1), p)));
+}
+const fmtM = (x) => R.fmt(Math.round(x));
+
+// =============== 1 · one message ===============
+R.scene("#sHi", { from: 0, to: T("ask", "start", 0.1), fadeIn: 0.2, update(t) {
+  const tw0 = 0.25, tw1 = W("hi", "friend", -0.05);
+  const send = tw1 + 0.15;
+  const land = W("hi", "lands", 0.05);
+  const down = W("hi", "phone", -0.1);
+  const pd = R.ramp(t, down, down + 0.6, EIO);
+  vis($("#hP1"), t, 0, 1e9, 0.35, 0.2, 50, `translateY(${pd * 40}px) rotate(${-6 * pd}deg)`);
+  vis($("#hP2"), t, 0.08, 1e9, 0.35, 0.2, 50);
+  // typing "hi", then send
+  const typing = R.ramp(t, tw0, tw1, LIN);
+  R.type($("#hTy"), t < send ? "hi" : "", t < send ? typing : 0);
+  $("#hPh").style.display = (t < tw0 || t >= send) ? "inline" : "none";
+  const sq = Math.sin(Math.PI * R.ramp(t, send - 0.05, send + 0.2, LIN));
+  $("#hSnd").style.transform = `scale(${1 - 0.12 * sq})`;
+  pop($("#hOut"), t, send + 0.02, 0.3);
+  const delivered = t > land + 0.15;
+  $("#hTk").textContent = delivered ? "✓✓" : "✓";
+  $("#hTk").style.color = delivered ? "#3fd2ff" : "";
+  // the message travels
+  const arc = $("#hArc");
+  arc.style.opacity = 0.55 * R.ramp(t, send, send + 0.2) * (1 - R.ramp(t, land + 0.4, land + 0.8));
+  const pk = $("#hPk");
+  const pp = R.ramp(t, send + 0.05, land, EIO);
+  const pt = R.along(arc, pp);
+  pk.style.left = pt.x + "px"; pk.style.top = pt.y + "px";
+  pk.style.opacity = pp > 0 && pp < 1 ? 1 : 0;
+  pop($("#hIn"), t, land, 0.3);
+  const rg = R.ramp(t, land, land + 0.8, EO);
+  const ring = $("#hRing");
+  ring.style.opacity = rg > 0 && rg < 1 ? 1 - rg : 0;
+  ring.style.transform = `scale(${1 + rg * 22})`;
+} });
+
+// =============== 2 · the interview + the naive answer ===============
+const A = { field: [], phones: [110, 290, 470, 650, 830] };
+for (let k = 0; k < 2400; k++) A.field.push({ x: 8 + R.rand(k * 3 + 1) * 924, y: 470 + R.rand(k * 3 + 2) * 690, r: R.rand(k * 7 + 5) });
+{
+  let h = "", l = "";
+  A.phones.forEach((cx, i) => {
+    h += `<div class="e5-mini" id="aPh${i}" style="left:${cx - 32}px;top:490px"></div>`;
+    l += `<line class="aL" x1="${cx}" y1="598" x2="${470 + (cx - 470) * 0.35}" y2="690"/>`;
+  });
+  l += `<line class="aL2" x1="470" y1="814" x2="470" y2="880"/>`;
+  $("#aPhones").innerHTML = h; $("#aLinks").innerHTML = l;
+}
+const qText = "Hundreds of millions of people. How many servers?";
+const yText = "One server, one database. Every phone asks it for new messages.";
+const fText = "How many messages a second?";
+R.scene("#sAsk", { from: "ask", to: "wa", update(t) {
+  vis($("#aQ"), t, T("ask"), 1e9, 0.3);
+  R.type($("#aQt"), qText, R.ramp(t, W("ask", "hundreds", -0.15), T("ask", "end", -0.1), LIN));
+  // hundreds of millions of people: a field of dots fills in
+  const c = ctx("#aCv"); c.clearRect(0, 0, 940, 1180);
+  const f0 = W("ask", "hundreds", -0.1);
+  const fill = R.ramp(t, f0, f0 + 1.3, R.ease.in) * A.field.length;
+  const fade = 1 - R.ramp(t, T("you", "start", -0.1), W("you", "server", 0.1));
+  if (fade > 0) {
+    A.field.forEach((d, k) => {
+      if (k > fill) return;
+      c.globalAlpha = fade * (0.25 + 0.55 * Math.max(0, Math.sin(t * 3 + d.r * 20)));
+      dot(c, d.x, d.y, 3.2, d.r > 0.93 ? "#ffb020" : "#3fd2ff");
+    });
+    c.globalAlpha = 1;
+  }
+  // 1? 100? 10,000?
+  const srvAt = W("you", "server", -0.05);
+  const chipA = W("ask", "how", -0.1);
+  ["#aC1", "#aC2", "#aC3"].forEach((s, i) => {
+    const el = $(s);
+    const p = R.ramp(t, chipA + i * 0.15, chipA + i * 0.15 + 0.3, R.ease.back);
+    let op = R.clamp(p * 1.5), tf = `scale(${0.6 + 0.4 * p})`;
+    if (i === 0) {
+      const mv = R.ramp(t, srvAt - 0.35, srvAt, EIO);
+      tf += ` translateX(${325 * mv}px)`;
+      op *= 1 - R.ramp(t, srvAt, srvAt + 0.15);
+    } else op *= 1 - R.ramp(t, srvAt - 0.4, srvAt - 0.1);
+    el.style.opacity = op; el.style.transform = tf;
+    el.style.borderColor = i === 0 && t > srvAt - 0.35 ? "var(--cyan)" : "";
+  });
+  // the naive answer
+  vis($("#aY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#aYt"), yText, R.ramp(t, W("you", "one", -0.2), T("you", "end", -0.4), LIN));
+  const srv = $("#aSrv");
+  srv.style.opacity = R.ramp(t, srvAt, srvAt + 0.15);
+  const dbAt = W("you", "database", -0.1);
+  pop($("#aDb"), t, dbAt);
+  const phAt = W("you", "every", -0.15);
+  A.phones.forEach((cx, i) => pop($("#aPh" + i), t, phAt + i * 0.06, 0.3));
+  document.querySelectorAll(".aL").forEach((l) => (l.style.opacity = R.ramp(t, phAt + 0.2, phAt + 0.5)));
+  $(".aL2").style.opacity = R.ramp(t, dbAt, dbAt + 0.3);
+  const askAt = W("you", "asks", -0.1);
+  vis($("#aAsk"), t, askAt, 1e9, 0.3, 0.2, 14);
+  // every phone keeps asking: dots down to the server and back
+  const c2 = ctx("#aCv2"); c2.clearRect(0, 0, 940, 1180);
+  if (t > askAt) {
+    A.phones.forEach((cx, i) => {
+      const per = 1.1, ph = ((t - askAt + i * 0.23) % per) / per;
+      const x1 = 470 + (cx - 470) * 0.35;
+      if (ph < 0.5) { const q = EIO(ph * 2); dot(c2, R.lerp(cx, x1, q), R.lerp(600, 688, q), 7, "#3fd2ff", 12); }
+      else { const q = EIO((ph - 0.5) * 2); c2.globalAlpha = 0.6; dot(c2, R.lerp(x1, cx, q), R.lerp(688, 600, q), 5, "#a98bff"); c2.globalAlpha = 1; }
+    });
+  }
+  // the follow-up: how many a second?
+  vis($("#aF"), t, T("slip", "start", -0.1), 1e9, 0.3);
+  R.type($("#aFt"), fText, R.ramp(t, W("slip", "how", -0.15), T("slip", "end", -0.2), LIN));
+  const qs = W("slip", "second", -0.2);
+  const qp = pop($("#aQs"), t, qs, 0.3);
+  if (t > qs + 0.3) $("#aQs").style.transform = `scale(${1 + 0.08 * Math.sin((t - qs) * 9)})`;
+  srv.classList.toggle("hot", t > qs);
+  $("#aY").style.borderColor = t > qs ? "rgba(255,176,32,.7)" : "";
+} });
+
+// =============== 3 · the real numbers ===============
+const S = { rank: [] };
+{ const o = [...Array(465).keys()]; for (let i = 464; i > 0; i--) { const j = Math.floor(R.rand(i + 21) * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } o.forEach((k, r) => (S.rank[k] = r)); }
+R.scene("#sStats", { from: "wa", to: "div", update(t) {
+  const a0 = T("wa", "start", 0.05);
+  vis($("#sA"), t, a0, 1e9, 0.4);
+  const pA = R.ramp(t, a0 + 0.05, a0 + 1.2);
+  R.count($("#sAn"), 0, 465, pA);
+  const b0 = W("wa", "147", -0.35);
+  vis($("#sB"), t, b0, 1e9, 0.4);
+  const pB = R.ramp(t, b0 - 0.05, b0 + 1.1);
+  R.count($("#sBn"), 0, 147, pB);
+  // 465 dots, one per million monthly users; 147 of them light up (connected at once)
+  const g = ctx("#sGcv"); g.clearRect(0, 0, 940, 1180);
+  const gOff = 1 - R.ramp(t, T("msgs", "start", -0.3), T("msgs", "start", 0.05));
+  $("#sGl").style.opacity = R.ramp(t, b0, b0 + 0.4) * gOff;
+  if (gOff > 0) {
+    for (let k = 0; k < 465; k++) {
+      if (k > pA * 465) break;
+      const x = 35 + (k % 31) * 29, y = 560 + Math.floor(k / 31) * 30;
+      const lit = S.rank[k] < pB * 147;
+      g.globalAlpha = gOff * (lit ? 0.7 + 0.3 * Math.sin(t * 5 + k) : 0.45);
+      dot(g, x, y, lit ? 8 : 6, lit ? "#3fd2ff" : "#a98bff", lit ? 12 : 0);
+    }
+    g.globalAlpha = 1;
+  }
+  $("#sLive").style.opacity = 0.45 + 0.55 * Math.abs(Math.sin(t * 3));
+  // in / out per day
+  const c0 = W("msgs", "19", -0.35), d0 = W("msgs", "40", -0.35);
+  vis($("#sC"), t, c0, 1e9, 0.35);
+  R.count($("#sCn"), 0, 19, R.ramp(t, c0 - 0.1, c0 + 0.8));
+  vis($("#sD"), t, d0, 1e9, 0.35);
+  R.count($("#sDn"), 0, 40, R.ramp(t, d0 - 0.1, d0 + 0.8));
+  const s0 = T("msgs", "start", 0.0);
+  vis($("#sSrv"), t, s0, 1e9, 0.35);
+  vis($("#sDay"), t, s0 + 0.2, 1e9, 0.35);
+  const dp = R.clamp((t - s0 - 0.2) / 3.2);
+  $("#sDayc").setAttribute("stroke-dasharray", `${390 * dp} 400`);
+  $("#sDayt").setAttribute("transform", `rotate(${360 * dp} 75 75)`);
+  // streams: in from the left, out (twice as busy) to the right
+  const c = ctx("#sCv"); c.clearRect(0, 0, 940, 1180);
+  const inOn = R.ramp(t, c0, c0 + 0.4), outOn = R.ramp(t, d0, d0 + 0.4);
+  for (let k = 0; k < 36; k++) {
+    const x = ((t * 330 + k * 37 + R.rand(k) * 30) % 330) - 10;
+    c.globalAlpha = inOn * R.clamp((x + 10) / 40) * R.clamp((320 - x) / 30);
+    dot(c, x, 865 + (R.rand(k + 11) - 0.5) * 90, 7, "#3fd2ff");
+  }
+  for (let k = 0; k < 72; k++) {
+    const x = 620 + ((t * 330 + k * 19 + R.rand(k + 50) * 30) % 330);
+    c.globalAlpha = outOn * R.clamp((x - 620) / 30) * R.clamp((950 - x) / 40);
+    dot(c, x, 865 + (R.rand(k + 91) - 0.5) * 110, 7, "#ffb020");
+  }
+  c.globalAlpha = 1;
+} });
+
+// =============== 4 · do the sums ===============
+const D = { hatch: [] };
+for (let k = 0; k < 470; k++) D.hatch.push(R.rand(k + 333));
+R.scene("#sDiv", { from: "div", to: T("persec", "end", 0.15), update(t) {
+  const sH = T("div", "start", 0.1), sM = W("div", "86,400", -0.1), sS = W("div", "86,400", 0.4), one = W("div", "seconds", 0.0);
+  const c = ctx("#dCv"); c.clearRect(0, 0, 940, 1180);
+  const y0 = 110, h = 80;
+  const gH = 6 * R.ramp(t, sH, sH + 0.35, EO);
+  const segW = (940 - 23 * gH) / 24;
+  // 24 hours
+  for (let i = 0; i < 24; i++) {
+    const x = i * (segW + gH);
+    rrect(c, x, y0, segW, h, gH > 0.5 ? 4 : 10);
+    c.fillStyle = "rgba(63,210,255,.22)"; c.fill();
+    c.strokeStyle = "rgba(63,210,255,.65)"; c.lineWidth = 2; c.stroke();
+  }
+  // 60 minutes in each hour
+  const pm = R.ramp(t, sM, sM + 0.35);
+  if (pm > 0) {
+    c.strokeStyle = `rgba(63,210,255,${0.35 * pm})`; c.lineWidth = 1;
+    for (let i = 0; i < 24; i++) for (let m = 1; m < 6; m++) {
+      const x = i * (segW + gH) + (segW * m) / 6;
+      c.beginPath(); c.moveTo(x, y0 + 8); c.lineTo(x, y0 + h - 8); c.stroke();
+    }
+  }
+  // 86,400 seconds: a fine, shimmering hatch
+  const ps = R.ramp(t, sS, sS + 0.4);
+  if (ps > 0) {
+    for (let k = 0; k < 470; k++) {
+      const x = k * 2 + 0.5;
+      c.globalAlpha = ps * (0.15 + 0.45 * Math.abs(Math.sin(D.hatch[k] * 40 + t * 2.5)));
+      c.fillStyle = "#bfefff"; c.fillRect(x, y0 + 14, 1, h - 28);
+    }
+    c.globalAlpha = 1;
+  }
+  // one second, lit
+  const p1 = R.ramp(t, one, one + 0.3, R.ease.back);
+  const pulse = 0.6 + 0.4 * Math.abs(Math.sin((t - one) * Math.PI));
+  if (p1 > 0) {
+    c.globalAlpha = R.clamp(p1) * pulse;
+    c.fillStyle = "#fff"; c.shadowColor = "#3fd2ff"; c.shadowBlur = 20;
+    c.fillRect(899, y0 - 10 * p1, 5, h + 20 * p1); c.shadowBlur = 0;
+    c.globalAlpha = 1;
+  }
+  $("#d1s").style.opacity = R.ramp(t, one, one + 0.3) * pulse;
+  $("#dU").textContent = t < sH ? "1 day" : t < sM ? "24 hours" : t < sS ? "1,440 minutes" : "86,400 seconds";
+  $("#dE1").style.opacity = R.ramp(t, sH, sH + 0.25);
+  $("#dE2").style.opacity = R.ramp(t, sM, sM + 0.25);
+  $("#dE3").style.opacity = R.ramp(t, sS - 0.15, sS + 0.1);
+  $("#dE4").style.opacity = R.ramp(t, sS + 0.1, sS + 0.35);
+  // the big number: 1 day -> 24 -> 1,440 -> 86,400
+  const dv = W("div", "divide", -0.15);
+  vis($("#dBig"), t, T("div", "start", -0.05), dv - 0.05, 0.3, 0.25, 20);
+  const bn = $("#dBn"), bl = $("#dBl");
+  if (t < sH) { bn.textContent = "1"; bl.textContent = "day"; }
+  else if (t < sM) { roll(bn, 1, 24, R.ramp(t, sH, sH + 0.3)); bl.textContent = "hours"; }
+  else if (t < sS) { roll(bn, 24, 1440, R.ramp(t, sM, sM + 0.35)); bl.textContent = "minutes"; }
+  else { const q = R.ramp(t, sS, sS + 0.6); roll(bn, 1440, 86400, q); bl.textContent = q >= 1 ? "seconds in a day" : "seconds"; }
+  vis($("#dCard"), t, dv - 0.25, 1e9, 0.35);
+  R.type($("#dX1"), "19,000,000,000 ÷ 86,400", R.ramp(t, dv, dv + 0.6, LIN));
+  R.type($("#dX2"), "40,000,000,000 ÷ 86,400", R.ramp(t, dv + 0.25, dv + 0.85, LIN));
+  const r1 = W("persec", "about", -0.2), r1e = W("persec", "220,000", 0.35);
+  $("#dR1").style.opacity = R.ramp(t, r1 - 0.1, r1 + 0.1);
+  roll($("#dN1"), 19e9, 220000, R.ramp(t, r1, r1e, EO));
+  const r2 = W("persec", 6, -0.2), r2e = W("persec", "460,000", 0.35);
+  $("#dR2").style.opacity = R.ramp(t, r2 - 0.1, r2 + 0.1);
+  roll($("#dN2"), 40e9, 460000, R.ramp(t, r2, r2e, EO));
+  vis($("#dUnits"), t, r2e + 0.1, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 5 · one server overflows ===============
+const O = { phones: [], box: { x: 310, y: 400, w: 320, h: 320 } };
+{
+  let h = "";
+  for (let i = 0; i < 7; i++) { const cx = 60 + i * 136.6; O.phones.push(cx); h += `<div class="e5-mini oph" style="left:${cx - 32}px;top:90px"></div>`; }
+  $("#oPhones").innerHTML = h;
+}
+R.scene("#sOver", { from: T("persec", "end", 0.15), to: "conn", update(t) {
+  const t0 = T("persec", "end", 0.15), full = W("over", "one", 0.05), stampAt = W("over", "server", -0.15);
+  const B = O.box, cols = 22, rad = 6.5, sp = B.w / cols, cap = cols * 20;
+  const rate = cap / Math.max(full - t0, 0.4);
+  const c = ctx("#oCv"); c.clearRect(0, 0, 940, 1180);
+  const over = t > full;
+  // the server as a container
+  const shake = over ? Math.sin(t * 55) * 4 : 0;
+  c.save(); c.translate(shake, 0);
+  rrect(c, B.x, B.y, B.w, B.h, 26);
+  c.fillStyle = over ? "rgba(60,10,18,.75)" : "rgba(13,22,38,.92)"; c.fill();
+  c.lineWidth = 4; c.strokeStyle = over ? "#ff4d5e" : "#3fd2ff";
+  c.shadowColor = over ? "#ff4d5e" : "#3fd2ff"; c.shadowBlur = 24; c.stroke(); c.shadowBlur = 0;
+  c.restore();
+  const n = Math.floor(Math.max(0, t - t0) * rate);
+  for (let k = 0; k < n; k++) {
+    const born = t0 + k / rate;
+    const ph = O.phones[Math.floor(R.rand(k + 1) * 7)];
+    const fallP = R.ramp(t, born, born + 0.45, R.ease.in);
+    let x, y, col;
+    if (k < cap) {
+      const sx = B.x + sp / 2 + (k % cols) * sp + shake, sy = B.y + B.h - 10 - Math.floor(k / cols) * (B.h - 20) / 20;
+      x = R.lerp(ph, sx, fallP); y = R.lerp(200, sy, fallP);
+      const heat = k / cap; col = heat < 0.55 ? "#3fd2ff" : heat < 0.85 ? "#ffb020" : "#ff4d5e";
+    } else {
+      // spills over the rim and falls
+      const side = R.rand(k + 7) < 0.5 ? -1 : 1;
+      const q = R.clamp((t - born) / 1.3);
+      const rimX = side < 0 ? B.x - 6 : B.x + B.w + 6;
+      if (fallP < 1) { x = R.lerp(ph, 470 + side * (60 + R.rand(k + 3) * 100), fallP); y = R.lerp(200, B.y - 8, fallP); }
+      else {
+        const u = R.clamp((t - born - 0.45) / 0.9);
+        x = R.lerp(470 + side * (60 + R.rand(k + 3) * 100), rimX + side * (30 + R.rand(k + 9) * 160), u);
+        y = B.y - 8 - 40 * Math.sin(Math.PI * Math.min(u, 0.5)) + 700 * u * u;
+      }
+      col = "#ff4d5e";
+      if (y > 1170) continue;
+    }
+    dot(c, x, y, rad, col);
+  }
+  document.querySelectorAll(".oph").forEach((el) => (el.style.borderColor = over ? "#ff4d5e" : "#2c3d58"));
+  vis($("#oT1"), t, t0, 1e9, 0.3, 0.2, 10);
+  vis($("#oT2"), t, t0 + 0.1, 1e9, 0.3, 0.2, 10);
+  $("#oLbl").style.color = over ? "#ff4d5e" : "#8f9bb0";
+  const spp = R.ramp(t, stampAt, stampAt + 0.3, R.ease.back);
+  const st = $("#oStamp"); st.style.opacity = R.clamp(spp * 2); st.style.transform = `rotate(-5deg) scale(${1.5 - 0.5 * spp})`;
+  vis($("#oYou"), t, t0 + 0.2, 1e9, 0.3);
+  // strike "One server" on the old answer
+  const yt = $("#oYt"), bub = $("#oYou").getBoundingClientRect(), r = yt.getClientRects()[0];
+  const s = $("#oS");
+  if (r) { s.style.left = (r.left - bub.left) + "px"; s.style.top = (r.top - bub.top + r.height / 2 - 3) + "px"; s.style.width = r.width * R.ramp(t, stampAt, stampAt + 0.3) + "px"; }
+  $("#oYou").style.borderColor = t > stampAt ? "rgba(255,77,94,.75)" : "";
+} });
+
+// =============== 6 · every line stays open ===============
+const C = { pts: [] };
+for (let k = 0; k < 520; k++) {
+  const a = k * 2.39996 + R.rand(k) * 0.3, rr = 0.55 + 0.45 * Math.sqrt(R.rand(k + 99));
+  const x = 470 + Math.cos(a) * 455 * rr, y = 682 + Math.sin(a) * 400 * rr;
+  if (Math.abs(x - 470) < 190 && Math.abs(y - 682) < 110) continue;
+  C.pts.push({ x, y, r: R.rand(k + 5), d: Math.hypot(x - 470, (y - 682) * 1.1) });
+}
+R.scene("#sConn", { from: "conn", to: "name", update(t) {
+  const t0 = T("conn", "start", -0.05), openAt = W("conn", "open", -0.1), evenAt = W("conn", "even", -0.1);
+  const fp = R.ramp(t, t0, openAt + 0.2, EO);
+  R.count($("#cN"), 0, 147000000, fp);
+  const c = ctx("#cCv"); c.clearRect(0, 0, 940, 1180);
+  const n = Math.floor(fp * C.pts.length);
+  const idle = R.ramp(t, evenAt, evenAt + 0.5);
+  c.lineWidth = 1.2;
+  for (let k = 0; k < n; k++) {
+    const p = C.pts[k];
+    // a pulse travels out along every open line, even when idle
+    const wave = 0.5 + 0.5 * Math.sin(p.d / 40 - t * 6);
+    c.strokeStyle = t > openAt ? `rgba(255,77,94,${0.10 + 0.22 * wave})` : `rgba(63,210,255,${0.12 + 0.2 * wave})`;
+    c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(470, 682); c.stroke();
+  }
+  for (let k = 0; k < n; k++) {
+    const p = C.pts[k];
+    c.globalAlpha = 1 - 0.5 * idle;
+    dot(c, p.x, p.y, 5, p.r > 0.9 ? "#ffb020" : "#9fdcf2");
+  }
+  c.globalAlpha = 1;
+  // a few phones show "..." then go quiet
+  if (idle > 0) {
+    for (let j = 0; j < 6; j++) {
+      const p = C.pts[(j * 61 + 17) % C.pts.length];
+      const q = R.clamp(1 - idle);
+      c.globalAlpha = 0.25 + 0.6 * q;
+      rrect(c, p.x - 26, p.y - 46, 52, 28, 14); c.fillStyle = "#16213a"; c.fill();
+      for (let m = 0; m < 3; m++) dot(c, p.x - 12 + m * 12, p.y - 32, 3.2, "#7d8aa0");
+      c.globalAlpha = 1;
+    }
+  }
+  const srv = $("#cSrv");
+  srv.classList.toggle("bad", t > openAt);
+  srv.style.transform = t > openAt ? `scale(${1 + 0.03 * Math.sin(t * 9)})` : "";
+  vis($("#cT"), t, evenAt, 1e9, 0.3, 0.2, 14);
+} });
+
+// =============== 7 · the name ===============
+const nLines = ["19B ÷ 86,400 ≈ 220K/s in", "40B ÷ 86,400 ≈ 460K/s out", "147M lines held open", "one box? no."];
+R.scene("#sName", { from: "name", to: T("recipe", "start", -0.1), update(t) {
+  vis($("#nH"), t, W("name", "back", -0.25), 1e9, 0.4, 0.2, 40);
+  vis($("#nEnv"), t, T("name", "start", 0.05), 1e9, 0.4, 0.2, 30, `rotate(${-2 + 0.6 * Math.sin(t * 0.9)}deg)`);
+  const a = W("name", "back", 0.1), b = T("name", "end", -0.2);
+  const span = (b - a) / 4;
+  ["#nL1", "#nL2", "#nL3", "#nL4"].forEach((s, i) => {
+    R.type($(s), nLines[i], R.ramp(t, a + i * span, a + (i + 0.85) * span, LIN));
+  });
+  vis($("#nS"), t, W("name", "do", -0.15), 1e9, 0.4);
+} });
+
+// =============== 8 · the recipe ===============
+const rSubs = ["465M USERS · 19B IN · 40B OUT · 147M ONLINE", "÷ 86,400 → ≈ 220K IN/S · ≈ 460K OUT/S", "WORK: 460K MSGS/S · OPEN: 147M LINES", "THEN DIVIDE → HOW MANY MACHINES?"];
+R.scene("#sRecipe", { from: T("recipe", "start", -0.1), to: "check", update(t) {
+  const ws = [W("recipe", "write", -0.1), W("recipe", "make", -0.1), W("recipe", "count", -0.1), W("recipe", "compare", -0.1)];
+  ["#rR1", "#rR2", "#rR3", "#rR4"].forEach((s, i) => {
+    const el = $(s);
+    const ent = R.ramp(t, T("recipe", "start", -0.1 + i * 0.1), T("recipe", "start", 0.3 + i * 0.1), EO);
+    el.style.transform = `translateY(${(1 - ent) * 40}px)`;
+    el.style.opacity = ent * (0.4 + 0.6 * R.ramp(t, ws[i] - 0.1, ws[i] + 0.15));
+    el.classList.toggle("ok", t > ws[i]);
+    const next = ws[i + 1] || 1e9;
+    el.style.boxShadow = t > ws[i] && t < next ? "0 0 0 2px rgba(61,220,132,.5), 0 0 44px rgba(61,220,132,.35)" : "";
+    R.type($("#rI" + (i + 1)), rSubs[i], R.ramp(t, ws[i] + 0.05, ws[i] + 0.9, LIN), false);
+  });
+  vis($("#rHab"), t, W("recipe", "compare", 0.4), 1e9, 0.35);
+} });
+
+// =============== 9 · how WhatsApp ran it ===============
+const F = { cols: 15, rows: 10, order: [] };
+{
+  for (let j = 0; j < F.rows; j++) for (let i = 0; i < F.cols; i++) {
+    const x = i * 62, y = 130 + j * 38;
+    F.order.push({ i, j, x, y, d: Math.hypot(x + 26 - 470, (y + 15 - 300) * 1.4) });
+  }
+  F.order.sort((a, b) => a.d - b.d);
+}
+R.scene("#sFleet", { from: "check", to: "avg", update(t) {
+  const g0 = W("check", "150", -0.3), g1 = g0 + 1.4, mil = W("check", "million", -0.1);
+  const one = $("#fOne");
+  one.style.opacity = R.ramp(t, T("check", "start", -0.1), T("check", "start", 0.2)) * (1 - R.ramp(t, g0, g0 + 0.3));
+  one.style.transform = `scale(${1 - 0.4 * R.ramp(t, g0, g0 + 0.3)})`;
+  const c = ctx("#fCv"); c.clearRect(0, 0, 940, 1180);
+  const shown = R.ramp(t, g0, g1, R.ease.inOut) * 150;
+  const loadP = R.ramp(t, mil, mil + 0.9, EO);
+  F.order.forEach((o, k) => {
+    if (k >= shown) return;
+    const a = R.clamp(shown - k);
+    const blink = R.rand(o.i * 31 + o.j * 7 + Math.floor(t * 4) * 13) > 0.9;
+    c.globalAlpha = a;
+    rrect(c, o.x, o.y, 52, 30, 6);
+    c.fillStyle = blink ? "rgba(61,220,132,.35)" : "rgba(61,220,132,.10)"; c.fill();
+    c.strokeStyle = "rgba(61,220,132,.75)"; c.lineWidth = 2; c.stroke();
+    // each one fills with ~1M phones
+    if (loadP > 0) { c.fillStyle = "rgba(61,220,132,.75)"; c.fillRect(o.x + 5, o.y + 22, 42 * loadP * (0.9 + 0.1 * R.rand(k)), 4); }
+    c.globalAlpha = 1;
+  });
+  R.count($("#fN"), 0, 150, R.ramp(t, g0, g1, R.ease.inOut));
+  vis($("#fCnt"), t, g0, 1e9, 0.3);
+  vis($("#fZoom"), t, mil, 1e9, 0.35);
+  const z = ctx("#fZcv"); z.clearRect(0, 0, 510, 150);
+  for (let k = 0; k < 90; k++) {
+    const p = R.ramp(t, mil + k * 0.01, mil + k * 0.01 + 0.4);
+    if (p <= 0) continue;
+    z.globalAlpha = p * (0.4 + 0.5 * Math.abs(Math.sin(t * 2 + k)));
+    dot(z, 385 + (k % 9) * 13, 22 + Math.floor(k / 9) * 11.5, 4, "#3ddc84");
+  }
+  z.globalAlpha = 1;
+  // the check: 147,000,000 ÷ 150
+  const m0 = T("math", "start", -0.15), m1 = W("math", "980,000", 0.3), ok = W("math", "sums", -0.1);
+  vis($("#fCard"), t, m0 - 0.1, 1e9, 0.35);
+  // the result appears as it is said; a rolling value would show false sums (e.g. "≈ 1,728,257") when paused
+  $("#fR").textContent = "980,000";
+  $("#fR").style.opacity = R.ramp(t, m1 - 0.45, m1 - 0.1);
+  vis($("#fOk"), t, ok, 1e9, 0.3, 0.2, 14);
+  vis($("#fX2"), t, ok + 0.25, 1e9, 0.35, 0.2, 14);
+} });
+
+// =============== 10 · averages vs the peak ===============
+const PX = 700 / 712; // px per thousand per second
+R.scene("#sPeak", { from: "avg", to: "intv", update(t) {
+  const a0 = W("avg", "daily", -0.3), pk = W("peak", "peak", -0.1), n712 = W("peak", "712,000", -0.2), x15 = W("peak", "one", -0.15);
+  vis($("#pH"), t, T("avg", "start", -0.05), 1e9, 0.35);
+  const bars = [
+    ["#pB1", "#pV1", 220, "≈ 220K AVG", a0],
+    ["#pB2", "#pV2", 342, "342K PEAK", pk + 0.1],
+    ["#pB3", "#pV3", 460, "≈ 460K AVG", a0 + 0.15],
+    ["#pB4", "#pV4", 712, "712K PEAK", n712],
+    ["#pB5", "#pV5", 230, "230K PEAK", pk + 0.35],
+  ];
+  bars.forEach(([b, v, val, txt, at]) => {
+    const p = R.ramp(t, at, at + 0.7, R.ease.out);
+    const w = val * PX * p;
+    $(b).style.width = w + "px";
+    $(b).style.opacity = R.ramp(t, at - 0.05, at + 0.1);
+    const lab = $(v); lab.style.left = (w + 18) + "px"; lab.style.opacity = R.ramp(t, at + 0.3, at + 0.6);
+    lab.textContent = txt;
+  });
+  // dashed average markers
+  [["#pA1", 220, a0 + 0.4], ["#pA2", 460, a0 + 0.55]].forEach(([s, v, at]) => {
+    const el = $(s); el.style.left = v * PX + "px"; el.style.opacity = R.ramp(t, at, at + 0.3);
+  });
+  vis($("#pLeg"), t, pk, 1e9, 0.3, 0.2, 10);
+  $("#pLl").style.opacity = R.ramp(t, pk + 0.2, pk + 0.45);
+  vis($("#pX"), t, x15, 1e9, 0.35);
+  $("#pB4").style.boxShadow = t > n712 + 0.7 ? `0 0 ${20 + 14 * Math.abs(Math.sin(t * 4))}px rgba(255,176,32,.6)` : "";
+} });
+
+// =============== 11 · in your interview ===============
+R.scene("#sIntv", { from: "intv", to: "turn", update(t) {
+  const ws = [W("intv", "get", -0.1), W("intv", "divide", -0.1), W("intv", "86,400", 0.5), W("intv", "draw", -0.1)];
+  ["#iR1", "#iR2", "#iR3", "#iR4"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.1), T("intv", "start", 0.4 + i * 0.1))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".e5-n").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+} });
+
+// =============== 12 · your turn ===============
+const TT = { pts: [] };
+for (let k = 0; k < 260; k++) TT.pts.push({ x: 30 + R.rand(k + 1) * 400, y: 560 + R.rand(k + 2) * 320, r: R.rand(k + 3) });
+R.scene("#sTurn", { from: "turn", update(t) {
+  vis($("#tL1"), t, T("turn", "start", -0.1), 1e9, 0.3, 0.2, 16);
+  vis($("#tL2"), t, W("turn", "each", -0.15), 1e9, 0.3, 0.2, 16);
+  vis($("#tL3"), t, W("turn", "how", -0.15), 1e9, 0.3, 0.2, 16);
+  const c = ctx("#tCv"); c.clearRect(0, 0, 940, 1180);
+  const fp = R.ramp(t, T("turn", "start", 0.1), T("turn", "start", 1.2), EO);
+  TT.pts.forEach((p, k) => {
+    if (k > fp * TT.pts.length) return;
+    c.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(t * 2.2 + p.r * 9));
+    dot(c, p.x, p.y, 5, "#3fd2ff");
+  });
+  c.globalAlpha = 1;
+  const sl = W("turn", "each", -0.1);
+  vis($("#tSrv"), t, sl, 1e9, 0.35, 0.2, 20);
+  $("#tArr").style.opacity = R.ramp(t, sl + 0.2, sl + 0.5);
+  const xq = pop($("#tX"), t, W("turn", "how", -0.1), 0.35);
+  if (t > W("turn", "how", 0.3)) $("#tX").style.transform = `scale(${1 + 0.06 * Math.sin(t * 6)})`;
+  pop($("#tCm"), t, W("turn", "tell", -0.1));
+  vis($("#tNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S1E05",
+  asof: "7 Mar 2014",
+  source: 'Rick Reed, "That\'s \'Billion\' with a \'B\': Scaling to the next level at WhatsApp", Erlang Factory SF, 7 Mar 2014.',
+  poster: T("avg", "start", -0.36),
+  moods: [["ask", "amber"], ["you", "neutral"], ["slip", "amber"], ["wa", "neutral"], [["over", "far"], "problem"],
+          ["name", "fix"], ["avg", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>

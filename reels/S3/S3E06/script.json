@@ -1,0 +1,24 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.4,
+ "lines": [
+  {"id": "hook", "text": "Netflix plays on TVs, phones, game consoles and laptops: over a thousand kinds of device.", "pause": 0.3},
+  {"id": "stat", "text": "At peak, that's over 50,000 requests a second.",
+   "say": "At peak, that's over fifty thousand requests a second.", "pause": 0.4},
+  {"id": "ask", "text": "The interviewer asks: one device model floods you. How do you slow just that one, today?", "pause": 0.25},
+  {"id": "you", "text": "You say: each device calls the services it needs, directly.", "pause": 0.35},
+  {"id": "break", "text": "But every service rebuilds auth, logging and limits. And slowing one device means changing many services.", "pause": 0.4},
+  {"id": "name", "text": "This is called an API gateway: one front door, where every request is checked first.", "pause": 0.35},
+  {"id": "zuul", "text": "At Netflix, it's called Zuul. Requests run through filters: pre, routing, post and error.", "pause": 0.3},
+  {"id": "flow", "text": "Pre filters check who you are and pick a destination. Routing sends it. Post adds headers and metrics.", "pause": 0.35},
+  {"id": "live", "text": "Filters are Groovy files, dropped in a watched folder and compiled into the running server. No redeploy.", "pause": 0.4},
+  {"id": "delay", "text": "The post's example: delay that device's requests by a random 0 to 20 seconds, to spread the load.",
+   "say": "The post's example: delay that device's requests by a random zero to twenty seconds, to spread the load.", "pause": 0.35},
+  {"id": "debug", "text": "Another sends chosen devices to an isolated debug cluster, to watch a problem live.", "pause": 0.4},
+  {"id": "cost", "text": "The cost: every request crosses it, so it must stay fast and up. Live changes can break things fast, too.", "pause": 0.4},
+  {"id": "intv", "text": "In your interview: put a gateway at the edge, list its jobs, and keep business logic out.", "pause": 0.4},
+  {"id": "turn", "text": "Your turn: login checks, slowing one device, working out a bill. Which belong in the gateway? Tell me in the comments."}
+ ]
+}

@@ -1,0 +1,800 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S5E11 · Trust no network</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s11-a { position: absolute; }
+  .tag.s11-red { color: var(--red); } .tag.s11-green { color: var(--green); } .tag.s11-amber { color: var(--amber); }
+  .tag.s11-dim { color: #7d8aa0; } .tag.s11-cyan { color: var(--cyan); }
+  .tag.s11-bg { background: rgba(4,7,13,.92); }
+  .s11-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+  .s11-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.95), rgba(10,17,30,.95)); border: 2px solid var(--line); border-radius: 28px; }
+  .s11-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s11-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s11-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s11-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s11-nd { position: absolute; display: flex; align-items: center; gap: 18px; padding: 0 24px; background: #0d1626; border: 2px solid #26354d;
+    border-radius: 22px; font-size: 32px; font-weight: 750; line-height: 1.1; white-space: nowrap; }
+  .s11-nd small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 6px; text-transform: uppercase; }
+  .s11-nd svg { width: 50px; height: 50px; flex: none; color: #8fa3c0; }
+  .s11-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); } .s11-nd.hot svg { color: var(--cyan); }
+  .s11-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); } .s11-nd.bad svg { color: var(--red); }
+  .s11-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); } .s11-nd.good svg { color: var(--green); }
+  .s11-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); } .s11-nd.warn svg { color: var(--amber); }
+  svg.s11-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s11-links path, svg.s11-links line { stroke: #2a3a55; stroke-width: 4; fill: none; stroke-linecap: round; }
+  .s11-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); opacity: 0; }
+  .s11-dot.amber { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+  .s11-dot.red { background: var(--red); box-shadow: 0 0 14px var(--red); }
+  .s11-dot.green { background: var(--green); box-shadow: 0 0 14px var(--green); }
+  .s11-dot.big { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+  .s11-stamp { position: absolute; font-weight: 900; font-size: 80px; color: var(--red); border: 7px solid var(--red); border-radius: 22px;
+    padding: 4px 32px 8px; background: rgba(40,6,12,.82); text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 44px rgba(255,77,94,.35); opacity: 0; }
+  .s11-sw { position: relative; display: inline-block; }
+  .s11-strike { position: absolute; left: -6px; top: 52%; height: 5px; width: 0; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .s11-pill { position: absolute; font-family: var(--mono); font-size: 24px; letter-spacing: .1em; padding: 8px 20px; border-radius: 999px;
+    border: 2px solid currentColor; text-transform: uppercase; white-space: nowrap; background: rgba(4,7,13,.9); }
+  .s11-quote { font-size: 38px; font-weight: 720; line-height: 1.27; color: #e6edf6; }
+  .s11-chip { position: absolute; font-family: var(--mono); font-size: 21px; letter-spacing: .05em; font-weight: 600; padding: 9px 16px; border-radius: 12px;
+    background: #0b1424; border: 2px solid #2a3a55; color: #c6cfdc; white-space: nowrap; text-transform: uppercase; }
+  .s11-chip.am { border-color: var(--amber); color: var(--amber); } .s11-chip.g { border-color: var(--green); color: var(--green); }
+  .s11-chip.r { border-color: var(--red); color: var(--red); } .s11-chip.c { border-color: var(--cyan); color: var(--cyan); }
+
+  /* the castle (castle space 940 x 780, scaled per scene) */
+  .s11-castle { position: absolute; width: 940px; height: 780px; transform-origin: 0 0; }
+  .s11-bridge { left: 432px; top: 552px; width: 76px; height: 100px; border-radius: 6px; transform-origin: 50% 0;
+    background: repeating-linear-gradient(0deg, #6b5632 0 12px, #4c3d24 12px 15px); border: 2px solid #8f7444; }
+  .s11-app { position: absolute; display: flex; align-items: center; gap: 16px; padding: 0 22px; width: 300px; height: 100px; background: #0d1626;
+    border: 2px solid #26354d; border-radius: 20px; font-size: 31px; font-weight: 750; white-space: nowrap; }
+  .s11-app svg { width: 46px; height: 46px; flex: none; color: #8fa3c0; }
+  .s11-app.hot { border-color: var(--cyan); box-shadow: 0 0 22px rgba(63,210,255,.25); } .s11-app.hot svg { color: var(--cyan); }
+  .s11-app.good { border-color: var(--green); box-shadow: 0 0 22px rgba(61,220,132,.3); } .s11-app.good svg { color: var(--green); }
+  .s11-app.bad { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.4); background: #1a0b12; } .s11-app.bad svg { color: var(--red); }
+  .s11-who { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: #0d1626; border: 3px solid var(--cyan);
+    display: flex; align-items: center; justify-content: center; color: var(--cyan); box-shadow: 0 0 22px rgba(63,210,255,.35); }
+  .s11-who svg { width: 46px; height: 46px; }
+  .s11-who b { position: absolute; top: -36px; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 20px; letter-spacing: .14em; font-weight: 600; white-space: nowrap; }
+  .s11-who.ok { border-color: var(--green); color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.5); }
+  .s11-who.bad { border-color: var(--red); color: var(--red); box-shadow: 0 0 28px rgba(255,77,94,.55); background: #1a0b12; }
+
+  /* small "light" chips for checks */
+  .s11-lt { position: absolute; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 18px 0 12px; border-radius: 14px; border: 2px solid #2a3a55;
+    background: #0b1424; font-family: var(--mono); font-size: 21px; letter-spacing: .08em; text-transform: uppercase; color: #8f9bb0; white-space: nowrap; }
+  .s11-lt i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #3a4558; flex: none; }
+  .s11-lt.ok { border-color: var(--green); color: var(--green); } .s11-lt.ok i { background: var(--green); border-color: var(--green); box-shadow: 0 0 12px rgba(61,220,132,.6); }
+  .s11-lt.bad { border-color: var(--red); color: var(--red); } .s11-lt.bad i { background: var(--red); border-color: var(--red); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .s11-lt.am { border-color: var(--amber); color: var(--amber); } .s11-lt.am i { background: var(--amber); border-color: var(--amber); }
+
+  .s11-row { position: absolute; display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 700; white-space: nowrap; color: #9aa6ba; }
+  .s11-row .ck { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #2a3a55; flex: none; display: flex; align-items: center; justify-content: center; }
+  .s11-row .ck svg { width: 22px; height: 22px; opacity: 0; }
+  .s11-row.ok { color: var(--ink); } .s11-row.ok .ck { background: var(--green); border-color: var(--green); } .s11-row.ok .ck svg { opacity: 1; }
+
+  .s11-big { font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+
+  .s11-iy { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 24px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s11-iy .rt b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; }
+  .s11-iy .rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 21px; letter-spacing: .06em; color: var(--dim); margin-top: 8px; text-transform: uppercase; line-height: 1.35; }
+  .s11-iy.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s11-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; }
+  .s11-iy.ok .s11-chk { background: var(--green); border-color: var(--green); }
+  .s11-chk svg { width: 38px; height: 38px; }
+  .s11-lane { position: absolute; height: 6px; border-radius: 3px; background: #1f2c42; }
+  .s11-tick { position: absolute; width: 4px; height: 26px; margin-top: -10px; border-radius: 2px; background: #3a4558; }
+  .s11-ring { position: absolute; width: 46px; height: 46px; border-radius: 50%; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: the castle -->
+<section class="scene" id="sH1">
+  <div class="kicker s11-a" style="left:0;top:0">The castle-and-moat network</div>
+  <div class="tag s11-dim s11-a" style="right:0;top:-6px">our drawing</div>
+  <div class="s11-castle" id="h1C" style="left:0;top:140px"></div>
+  <div class="s11-a" id="h1T" style="left:0;top:950px;width:940px;text-align:center;font-size:66px;font-weight:820;letter-spacing:-.02em">Inside the wall = <span class="c-green">trusted</span></div>
+  <div class="s11-mk s11-a" id="h1S" style="left:0;top:1050px;width:940px;text-align:center;font-size:24px;color:#9aa6ba">one check at the gate · then every tool is open</div>
+</section>
+
+<!-- 2 · hook: the work moves out -->
+<section class="scene" id="sH2">
+  <div class="kicker s11-a" style="left:0;top:0">Then the work moved</div>
+  <div class="s11-castle" id="h2C" style="left:235px;top:300px"></div>
+  <div class="s11-nd s11-a" id="h2N1" style="left:0;top:70px;width:300px;height:100px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M8 16h24v10a10 10 0 0 1-10 10h-4A10 10 0 0 1 8 26z"/><path d="M32 19h3a5 5 0 0 1 0 10h-3"/><path d="M15 6c0 3 3 3 3 6M23 6c0 3 3 3 3 6"/></svg><span>Coffee shop</span></div>
+  <div class="s11-nd s11-a" id="h2N2" style="left:0;top:760px;width:280px;height:100px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M22 4c2 0 3 2 3 4v9l14 8v4l-14-4v8l5 4v3l-8-2-8 2v-3l5-4v-8L5 29v-4l14-8V8c0-2 1-4 3-4z"/></svg><span>Airport</span></div>
+  <div class="s11-nd s11-a" id="h2N3" style="left:560px;top:760px;width:380px;height:100px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><rect x="13" y="4" width="18" height="36" rx="4"/><path d="M19 35h6"/></svg><span>Phones, own laptops</span></div>
+  <svg class="s11-links" width="940" height="1180">
+    <path id="h2P1" d="M150 170 C 40 600, 260 700, 465 648" style="stroke-dasharray:10 12"/>
+    <path id="h2P2" d="M150 760 C 250 690, 380 690, 462 654" style="stroke-dasharray:10 12"/>
+    <path id="h2P3" d="M720 760 C 640 690, 540 690, 478 654" style="stroke-dasharray:10 12"/>
+    <path id="h2Cl" d="M676 210 h200 a42 42 0 0 0 6-84 a60 60 0 0 0-112-18 a46 46 0 0 0-94 30 a36 36 0 0 0 0 72z" style="stroke:#3fd2ff;stroke-width:4;fill:rgba(63,210,255,.06)"/>
+  </svg>
+  <div class="s11-mk s11-a" id="h2ClL" style="left:742px;top:222px;color:var(--cyan)">the cloud</div>
+  <div id="h2Fly"></div>
+  <div id="h2Dots"></div>
+  <div class="s11-a" id="h2Q" style="left:0;top:880px;width:940px;text-align:center;font-size:96px;font-weight:850;letter-spacing:-.03em;color:var(--amber)">Where’s the wall?</div>
+  <div class="s11-card s11-a" id="h2Qt" style="left:0;top:1020px;width:940px;padding:22px 32px">
+    <div class="s11-mk" style="font-size:19px">The BeyondCorp paper</div>
+    <div style="font-size:31px;font-weight:700;margin-top:8px;color:#e6edf6">“the perimeter is becoming increasingly difficult to enforce”</div>
+  </div>
+</section>
+
+<!-- 3 · the interview + the naive design -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s11-a" id="aQ" style="left:0;top:0;width:900px;min-height:190px"><span class="who">INTERVIEWER</span><span id="aQt"></span></div>
+  <div class="bubble you s11-a" id="aY" style="right:0;top:215px;width:860px;min-height:205px"><span class="who">YOU</span><span id="aYt"></span></div>
+  <div class="s11-pill s11-a" id="aOk" style="right:0;top:445px;color:var(--green)"><span class="s11-sw">Sounds right<span class="s11-strike" id="aOkS"></span></span></div>
+  <div class="tag s11-dim s11-a" id="aNv" style="left:0;top:445px">The naive design</div>
+  <div class="s11-castle" id="aC" style="left:85px;top:520px"></div>
+</section>
+
+<!-- 4 · where it breaks -->
+<section class="scene" id="sBr">
+  <div class="kicker problem s11-a" style="left:0;top:0">When the perimeter is breached</div>
+  <div class="s11-card bad s11-a" id="bQ" style="left:0;top:60px;width:940px;padding:26px 34px">
+    <div class="s11-quote">“…when that perimeter is breached, an attacker has relatively easy access to a company’s privileged intranet.”</div>
+    <div class="s11-mk" style="margin-top:12px;font-size:19px">The BeyondCorp paper · Google · Dec 2014</div>
+  </div>
+  <div class="s11-castle" id="bC" style="left:0;top:340px"></div>
+  <div class="s11-stamp s11-a" id="bSt" style="left:20px;top:975px">Breached</div>
+  <div class="tag s11-red s11-bg s11-a" id="bTag" style="left:520px;top:1110px">inside means trusted</div>
+</section>
+
+<!-- 5 · the paper's advice -->
+<section class="scene" id="sFa">
+  <div class="kicker problem s11-a" style="left:0;top:0">Google’s experience</div>
+  <div class="s11-card s11-a" id="fQ" style="left:0;top:60px;width:940px;padding:26px 34px">
+    <div class="s11-quote" style="font-size:36px">“Google’s experience has proven that this faith is misplaced. Rather, one should assume that <span id="fQh">an internal network is as fraught with danger as the public Internet.</span>”</div>
+    <div class="s11-mk" style="margin-top:12px;font-size:19px">The BeyondCorp paper · Dec 2014</div>
+  </div>
+  <div class="s11-card s11-a" id="fL" style="left:0;top:430px;width:420px;height:400px">
+    <div class="s11-mk s11-a" style="left:28px;top:24px;color:#c6cfdc">Internal network</div>
+    <svg class="s11-links" width="420" height="400" id="fLs"></svg>
+  </div>
+  <div class="s11-a" id="fEq" style="left:430px;top:560px;width:80px;text-align:center;font-size:120px;font-weight:850;line-height:1;color:var(--red)">=</div>
+  <div class="s11-card s11-a" id="fR" style="left:520px;top:430px;width:420px;height:400px">
+    <div class="s11-mk s11-a" style="left:28px;top:24px;color:#c6cfdc">Public internet</div>
+    <svg class="s11-links" width="420" height="400" id="fRs"></svg>
+  </div>
+  <div class="s11-mk s11-a" id="fCap" style="left:0;top:850px;width:940px;text-align:center;font-size:22px;color:#9aa6ba">our drawing · red dots: danger, on both sides</div>
+  <div class="s11-a" id="fT" style="left:0;top:930px;width:940px;text-align:center;font-size:104px;font-weight:880;letter-spacing:-.03em">Trust <span class="c-red">no</span> network.</div>
+</section>
+
+<!-- 6 · the concept -->
+<section class="scene" id="sNm">
+  <div class="kicker fix s11-a" style="left:0;top:0">This is called</div>
+  <div class="s11-a" id="nH" style="left:0;top:50px;font-size:136px;font-weight:880;letter-spacing:-.035em;line-height:1;color:var(--green);transform-origin:0 50%">Zero trust</div>
+  <div class="s11-mk s11-a" id="nSub" style="left:4px;top:204px;font-size:23px;color:#9aa6ba">as Google’s BeyondCorp describes it</div>
+  <div class="s11-card good s11-a" id="nEq" style="left:0;top:270px;width:940px;height:300px">
+    <div class="s11-mk s11-a" style="left:34px;top:28px">Access depends on</div>
+    <div class="s11-nd s11-a" id="nU" style="left:34px;top:78px;width:350px;height:104px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><circle cx="22" cy="14" r="8"/><path d="M6 40c2-9 8-13 16-13s14 4 16 13"/></svg><span>The user</span></div>
+    <div class="s11-a" style="left:404px;top:86px;font-size:76px;font-weight:800;color:#7d8aa0;line-height:1">+</div>
+    <div class="s11-nd s11-a" id="nD" style="left:474px;top:78px;width:400px;height:104px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><rect x="8" y="9" width="28" height="19" rx="3"/><path d="M3 34h38l-3 4H6z"/></svg><span>The device</span></div>
+    <div class="s11-mk s11-a" style="left:34px;top:216px">Not</div>
+    <div class="s11-chip s11-a" id="nN" style="left:110px;top:204px;font-size:26px"><span class="s11-sw">where the request comes from<span class="s11-strike" id="nNs"></span></span></div>
+  </div>
+  <div class="s11-card s11-a" id="nQ" style="left:0;top:610px;width:940px;padding:26px 34px">
+    <div class="s11-quote" style="font-size:36px">“access depends solely on device and user credentials, regardless of a user’s network location”</div>
+    <div class="s11-mk" style="margin-top:12px;font-size:19px">The BeyondCorp paper</div>
+  </div>
+  <div class="s11-mk s11-a" id="nAll" style="left:0;top:880px">All access is</div>
+  <div class="s11-chip g s11-a" id="nB1" style="left:0;top:924px;font-size:24px">fully authenticated</div>
+  <div class="s11-chip g s11-a" id="nB2" style="left:350px;top:924px;font-size:24px">fully authorized</div>
+  <div class="s11-chip g s11-a" id="nB3" style="left:656px;top:924px;font-size:24px">fully encrypted</div>
+</section>
+
+<!-- 7 · the stats -->
+<section class="scene" id="sSt">
+  <div class="kicker s11-a" style="left:0;top:0">BeyondCorp · as the paper describes it</div>
+  <div class="s11-card good s11-a" id="sA" style="left:0;top:66px;width:450px;height:420px">
+    <div class="s11-a s11-big" id="sA0" style="left:34px;top:40px;font-size:230px;color:var(--green)">0</div>
+    <div class="s11-a" style="left:34px;top:290px;width:390px;font-size:34px;line-height:1.2;color:#c6cfdc"><b style="color:var(--ink)">privileged</b> internal networks</div>
+  </div>
+  <div class="s11-card hot s11-a" id="sB" style="left:490px;top:66px;width:450px;height:420px">
+    <div class="s11-a s11-big" id="sB2" style="left:34px;top:40px;font-size:230px;color:var(--cyan)">2</div>
+    <div class="s11-a" style="left:200px;top:62px;width:230px;font-size:30px;line-height:1.2;color:#c6cfdc">things <b style="color:var(--ink)">every request</b> must prove</div>
+    <div class="s11-lt s11-a" id="sLd" style="left:34px;top:300px">
+      <i></i>device</div>
+    <div class="s11-lt s11-a" id="sLu" style="left:240px;top:300px"><i></i>user</div>
+  </div>
+  <div class="s11-mk s11-a" id="sEv" style="left:0;top:560px;color:#c6cfdc">Every request · authorised by the access control engine</div>
+  <svg class="s11-links" width="940" height="1180"><path id="sLane" d="M40 760 L900 760"/></svg>
+  <div class="s11-nd s11-a" id="sNet" style="left:0;top:640px;width:250px;height:96px;font-size:28px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><circle cx="22" cy="22" r="17"/><path d="M5 22h34M22 5c6 6 6 28 0 34M22 5c-6 6-6 28 0 34"/></svg><span>Any network</span></div>
+  <div class="s11-card hot s11-a" id="sGate" style="left:330px;top:640px;width:280px;height:240px">
+    <div class="s11-mk s11-a" style="left:24px;top:20px;color:var(--cyan);font-size:19px">Access check</div>
+    <div class="s11-lt s11-a" id="sGd" style="left:22px;top:66px"><i></i>device</div>
+    <div class="s11-lt s11-a" id="sGu" style="left:22px;top:144px"><i></i>user</div>
+  </div>
+  <div class="s11-nd s11-a" id="sApp" style="left:700px;top:640px;width:240px;height:96px;font-size:28px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><rect x="5" y="7" width="34" height="30" rx="5"/><path d="M5 15h34"/></svg><span>An app</span></div>
+  <div id="sDots"></div>
+  <div class="s11-mk s11-a" id="sFoot" style="left:0;top:930px;width:940px;text-align:center;font-size:21px">our drawing · every request, every time</div>
+</section>
+
+<!-- 8 · how BeyondCorp checks a request -->
+<section class="scene" id="sAr">
+  <div class="kicker fix s11-a" style="left:0;top:0">How BeyondCorp decides</div>
+  <div class="tag s11-dim s11-a" style="right:0;top:-6px">our drawing · simplified</div>
+  <div class="s11-card s11-a" id="rD" style="left:0;top:62px;width:450px;height:366px">
+    <div class="s11-mk s11-a" style="left:30px;top:24px;color:var(--cyan)">1 · The device</div>
+    <svg class="s11-a" style="left:28px;top:70px;width:84px;height:84px;color:var(--cyan)" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="8" y="9" width="28" height="19" rx="3"/><path d="M3 34h38l-3 4H6z"/></svg>
+    <div class="s11-a" style="left:128px;top:74px;font-size:34px;font-weight:780">Managed device</div>
+    <div class="s11-mk s11-a" style="left:128px;top:120px;font-size:17px;line-height:1.35">procured and<br>managed by Google</div>
+    <div class="s11-row s11-a" id="rD1" style="left:30px;top:190px;font-size:28px"><span class="ck"><svg viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#061019" stroke-width="4" fill="none"/></svg></span>In the device inventory</div>
+    <div class="s11-row s11-a" id="rD2" style="left:30px;top:254px;font-size:28px"><span class="ck"><svg viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#061019" stroke-width="4" fill="none"/></svg></span>Its own certificate</div>
+    <div class="s11-mk s11-a" id="rD3" style="left:86px;top:300px;font-size:17px">in a TPM or certificate store</div>
+  </div>
+  <div class="s11-card s11-a" id="rU" style="left:490px;top:62px;width:450px;height:366px">
+    <div class="s11-mk s11-a" style="left:30px;top:24px;color:var(--cyan)">2 · The user</div>
+    <svg class="s11-a" style="left:28px;top:70px;width:84px;height:84px;color:var(--cyan)" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="22" cy="14" r="8"/><path d="M6 40c2-9 8-13 16-13s14 4 16 13"/></svg>
+    <div class="s11-a" style="left:128px;top:74px;font-size:34px;font-weight:780">Single sign-on</div>
+    <div class="s11-mk s11-a" style="left:128px;top:120px;font-size:17px;line-height:1.35">user and group databases<br>tied to HR</div>
+    <div class="s11-row s11-a" id="rU1" style="left:30px;top:190px;font-size:28px"><span class="ck"><svg viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#061019" stroke-width="4" fill="none"/></svg></span>Primary credential</div>
+    <div class="s11-row s11-a" id="rU2" style="left:30px;top:254px;font-size:28px"><span class="ck"><svg viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#061019" stroke-width="4" fill="none"/></svg></span>Second factor</div>
+    <div class="s11-chip c s11-a" id="rTok" style="left:30px;top:304px;font-size:19px;padding:7px 14px 7px 48px">short-lived token</div>
+    <svg class="s11-a" id="rTokR" style="left:40px;top:311px;width:28px;height:28px" viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" style="fill:none;stroke:#1d3a4a;stroke-width:5"/><circle id="rTokA" cx="14" cy="14" r="10" style="fill:none;stroke:#3fd2ff;stroke-width:5;stroke-dasharray:62.8;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:14px 14px"/></svg>
+  </div>
+  <svg class="s11-links" width="940" height="1180">
+    <path id="rLD" d="M225 428 C 225 478, 360 470, 360 520"/>
+    <path id="rLU" d="M715 428 C 715 478, 580 470, 580 520"/>
+    <path id="rLA0" d="M470 770 C 470 820, 107 812, 107 862"/>
+    <path id="rLA1" d="M470 770 C 470 820, 348 812, 348 862"/>
+    <path id="rLA2" d="M470 770 C 470 820, 589 812, 589 862"/>
+    <path id="rLA3" d="M470 770 C 470 820, 830 812, 830 862"/>
+  </svg>
+  <div class="s11-card s11-a" id="rP" style="left:60px;top:520px;width:820px;height:250px">
+    <div class="s11-mk s11-a" style="left:30px;top:22px;color:var(--cyan)">Internet-facing access proxy</div>
+    <div class="tag s11-green s11-a" id="rPer" style="right:24px;top:14px;font-size:20px">every request</div>
+    <svg class="s11-a" style="left:30px;top:74px;width:56px;height:56px;color:var(--cyan)" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M22 4l15 6v10c0 10-7 17-15 20C14 37 7 30 7 20V10z"/><path d="M15 21l5 5 9-10"/></svg>
+    <div class="s11-a" style="left:100px;top:80px;font-size:36px;font-weight:800">Access control engine</div>
+    <div class="s11-lt s11-a" id="rL1" style="left:30px;top:160px"><i></i>device</div>
+    <div class="s11-lt s11-a" id="rL2" style="left:240px;top:160px"><i></i>user</div>
+    <div class="s11-lt s11-a" id="rL3" style="left:430px;top:160px"><i></i>trust level</div>
+  </div>
+  <div class="s11-pill s11-a" id="rNo" style="left:372px;top:452px;color:var(--red);font-size:22px">✕ certificate alone: no access</div>
+  <div id="rApps"></div>
+  <div id="rDots"></div>
+  <div class="s11-card s11-a" id="rFg" style="left:0;top:1000px;width:940px;padding:20px 30px">
+    <div class="s11-mk" style="font-size:19px;color:var(--green)">Rules can be fine-grained</div>
+    <div style="font-size:28px;font-weight:650;margin-top:8px;line-height:1.3;color:#dfe7f2">Viewing a bug may need less than updating it.</div>
+  </div>
+</section>
+
+<!-- 9 · from any network -->
+<section class="scene" id="sOf">
+  <div class="kicker fix s11-a" style="left:0;top:0">From any network</div>
+  <div class="s11-nd s11-a" id="oN1" style="left:0;top:66px;width:300px;height:150px;flex-direction:column;justify-content:center;gap:8px;text-align:center"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><rect x="9" y="6" width="26" height="34" rx="2"/><path d="M15 13h4M25 13h4M15 20h4M25 20h4M15 27h4M25 27h4M20 40v-6h4v6"/></svg><span style="font-size:28px">Google building</span></div>
+  <div class="s11-nd s11-a" id="oN2" style="left:320px;top:66px;width:300px;height:150px;flex-direction:column;justify-content:center;gap:8px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M8 16h24v10a10 10 0 0 1-10 10h-4A10 10 0 0 1 8 26z"/><path d="M32 19h3a5 5 0 0 1 0 10h-3"/><path d="M15 6c0 3 3 3 3 6M23 6c0 3 3 3 3 6"/></svg><span style="font-size:28px">Coffee shop</span></div>
+  <div class="s11-nd s11-a" id="oN3" style="left:640px;top:66px;width:300px;height:150px;flex-direction:column;justify-content:center;gap:8px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M22 4c2 0 3 2 3 4v9l14 8v4l-14-4v8l5 4v3l-8-2-8 2v-3l5-4v-8L5 29v-4l14-8V8c0-2 1-4 3-4z"/></svg><span style="font-size:28px">Airport</span></div>
+  <div class="tag s11-amber s11-bg s11-a" id="oOut" style="left:0;top:234px;font-size:18px;padding:6px 14px">counts as outside</div>
+  <svg class="s11-links" width="940" height="1180">
+    <path id="oP1" d="M272 216 C 272 320, 410 330, 420 420"/>
+    <path id="oP2" d="M470 216 L470 420"/>
+    <path id="oP3" d="M790 216 C 790 330, 540 320, 520 420"/>
+    <path id="oA0" d="M470 530 C 470 580, 107 570, 107 620"/>
+    <path id="oA1" d="M470 530 C 470 580, 348 570, 348 620"/>
+    <path id="oA2" d="M470 530 C 470 580, 589 570, 589 620"/>
+    <path id="oA3" d="M470 530 C 470 580, 830 570, 830 620"/>
+  </svg>
+  <div class="s11-nd hot s11-a" id="oPx" style="left:230px;top:420px;width:480px;height:110px"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M22 4l15 6v10c0 10-7 17-15 20C14 37 7 30 7 20V10z"/><path d="M15 21l5 5 9-10"/></svg><span>Access proxy<small>same checks for everyone</small></span></div>
+  <div id="oApps"></div>
+  <div id="oDots"></div>
+  <div class="s11-card s11-a" id="oQ" style="left:0;top:760px;width:940px;padding:22px 32px">
+    <div class="s11-mk" style="font-size:19px">Even inside Google’s buildings</div>
+    <div style="font-size:31px;font-weight:700;margin-top:8px;color:#e6edf6;line-height:1.28">Devices join an unprivileged network that “very closely resembles an external network”.</div>
+  </div>
+  <div class="s11-chip s11-a" id="oVpn" style="left:0;top:960px;font-size:30px;padding:10px 22px"><span class="s11-sw">VPN<span class="s11-strike" id="oVpnS"></span></span></div>
+  <div class="s11-pill s11-a" id="oNo" style="left:130px;top:962px;color:var(--green);font-size:28px">No VPN needed</div>
+  <div class="s11-a" id="oLat" style="left:0;top:1050px;width:940px;font-size:27px;line-height:1.32;color:#c6cfdc">Local and remote access: “effectively identical, apart from potential differences in latency”.</div>
+</section>
+
+<!-- 10 · the cost -->
+<section class="scene" id="sCo">
+  <div class="kicker amber s11-a" style="left:0;top:0">The cost</div>
+  <div class="s11-card s11-a" id="c1" style="left:0;top:62px;width:940px;height:400px">
+    <div class="s11-a" style="left:34px;top:30px;font-size:44px;font-weight:800">Many cooperating parts</div>
+    <div class="s11-mk s11-a" style="left:34px;top:92px;font-size:20px">all of which must stay correct</div>
+    <div id="c1Chips"></div>
+  </div>
+  <div class="s11-card s11-a" id="c2" style="left:0;top:492px;width:940px;height:280px">
+    <div class="s11-a" style="left:34px;top:30px;font-size:44px;font-weight:800">Extra work on every request</div>
+    <div class="tag s11-amber s11-a" style="right:26px;top:24px;font-size:19px">our point</div>
+    <div class="s11-mk s11-a" style="left:34px;top:92px;font-size:20px">more checks · some latency</div>
+    <div class="s11-lane s11-a" style="left:34px;top:190px;width:870px"></div>
+    <div id="c2Ticks"></div>
+    <div class="s11-dot amber big s11-a" id="c2P"></div>
+  </div>
+  <div class="s11-card s11-a" id="c3" style="left:0;top:802px;width:940px;height:250px">
+    <div class="s11-a" style="left:34px;top:30px;font-size:44px;font-weight:800">Managed devices only</div>
+    <div class="s11-mk s11-a" style="left:34px;top:92px;font-size:20px">unmanaged or unknown devices get no access</div>
+    <svg class="s11-a" style="left:34px;top:140px;width:84px;height:84px;color:#8fa3c0" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="8" y="9" width="28" height="19" rx="3"/><path d="M3 34h38l-3 4H6z"/></svg>
+    <div class="s11-a" style="left:132px;top:160px;font-size:30px;font-weight:700;color:#c6cfdc">An unknown laptop</div>
+    <div class="s11-chip r s11-a" id="c3No" style="left:470px;top:156px;font-size:24px">✕ no access</div>
+  </div>
+</section>
+
+<!-- 11 · in your interview -->
+<section class="scene" id="sIv">
+  <div class="kicker s11-a" style="left:0;top:0">In your interview</div>
+  <div class="s11-mk s11-a" id="iQ" style="left:0;top:54px;font-size:22px;color:#9aa6ba">“Secure our internal services” · “Lock down the admin panel”</div>
+  <div class="s11-iy s11-a" id="i1" style="top:120px"><span class="s11-chk"><svg viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#061019" stroke-width="4" fill="none"/></svg></span><span class="rt"><b>Never trust the network</b><i>“it’s on the internal network” is not a check</i></span></div>
+  <div class="s11-iy s11-a" id="i2" style="top:310px"><span class="s11-chk"><svg viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#061019" stroke-width="4" fill="none"/></svg></span><span class="rt"><b>Check user and device</b><i>SSO + a second factor · a device identity</i></span></div>
+  <div class="s11-iy s11-a" id="i3" style="top:500px"><span class="s11-chk"><svg viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#061019" stroke-width="4" fill="none"/></svg></span><span class="rt"><b>Authorise every request</b><i>at a proxy or gateway · short-lived tokens<br>least privilege · log every decision</i></span></div>
+  <div class="s11-card s11-a" id="iR" style="left:0;top:760px;width:940px;padding:28px 36px">
+    <div class="s11-mk">Recap</div>
+    <div class="body" style="margin-top:12px;color:#dfe7f2">Stop trusting the network. <b class="c-green">Identify the device and the user, and authorise every request at a proxy, from anywhere.</b></div>
+  </div>
+</section>
+
+<!-- 12 · your turn -->
+<section class="scene" id="sTu">
+  <div class="kicker amber s11-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s11-amber s11-a" style="right:0;top:-6px">Practice question · ours</div>
+  <div class="s11-card warn s11-a" id="tCard" style="left:0;top:66px;width:940px;height:440px">
+    <svg class="s11-a" id="tLap" style="left:40px;top:60px;width:300px;height:300px;color:#9fb3cf" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="9" width="28" height="19" rx="3"/><path d="M3 34h38l-3 4H6z"/></svg>
+    <div class="s11-stamp s11-a" id="tSt" style="left:60px;top:150px;font-size:66px">Stolen</div>
+    <div class="s11-a" style="left:400px;top:70px;font-size:40px;font-weight:800;line-height:1.15">A managed laptop</div>
+    <div class="s11-chip c s11-a" id="tC1" style="left:400px;top:150px;font-size:22px">✓ in the device inventory</div>
+    <div class="s11-chip c s11-a" id="tC2" style="left:400px;top:214px;font-size:22px">✓ its certificate, still on it</div>
+    <div class="s11-chip am s11-a" id="tC3" style="left:400px;top:300px;font-size:22px">? the thief</div>
+  </div>
+  <div class="s11-a" id="tQ" style="left:0;top:540px;font-size:100px;font-weight:850;line-height:1.02;color:var(--amber);letter-spacing:-.02em;transform-origin:0 50%">What stops<br>the thief?</div>
+  <div class="s11-pill s11-a" id="tPill" style="left:0;top:770px;background:var(--cyan);color:#061019;border-color:var(--cyan);font-size:26px;padding:12px 26px">Tell me in the comments</div>
+  <div class="s11-card s11-a" id="tSrc" style="left:0;top:850px;width:940px;padding:24px 32px">
+    <div class="s11-mk" style="color:var(--cyan)">Source · as of Dec 2014</div>
+    <div style="font-size:25px;line-height:1.35;margin-top:10px;font-weight:600">Rory Ward and Betsy Beyer, “BeyondCorp: A New Approach to Enterprise Security”, ;login: Vol. 39 No. 6, Dec 2014.</div>
+    <div style="font-size:21px;line-height:1.35;margin-top:8px;color:var(--dim)">The castle and network drawings and the practice question are ours and simplified.</div>
+  </div>
+  <div class="s11-a" id="tNext" style="left:0;top:1080px">
+    <div class="s11-mk">Next episode · S6E01</div>
+    <div style="font-size:40px;font-weight:800;margin-top:8px">Who’s in charge?</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const E_ = R.ease;
+function pop(el, t, a, dur = 0.4) {
+  const p = R.ramp(t, a, a + dur, E_.back);
+  el.style.opacity = R.ramp(t, a, a + dur * 0.6);
+  el.style.transform = `scale(${0.7 + 0.3 * p})`;
+  return p;
+}
+function stamp(el, t, a, rot = -5) {
+  const p = R.ramp(t, a, a + 0.28, E_.out);
+  el.style.opacity = p;
+  el.style.transform = `rotate(${rot}deg) scale(${1.9 - 0.9 * p})`;
+  return p;
+}
+const strike = (el, t, a, dur = 0.35) => { const p = R.ramp(t, a, a + dur); el.style.width = (100 * p + (p > 0 ? 4 : 0)) + "%"; };
+const tog = (el, c, v) => el.classList.toggle(c, !!v);
+const place = (el, pt, dx = 0, dy = 0) => { el.style.left = pt.x + dx + "px"; el.style.top = pt.y + dy + "px"; };
+const mk = (box, cls, html = "") => { const el = document.createElement("div"); el.className = cls; el.innerHTML = html; box.appendChild(el); return el; };
+const cyc = (t, t0, per) => (((t - t0) % per) + per) % per / per;
+/** draw an SVG path from 0 to p of its length */
+const draw = (path, p) => { const L = path.getTotalLength(); path.style.strokeDasharray = L; path.style.strokeDashoffset = L * (1 - R.clamp(p)); };
+
+const IC = {
+  person: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><circle cx="22" cy="14" r="8"/><path d="M6 40c2-9 8-13 16-13s14 4 16 13"/></svg>',
+  hood: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M10 40c0-12 4-30 12-30s12 18 12 30"/><path d="M16 22h12"/><circle cx="18" cy="22" r="1.6" fill="currentColor"/><circle cx="26" cy="22" r="1.6" fill="currentColor"/></svg>',
+  bug: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><ellipse cx="22" cy="25" rx="9" ry="12"/><path d="M22 14v23M13 21H6M13 30H6M31 21h7M31 30h7M17 12l-3-5M27 12l3-5"/></svg>',
+  fin: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><rect x="5" y="10" width="34" height="24" rx="4"/><circle cx="22" cy="22" r="5"/><path d="M10 16v0M34 28v0"/></svg>',
+  code: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 13l-9 9 9 9M29 13l9 9-9 9M25 8l-6 28"/></svg>',
+  doc: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><path d="M11 5h15l8 8v26H11z"/><path d="M26 5v8h8M16 22h13M16 29h13"/></svg>',
+};
+const APPS = [["Bug tracker", "bug"], ["Finance", "fin"], ["Code", "code"], ["Docs", "doc"]];
+const APOS = [[160, 160], [480, 160], [160, 300], [480, 300]];
+const WALL = "M520 550 H790 Q830 550 830 510 V150 Q830 110 790 110 H150 Q110 110 110 150 V510 Q110 550 150 550 H420";
+const LINKS = ["M470 480 C 130 480, 120 300, 160 212", "M470 480 C 810 480, 820 300, 780 212", "M470 480 L320 402", "M470 480 L620 402"];
+
+/** the castle: moat, crenellated wall with one gate (the VPN), four tools inside */
+function castle(box, scale) {
+  box.style.transform = `scale(${scale})`;
+  box.innerHTML = `<svg class="s11-links" width="940" height="780">
+      <rect x="40" y="40" width="860" height="580" rx="80" style="fill:rgba(63,210,255,.025);stroke:rgba(63,210,255,.13);stroke-width:50"/>
+      <rect class="flow" x="40" y="40" width="860" height="580" rx="80" style="fill:none;stroke:rgba(63,210,255,.5);stroke-width:3;stroke-dasharray:22 38"/>
+      <rect x="118" y="118" width="704" height="424" rx="32" style="fill:rgba(20,32,52,.55);stroke:none"/>
+      <path class="teeth" d="${WALL}" style="stroke:#2c3b54;stroke-width:32;stroke-dasharray:16 16;stroke-linecap:butt"/>
+      <path class="wall" d="${WALL}" style="stroke:#4a5d7e;stroke-width:16"/>
+      <rect x="394" y="526" width="30" height="50" rx="5" style="fill:#4a5d7e;stroke:none"/>
+      <rect x="516" y="526" width="30" height="50" rx="5" style="fill:#4a5d7e;stroke:none"/>
+      <g class="crack" style="opacity:0"><circle cx="690" cy="550" r="26" style="fill:#14070c;stroke:#ff4d5e;stroke-width:4;stroke-dasharray:7 5"/><path d="M652 532 L666 541 M728 532 L714 541 M652 570 L666 561 M728 570 L714 561 M690 510 L690 522 M690 590 L690 578" style="stroke:#ff4d5e;stroke-width:5"/></g>
+      ${LINKS.map((d) => `<path class="ln" d="${d}" style="stroke:#3ddc84;stroke-width:5;opacity:0"/>`).join("")}
+    </svg>
+    <div class="s11-bridge s11-a"></div>
+    ${APPS.map(([n, ic], i) => `<div class="s11-app" style="left:${APOS[i][0]}px;top:${APOS[i][1]}px">${IC[ic]}<span>${n}</span></div>`).join("")}
+    <div class="s11-mk s11-a cin" style="left:142px;top:506px;font-size:20px">Internal network</div>
+    <div class="s11-pill s11-a cfw" style="left:378px;top:88px;color:#9fb3cf">Firewall</div>
+    <div class="s11-pill s11-a cvpn" style="left:540px;top:652px;color:var(--amber)">VPN gate</div>
+    <div class="s11-who s11-a cyou">${IC.person}<b>YOU</b></div>
+    <div class="tag s11-green s11-bg s11-a ctr" style="font-size:20px;left:532px;top:408px">trusted</div>
+    <div class="s11-who bad s11-a cbad">${IC.person}<b style="color:var(--red)">ATTACKER</b></div>`;
+  const q = (s) => box.querySelector(s);
+  const c = { box, wall: q(".wall"), teeth: q(".teeth"), flow: q(".flow"), crack: q(".crack"), bridge: q(".s11-bridge"), fw: q(".cfw"), vpn: q(".cvpn"),
+    you: q(".cyou"), tr: q(".ctr"), bad: q(".cbad"), lbl: q(".cin"), apps: [...box.querySelectorAll(".s11-app")], lns: [...box.querySelectorAll(".ln")], dots: [] };
+  for (let i = 0; i < 4; i++) c.dots.push(mk(box, "s11-dot s11-a"));
+  c.you.style.opacity = 0; c.tr.style.opacity = 0; c.bad.style.opacity = 0;
+  return c;
+}
+/** the moat water always flows */
+const flow = (c, t) => { c.flow.style.strokeDashoffset = -t * 34; };
+const at2 = (el, x, y) => { el.style.left = x + "px"; el.style.top = y + "px"; };
+/** someone walks: points [[x,y],...] over [a, b] */
+function walk(el, t, pts, a, b) {
+  const p = E_.inOut(R.ramp(t, a, b, E_.lin)) * (pts.length - 1);
+  const i = Math.min(pts.length - 2, Math.floor(p)), f = p - i;
+  at2(el, R.lerp(pts[i][0], pts[i + 1][0], f), R.lerp(pts[i][1], pts[i + 1][1], f));
+}
+/** dots run along the access lines from the inside point to every tool */
+function access(c, t, t0, col) {
+  c.dots.forEach((d, i) => {
+    const p = cyc(t, t0 + i * 0.22, 1.3);
+    place(d, R.along(c.lns[i], p));
+    d.className = "s11-dot s11-a " + col;
+    d.style.opacity = t >= t0 ? (p < 0.9 ? 1 : 0) : 0;
+  });
+}
+
+/* ---------- builds ---------- */
+const C1 = castle($("#h1C"), 1);
+const C2 = castle($("#h2C"), 0.5);
+const C3 = castle($("#aC"), 0.82);
+const C4 = castle($("#bC"), 1);
+
+// hook 2: two tools float out to the cloud
+const h2F = [1, 3].map((k, j) => {
+  const el = mk($("#h2Fly"), "s11-app s11-a", `${IC[APPS[k][1]]}<span>${APPS[k][0]}</span>`);
+  el.style.transformOrigin = "0 0";
+  return { el, k, x0: 235 + APOS[k][0] * 0.5, y0: 300 + APOS[k][1] * 0.5, x1: 708, y1: 104 + j * 58 };
+});
+const h2D = []; for (let i = 0; i < 6; i++) h2D.push(mk($("#h2Dots"), "s11-dot s11-a"));
+
+// faith: two dot networks, the same shape
+function net(svg, seed, wall) {
+  let s = "";
+  const pts = [];
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) pts.push([62 + k * 98 + (R.rand(seed + r * 7 + k) - 0.5) * 40, 120 + r * 86 + (R.rand(seed + r * 11 + k * 3) - 0.5) * 36]);
+  pts.forEach((p, i) => { if (i % 4 < 3) s += `<line x1="${p[0]}" y1="${p[1]}" x2="${pts[i + 1][0]}" y2="${pts[i + 1][1]}"/>`; if (i < 8) s += `<line x1="${p[0]}" y1="${p[1]}" x2="${pts[i + 4][0]}" y2="${pts[i + 4][1]}"/>`; });
+  pts.forEach((p, i) => { s += `<circle class="nd" data-i="${i}" cx="${p[0]}" cy="${p[1]}" r="13" style="fill:#16233a;stroke:#3a4f70;stroke-width:3"/>`; });
+  if (wall) s += `<rect class="fw" x="22" y="74" width="376" height="300" rx="30" style="fill:none;stroke:#4a5d7e;stroke-width:12"/>`;
+  svg.innerHTML = s;
+  return { nodes: [...svg.querySelectorAll(".nd")], wall: svg.querySelector(".fw") };
+}
+const fLn = net($("#fLs"), 3, true), fRn = net($("#fRs"), 3, false);
+const DANGER = [1, 6, 10];
+
+// stats: requests along the lane
+const sD = []; for (let i = 0; i < 3; i++) sD.push(mk($("#sDots"), "s11-dot big s11-a"));
+
+// arch: apps row + dots
+const rA = APPS.map(([n, ic], i) => { const el = mk($("#rApps"), "s11-app s11-a", `${IC[ic]}<span>${n}</span>`); el.style.left = i * 241 + "px"; el.style.top = "862px"; el.style.width = "215px"; el.style.height = "96px"; el.style.fontSize = "25px"; el.style.padding = "0 16px"; el.style.gap = "12px"; return el; });
+const rDot = { d: mk($("#rDots"), "s11-dot big s11-a"), u: mk($("#rDots"), "s11-dot big s11-a"), a: mk($("#rDots"), "s11-dot green big s11-a"), c: mk($("#rDots"), "s11-dot amber big s11-a") };
+
+// office: apps + dots
+const oA = APPS.map(([n, ic], i) => { const el = mk($("#oApps"), "s11-app s11-a", `${IC[ic]}<span>${n}</span>`); el.style.left = i * 241 + "px"; el.style.top = "620px"; el.style.width = "215px"; el.style.height = "90px"; el.style.fontSize = "25px"; el.style.padding = "0 16px"; el.style.gap = "12px"; return el; });
+const oD = []; for (let i = 0; i < 3; i++) oD.push(mk($("#oDots"), "s11-dot big s11-a"));
+const oG = mk($("#oDots"), "s11-dot green big s11-a");
+
+// cost: the parts, the ticks
+const PARTS = ["Device inventory", "Certificates", "Single sign-on", "Network changes", "Access proxy", "Access engine", "Pipeline feeding it"];
+const PPOS = [[34, 150], [340, 150], [590, 150], [34, 224], [330, 224], [590, 224], [34, 298]];
+const c1C = PARTS.map((p, i) => { const el = mk($("#c1Chips"), "s11-chip s11-a", p); el.style.left = PPOS[i][0] + "px"; el.style.top = PPOS[i][1] + "px"; el.style.fontSize = "23px"; return el; });
+const c2T = [0.25, 0.5, 0.75].map((f) => { const el = mk($("#c2Ticks"), "s11-tick s11-a"); el.style.left = 34 + 870 * f + "px"; el.style.top = "190px"; return el; });
+
+/* ---------- the episode ---------- */
+window.EPISODE = {
+  code: "S5E11",
+  asof: "Dec 2014",
+  source: "Rory Ward and Betsy Beyer (Google), \u201cBeyondCorp: A New Approach to Enterprise Security\u201d, ;login: Vol. 39 No. 6, Dec 2014.",
+  poster: R.w("breach", "easy") + 1.0,
+  moods: [["ask", "amber"], ["you", "neutral"], ["breach", "problem"], ["name", "fix"], ["cost", "amber"], ["intv", "fix"], ["turn", "amber"]],
+};
+
+// 1 · hook: the castle
+R.scene("#sH1", { from: 0, to: R.t("hook2") + 0.05, update(t) {
+  const cs = R.w("hook1", "castle"), fw = R.w("hook1", "firewall"), vp = R.w("hook1", "VPN"), ins = R.w("hook1", "Inside"), tr = R.w("hook1", "trusted");
+  const c = C1;
+  flow(c, t);
+  draw(c.wall, R.ramp(t, 0.15, cs + 0.5, E_.inOut));
+  c.teeth.style.opacity = R.ramp(t, cs - 0.2, cs + 0.6);
+  c.apps.forEach((el, i) => R.enter(el, t, 0.3 + i * 0.12, 0.4, 16));
+  c.lbl.style.opacity = R.ramp(t, 0.8, 1.2);
+  pop(c.fw, t, fw - 0.05, 0.35);
+  c.wall.style.stroke = t >= fw ? "#6f8fbf" : "#4a5d7e";
+  c.bridge.style.transform = `scaleY(${R.ramp(t, vp - 0.1, vp + 0.4, E_.out)})`;
+  c.bridge.style.opacity = R.ramp(t, vp - 0.1, vp + 0.05);
+  pop(c.vpn, t, vp, 0.35);
+  // you wait outside, then walk over the bridge and through the gate
+  c.you.style.opacity = R.ramp(t, cs, cs + 0.3);
+  walk(c.you, t, [[470, 724], [470, 600], [470, 478]], vp + 0.3, ins + 0.1);
+  if (t < vp + 0.3) at2(c.you, 470, 724 + 4 * Math.sin(t * 5));
+  const tr0 = ins + 0.1;
+  tog(c.you, "ok", t >= tr0);
+  pop(c.tr, t, tr0, 0.35);
+  // trusted: lines open to every tool
+  c.lns.forEach((ln, i) => { ln.style.opacity = t >= tr0 ? 1 : 0; draw(ln, R.ramp(t, tr0 + i * 0.06, tr0 + 0.45 + i * 0.06)); });
+  c.apps.forEach((el, i) => tog(el, "good", t >= tr0 + 0.3 + i * 0.06));
+  access(c, t, tr0 + 0.5, "green");
+  R.enter($("#h1T"), t, tr0 + 0.1, 0.4, 16);
+  R.enter($("#h1S"), t, tr + 0.1, 0.4, 10);
+}});
+
+// 2 · hook: the work moves out; where's the wall?
+R.scene("#sH2", { from: R.t("hook2"), to: "ask", update(t) {
+  const s = R.t("hook2"), cf = R.w("hook2", "coffee"), cl = R.w("hook2", "cloud"), wh = R.w("hook2", "Where's"), wl = R.w("hook2", "wall");
+  const c = C2;
+  flow(c, t);
+  c.bridge.style.transform = "scaleY(1)"; c.fw.style.opacity = 1; c.vpn.style.opacity = 1; c.lbl.style.opacity = 1;
+  c.apps.forEach((el, i) => { el.style.opacity = (i === 1 || i === 3) && t >= cl - 0.2 ? 0 : 1; });
+  R.enter($("#h2N1"), t, cf - 0.25, 0.35, 14);
+  R.enter($("#h2N2"), t, cf + 0.15, 0.35, 14);
+  R.enter($("#h2N3"), t, cf + 0.35, 0.35, 14);
+  ["#h2P1", "#h2P2", "#h2P3"].forEach((p, i) => draw($(p), R.ramp(t, cf + i * 0.2, cf + 0.6 + i * 0.2)));
+  // everyone squeezes through the one gate
+  h2D.forEach((d, i) => {
+    const k = i % 3, path = $(["#h2P1", "#h2P2", "#h2P3"][k]);
+    const t0 = cf + 0.6 + k * 0.2 + Math.floor(i / 3) * 0.7;
+    const p = cyc(t, t0, 1.4);
+    place(d, R.along(path, p));
+    d.style.opacity = t >= t0 ? (p < 0.92 ? 1 : 0) : 0;
+  });
+  // two tools leave for the cloud
+  const clp = R.ramp(t, cl - 0.5, cl - 0.1);
+  $("#h2Cl").style.opacity = clp; $("#h2ClL").style.opacity = clp;
+  h2F.forEach((f, j) => {
+    const p = R.ramp(t, cl - 0.2 + j * 0.15, cl + 0.6 + j * 0.15, E_.inOut);
+    f.el.style.left = R.lerp(f.x0, f.x1, p) + "px"; f.el.style.top = R.lerp(f.y0, f.y1, p) + "px";
+    f.el.style.transform = "scale(0.5)";
+    f.el.style.opacity = t >= cl - 0.2 ? 1 : 0;
+    tog(f.el, "hot", p >= 1);
+  });
+  // the wall breaks into pieces: it no longer encloses anything
+  const gone = R.ramp(t, wh, wl + 0.4);
+  c.wall.style.strokeDasharray = gone > 0 ? `${R.lerp(2000, 30, gone)} ${R.lerp(0, 46, gone)}` : "none";
+  c.wall.style.stroke = gone > 0 ? "#b08a3a" : "#6f8fbf";
+  c.teeth.style.opacity = 1 - 0.8 * gone;
+  pop($("#h2Q"), t, wh - 0.05, 0.45);
+  R.enter($("#h2Qt"), t, cl + 0.1, 0.4, 14);
+}});
+
+// 3 · the interview + the naive design
+const Q = "How do you secure internal apps?";
+const Y = "Internal network. Firewall outside. VPN for remote staff.";
+R.scene("#sAsk", { from: "ask", to: R.t("breach") + 0.15, update(t) {
+  const a = R.t("ask"), y = R.t("you"), inn = R.w("you", "internal"), fw = R.w("you", "firewall"), vp = R.w("you", "VPN"), rm = R.w("you", "remote"), snd = R.w("you", "Sounds"), ye = R.t("you", "end");
+  R.enter($("#aQ"), t, a - 0.05);
+  R.type($("#aQt"), Q, R.ramp(t, a + 0.45, R.t("ask", "end") - 0.1, E_.lin));
+  R.enter($("#aY"), t, y);
+  R.type($("#aYt"), Y, R.ramp(t, inn - 0.1, snd - 0.15, E_.lin));
+  pop($("#aOk"), t, snd);
+  const rt = R.w("you", "right") + 0.25;
+  $("#aOk").style.color = t < rt ? "var(--green)" : "var(--red)";
+  strike($("#aOkS"), t, rt);
+  R.enter($("#aNv"), t, inn, 0.35, 10);
+  const c = C3;
+  R.enter(c.box, t, inn - 0.15, 0.45);
+  c.box.style.transform = `translateY(${(1 - R.ramp(t, inn - 0.15, inn + 0.3)) * 30}px) scale(0.82)`;
+  flow(c, t);
+  c.lbl.style.opacity = 1;
+  c.apps.forEach((el, i) => tog(el, "hot", t >= inn + 0.1 + i * 0.08 && t < rm + 0.6));
+  c.wall.style.stroke = t >= fw ? "#6f8fbf" : "#4a5d7e";
+  c.fw.style.opacity = 0; pop(c.fw, t, fw, 0.35);
+  c.bridge.style.transform = `scaleY(${R.ramp(t, vp - 0.1, vp + 0.35)})`;
+  pop(c.vpn, t, vp, 0.35);
+  c.you.querySelector("b").textContent = "STAFF";
+  c.you.style.opacity = R.ramp(t, rm - 0.3, rm);
+  walk(c.you, t, [[470, 720], [470, 600], [470, 478]], rm - 0.1, rm + 0.9);
+  const inside = rm + 0.9;
+  tog(c.you, "ok", t >= inside);
+  c.lns.forEach((ln, i) => { ln.style.opacity = t >= inside ? 1 : 0; draw(ln, R.ramp(t, inside, inside + 0.4)); });
+  c.apps.forEach((el, i) => tog(el, "good", t >= inside + 0.2));
+  access(c, t, inside + 0.4, "green");
+}});
+
+// 4 · where it breaks
+R.scene("#sBr", { from: R.t("breach") + 0.1, to: "faith", update(t) {
+  const s = R.t("breach"), br = R.w("breach", "breached"), atk = R.w("breach", "attacker"), ez = R.w("breach", "easy"), ins = R.w("breach", "inside");
+  const c = C4;
+  flow(c, t);
+  R.enter($("#bQ"), t, s + 0.05, 0.4, 16);
+  c.bridge.style.transform = "scaleY(1)"; c.fw.style.opacity = 1; c.vpn.style.opacity = 1; c.lbl.style.opacity = 1;
+  c.wall.style.stroke = "#6f8fbf";
+  // the attacker comes up to the wall, breaks it, walks in
+  c.bad.style.opacity = R.ramp(t, s + 0.2, s + 0.5);
+  walk(c.bad, t, [[820, 730], [720, 640], [690, 566]], s + 0.3, br + 0.05);
+  if (t >= br + 0.05) walk(c.bad, t, [[690, 566], [600, 500], [470, 478]], br + 0.35, atk + 0.4);
+  const hit = R.ramp(t, br, br + 0.15);
+  c.crack.style.opacity = hit;
+  c.wall.style.stroke = t >= br ? `rgba(255,77,94,${0.55 + 0.35 * Math.sin(t * 9)})` : "#6f8fbf";
+  stamp($("#bSt"), t, br + 0.1);
+  // then everything inside is open to them
+  const op = atk + 0.4;
+  c.lns.forEach((ln, i) => { ln.style.stroke = "#ff4d5e"; ln.style.opacity = t >= op ? 1 : 0; draw(ln, R.ramp(t, op + i * 0.12, op + 0.4 + i * 0.12)); });
+  c.apps.forEach((el, i) => tog(el, "bad", t >= ez + i * 0.15));
+  access(c, t, op + 0.3, "red");
+  pop($("#bTag"), t, ins - 0.1, 0.35);
+}});
+
+// 5 · the paper's advice
+R.scene("#sFa", { from: "faith", to: "name", update(t) {
+  const s = R.t("faith"), as = R.w("faith", "assume"), dg = R.w("faith", "dangerous"), pb = R.w("faith", "public"), fe = R.t("faith", "end");
+  R.enter($("#fQ"), t, s, 0.4, 16);
+  $("#fQh").style.color = t >= as ? "var(--red)" : "";
+  R.enter($("#fL"), t, s + 0.2, 0.4, 16);
+  R.enter($("#fR"), t, s + 0.35, 0.4, 16);
+  // the wall around the internal network dissolves
+  const w = fLn.wall, g = R.ramp(t, as, as + 0.9);
+  w.style.strokeDasharray = g > 0 ? `${R.lerp(1400, 6, g)} ${R.lerp(0, 40, g)}` : "none";
+  w.style.opacity = 1 - 0.85 * g;
+  // the same danger on both sides
+  [fLn, fRn].forEach((n, side) => n.nodes.forEach((nd, i) => {
+    const d = DANGER.includes(i) && t >= dg + side * 0.12 + DANGER.indexOf(i) * 0.1;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 6 + i);
+    nd.style.fill = d ? `rgba(255,77,94,${0.6 + 0.4 * pulse})` : "#16233a";
+    nd.style.stroke = d ? "#ff4d5e" : (side === 1 || t >= as ? "#3a4f70" : "#4a6890");
+    nd.setAttribute("r", d ? 13 + 3 * pulse : 13);
+  }));
+  tog($("#fL"), "bad", t >= dg); tog($("#fR"), "bad", t >= pb);
+  pop($("#fEq"), t, dg, 0.4);
+  R.enter($("#fCap"), t, dg + 0.3, 0.35, 8);
+  pop($("#fT"), t, fe - 0.35, 0.45);
+}});
+
+// 6 · the concept
+R.scene("#sNm", { from: "name", to: R.t("stat") + 0.05, update(t) {
+  const z = R.w("name", "zero"), ac = R.w("name", "Access"), us = R.w("name", "user"), dv = R.w("name", "device"), nw = R.w("name", "network"), ne = R.t("name", "end");
+  pop($("#nH"), t, z - 0.1, 0.45);
+  R.enter($("#nSub"), t, z + 0.4, 0.35, 8);
+  R.enter($("#nEq"), t, ac - 0.2, 0.4, 16);
+  tog($("#nU"), "good", t >= us); tog($("#nD"), "good", t >= dv);
+  pop($("#nN"), t, ac + 0.3, 0.35);
+  strike($("#nNs"), t, nw, 0.35);
+  $("#nN").style.opacity = R.clamp(parseFloat($("#nN").style.opacity)) * (t >= nw + 0.35 ? 0.6 : 1);
+  R.enter($("#nQ"), t, R.w("name", "only") - 0.1, 0.4, 16);
+  R.enter($("#nAll"), t, dv, 0.3, 8);
+  pop($("#nB1"), t, dv + 0.1, 0.3); pop($("#nB2"), t, dv + 0.25, 0.3); pop($("#nB3"), t, dv + 0.4, 0.3);
+}});
+
+// 7 · the stats
+R.scene("#sSt", { from: R.t("stat") + 0.05, to: "device", update(t) {
+  const s = R.t("stat"), z = R.w("stat", "zero"), ev = R.w("stat", "Every"), tw = R.w("stat", "two"), dv = R.w("stat", "device"), us = R.w("stat", "user");
+  R.enter($("#sA"), t, s, 0.4, 16);
+  pop($("#sA0"), t, z - 0.05, 0.45);
+  R.enter($("#sB"), t, ev - 0.3, 0.4, 16);
+  pop($("#sB2"), t, tw - 0.05, 0.45);
+  tog($("#sLd"), "ok", t >= dv); tog($("#sLu"), "ok", t >= us);
+  $("#sLd").style.opacity = R.ramp(t, dv - 0.2, dv); $("#sLu").style.opacity = R.ramp(t, us - 0.2, us);
+  // requests from any network, each checked
+  const l0 = s + 0.6;
+  ["#sEv", "#sNet", "#sGate", "#sApp", "#sFoot"].forEach((q, i) => R.enter($(q), t, l0 + i * 0.08, 0.35, 12));
+  draw($("#sLane"), R.ramp(t, l0, l0 + 0.6));
+  let lit = 0;
+  sD.forEach((d, i) => {
+    const p = cyc(t, l0 + 0.4 + i * 0.6, 1.8);
+    const x = 125 + 700 * p;
+    const pass = x >= 470;
+    d.style.left = x + "px"; d.style.top = "760px";
+    d.style.opacity = t >= l0 + 0.4 + i * 0.6 ? (p < 0.93 ? 1 : 0) : 0;
+    d.className = "s11-dot big s11-a" + (pass ? " green" : "");
+    if (x > 420 && x < 560 && t >= l0 + 0.4 + i * 0.6) lit = x;
+  });
+  tog($("#sGd"), "ok", lit > 440); tog($("#sGu"), "ok", lit > 470);
+}});
+
+// 8 · how BeyondCorp decides
+R.scene("#sAr", { from: "device", to: "office", update(t) {
+  const d0 = R.t("device"), mg = R.w("device", "managed"), inv = R.w("device", "inventory"), cert = R.w("device", "certificate"), al = R.w("device", "Alone"), no = R.w("device", "nothing");
+  const u0 = R.t("user"), sso = R.w("user", "single"), sf = R.w("user", "second"), tk = R.w("user", "tokens");
+  const p0 = R.t("proxy"), app = R.w("proxy", "app"), px = R.w("proxy", "proxy"), en = R.w("proxy", "engine"), sg = R.w("proxy", "single");
+  R.enter($("#rD"), t, d0 - 0.05, 0.4, 16);
+  tog($("#rD"), "hot", t >= mg && t < u0);
+  tog($("#rD1"), "ok", t >= inv); tog($("#rD2"), "ok", t >= cert);
+  $("#rD3").style.opacity = R.ramp(t, cert, cert + 0.3);
+  // the user card, proxy and apps wait dimmed until their line
+  R.enter($("#rU"), t, d0 + 0.25, 0.4, 16);
+  $("#rU").style.opacity = R.clamp(parseFloat($("#rU").style.opacity)) * (t >= u0 - 0.1 ? 1 : 0.4);
+  tog($("#rU"), "hot", t >= u0 && t < p0);
+  tog($("#rU1"), "ok", t >= sso); tog($("#rU2"), "ok", t >= sf);
+  pop($("#rTok"), t, tk - 0.1, 0.35); $("#rTokR").style.opacity = R.ramp(t, tk, tk + 0.2);
+  $("#rTokA").style.strokeDashoffset = 62.8 * cyc(t, tk, 2.4);
+  R.enter($("#rP"), t, d0 + 0.35, 0.4, 16);
+  $("#rP").style.opacity = R.clamp(parseFloat($("#rP").style.opacity)) * (t >= al - 0.2 ? 1 : 0.45);
+  tog($("#rP"), "hot", t >= px - 0.1);
+  rA.forEach((el, i) => { R.enter(el, t, d0 + 0.45 + i * 0.06, 0.35, 12); el.style.opacity = R.clamp(parseFloat(el.style.opacity)) * (t >= app - 0.1 ? 1 : 0.4); });
+  // a certificate alone goes to the proxy, and is turned back
+  const cd = rDot.c, cp = R.ramp(t, al - 0.1, al + 0.45, E_.inOut), back = R.ramp(t, no + 0.2, no + 0.7, E_.inOut);
+  place(cd, R.along($("#rLD"), cp - back));
+  cd.style.opacity = t >= al - 0.1 && t < no + 0.7 ? 1 : 0;
+  const refused = t >= al + 0.45 && t < u0;
+  ["#rL1", "#rL2", "#rL3"].forEach((q, i) => { tog($(q), "am", refused && i === 0); tog($(q), "bad", refused && i > 0); });
+  $("#rNo").style.opacity = 0; if (t < u0 + 0.2) pop($("#rNo"), t, al + 0.5, 0.35);
+  if (t >= u0 + 0.2) $("#rNo").style.opacity = 1 - R.ramp(t, u0 + 0.2, u0 + 0.5);
+  // every request: device + user in, three checks, then one app
+  if (t >= en) {
+    const per = 1.6, ph = cyc(t, en, per), k = Math.floor((t - en) / per) % 4;
+    const inP = R.clamp(ph / 0.3);
+    place(rDot.d, R.along($("#rLD"), inP)); place(rDot.u, R.along($("#rLU"), inP));
+    rDot.d.style.opacity = rDot.u.style.opacity = ph < 0.32 ? 1 : 0;
+    ["#rL1", "#rL2", "#rL3"].forEach((q, i) => tog($(q), "ok", ph >= 0.32 + i * 0.08 && ph < 0.95));
+    const outP = R.clamp((ph - 0.58) / 0.27);
+    place(rDot.a, R.along($("#rLA" + k), outP));
+    rDot.a.style.opacity = ph >= 0.58 && ph < 0.87 ? 1 : 0;
+    rA.forEach((el, i) => tog(el, "good", i === k && ph >= 0.84));
+  } else {
+    rDot.d.style.opacity = rDot.u.style.opacity = rDot.a.style.opacity = 0;
+    ["#rL1", "#rL2", "#rL3"].forEach((q) => tog($(q), "ok", false));
+    rA.forEach((el) => tog(el, "good", false));
+  }
+  pop($("#rPer"), t, sg - 0.05, 0.35);
+  R.enter($("#rFg"), t, en + 0.3, 0.4, 14);
+}});
+
+// 9 · from any network
+R.scene("#sOf", { from: "office", to: "cost", update(t) {
+  const s = R.t("office"), of = R.w("office", "office"), ou = R.w("office", "outside"), an = R.w("office", "any"), vp = R.w("office", "VPN"), oe = R.t("office", "end");
+  R.enter($("#oN1"), t, s, 0.35, 14); R.enter($("#oN2"), t, s + 0.12, 0.35, 14); R.enter($("#oN3"), t, s + 0.24, 0.35, 14);
+  tog($("#oN1"), "warn", t >= of && t < an); tog($("#oN1"), "hot", t >= an);
+  tog($("#oN2"), "hot", t >= an); tog($("#oN3"), "hot", t >= an);
+  pop($("#oOut"), t, ou - 0.1, 0.35);
+  R.enter($("#oPx"), t, s + 0.3, 0.35, 12);
+  oA.forEach((el, i) => R.enter(el, t, s + 0.4 + i * 0.06, 0.35, 12));
+  R.enter($("#oQ"), t, ou, 0.4, 14);
+  // the same path from every place: up to the proxy, checked, on to an app
+  ["#oP1", "#oP2", "#oP3"].forEach((p) => draw($(p), R.ramp(t, s + 0.3, s + 0.9)));
+  ["#oA0", "#oA1", "#oA2", "#oA3"].forEach((p) => draw($(p), R.ramp(t, s + 0.5, s + 1.0)));
+  const t0 = s + 0.8, per = 1.5;
+  oD.forEach((d, i) => {
+    const p = cyc(t, t0 + i * 0.5, per);
+    place(d, R.along($(["#oP1", "#oP2", "#oP3"][i]), R.clamp(p / 0.5)));
+    d.style.opacity = t >= t0 + i * 0.5 && p < 0.5 ? 1 : 0;
+  });
+  const gp = cyc(t, t0 + 0.75, 0.5), gk = Math.floor((t - t0 - 0.75) / 0.5) % 4;
+  if (t >= t0 + 0.75) { place(oG, R.along($("#oA" + ((gk + 4) % 4)), gp)); oG.style.opacity = gp < 0.9 ? 1 : 0; } else oG.style.opacity = 0;
+  pop($("#oVpn"), t, an, 0.3);
+  strike($("#oVpnS"), t, vp, 0.3);
+  pop($("#oNo"), t, vp + 0.1, 0.35);
+  R.enter($("#oLat"), t, vp + 0.4, 0.4, 10);
+}});
+
+// 10 · the cost
+R.scene("#sCo", { from: "cost", to: "intv", update(t) {
+  const s = R.t("cost"), pa = R.w("cost", "parts"), co = R.w("cost", "correct"), ex = R.w("cost", "extra"), un = R.w("cost", "unmanaged");
+  R.enter($("#c1"), t, s + 0.05, 0.4, 16);
+  tog($("#c1"), "warn", t >= pa && t < ex);
+  c1C.forEach((el, i) => { pop(el, t, pa - 0.15 + i * 0.12, 0.3); tog(el, "am", t >= co && Math.floor(t * 4 + i) % 7 !== 0); });
+  R.enter($("#c2"), t, ex - 0.3, 0.4, 16);
+  tog($("#c2"), "warn", t >= ex && t < un);
+  // a request stops briefly at every check
+  const per = 2.4, ph = cyc(t, ex, per), seg = Math.min(3, Math.floor(ph * 4)), f = (ph * 4) % 1;
+  const x = 34 + 870 * ((seg + E_.inOut(R.clamp(f / 0.5))) / 4);
+  $("#c2P").style.left = x + "px"; $("#c2P").style.top = "193px"; $("#c2P").style.opacity = t >= ex ? 1 : 0;
+  c2T.forEach((el, i) => { el.style.background = x >= 34 + 870 * (i + 1) / 4 - 2 ? "var(--amber)" : "#3a4558"; });
+  R.enter($("#c3"), t, un - 0.3, 0.4, 16);
+  tog($("#c3"), "bad", t >= un);
+  pop($("#c3No"), t, un + 0.4, 0.35);
+}});
+
+// 11 · in your interview
+R.scene("#sIv", { from: "intv", to: "turn", update(t) {
+  const at = [R.w("intv", "never"), R.w("intv", "Check"), R.w("intv", "authorise")];
+  R.enter($("#iQ"), t, R.t("intv") + 0.1, 0.35, 10);
+  ["#i1", "#i2", "#i3"].forEach((q, i) => { R.enter($(q), t, R.t("intv") + 0.15 + i * 0.1, 0.35, 16); tog($(q), "ok", t >= at[i]); });
+  R.enter($("#iR"), t, R.w("intv", "proxy") - 0.2, 0.4, 16);
+}});
+
+// 12 · your turn
+R.scene("#sTu", { from: "turn", to: 9999, update(t) {
+  const st = R.w("turn", "stolen"), ce = R.w("turn", "certificate"), wh = R.w("turn", "What"), th = R.w("turn", "thief"), tl = R.w("turn", "Tell");
+  R.enter($("#tCard"), t, R.t("turn") + 0.05);
+  R.enter($("#tC1"), t, R.w("turn", "managed"), 0.3, 8);
+  stamp($("#tSt"), t, st);
+  R.enter($("#tC2"), t, ce - 0.1, 0.3, 8);
+  R.enter($("#tC3"), t, th - 0.1, 0.3, 8);
+  $("#tC3").style.opacity *= t >= th ? 0.6 + 0.4 * Math.sin(t * 6) : 1;
+  const q = pop($("#tQ"), t, wh - 0.1, 0.45);
+  if (q >= 1) $("#tQ").style.transform = `rotate(${Math.sin(t * 2.2) * 1.2}deg)`;
+  pop($("#tPill"), t, tl - 0.1, 0.35);
+  R.enter($("#tSrc"), t, tl + 0.4, 0.4, 14);
+  R.enter($("#tNext"), t, tl + 0.7, 0.4, 14);
+}});
+</script>
+</body></html>

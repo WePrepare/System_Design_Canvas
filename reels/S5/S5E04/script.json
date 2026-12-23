@@ -1,0 +1,24 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook1", "text": "You tap Pay. The spinner turns. Then the network drops.", "pause": 0.3},
+    {"id": "hook2", "text": "Did it go through? Tap Pay again, and are you charged twice?", "pause": 0.2},
+    {"id": "hook3", "text": "The app doesn't know either.", "pause": 0.4},
+    {"id": "ask", "text": "The interviewer asks: the payment call fails. Now what?", "pause": 0.25},
+    {"id": "you", "text": "You say: just retry it. Sounds right. Here's where the round slips away.", "pause": 0.4},
+    {"id": "three", "text": "Stripe's blog lists three ways a call can fail.", "pause": 0.25},
+    {"id": "f1", "text": "One: it never connects. Nothing happened. Safe to retry.", "pause": 0.2},
+    {"id": "f2", "text": "Two: it fails midway, leaving the work in limbo.", "pause": 0.2},
+    {"id": "f3", "text": "Three: it succeeds, but the connection drops before the reply.", "pause": 0.3},
+    {"id": "dbl", "text": "Retry blindly after two or three, and the customer is double-charged. Which, the post says, is very bad.", "pause": 0.4},
+    {"id": "name", "text": "This is called idempotency. Call it any number of times; it happens once.", "pause": 0.25},
+    {"id": "token", "text": "Like a token at a counter. Show the same token twice: already paid, here's your receipt.", "pause": 0.3},
+    {"id": "key", "text": "Stripe uses an idempotency key: one unique ID per payment, and every retry reuses it.", "pause": 0.25},
+    {"id": "look", "text": "The server sees the key already succeeded and returns the saved result. Charged only once.", "pause": 0.3},
+    {"id": "backoff", "text": "And retry responsibly: back off exponentially, add random jitter, avoid a thundering herd.", "pause": 0.35},
+    {"id": "cost", "text": "The cost: the server stores every key and its result, one key must never cover two payments, and midway failures stay hard.", "pause": 0.35},
+    {"id": "intv", "text": "In your interview: say which calls need a key, store key to result, retry with backoff and jitter.", "pause": 0.35},
+    {"id": "turn", "text": "Your turn: PUT users/7, name Asha, sent twice. Does it need a key? Tell me in the comments.",
+     "say": "Your turn: put users seven, name Asha, sent twice. Does it need a key? Tell me in the comments."}
+  ]
+}

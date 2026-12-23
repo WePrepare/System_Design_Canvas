@@ -1,0 +1,27 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.2,
+  "lines": [
+    {"id": "hook1", "text": "Your fridge is full. A friend brings a cake. Something has to come out.", "pause": 0.3},
+    {"id": "hook2", "text": "The oldest leftovers? Whatever nobody touched in a week? A random shelf?", "pause": 0.4},
+    {"id": "ask", "text": "Your interviewer asks: your cache is full. What goes?", "pause": 0.3},
+    {"id": "you", "text": "You say: give it more memory. Or refuse new items.", "pause": 0.3},
+    {"id": "slip", "text": "Sounds safe. But memory always runs out.", "pause": 0.35},
+    {"id": "break", "text": "Refuse new items, and fresh popular data never gets in. Drop the wrong ones, and every miss lands on the database.", "pause": 0.4},
+    {"id": "stat", "text": "Twitter's Twemcache, a heavily modified fork of memcached 1.4.4, has five eviction settings.",
+     "say": "Twitter's Twem cache, a heavily modified fork of mem cache dee, one point four point four, has five eviction settings.", "pause": 0.25},
+    {"id": "stat2", "text": "One of them is: no eviction at all. The default? Random.", "pause": 0.4},
+    {"id": "name", "text": "First: eviction is not invalidation.", "pause": 0.3},
+    {"id": "inval", "text": "Invalidation: the data changed, so the copy is wrong. Sour milk goes out.", "pause": 0.3},
+    {"id": "evict", "text": "Eviction: the data is fine, you just need room. The pickles make way for the cake.", "pause": 0.4},
+    {"id": "rules", "text": "Common rules: least recently used, least frequently used, or random.", "pause": 0.4},
+    {"id": "slabs", "text": "Twemcache keeps memory in slabs. Each slab holds items of one size.",
+     "say": "Twem cache keeps memory in slabs. Each slab holds items of one size.", "pause": 0.3},
+    {"id": "random", "text": "By default, when it's full, it empties one whole slab, picked at random.", "pause": 0.35},
+    {"id": "cost", "text": "That frees room for any item size. But a cleared slab throws out popular items too.", "pause": 0.35},
+    {"id": "guess", "text": "Every rule is a guess about the future, so Twemcache lets you choose.",
+     "say": "Every rule is a guess about the future, so Twem cache lets you choose.", "pause": 0.4},
+    {"id": "tips", "text": "In your interview: say how items leave, name the eviction rule and why, and what a miss costs.", "pause": 0.4},
+    {"id": "turn", "text": "Your turn: news articles are hot for a day, then rarely read. LRU, or LFU? Tell me in the comments.",
+     "say": "Your turn: news articles are hot for a day, then rarely read. L R U, or L F U? Tell me in the comments."}
+  ]
+}

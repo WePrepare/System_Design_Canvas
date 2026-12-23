@@ -1,0 +1,847 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S5E02 · Retrying makes it worse</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s52-a { position: absolute; }
+  canvas.s52-a { left: 0; top: 0; }
+  .s52-ic { display: block; flex: none; }
+  .s52-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s52-red { color: var(--red); } .tag.s52-green { color: var(--green); } .tag.s52-amber { color: var(--amber); }
+  .tag.s52-dim { color: #7d8aa0; } .tag.s52-cyan { color: var(--cyan); }
+  .tag.s52-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s52-bg { background: rgba(4,7,13,.88); }
+  .tag.s52-sm { font-size: 20px; padding: 6px 14px; }
+  .s52-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+
+  /* boxes */
+  .s52-nd { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px;
+    background: #0d1626; border: 2px solid #26354d; border-radius: 22px; font-size: 29px; font-weight: 750; line-height: 1.1; white-space: nowrap; }
+  .s52-nd small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; }
+  .s52-nd .s52-ic { width: 44px; height: 44px; color: #8fa3c0; }
+  .s52-nd.row { flex-direction: row; justify-content: flex-start; gap: 18px; padding: 0 24px; text-align: left; }
+  .s52-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); } .s52-nd.hot .s52-ic { color: var(--cyan); }
+  .s52-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); } .s52-nd.bad .s52-ic { color: var(--red); }
+  .s52-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); } .s52-nd.good .s52-ic { color: var(--green); }
+  .s52-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); } .s52-nd.warn .s52-ic { color: var(--amber); }
+  .s52-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s52-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s52-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s52-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s52-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s52-stamp { position: absolute; font-weight: 900; font-size: 64px; letter-spacing: .01em; color: var(--red); border: 6px solid var(--red);
+    border-radius: 18px; padding: 6px 30px 10px; text-transform: uppercase; background: rgba(40,6,12,.78); white-space: nowrap;
+    box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+  .s52-sw { position: relative; display: inline-block; }
+  .s52-strike { position: absolute; left: -6px; top: 52%; height: 5px; width: 0; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .s52-quote { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line);
+    border-left: 8px solid var(--red); border-radius: 24px; padding: 24px 30px; font-size: 36px; font-weight: 680; line-height: 1.24; }
+  .s52-quote small { display: block; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--dim); margin-top: 12px;
+    text-transform: uppercase; font-weight: 500; }
+  .s52-quote.green { border-left-color: var(--green); } .s52-quote.amber { border-left-color: var(--amber); }
+
+  /* hook */
+  .s52-meter { position: absolute; height: 24px; border-radius: 12px; background: #1a2435; }
+  .s52-meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 12px; background: var(--cyan); }
+  .s52-rt { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: var(--amber); color: #1a1205; padding: 7px; opacity: 0;
+    box-shadow: 0 0 18px rgba(255,176,32,.6); }
+  .s52-x { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgba(40,6,12,.9);
+    border: 3px solid var(--red); color: var(--red); font-weight: 900; font-size: 26px; display: flex; align-items: center; justify-content: center; opacity: 0; }
+
+  /* naive code card */
+  .s52-crow { position: relative; height: 62px; display: flex; align-items: center; gap: 16px; white-space: nowrap; color: #5d6a80; }
+  .s52-crow.on { color: #e7edf6; }
+  .s52-crow .k { color: var(--violet); }
+  .s52-crow .c { color: #4e5b70; }
+
+  /* stack */
+  .s52-badge { position: absolute; font-family: var(--mono); font-size: 20px; letter-spacing: .06em; color: var(--amber); border: 2px solid rgba(255,176,32,.8);
+    border-radius: 999px; padding: 5px 14px; background: rgba(30,20,4,.92); white-space: nowrap; opacity: 0; }
+  .s52-badge.good { color: var(--green); border-color: rgba(61,220,132,.85); background: rgba(4,26,14,.92); }
+  .s52-n { position: absolute; font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; opacity: 0; }
+
+  /* tools */
+  .s52-tool { position: absolute; left: 0; right: 0; height: 236px; display: flex; align-items: center; gap: 34px; padding: 0 36px; }
+  .s52-tool .s52-ti { width: 120px; height: 120px; flex: none; border-radius: 30px; background: #0b1424; border: 2px solid #22324a;
+    display: flex; align-items: center; justify-content: center; color: #8fa3c0; }
+  .s52-tool .s52-ti svg { width: 84px; height: 84px; }
+  .s52-tool .s52-ti svg * { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .s52-tool b { display: block; font-size: 58px; font-weight: 800; letter-spacing: -.015em; line-height: 1.05; }
+  .s52-tool i { display: block; font-style: normal; font-family: var(--mono); font-size: 23px; letter-spacing: .06em; color: var(--dim); margin-top: 12px; text-transform: uppercase; }
+  .s52-tool.on .s52-ti { color: var(--green); border-color: rgba(61,220,132,.7); }
+
+  /* rows (checklist) */
+  .s52-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 26px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s52-row .s52-rt2 b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; }
+  .s52-row .s52-rt2 i { display: block; font-style: normal; font-family: var(--mono); font-size: 22px; letter-spacing: .08em; color: var(--dim); margin-top: 8px; text-transform: uppercase; }
+  .s52-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s52-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s52-row.ok .s52-chk { background: var(--green); border-color: var(--green); }
+  .s52-chk svg { width: 38px; height: 38px; }
+
+  /* cost slider */
+  .s52-track { position: absolute; height: 14px; border-radius: 7px; background: linear-gradient(90deg, rgba(255,77,94,.7), #26354d 30%, #26354d 70%, rgba(255,176,32,.6)); }
+  .s52-knob { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--ink); border: 6px solid var(--amber);
+    box-shadow: 0 0 22px rgba(255,176,32,.5); }
+  .s52-chain { position: absolute; height: 104px; border-radius: 22px; background: #0d1626; border: 2px solid #26354d; display: flex; align-items: center;
+    padding: 0 26px; gap: 18px; font-size: 34px; font-weight: 740; opacity: 0; }
+  .s52-chain .s52-ic { width: 46px; height: 46px; }
+
+  /* turn */
+  .s52-clock { position: relative; width: 56px; height: 56px; flex: none; border-radius: 50%; border: 4px solid #4e5b70; }
+  .s52-clock i { position: absolute; left: 22px; top: 4px; width: 4px; height: 20px; border-radius: 2px; background: var(--ink); transform-origin: 2px 20px; }
+  .s52-clock em { position: absolute; left: 22px; top: 10px; width: 4px; height: 14px; border-radius: 2px; background: #9fb0c8; transform-origin: 2px 14px; }
+  .s52-pk { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); opacity: 0; }
+  .s52-yn { position: absolute; width: 440px; height: 130px; border-radius: 26px; border: 3px solid #2a3a55; background: #0d1626;
+    display: flex; align-items: center; justify-content: center; font-size: 60px; font-weight: 850; color: #4e5b70; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: a slow server, every client retries, all at once -->
+<section class="scene" id="sHook">
+  <div class="kicker s52-a" id="hK" style="left:0;top:0">One server · many clients</div>
+  <canvas class="s52-a" id="hC" width="940" height="1180"></canvas>
+  <div class="s52-nd" id="hSrv" style="left:220px;top:80px;width:500px;height:180px;display:block">
+    <span class="s52-ic s52-a" data-i="server" style="left:30px;top:26px;width:58px;height:58px"></span>
+    <span class="s52-a" style="left:110px;top:28px;font-size:46px">Server</span>
+    <span class="s52-a s52-mk" style="left:30px;top:118px;font-size:20px">load</span>
+    <div class="s52-meter" style="left:110px;top:120px;width:360px"><i id="hFill"></i></div>
+  </div>
+  <div class="tag s52-amber s52-bg s52-sm s52-a" id="hSlow" style="left:744px;top:96px">slow</div>
+  <div class="tag s52-red s52-bg s52-sm s52-a" id="hFail" style="left:744px;top:158px">calls fail</div>
+  <div class="s52-mk s52-a" id="hCl" style="left:0;top:800px">clients</div>
+  <div id="hClients"></div>
+  <div class="s52-a mono" id="hLeg" style="left:0;top:1030px;font-size:24px;letter-spacing:.08em;color:#c6cfdc"><span class="c-cyan">●</span> NORMAL LOAD &nbsp;&nbsp; <span class="c-amber">●</span> EVERY RETRY</div>
+  <div class="tag s52-red s52-bg s52-a" id="hOnce" style="right:0;top:1022px">all at once</div>
+  <div class="s52-stamp" id="hDown" style="left:270px;top:340px">Falls over</div>
+</section>
+
+<!-- 2 · the interview and the naive answer -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s52-a" id="bQ" style="left:0;top:0;width:820px;min-height:196px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s52-a" id="bY" style="right:0;top:236px;width:600px;min-height:196px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <div class="tag s52-green s52-a" id="bOk" style="right:0;top:458px">✓ sounds right</div>
+  <div class="code s52-a" id="bCode" style="left:0;right:0;top:540px;font-size:31px;padding:22px 30px;white-space:normal">
+    <div class="s52-crow on"><span class="c">// the naive client</span></div>
+    <div class="s52-crow" id="bR1"><span class="s52-sw"><span class="k">on failure</span> → retry immediately<i class="s52-strike" id="bS1"></i></span><span class="s52-ic c-amber" id="bI1" data-i="loop" style="width:40px;height:40px"></span></div>
+    <div class="s52-crow" id="bR2"><span class="s52-sw"><span class="k">on slow</span> &nbsp; → wait as long as it takes<i class="s52-strike" id="bS2"></i></span><span id="bDots" class="c-amber"></span></div>
+  </div>
+  <svg class="s52-a" width="940" height="1180" style="left:0;top:0;overflow:visible"><line id="bML" x1="300" y1="1015" x2="600" y2="1015" style="stroke:#2a3a55;stroke-width:4"/></svg>
+  <div class="s52-nd row" id="bM1" style="left:0;top:960px;width:300px;height:110px"><span class="s52-ic" data-i="server"></span>Your service</div>
+  <div class="s52-nd row" id="bM2" style="left:600px;top:960px;width:340px;height:110px"><span class="s52-ic" data-i="server"></span>Another service</div>
+  <div class="s52-pk" id="bMp"></div>
+  <div class="s52-x" id="bMx" style="left:450px;top:1015px">✕</div>
+  <div class="s52-stamp" id="bStamp" style="left:150px;top:800px">Makes it worse</div>
+</section>
+
+<!-- 3 · five layers, each retrying three times: 243x -->
+<section class="scene" id="sStack">
+  <div class="kicker problem s52-a" style="left:0;top:0">Amazon Builders' Library · 2019</div>
+  <div class="tag s52-dim s52-sm s52-a" style="left:0;top:44px">as the library describes</div>
+  <canvas class="s52-a" id="sC" width="940" height="1180"></canvas>
+  <div id="sBoxes"></div>
+  <div class="s52-mk s52-a" id="sHead" style="left:390px;top:58px;font-size:19px">calls reaching each layer ↓</div>
+  <div class="tag s52-amber s52-sm s52-a" id="sOurs" style="right:0;top:100px">our arithmetic</div>
+  <div id="sNums"></div>
+  <div class="s52-a mono" id="sEq" style="left:0;top:972px;font-size:38px;letter-spacing:.02em;color:#c6cfdc">3 × 3 × 3 × 3 × 3 = <span class="c-red" style="font-weight:800">243</span></div>
+  <div class="tag s52-amber s52-sm s52-a" id="sEqT" style="right:0;top:974px">our arithmetic</div>
+  <div class="s52-quote s52-a" id="sQ" style="left:0;right:0;top:1046px;padding:18px 28px">“…making it unlikely to ever recover.”<small style="margin-top:6px">Amazon Builders' Library, on 243x load</small></div>
+</section>
+
+<!-- 4 · retries in sync come in waves -->
+<section class="scene" id="sWaves">
+  <div class="kicker problem s52-a" style="left:0;top:0">Every client, the same moment</div>
+  <div class="s52-card s52-a" id="wCard" style="left:0;right:0;top:66px;height:830px">
+    <canvas class="s52-a" id="wC" width="940" height="830"></canvas>
+    <div class="s52-mk s52-a" style="left:30px;top:26px">clients retrying</div>
+    <div class="tag s52-red s52-sm s52-a" id="wTag" style="right:26px;top:18px">in waves</div>
+    <div class="s52-mk s52-a" style="left:30px;top:452px">calls reaching the server</div>
+  </div>
+  <div class="s52-quote s52-a" id="wQ" style="left:0;right:0;top:924px;font-size:33px">“If errors are caused by load, retries can be ineffective if all clients retry at the same time.”<small>Amazon Builders' Library</small></div>
+</section>
+
+<!-- 5 · the fix: three tools -->
+<section class="scene" id="sName">
+  <div class="kicker fix s52-a" style="left:0;top:0">Amazon's fix · three tools</div>
+  <div class="tag s52-dim s52-sm s52-a" style="right:0;top:-4px">as the sources describe</div>
+  <div class="s52-tool s52-card" id="nT0" style="top:80px"><span class="s52-ti"><svg viewBox="0 0 60 60"><circle cx="30" cy="34" r="20"/><path d="M24 8h12M30 8v6"/><line id="nHand" x1="30" y1="34" x2="30" y2="20"/></svg></span><span><b>Timeouts</b><i>the most time a client waits</i></span></div>
+  <div class="s52-tool s52-card" id="nT1" style="top:346px"><span class="s52-ti"><svg viewBox="0 0 60 60" id="nLoop"><path d="M48 30a18 18 0 1 1-5.3-12.7"/><path d="M48 9v10H38"/></svg></span><span><b>Retries</b><i>try again, at one point in the stack</i></span></div>
+  <div class="s52-tool s52-card" id="nT2" style="top:612px"><span class="s52-ti"><svg viewBox="0 0 60 60" id="nBars"></svg></span><span><b>Backoff + jitter</b><i>wait longer each time · at a random moment</i></span></div>
+  <div class="s52-a" id="nAn" style="left:0;right:0;top:900px">
+    <div class="tag s52-amber s52-sm">our analogy</div>
+    <div style="font-size:40px;font-weight:700;line-height:1.25;margin-top:18px;color:#dfe6f0">A stuck shop door: knock, wait longer each time, and don't all knock at once.</div>
+  </div>
+</section>
+
+<!-- 6 · timeouts -->
+<section class="scene" id="sTmo">
+  <div class="kicker fix s52-a" style="left:0;top:0">1 · Timeouts</div>
+  <div class="tag s52-dim s52-sm s52-a" style="right:0;top:-4px">on any remote call</div>
+  <svg class="s52-a" width="940" height="340" style="left:0;top:0;overflow:visible"><line id="tLine" x1="230" y1="160" x2="710" y2="160" style="stroke:#2a3a55;stroke-width:4"/></svg>
+  <div class="s52-nd row" id="tCl" style="left:0;top:96px;width:230px;height:128px"><span class="s52-ic" data-i="phone"></span>Client</div>
+  <div class="s52-nd row" id="tSv" style="left:710px;top:96px;width:230px;height:128px"><span class="s52-ic" data-i="gear" id="tGear"></span>Service</div>
+  <div class="s52-x" id="tX" style="left:470px;top:160px">✕</div>
+  <div class="s52-a s52-mk" style="left:250px;top:200px;font-size:19px">connect + request</div>
+  <div class="s52-meter" style="left:250px;top:248px;width:440px;height:16px"><i id="tFill" style="background:var(--amber)"></i></div>
+  <div class="s52-a mono" id="tWait" style="left:0;top:290px;font-size:22px;letter-spacing:.04em;color:#c6cfdc">waiting forever holds memory, threads, connections</div>
+  <div class="tag s52-green s52-bg s52-sm s52-a" id="tFreed" style="left:0;top:284px">timed out · the client moves on</div>
+  <div class="s52-card s52-a" id="tCard" style="left:0;right:0;top:360px;height:800px">
+    <canvas class="s52-a" id="tC" width="940" height="800"></canvas>
+    <div class="s52-a s52-mk" style="left:30px;top:26px;color:var(--ink)">Pick it from latency</div>
+    <div class="tag s52-dim s52-sm s52-a" style="right:24px;top:18px">our sketch of a latency curve</div>
+    <div class="s52-a" id="tLab" style="left:350px;top:250px;width:340px;text-align:right">
+      <div style="font-size:64px;font-weight:850;color:var(--amber);line-height:1">0.1%</div>
+      <div style="font-size:30px;font-weight:700;margin-top:6px">false timeouts</div>
+      <div class="tag s52-amber s52-sm" style="margin-top:12px">an example</div>
+    </div>
+    <div class="s52-a mono" id="tNote" style="left:30px;top:706px;font-size:22px;letter-spacing:.03em;color:#c6cfdc">Choose a false-timeout rate, then use that percentile.</div>
+  </div>
+</section>
+
+<!-- 7 · retry at one layer; capped exponential backoff -->
+<section class="scene" id="sOne">
+  <div class="kicker fix s52-a" style="left:0;top:0">2 · Retry at one layer</div>
+  <svg class="s52-a" width="940" height="300" style="left:0;top:0;overflow:visible" id="oSvg"></svg>
+  <div id="oBoxes"></div>
+  <div class="s52-a mono" id="oLab" style="left:0;top:316px;font-size:22px;letter-spacing:.1em;color:var(--green)">ONE POINT IN THE STACK, NOT EVERY LAYER</div>
+  <div class="s52-card s52-a" id="oCard" style="left:0;right:0;top:400px;height:760px">
+    <canvas class="s52-a" id="oC" width="940" height="760"></canvas>
+    <div class="s52-a s52-mk" style="left:30px;top:26px;color:var(--ink)">3 · Capped exponential backoff</div>
+    <div class="s52-a mono" style="left:30px;top:66px;font-size:22px;color:var(--amber);letter-spacing:.03em">multiply the wait after each failure, up to a maximum</div>
+  </div>
+</section>
+
+<!-- 8 · the 2015 simulation: backoff alone vs backoff + jitter -->
+<section class="scene" id="sSim">
+  <div class="kicker s52-a" style="left:0;top:0">AWS Architecture Blog · 2015</div>
+  <div class="tag s52-dim s52-sm s52-a" style="right:0;top:-4px">AWS's simulation</div>
+  <div class="s52-a mono" style="left:0;top:52px;font-size:21px;letter-spacing:.05em;color:#c6cfdc">MANY CLIENTS UPDATING ONE ROW · 10 MS MEAN NETWORK DELAY</div>
+  <div class="s52-card s52-a" id="mA" style="left:0;right:0;top:104px;height:470px">
+    <canvas class="s52-a" id="mAc" width="940" height="470"></canvas>
+    <div class="s52-a s52-mk" style="left:30px;top:24px;color:var(--ink)">Backoff only</div>
+    <div class="s52-a" style="left:30px;top:60px;font-size:27px;font-weight:650;color:#c6cfdc">“helps a small amount, but doesn't solve the problem”</div>
+  </div>
+  <div class="s52-card s52-a" id="mB" style="left:0;right:0;top:600px;height:470px">
+    <canvas class="s52-a" id="mBc" width="940" height="470"></canvas>
+    <div class="s52-a s52-mk" style="left:30px;top:24px;color:var(--ink)">Backoff + jitter</div>
+    <div class="s52-a" style="left:30px;top:60px;font-size:27px;font-weight:650;color:#c6cfdc">“spread out the spikes to an approximately constant rate”</div>
+  </div>
+  <div class="tag s52-dim s52-sm s52-a" style="left:0;top:1096px">our sketch, not the blog's data</div>
+</section>
+
+<!-- 9 · the result -->
+<section class="scene" id="sRes">
+  <div class="kicker fix s52-a" style="left:0;top:0">The result</div>
+  <div class="tag s52-dim s52-sm s52-a" style="right:0;top:-4px">AWS's simulation</div>
+  <canvas class="s52-a" id="rC" width="940" height="560"></canvas>
+  <div class="s52-nd row" id="rRow" style="left:640px;top:220px;width:300px;height:120px"><span class="s52-ic" data-i="db"></span>One row</div>
+  <div class="s52-a" id="rLab" style="left:0;top:490px;font-size:40px;font-weight:800">100 <span style="font-size:30px;font-weight:650;color:#c6cfdc">contending clients</span></div>
+  <div class="s52-card good s52-a" id="rStat" style="left:0;right:0;top:580px;height:330px">
+    <div class="s52-a" id="rBig" style="left:36px;top:30px;font-size:84px;font-weight:850;color:var(--green);letter-spacing:-.02em">More than half</div>
+    <div class="s52-a" id="rSub" style="left:38px;top:124px;font-size:34px;font-weight:650;color:#c6cfdc">fewer calls, with jitter</div>
+    <div class="s52-a s52-mk" style="left:38px;top:196px;font-size:19px">no jitter</div>
+    <div class="s52-a" style="left:230px;top:196px;width:660px;height:24px;border-radius:12px;background:rgba(255,77,94,.75)"></div>
+    <div class="s52-a s52-mk" style="left:38px;top:252px;font-size:19px">with jitter</div>
+    <div class="s52-a" id="rBar" style="left:230px;top:252px;width:660px;height:24px;border-radius:12px;background:linear-gradient(90deg,var(--green) 80%,rgba(61,220,132,0))"></div>
+    <div class="s52-a" style="left:558px;top:186px;width:0;height:104px;border-left:3px dashed rgba(238,243,250,.55)"></div>
+    <div class="s52-a mono" style="left:540px;top:292px;font-size:18px;color:#aab6c8">½</div>
+  </div>
+  <div class="s52-card s52-a" id="rVar" style="left:0;right:0;top:940px;height:220px">
+    <div class="s52-a s52-mk" style="left:30px;top:22px;font-size:19px">the blog's comparison</div>
+    <div class="s52-a" style="left:30px;top:62px;font-size:30px;font-weight:700;line-height:1.5"><span class="c-green">✓</span> Full jitter &nbsp;<span class="c-green">✓</span> Decorrelated jitter<br><span class="muted" style="font-weight:600">Equal jitter: slower ·</span> <span class="c-red">No jitter: “the clear loser”</span></div>
+  </div>
+</section>
+
+<!-- 10 · the cost -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s52-a" style="left:0;top:0">The cost</div>
+  <div class="s52-card s52-a" id="cA" style="left:0;right:0;top:70px;height:330px">
+    <canvas class="s52-a" id="cAc" width="940" height="330"></canvas>
+    <div class="s52-a" style="left:30px;top:26px;font-size:42px;font-weight:780">Some calls succeed later</div>
+    <div class="tag s52-amber s52-sm s52-a" style="right:24px;top:30px">our reading</div>
+  </div>
+  <div class="s52-card s52-a" id="cB" style="left:0;right:0;top:430px;height:730px">
+    <div class="s52-a" style="left:30px;top:26px;font-size:42px;font-weight:780">Timeouts are a guess</div>
+    <div class="s52-track" style="left:70px;top:160px;width:800px"></div>
+    <div class="s52-knob" id="cKnob" style="left:470px;top:167px"></div>
+    <div class="s52-a mono" style="left:40px;top:212px;font-size:22px;letter-spacing:.1em;color:var(--red)">TOO LOW</div>
+    <div class="s52-a" style="right:40px;top:208px;text-align:right"><div class="mono" style="font-size:22px;letter-spacing:.1em;color:var(--amber)">TOO HIGH</div><div style="font-size:25px;color:#c6cfdc;margin-top:6px">“reduces its usefulness”</div></div>
+    <div class="s52-chain" id="cC1" style="left:40px;top:330px;width:560px"><span class="s52-ic c-amber" data-i="clock"></span>“small backend latency”</div>
+    <div class="s52-a mono" id="cC2" style="left:70px;top:452px;font-size:23px;letter-spacing:.06em;color:#c6cfdc">↓ TIMEOUTS FIRE · NEEDLESS RETRIES</div>
+    <div class="s52-a mono" id="cC3" style="left:70px;top:494px;font-size:23px;letter-spacing:.06em;color:#c6cfdc">↓ CAN TURN INTO</div>
+    <div class="s52-chain" id="cC4" style="left:40px;top:546px;width:560px;border-color:var(--red);box-shadow:0 0 30px rgba(255,77,94,.3)"><span class="s52-ic c-red" data-i="server"></span><span class="c-red">a complete outage</span></div>
+  </div>
+</section>
+
+<!-- 11 · in your interview -->
+<section class="scene" id="sIyi">
+  <div class="kicker s52-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s52-a" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:46px">Your design calls other services:</div>
+  <div class="s52-row" id="iR1" style="top:190px"><span class="s52-chk" data-i="check"></span><span class="s52-rt2"><b>Time out every remote call</b><i>say how you'd pick it: a latency percentile</i></span></div>
+  <div class="s52-row" id="iR2" style="top:410px"><span class="s52-chk" data-i="check"></span><span class="s52-rt2"><b>Retry idempotent calls</b><i>at one layer · a small number of times</i></span></div>
+  <div class="s52-row" id="iR3" style="top:630px"><span class="s52-chk" data-i="check"></span><span class="s52-rt2"><b>Capped backoff + jitter</b><i>waits grow · clients spread out</i></span></div>
+  <div class="s52-a" id="iR4" style="left:30px;top:880px;font-size:30px;font-weight:650;color:#9aa7ba">Retries not enough? <span class="c-cyan">Circuit breakers</span> <span class="mono" style="font-size:22px;letter-spacing:.1em;color:var(--dim)">· S5E03</span></div>
+</section>
+
+<!-- 12 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s52-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s52-solid s52-sm s52-a" style="right:0;top:-4px">practice question · ours</div>
+  <div id="uSrv"></div>
+  <div class="s52-a mono" id="uClk" style="left:0;right:0;top:470px;text-align:center;font-size:150px;font-weight:700;letter-spacing:.02em">23:59:57</div>
+  <div class="s52-mk s52-a" id="uClkL" style="left:0;right:0;top:668px;text-align:center">same job · same schedule · every server</div>
+  <div class="tag s52-amber s52-bg s52-a" id="uNo" style="left:0;top:404px"><span class="s52-sw">↻ retries<i class="s52-strike" id="uS"></i></span>: none</div>
+  <div class="h2 s52-a" id="uQ" style="left:0;right:0;top:500px;font-size:62px">Does it still need <span class="c-amber">jitter</span>?</div>
+  <div class="s52-yn" id="uY" style="left:0;top:640px">YES?</div>
+  <div class="s52-yn" id="uN" style="left:500px;top:640px">NO?</div>
+  <div class="tag s52-solid s52-a" id="uCm" style="left:0;top:830px">tell me in the comments</div>
+  <div class="s52-a" id="uNext" style="left:0;right:0;top:940px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S5E03</div><div style="font-size:44px;font-weight:750;margin-top:10px">Stop calling the thing that's down</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  phone: SV('<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/><path d="M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/>'),
+  gear: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  loop: SV('<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.6h-4.6"/>', 'stroke-width="2.6"'),
+  clock: SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+};
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function glowDot(c, x, y, r, col, a = 1) {
+  c.globalAlpha = R.clamp(a); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 14;
+  c.beginPath(); c.arc(x, y, Math.max(r, 0.1), 0, 7); c.fill(); c.shadowBlur = 0; c.globalAlpha = 1;
+}
+function xMark(c, x, y, s, col, w = 4) {
+  c.strokeStyle = col; c.lineWidth = w; c.beginPath();
+  c.moveTo(x - s, y - s); c.lineTo(x + s, y + s); c.moveTo(x + s, y - s); c.lineTo(x - s, y + s); c.stroke();
+}
+const CY = "#3fd2ff", AM = "#ffb020", RD = "#ff4d5e", GR = "#3ddc84";
+
+// ---------- build dynamic parts ----------
+{
+  let h = "";
+  for (let i = 0; i < 8; i++) h += `<div class="s52-nd" id="hc${i}" style="left:${i * 120}px;top:880px;width:100px;height:100px"><span class="s52-ic" data-i="phone"></span></div><div class="s52-rt" id="hr${i}" style="left:${i * 120 + 64}px;top:852px" data-i="loop"></div>`;
+  $("#hClients").innerHTML = h;
+}
+const STK = { names: [["Client", "phone"], ["Service A", "gear"], ["Service B", "gear"], ["Service C", "gear"], ["Service D", "gear"], ["Database", "db"]],
+  top0: 100, pitch: 145, h: 90, w: 300, vals: [1, 3, 9, 27, 81, 243] };
+const stkC = (k) => STK.top0 + STK.pitch * k + STK.h / 2;
+{
+  let h = "", n = "";
+  STK.names.forEach(([nm, ic], k) => {
+    h += `<div class="s52-nd row" id="sb${k}" style="left:0;top:${STK.top0 + STK.pitch * k}px;width:${STK.w}px;height:${STK.h}px"><span class="s52-ic" data-i="${ic}"></span>${nm}</div>`;
+    if (k < 5) h += `<div class="s52-badge" id="sr${k}" style="left:166px;top:${STK.top0 + STK.pitch * k + STK.h + 8}px">↻ retry ×3</div>`;
+    const big = k === 5;
+    n += `<div class="s52-n" id="sn${k}" style="left:330px;width:${big ? 170 : 160}px;top:${stkC(k) - (big ? 38 : 28)}px;font-size:${big ? 64 : 46}px;color:${big ? "var(--red)" : k === 0 ? "#8f9bb0" : "var(--amber)"}">${STK.vals[k]}</div>`;
+  });
+  $("#sBoxes").innerHTML = h; $("#sNums").innerHTML = n;
+}
+const ONE = { x: (k) => k * 162.4, w: 128, top: 92, h: 116, names: [["Client", "phone"], ["A", "gear"], ["B", "gear"], ["C", "gear"], ["D", "gear"], ["DB", "db"]] };
+{
+  let h = "", s = "";
+  ONE.names.forEach(([nm, ic], k) => {
+    h += `<div class="s52-nd" id="ob${k}" style="left:${ONE.x(k)}px;top:${ONE.top}px;width:${ONE.w}px;height:${ONE.h}px"><span class="s52-ic" data-i="${ic}"></span>${nm}</div>`;
+    if (k < 5) {
+      const cx = ONE.x(k) + ONE.w + 17.2;
+      s += `<line x1="${ONE.x(k) + ONE.w}" y1="${ONE.top + ONE.h / 2}" x2="${ONE.x(k + 1)}" y2="${ONE.top + ONE.h / 2}" style="stroke:#2a3a55;stroke-width:4"/>`;
+      h += `<div class="s52-badge" id="oq${k}" style="left:${cx - 44}px;top:236px"><span class="s52-sw">↻ ×3<i class="s52-strike" id="os${k}"></i></span></div>`;
+    }
+  });
+  $("#oBoxes").innerHTML = h; $("#oSvg").innerHTML = s;
+}
+{
+  let h = "";
+  for (let k = 0; k < 6; k++) h += `<div class="s52-nd row" id="us${k}" style="left:${(k % 3) * 320}px;top:${80 + Math.floor(k / 3) * 160}px;width:300px;height:136px;gap:12px;padding:0 16px"><span class="s52-ic" data-i="server" style="width:40px;height:40px"></span><span style="font-size:27px">Server<small id="ul${k}" style="margin-top:6px">CLEANUP JOB</small></span><span class="s52-clock" style="margin-left:auto"><em id="uh${k}"></em><i id="um${k}"></i></span></div>`;
+  $("#uSrv").innerHTML = h;
+}
+{
+  let h = "";
+  for (let k = 0; k < 5; k++) h += `<rect id="nb${k}" x="${7 + k * 10}" y="20" width="6" height="30" rx="2" style="fill:currentColor;stroke:none"/>`;
+  $("#nBars").innerHTML = h;
+}
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+// =============== 1 · hook ===============
+const HK = { P: 1.1, tr: 0.8 };
+const hookPath = (i) => { const x0 = 50 + 120 * i; return [x0, 872, 470 + (x0 - 470) * 0.3, 266]; };
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0.05), fadeIn: 0.25, update(t) {
+  const slow = W("hook1", "slows", -0.1), fail = W("hook1", "fail", -0.1), again = W("hook1", "tries", -0.05);
+  const plus = W("hook2", "plus", -0.3), fall = W("hook2", "falls", -0.1);
+  vis($("#hK"), t, 0.05, 1e9, 0.4);
+  const srv = $("#hSrv");
+  vis(srv, t, 0.1, 1e9, 0.45, 0.2, 40);
+  vis($("#hCl"), t, 0.2);
+  for (let i = 0; i < 8; i++) pop($("#hc" + i), t, 0.15 + i * 0.05);
+  const c = $("#hC").getContext("2d"); c.clearRect(0, 0, 940, 1180);
+  c.globalAlpha = R.ramp(t, 0.3, 0.8);
+  for (let i = 0; i < 8; i++) { const [x0, y0, x1, y1] = hookPath(i); c.strokeStyle = "#1f2d44"; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+  c.globalAlpha = 1;
+  const dot = (i, e, col, seed, pf) => {
+    const p = (t - e) / HK.tr;
+    if (p < 0 || p > 1.3) return;
+    const [x0, y0, x1, y1] = hookPath(i);
+    const arrive = e + HK.tr;
+    const failed = arrive > fall || (arrive > fail && R.rand(seed) < pf);
+    if (p <= 1) glowDot(c, R.lerp(x0, x1, p), R.lerp(y0, y1, p), 9, col);
+    else if (failed) { const q = (p - 1) / 0.3; glowDot(c, x1, y1 + 46 * q, 10, RD, 1 - q); xMark(c, x1, y1 + 2, 9 * (1 - q * 0.5), RD, 3); }
+  };
+  for (let i = 0; i < 8; i++) {
+    for (let k = 0; k < 11; k++) dot(i, 0.35 + R.rand(i * 7 + 1) * HK.P + k * HK.P, CY, i * 100 + k, 0.5);
+    dot(i, again + 0.03 * R.rand(i + 40), AM, 900 + i, 0.8);
+    dot(i, plus, AM, 950 + i, 1);
+    dot(i, fall + 0.25, AM, 970 + i, 1);
+  }
+  // load meter
+  let L = 0.3 + 0.38 * R.ramp(t, slow - 0.2, slow + 0.8) + 0.12 * R.ramp(t, fail, fail + 0.5);
+  const a1 = again + HK.tr, a2 = plus + HK.tr;
+  L += 0.22 * R.ramp(t, a1 - 0.1, a1 + 0.1) * (1 - 0.6 * R.ramp(t, a1 + 0.3, a1 + 1.2));
+  L += 0.42 * R.ramp(t, a2 - 0.1, a2 + 0.15);
+  const f = $("#hFill");
+  f.style.width = 360 * Math.min(L, 1.28) + "px";
+  const col = L < 0.6 ? CY : L < 0.95 ? AM : RD;
+  f.style.background = col; f.style.boxShadow = `0 0 14px ${col}`;
+  srv.classList.toggle("warn", t > slow && t < fail);
+  srv.classList.toggle("bad", t > fail);
+  const shake = t > a2 && t < fall ? Math.sin(t * 46) * 6 : 0;
+  const fp = R.ramp(t, fall, fall + 0.5, R.ease.back);
+  srv.style.transform += ` translateX(${shake}px) translateY(${fp * 26}px) rotate(${fp * 8}deg)`;
+  vis($("#hSlow"), t, slow, 1e9, 0.3, 0.2, 12);
+  vis($("#hFail"), t, fail, 1e9, 0.3, 0.2, 12);
+  for (let i = 0; i < 8; i++) {
+    const r = $("#hr" + i);
+    pop(r, t, again - 0.15 + i * 0.03, 0.3);
+    if (t > again - 0.15) r.style.transform += ` rotate(${-(t - again) * 300}deg)`;
+  }
+  vis($("#hLeg"), t, W("hook2", "normal", -0.2), 1e9, 0.3, 0.2, 14);
+  pop($("#hOnce"), t, W("hook2", "all", -0.1));
+  stamp($("#hDown"), t, fall + 0.2, -7);
+} });
+
+// =============== 2 · interview + naive answer ===============
+const qText = "A call to another service fails. Now what?";
+const yText = "Retry at once. Wait as long as it takes.";
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("stack", "start", -0.05), update(t) {
+  vis($("#bQ"), t, T("ask", "start", -0.05), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, W("ask", "call", -0.25), T("ask", "end", -0.15), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "retry", -0.1), W("you", "takes", 0.15), LIN));
+  vis($("#bCode"), t, W("you", "retry", -0.3), 1e9, 0.35);
+  const r1 = W("you", "retry", 0), r2 = W("you", "wait", -0.05);
+  $("#bR1").classList.toggle("on", t > r1); $("#bR2").classList.toggle("on", t > r2);
+  $("#bI1").style.opacity = R.ramp(t, r1, r1 + 0.2);
+  $("#bI1").style.transform = `rotate(${-(t - r1) * 420}deg)`;
+  $("#bDots").textContent = t > r2 ? "·".repeat(1 + (Math.floor((t - r2) * 5) % 8)) : "";
+  vis($("#bOk"), t, W("you", "sounds", -0.05), 1e9, 0.25, 0.2, 14);
+  const sl = W("you", "slips", -0.05);
+  $("#bS1").style.width = `calc(${104 * R.ramp(t, sl, sl + 0.25)}% + 0px)`;
+  $("#bS2").style.width = `calc(${104 * R.ramp(t, sl + 0.12, sl + 0.37)}% + 0px)`;
+  $("#bY").style.borderColor = t > sl ? "rgba(255,77,94,.75)" : "";
+  if (t > sl) $("#bOk").style.opacity = 0.35;
+  stamp($("#bStamp"), t, sl + 0.25, -5);
+  const ma = T("ask", "start", 0.2), fl = W("ask", "fails", -0.1);
+  vis($("#bM1"), t, ma, 1e9, 0.3); vis($("#bM2"), t, ma + 0.1, 1e9, 0.3);
+  $("#bML").style.opacity = R.ramp(t, ma, ma + 0.3);
+  $("#bML").style.stroke = t > fl ? RD : "#2a3a55"; $("#bML").style.strokeDasharray = t > fl ? "10 12" : "";
+  const pk = $("#bMp"), ph = ((t - ma) / 0.9) % 1;
+  const px = R.lerp(300, 600, t > fl ? Math.min(ph, 0.5) : ph);
+  pk.style.left = px + "px"; pk.style.top = "1015px";
+  pk.style.opacity = t < ma ? 0 : t > fl ? (ph < 0.5 ? 1 : 1 - R.clamp((ph - 0.5) * 4)) : Math.sin(Math.PI * ph);
+  pk.style.background = t > fl && ph > 0.45 ? RD : ""; pk.style.boxShadow = t > fl && ph > 0.45 ? "0 0 14px " + RD : "";
+  pop($("#bMx"), t, fl, 0.3);
+  $("#bM2").classList.toggle("bad", t > fl);
+} });
+
+// =============== 3 · five layers x3 = 243x ===============
+R.scene("#sStack", { from: T("stack", "start", -0.05), to: T("waves", "start", -0.05), update(t) {
+  const fv = W("stack", "five", -0.25), rt = W("stack", "retrying", -0.1), th = W("stack", "three", -0.1);
+  const tA = W("mult", "failing", -0.1), tB = W("mult", "243", -0.05), un = W("mult", "unlikely", -0.2);
+  const nt = [fv + 0.2, th, tA + (tB - tA) * 0.28, tA + (tB - tA) * 0.52, tA + (tB - tA) * 0.76, tB];
+  for (let k = 0; k < 6; k++) {
+    pop($("#sb" + k), t, fv + k * 0.09);
+    if (k < 5) pop($("#sr" + k), t, rt + k * 0.1);
+    vis($("#sn" + k), t, nt[k], 1e9, 0.22, 0.2, 14);
+  }
+  vis($("#sHead"), t, fv + 0.2, 1e9, 0.3, 0.2, 10);
+  pop($("#sOurs"), t, th);
+  $("#sb5").classList.toggle("bad", t > tA);
+  const c = $("#sC").getContext("2d"); c.clearRect(0, 0, 940, 1180);
+  // arrows between layers, with calls flowing down (more lanes lower down)
+  for (let k = 0; k < 5; k++) {
+    const y0 = STK.top0 + STK.pitch * k + STK.h, y1 = y0 + STK.pitch - STK.h;
+    c.globalAlpha = R.ramp(t, fv + k * 0.09, fv + k * 0.09 + 0.3);
+    c.strokeStyle = "#2a3a55"; c.lineWidth = 4; c.beginPath(); c.moveTo(140, y0); c.lineTo(140, y1); c.stroke();
+    c.globalAlpha = 1;
+    if (t < nt[k + 1] - 0.15) continue;
+    const lanes = Math.min(k + 1, 5);
+    for (let j = 0; j < lanes; j++) for (let m = 0; m < 2; m++) {
+      const ph = ((t * 1.9 + R.rand(k * 9 + j) + m * 0.5) % 1);
+      glowDot(c, 140 + (j - (lanes - 1) / 2) * 15, R.lerp(y0 + 4, y1 - 4, ph), 5, k === 4 ? RD : AM, Math.sin(Math.PI * ph));
+    }
+  }
+  // the calls themselves: 3, 9, 27, 81 in strips, 243 piling up at the database
+  for (let k = 1; k < 6; k++) {
+    if (t < nt[k]) continue;
+    const n = STK.vals[k], cy = stkC(k);
+    const rows = k === 5 ? 9 : k === 4 ? 3 : 1, per = Math.ceil(n / rows);
+    const shown = Math.floor(n * R.ramp(t, nt[k], nt[k] + (k === 5 ? 0.8 : 0.3), LIN));
+    const pitchY = k === 5 ? 12 : 13;
+    for (let d = 0; d < shown; d++) {
+      const r = Math.floor(d / per), col = d % per;
+      const x = 524 + col * 15, y = cy + (r - (rows - 1) / 2) * pitchY;
+      c.globalAlpha = 0.65 + 0.35 * Math.sin(t * 5 - col * 0.5 + r); c.fillStyle = k === 5 ? RD : AM;
+      c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  vis($("#sEq"), t, tB + 0.3, 1e9, 0.3, 0.2, 14);
+  pop($("#sEqT"), t, tB + 0.4);
+  vis($("#sQ"), t, un, 1e9, 0.35);
+} });
+
+// =============== 4 · retries in sync: waves ===============
+const WV = { lanes: 10, cols: [360, 540, 720, 890] };
+R.scene("#sWaves", { from: T("waves", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const a = T("waves", "start");
+  vis($("#wCard"), t, a - 0.05, 1e9, 0.3);
+  pop($("#wTag"), t, W("waves", "waves", -0.1));
+  vis($("#wQ"), t, a + 0.5, 1e9, 0.35);
+  const c = $("#wC").getContext("2d"); c.clearRect(0, 0, 940, 830);
+  const sweep = 80 + (t - a - 0.15) * 330;
+  for (let i = 0; i < WV.lanes; i++) {
+    const y = 90 + i * 34;
+    c.fillStyle = "#16233a"; c.beginPath(); c.arc(50, y, 9, 0, 7); c.fill();
+    c.strokeStyle = "#1b2638"; c.lineWidth = 2; c.beginPath(); c.moveTo(76, y); c.lineTo(910, y); c.stroke();
+    WV.cols.forEach((x) => {
+      const p = R.ramp(t, a + 0.15 + (x - 80) / 330, a + 0.35 + (x - 80) / 330);
+      if (p <= 0) return;
+      c.globalAlpha = p; c.fillStyle = RD; c.shadowColor = RD; c.shadowBlur = Math.abs(sweep - x) < 30 ? 14 : 0;
+      c.beginPath(); c.roundRect(x - 6, y - 11, 12, 22, 4); c.fill(); c.shadowBlur = 0; c.globalAlpha = 1;
+    });
+  }
+  const sx = Math.min(sweep, 910);
+  if (sweep > 80) { c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, 72); c.lineTo(sx, 410); c.stroke(); }
+  // load chart
+  const base = 790, cap = 640;
+  c.strokeStyle = "#22304a"; c.lineWidth = 2; c.beginPath(); c.moveTo(70, base); c.lineTo(910, base); c.stroke();
+  c.setLineDash([10, 10]); c.strokeStyle = "rgba(238,243,250,.35)"; c.beginPath(); c.moveTo(70, cap); c.lineTo(910, cap); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#7d8aa0"; c.font = "500 17px 'JB Mono'"; c.textAlign = "left"; c.fillText("WHAT THE SERVER CAN TAKE", 76, cap - 12);
+  WV.cols.forEach((x) => {
+    const p = R.ramp(t, a + 0.2 + (x - 80) / 330, a + 0.5 + (x - 80) / 330, R.ease.back);
+    if (p <= 0) return;
+    const h = 250 * p;
+    c.fillStyle = RD; c.shadowColor = RD; c.shadowBlur = 18;
+    c.beginPath(); c.roundRect(x - 16, base - h, 32, h, 6); c.fill(); c.shadowBlur = 0;
+    if (p > 0.9) xMark(c, x, base - 250 - 26, 10, RD, 4);
+  });
+  c.fillStyle = "#56637a"; c.font = "500 17px 'JB Mono'"; c.textAlign = "right"; c.fillText("TIME →", 910, base + 26);
+} });
+
+// =============== 5 · the fix: three tools ===============
+R.scene("#sName", { from: T("name", "start", -0.05), to: T("tmo", "start", -0.05), update(t) {
+  const ws = [W("name", "timeouts", -0.15), W("name", "retries", -0.15), W("name", "backoff", -0.15)];
+  ["#nT0", "#nT1", "#nT2"].forEach((s, i) => {
+    const el = $(s); const p = R.ramp(t, ws[i], ws[i] + 0.4, EO);
+    el.style.opacity = p; el.style.transform = `translateX(${(1 - p) * 120}px)`;
+  });
+  const jt = W("name", "jitter", -0.1);
+  $("#nT2").classList.toggle("good", t > jt); $("#nT2").classList.toggle("on", t > jt);
+  $("#nHand").setAttribute("transform", `rotate(${(t - ws[0]) * 220} 30 34)`);
+  const lp = $("#nLoop"); lp.style.transformOrigin = "50% 50%"; lp.style.transform = `rotate(${-(t - ws[1]) * 160}deg)`;
+  for (let k = 0; k < 5; k++) {
+    const h = 12 + 26 * (0.5 + 0.5 * Math.sin(t * 7 + k * 1.9 + R.rand(k) * 4));
+    const b = $("#nb" + k); b.setAttribute("y", 50 - h); b.setAttribute("height", h);
+  }
+  vis($("#nAn"), t, ws[2] + 0.2, 1e9, 0.4);
+} });
+
+// =============== 6 · timeouts ===============
+const LAT = Array.from({ length: 48 }, (_, b) => Math.exp(-Math.pow(Math.log(b + 1.5) - Math.log(9), 2) / (2 * 0.26)));
+R.scene("#sTmo", { from: T("tmo", "start", -0.05), to: T("one", "start", -0.05), update(t) {
+  const a = T("tmo", "start"), cut = W("tmo", "timeout", 0.05);
+  vis($("#tCl"), t, a - 0.05, 1e9, 0.3); vis($("#tSv"), t, a + 0.05, 1e9, 0.3);
+  $("#tGear").style.transform = `rotate(${t * 40}deg)`;
+  const ln = $("#tLine");
+  ln.style.stroke = t > cut ? RD : "#2a3a55"; ln.style.strokeDasharray = t > cut ? "10 12" : "";
+  pop($("#tX"), t, cut, 0.3);
+  const fill = R.ramp(t, a + 0.25, cut, LIN);
+  const f = $("#tFill"); f.style.width = 440 * fill + "px"; f.style.background = fill >= 1 ? RD : AM;
+  vis($("#tWait"), t, a + 0.3, cut, 0.3, 0.2, 10);
+  vis($("#tFreed"), t, cut + 0.1, 1e9, 0.3, 0.2, 10);
+  // latency curve with the timeout line
+  const pk = W("tmo", "picked", -0.3);
+  vis($("#tCard"), t, pk, 1e9, 0.35);
+  const c = $("#tC").getContext("2d"); c.clearRect(0, 0, 940, 800);
+  const base = 640, bw = 17.5, x0 = 60;
+  const grow = R.ramp(t, pk + 0.1, pk + 0.7, EO);
+  const lat = W("tmo", "latency", -0.2);
+  const cutB = 38, xc = R.lerp(900, x0 + cutB * bw, R.ramp(t, lat, lat + 0.6, EIO));
+  for (let b = 0; b < 48; b++) {
+    const x = x0 + b * bw, h = Math.max(LAT[b] * 360, 3) * grow;
+    const tail = x >= xc - 1;
+    c.fillStyle = tail ? RD : "rgba(63,210,255,.75)";
+    c.shadowColor = RD; c.shadowBlur = tail ? 10 : 0;
+    c.beginPath(); c.roundRect(x + 2, base - h, bw - 4, h, 3); c.fill(); c.shadowBlur = 0;
+  }
+  c.strokeStyle = "#22304a"; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, base); c.lineTo(900, base); c.stroke();
+  c.fillStyle = "#56637a"; c.font = "500 18px 'JB Mono'"; c.textAlign = "right"; c.fillText("LATENCY →", 900, base + 30);
+  c.textAlign = "left"; c.fillText("CALLS", x0, 236);
+  if (t > lat) {
+    c.globalAlpha = R.ramp(t, lat, lat + 0.3);
+    c.strokeStyle = AM; c.lineWidth = 4; c.setLineDash([12, 8]); c.beginPath(); c.moveTo(xc - 2, 200); c.lineTo(xc - 2, base + 6); c.stroke(); c.setLineDash([]);
+    c.fillStyle = AM; c.font = "600 20px 'JB Mono'"; c.textAlign = "right"; c.fillText("TIMEOUT", xc - 12, 214);
+    c.globalAlpha = 1;
+  }
+  const pct = W("tmo", "0.1%", -0.1);
+  vis($("#tLab"), t, pct, 1e9, 0.35, 0.2, 16);
+  if (t > pct + 0.2) {
+    c.globalAlpha = R.ramp(t, pct + 0.2, pct + 0.5);
+    c.strokeStyle = AM; c.lineWidth = 3; c.beginPath(); c.moveTo(700, 380); c.quadraticCurveTo(800, 450, 800, 600); c.stroke();
+    c.beginPath(); c.moveTo(790, 586); c.lineTo(800, 604); c.lineTo(810, 586); c.stroke();
+    c.globalAlpha = 1;
+  }
+  vis($("#tNote"), t, pct + 0.5, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 7 · one layer + capped backoff ===============
+const BO = { x: (k) => 110 + k * 112, w: 64, want: [24, 48, 96, 192, 384, 768, 768], cap: 330, base: 640 };
+R.scene("#sOne", { from: T("one", "start", -0.05), to: T("sim", "start", -0.05), update(t) {
+  const a = T("one", "start"), on = W("one", "one", -0.1), fiv = W("one", "five", 0);
+  for (let k = 0; k < 6; k++) pop($("#ob" + k), t, a - 0.05 + k * 0.06);
+  $("#oSvg").style.opacity = R.ramp(t, a, a + 0.3);
+  for (let k = 0; k < 5; k++) {
+    const q = $("#oq" + k);
+    pop(q, t, a + 0.25 + k * 0.06);
+    if (k === 0) { q.classList.toggle("good", t > on); continue; }
+    $("#os" + k).style.width = `calc(${110 * R.ramp(t, on + k * 0.08, on + k * 0.08 + 0.2)}% + 0px)`;
+    q.style.opacity = Math.min(parseFloat(q.style.opacity), 1 - 0.7 * R.ramp(t, fiv - 0.1, fiv + 0.3));
+  }
+  $("#ob0").classList.toggle("good", t > on);
+  vis($("#oLab"), t, on + 0.3, 1e9, 0.3, 0.2, 12);
+  const bk = W("one", "back", -0.3);
+  vis($("#oCard"), t, bk, 1e9, 0.35);
+  const c = $("#oC").getContext("2d"); c.clearRect(0, 0, 940, 760);
+  const tw = W("one", "wait", -0.1), tc = W("one", "cap", -0.05), upw = W("one", "up", -0.1);
+  const step = (tc - tw) / 6;
+  const capY = BO.base - BO.cap;
+  c.globalAlpha = 0.3 + 0.7 * R.ramp(t, upw, upw + 0.3);
+  c.strokeStyle = AM; c.lineWidth = 3; c.setLineDash([12, 9]); c.beginPath(); c.moveTo(70, capY); c.lineTo(900, capY); c.stroke(); c.setLineDash([]);
+  c.fillStyle = AM; c.font = "700 22px 'JB Mono'"; c.textAlign = "right"; c.fillText("CAP", 900, capY - 12);
+  c.globalAlpha = 1;
+  c.strokeStyle = "#22304a"; c.lineWidth = 2; c.beginPath(); c.moveTo(70, BO.base); c.lineTo(900, BO.base); c.stroke();
+  c.fillStyle = "#6b7890"; c.font = "500 18px 'JB Mono'"; c.textAlign = "left"; c.fillText("WAIT BEFORE THE NEXT TRY", 70, 150);
+  c.fillText("✕ = A FAILED TRY", 70, BO.base + 80); c.textAlign = "right"; c.fillText("AFTER EACH FAILURE →", 900, BO.base + 80);
+  let cur = -1;
+  for (let k = 0; k < 7; k++) {
+    const s = tw + k * step;
+    if (t < s) continue;
+    cur = k;
+    const x = BO.x(k), cx = x + BO.w / 2;
+    xMark(c, cx, BO.base + 34, 10 * R.ramp(t, s, s + 0.15, R.ease.back), RD, 4);
+    const g = R.ramp(t, s + 0.05, s + 0.4, EO);
+    const want = BO.want[k], h = Math.min(want, BO.cap) * g;
+    if (want > BO.cap && k === 4 && g > 0.5) {
+      c.strokeStyle = "rgba(255,176,32,.45)"; c.lineWidth = 2; c.setLineDash([6, 6]);
+      c.strokeRect(x, BO.base - want, BO.w, want - BO.cap); c.setLineDash([]);
+    }
+    const capped = want > BO.cap && g > 0.95;
+    c.fillStyle = capped ? AM : "rgba(255,176,32,.55)";
+    c.shadowColor = AM; c.shadowBlur = capped ? 16 : 0;
+    c.beginPath(); c.roundRect(x, BO.base - h, BO.w, h, 6); c.fill(); c.shadowBlur = 0;
+  }
+  if (cur >= 0) {
+    const x = BO.x(cur) + BO.w / 2, h = Math.min(BO.want[cur], BO.cap) * R.ramp(t, tw + cur * step + 0.05, tw + cur * step + 0.4, EO);
+    glowDot(c, x, BO.base - h - 16, 7 + 2 * Math.sin(t * 9), "#ffffff");
+  }
+} });
+
+// =============== 8 · the simulation ===============
+const SIMA = Array.from({ length: 64 }, (_, b) => [3, 8, 16, 31, 55].reduce((s, cc, j) => s + [1, 0.9, 0.75, 0.6, 0.45][j] * Math.exp(-Math.pow((b - cc) / [1.2, 1.5, 1.8, 2.2, 2.6][j], 2)), 0));
+const SIMB = Array.from({ length: 64 }, (_, b) => (b >= 1 && b < 42 ? 0.12 * (0.75 + 0.5 * R.rand(b + 300)) : b >= 42 && b < 47 ? 0.12 * (47 - b) / 5 : 0));
+function simChart(c, data, t, a, b, col) {
+  c.clearRect(0, 0, 940, 470);
+  const base = 430, bw = 860 / 64, sweep = R.lerp(40, 900, R.ramp(t, a, b, LIN));
+  for (let k = 0; k < 64; k++) {
+    const x = 40 + k * bw;
+    if (x > sweep || data[k] < 0.004) continue;
+    const h = Math.max(data[k] * 270, 3);
+    const hl = Math.abs(x - (40 + ((t * 300) % 900))) < 20 && t > b;
+    c.fillStyle = col; c.globalAlpha = hl ? 1 : 0.82;
+    c.beginPath(); c.roundRect(x + 1.5, base - h, bw - 3, h, 3); c.fill(); c.globalAlpha = 1;
+  }
+  if (sweep < 900 && t > a) { c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = 2; c.beginPath(); c.moveTo(sweep, 130); c.lineTo(sweep, base); c.stroke(); }
+  c.strokeStyle = "#22304a"; c.lineWidth = 2; c.beginPath(); c.moveTo(40, base); c.lineTo(900, base); c.stroke();
+  c.fillStyle = "#56637a"; c.font = "500 16px 'JB Mono'"; c.textAlign = "right"; c.fillText("TIME →", 900, base + 26);
+  c.textAlign = "left"; c.fillText("CALLS", 40, base + 26);
+}
+R.scene("#sSim", { from: T("sim", "start", -0.05), to: T("res", "start", -0.05), update(t) {
+  const a = T("sim", "start"), cl = W("sim", "clusters", 0.2), ad = W("jit", "add", -0.1), rt = W("jit", "rate", 0.1);
+  const up = R.ramp(t, ad - 0.8, ad - 0.2, EIO);
+  vis($("#mA"), t, a - 0.05, 1e9, 0.3, 0.25, 26, `translateY(${(1 - up) * 250}px)`);
+  $("#mA").style.opacity = parseFloat($("#mA").style.opacity) * (1 - 0.45 * R.ramp(t, ad, ad + 0.4));
+  const ca = $("#mAc").getContext("2d");
+  simChart(ca, SIMA, t, a + 0.3, cl, RD);
+  if (t > cl - 0.1) {
+    ca.globalAlpha = R.ramp(t, cl - 0.1, cl + 0.2);
+    const gx0 = 40 + 18.5 * 860 / 64, gx1 = 40 + 28.5 * 860 / 64;
+    ca.strokeStyle = "#c6cfdc"; ca.lineWidth = 2; ca.beginPath(); ca.moveTo(gx0, 380); ca.lineTo(gx1, 380); ca.stroke();
+    ca.beginPath(); ca.moveTo(gx0, 372); ca.lineTo(gx0, 388); ca.moveTo(gx1, 372); ca.lineTo(gx1, 388); ca.stroke();
+    ca.fillStyle = "#e6ecf5"; ca.font = "600 18px 'JB Mono'"; ca.textAlign = "center"; ca.fillText("SILENT GAP", (gx0 + gx1) / 2, 362);
+    ca.fillStyle = "#ff8a95"; ca.fillText("CLUSTER", 40 + 16 * 860 / 64, 218);
+    ca.globalAlpha = 1;
+  }
+  vis($("#mB"), t, ad - 0.15, 1e9, 0.35);
+  const cb = $("#mBc").getContext("2d");
+  simChart(cb, SIMB, t, ad + 0.1, rt, GR);
+  if (t > rt - 0.2) {
+    cb.globalAlpha = R.ramp(t, rt - 0.2, rt + 0.1);
+    cb.fillStyle = GR; cb.font = "600 22px 'JB Mono'"; cb.textAlign = "center"; cb.fillText("“THE GAPS ARE GONE”", 470, 300);
+    cb.globalAlpha = 1;
+  }
+} });
+
+// =============== 9 · the result ===============
+R.scene("#sRes", { from: T("res", "start", -0.05), to: T("cost1", "start", -0.05), update(t) {
+  const h0 = W("res", "100", -0.1), row = W("res", "row", -0.25), cut = W("res", "cut", -0.1), more = W("res", "more", -0.1);
+  vis($("#rLab"), t, h0, 1e9, 0.3, 0.2, 12);
+  pop($("#rRow"), t, row);
+  const c = $("#rC").getContext("2d"); c.clearRect(0, 0, 940, 560);
+  const gx = (k) => 30 + (k % 10) * 38, gy = (k) => 80 + Math.floor(k / 10) * 38;
+  for (let k = 0; k < 100; k++) {
+    const d = ((k % 10) + Math.floor(k / 10)) * 0.025;
+    const p = R.ramp(t, h0 + d, h0 + d + 0.2);
+    if (p <= 0) continue;
+    c.globalAlpha = p; c.fillStyle = CY; c.beginPath(); c.arc(gx(k), gy(k), 9 * p, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+  if (t > row) {
+    for (let s = 0; s < 14; s++) {
+      if (t > cut + 0.4 && s % 2 === 1) continue;
+      const k = Math.floor(R.rand(s * 3 + 7) * 100);
+      const ph = ((t - row) / 1.1 + R.rand(s + 50)) % 1;
+      glowDot(c, R.lerp(gx(k), 640, ph), R.lerp(gy(k), 280, ph), 6, t > cut ? GR : AM, Math.sin(Math.PI * ph));
+    }
+  }
+  vis($("#rStat"), t, W("res", "jitter", -0.2), 1e9, 0.35);
+  pop($("#rBig"), t, more);
+  $("#rBar").style.width = R.lerp(660, 330, R.ramp(t, cut, cut + 0.7, EIO)) + "px";
+  vis($("#rVar"), t, cut + 0.3, 1e9, 0.35);
+} });
+
+// =============== 10 · the cost ===============
+R.scene("#sCost", { from: T("cost1", "start", -0.05), to: T("iyi", "start", -0.05), update(t) {
+  const a = T("cost1", "start"), lt = W("cost1", "later", 0.2), gs = W("cost1", "guess", -0.1);
+  vis($("#cA"), t, a - 0.05, 1e9, 0.3);
+  const c = $("#cAc").getContext("2d"); c.clearRect(0, 0, 940, 330);
+  const xs = [70, 150, 300, 600], y = 190, run = R.lerp(70, 640, R.ramp(t, a + 0.3, lt, LIN));
+  c.strokeStyle = "#22304a"; c.lineWidth = 3; c.beginPath(); c.moveTo(50, y); c.lineTo(900, y); c.stroke();
+  for (let k = 0; k < 3; k++) {
+    const x0 = xs[k] + 16, x1 = xs[k + 1] - 16, f = R.clamp((run - x0) / (x1 - x0));
+    if (run > xs[k]) xMark(c, xs[k], y, 11, RD, 5);
+    if (f > 0) { c.fillStyle = "rgba(255,176,32,.8)"; c.beginPath(); c.roundRect(x0, y - 14, (x1 - x0) * f, 28, 8); c.fill(); }
+    if (f > 0.5) { c.fillStyle = "#c9a14d"; c.font = "500 18px 'JB Mono'"; c.textAlign = "center"; c.fillText("WAIT", (x0 + x1) / 2, y - 26); }
+  }
+  if (run >= 600) {
+    const q = R.ramp(t, lt - 0.2, lt + 0.1, R.ease.back);
+    glowDot(c, 600, y, 20 * q, GR);
+    c.strokeStyle = "#061019"; c.lineWidth = 5; c.beginPath(); c.moveTo(590, y); c.lineTo(598, y + 8); c.lineTo(612, y - 8); c.stroke();
+    c.globalAlpha = R.clamp(q); c.fillStyle = GR; c.font = "700 22px 'JB Mono'"; c.textAlign = "left"; c.fillText("SUCCESS, LATER", 636, y + 8); c.globalAlpha = 1;
+  }
+  c.globalAlpha = R.ramp(t, a + 0.5, a + 0.9); c.fillStyle = "#8f9bb0"; c.font = "500 20px 'JB Mono'"; c.textAlign = "left";
+  c.fillText("BACKOFF MAKES SOME RETRIES WAIT LONGER, BY DESIGN", 50, 280); c.globalAlpha = 1;
+  vis($("#cB"), t, gs - 0.3, 1e9, 0.35);
+  const lo = W("cost2", "low", -0.25);
+  const wobAt = (x) => Math.sin((x - gs) * 5) * 230 * (0.6 + 0.4 * Math.cos((x - gs) * 1.3));
+  const kx = t < gs ? 470 : t < lo ? 470 + wobAt(t) : R.lerp(470 + wobAt(lo), 110, R.ramp(t, lo, lo + 0.5, EIO));
+  $("#cKnob").style.left = kx + "px";
+  $("#cKnob").style.borderColor = t > lo + 0.3 ? "var(--red)" : "var(--amber)";
+  pop($("#cC1"), t, W("cost2", "small", -0.15));
+  vis($("#cC2"), t, W("cost2", "latency", 0.1), 1e9, 0.3, 0.2, 10);
+  vis($("#cC3"), t, W("cost2", "turn", -0.15), 1e9, 0.3, 0.2, 10);
+  const oc = W("cost2", "complete", -0.15);
+  pop($("#cC4"), t, oc);
+  if (t > oc + 0.3) $("#cC4").style.transform += ` translateX(${Math.sin(t * 40) * 5 * (1 - R.ramp(t, oc + 0.3, oc + 1.2))}px)`;
+} });
+
+// =============== 11 · in your interview ===============
+R.scene("#sIyi", { from: T("iyi", "start", -0.05), to: T("turn1", "start", -0.05), update(t) {
+  const ws = [W("iyi", "time", -0.1), W("iyi", "retry", -0.1), W("iyi", "back", -0.1)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("iyi", "start", i * 0.12), T("iyi", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s52-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+  vis($("#iR4"), t, W("iyi", "jitter", -0.2), 1e9, 0.35, 0.2, 14);
+} });
+
+// =============== 12 · your turn ===============
+R.scene("#sTurn", { from: T("turn1", "start", -0.05), update(t) {
+  const a = T("turn1", "start"), mid = W("turn1", "midnight", 0);
+  for (let k = 0; k < 6; k++) {
+    const el = $("#us" + k); pop(el, t, a + 0.1 + k * 0.07);
+    const p = R.ramp(t, a + 0.3, mid, EIO);
+    $("#um" + k).style.transform = `rotate(${-1080 * (1 - p)}deg)`;
+    $("#uh" + k).style.transform = `rotate(${-90 * (1 - p)}deg)`;
+    el.classList.toggle("warn", t > mid);
+    $("#ul" + k).textContent = t > mid ? "00:00 · ON" : "CLEANUP JOB";
+    $("#ul" + k).style.color = t > mid ? "var(--amber)" : "";
+  }
+  const dz = W("turn2", "does", -0.15);
+  vis($("#uClk"), t, a + 0.3, dz + 0.1, 0.35, 0.3, 20);
+  vis($("#uClkL"), t, a + 0.6, dz + 0.1, 0.35, 0.3, 14);
+  const rem = mid - t;
+  $("#uClk").textContent = rem > 0 ? "23:59:" + (60 - Math.min(3, Math.ceil(rem))) : "00:00:00";
+  $("#uClk").style.color = rem > 0 ? "var(--ink)" : "var(--amber)";
+  $("#uClk").style.textShadow = rem > 0 ? "" : "0 0 40px rgba(255,176,32,.55)";
+  const no = W("turn1", "no", -0.15);
+  pop($("#uNo"), t, no);
+  $("#uS").style.width = `calc(${110 * R.ramp(t, no + 0.2, no + 0.4)}% + 0px)`;
+  vis($("#uQ"), t, W("turn2", "does", -0.15), 1e9, 0.35);
+  const yn = W("turn2", "jitter", 0);
+  ["#uY", "#uN"].forEach((s, i) => {
+    const el = $(s); vis(el, t, yn + i * 0.12, 1e9, 0.3, 0.2, 20);
+    const on = Math.floor((t - yn) * 2.2) % 2 === i && t > yn + 0.3;
+    el.style.borderColor = on ? "var(--amber)" : "#2a3a55";
+    el.style.color = on ? "var(--amber)" : "#4e5b70";
+    el.style.boxShadow = on ? "0 0 30px rgba(255,176,32,.3)" : "";
+  });
+  pop($("#uCm"), t, W("turn2", "tell", -0.1));
+  vis($("#uNext"), t, W("turn2", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S5E02",
+  asof: "2015, 2019 and the May 2023 update",
+  source: "AWS Architecture Blog, “Exponential Backoff And Jitter”; Amazon Builders' Library.",
+  poster: W("mult", "recover", 0.15),
+  moods: [["hook1", "neutral"], [["hook1", "fail"], "problem"], ["ask", "amber"], ["you", "neutral"], [["you", "slips"], "problem"],
+          ["name", "fix"], ["sim", "neutral"], ["jit", "fix"], ["cost1", "amber"], ["iyi", "neutral"], ["turn1", "amber"]],
+};
+</script></body></html>

@@ -1,0 +1,807 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S4E08 only: every episode class starts with s48- */
+  .s48-abs { position: absolute; }
+  .s48-ctr { position: absolute; transform: translate(-50%, -50%); }
+  .s48-lbl { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .node.s48-sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.s48-sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .node.s48-db .ico { color: var(--violet); }
+  .node.s48-app .ico { color: var(--teal); }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .s48-d { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 12px rgba(63,210,255,.6); opacity: 0; }
+  .s48-tag { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; letter-spacing: .08em;
+    padding: 7px 16px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; text-transform: uppercase; }
+  .s48-tag.red { border-color: var(--red); color: #ff8f99; }
+  .s48-tag.green { border-color: var(--green); color: var(--green); }
+  .s48-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .s48-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .s48-tag.grey { color: #8f9bb0; }
+  .s48-strike { position: absolute; left: -8px; right: -8px; top: 54%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .s48-sl { position: relative; display: inline-block; }
+  .s48-q { font-size: 36px; font-weight: 700; line-height: 1.3; }
+  .s48-q small { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); font-weight: 500; margin-top: 12px; }
+  .s48-stamp { position: absolute; left: 40px; right: 40px; text-align: center; font-weight: 900; font-size: 88px; line-height: 1;
+    letter-spacing: -.03em; text-transform: uppercase; color: var(--red); text-shadow: 0 0 34px rgba(255,77,94,.55); opacity: 0;
+    padding: 26px 0 22px; background: rgba(22,6,12,.92); border: 4px solid var(--red); border-radius: 22px; box-shadow: 0 0 50px rgba(255,77,94,.35); }
+  .s48-stamp.green { color: var(--green); text-shadow: 0 0 34px rgba(61,220,132,.5); background: rgba(6,22,14,.93); border-color: var(--green); box-shadow: 0 0 50px rgba(61,220,132,.3); }
+
+  /* a data file on disk */
+  .s48-file { position: absolute; width: 150px; height: 170px; margin-left: -75px; background: #0d1626; border: 2px solid #26354d; border-radius: 16px;
+    padding: 16px 16px; }
+  .s48-file .fl { font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--dim); white-space: nowrap; }
+  .s48-file i { display: block; height: 12px; border-radius: 6px; background: #1a2840; margin-top: 12px; }
+  .s48-file i:nth-of-type(2n) { width: 74%; }
+  .s48-file.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.4); }
+  .s48-file.hot i { background: rgba(63,210,255,.35); }
+  .s48-file.bad { border-color: var(--red); box-shadow: 0 0 22px rgba(255,77,94,.3); }
+  .s48-file.good { border-color: var(--green); box-shadow: 0 0 28px rgba(61,220,132,.4); }
+  .s48-file.good i { background: rgba(61,220,132,.35); }
+  .s48-file.dim { opacity: .35; }
+
+  /* 1. library */
+  .s48-spine { position: absolute; border-radius: 3px 3px 1px 1px; }
+  .s48-shelf { position: absolute; left: 56px; right: 56px; height: 8px; border-radius: 4px; background: #2a3a55; }
+  .s48-clock { position: absolute; width: 84px; height: 84px; }
+
+  /* 3. stat */
+  .s48-big { font-size: 96px; font-weight: 850; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+  .s48-sq { position: absolute; width: 26px; height: 26px; border-radius: 6px; background: #16233a; }
+  .s48-sv { position: absolute; width: 24px; height: 16px; border-radius: 4px; background: #16233a; }
+
+  /* 4. tally */
+  .s48-tl { position: absolute; width: 7px; height: 46px; border-radius: 3px; background: var(--red); box-shadow: 0 0 10px rgba(255,77,94,.5); opacity: 0; }
+
+  /* 5-6. bits */
+  .s48-bit { position: absolute; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 800;
+    background: #0d1626; border: 2px solid #2a3a55; border-radius: 10px; color: #5d6b82; }
+  .s48-bit.one { color: var(--green); border-color: rgba(61,220,132,.75); background: rgba(61,220,132,.12); }
+  .s48-ix { position: absolute; width: 42px; margin-left: -21px; text-align: center; font-family: var(--mono); font-size: 17px; color: #4e5b70; }
+  .s48-ix.on { color: var(--ink); }
+  .s48-hash { position: absolute; width: 130px; height: 70px; margin: -35px 0 0 -65px; border-radius: 16px; background: #0d1626; border: 2px solid rgba(169,139,255,.6);
+    display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--violet); opacity: 0; }
+  .s48-key { position: absolute; left: 470px; top: 110px; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 20px; height: 86px;
+    padding: 0 30px; border-radius: 20px; background: #0d1626; border: 3px solid var(--cyan); font-family: var(--mono); font-size: 44px; font-weight: 700; white-space: nowrap; opacity: 0; }
+  .s48-key .act { font-size: 22px; letter-spacing: .14em; color: var(--dim); font-weight: 500; }
+  .s48-key.chk { border-color: var(--teal); }
+  .s48-ans { position: absolute; left: 0; top: 560px; width: 560px; height: 190px; padding: 26px 32px; opacity: 0; }
+  .s48-ans .h { font-size: 54px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; white-space: nowrap; }
+  .s48-ans .s { font-family: var(--mono); font-size: 22px; letter-spacing: .08em; color: #9aa6ba; margin-top: 14px; text-transform: uppercase; line-height: 1.4; }
+  .s48-chip { display: inline-block; font-family: var(--mono); font-size: 30px; font-weight: 700; padding: 6px 18px; border-radius: 12px; background: #16233a; color: #c8d3e3; margin-right: 12px; }
+  .s48-chip.on { background: rgba(63,210,255,.16); color: var(--cyan); }
+
+  /* 7. Bloom badges */
+  .s48-bf { position: absolute; width: 156px; height: 86px; margin-left: -78px; border-radius: 16px; background: #0b1422; border: 2px solid #2a3a55; padding: 12px 12px; opacity: 0; }
+  .s48-bf .bl { font-family: var(--mono); font-size: 17px; letter-spacing: .12em; color: var(--dim); }
+  .s48-bf .bs { display: flex; gap: 4px; margin-top: 10px; }
+  .s48-bf .bs b { width: 13px; height: 24px; border-radius: 3px; background: #16233a; }
+  .s48-bf .bs b.on { background: rgba(61,220,132,.7); }
+  .s48-bf.no { border-color: #3a4558; }
+  .s48-bf.may { border-color: var(--amber); box-shadow: 0 0 24px rgba(255,176,32,.35); }
+  .s48-bf.chk { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.4); }
+  .s48-ansl { position: absolute; transform: translate(-50%, 0); font-family: var(--mono); font-size: 22px; letter-spacing: .1em; font-weight: 700; opacity: 0; white-space: nowrap; }
+
+  /* 8. cost */
+  .s48-srv { position: absolute; width: 112px; height: 96px; border-radius: 14px; background: #0d1626; border: 2px solid #26354d; }
+  .s48-srv svg { position: absolute; left: 14px; top: 12px; width: 40px; height: 40px; color: var(--cyan); }
+  .s48-srv .mb { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 14px; border-radius: 7px; background: #16233a; overflow: hidden; }
+  .s48-srv .mb i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--amber); }
+
+  /* 9. checklist */
+  .s48-chk { display: flex; align-items: center; gap: 30px; padding: 40px 40px; }
+  .s48-chk .s48-box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .s48-chk .s48-box svg { width: 32px; height: 32px; opacity: 0; }
+  .s48-chk.done .s48-box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .s48-chk.done .s48-box svg { opacity: 1; }
+  .s48-chk .s48-tx { font-size: 46px; font-weight: 700; line-height: 1.18; }
+  .s48-chk .s48-tx small { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 12px; line-height: 1.4; }
+
+  /* 10. your turn */
+  .s48-url { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 22px; padding: 6px 14px; border-radius: 10px;
+    background: #0d1626; border: 2px solid rgba(63,210,255,.5); color: var(--cyan); white-space: nowrap; opacity: 0; }
+  .s48-slot { position: absolute; transform: translate(-50%, -50%); width: 120px; height: 70px; border-radius: 14px; border: 3px dashed #3a4558; }
+  .s48-slot.on { border-color: var(--amber); box-shadow: 0 0 22px rgba(255,176,32,.3); background: rgba(255,176,32,.08); }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: a library checks every shelf for a book it never had -->
+<section class="scene" id="s1">
+  <div class="kicker s48-abs" style="top:0">A huge library</div>
+  <div class="card s48-abs" id="rq1" style="top:60px;left:0;right:0;height:150px;padding:26px 36px;opacity:0">
+    <div class="s48-lbl">You ask for</div>
+    <div style="display:flex;align-items:center;gap:20px;margin-top:10px">
+      <span style="color:var(--amber)" data-ico2="book"></span>
+      <span style="font-size:48px;font-weight:800;white-space:nowrap" id="bk1"></span>
+    </div>
+  </div>
+  <div class="card s48-abs" id="lib1" style="top:250px;left:0;right:0;height:650px;padding:24px 34px;opacity:0">
+    <div class="s48-lbl">The shelves</div>
+  </div>
+  <div id="sh1"></div>
+  <svg class="s48-clock" id="ck1" style="left:826px;top:262px" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="36" style="fill:#0b1422;stroke:#3a4a66;stroke-width:4"/>
+    <line id="hd1" x1="42" y1="42" x2="42" y2="14" style="stroke:var(--amber);stroke-width:5;stroke-linecap:round"/>
+    <circle cx="42" cy="42" r="5" style="fill:var(--amber)"/>
+  </svg>
+  <div id="tr1"></div>
+  <div class="s48-tag amber" id="hr1" style="left:740px;top:950px">An hour later</div>
+  <div class="s48-stamp" id="nh1" style="top:500px">Not here</div>
+</section>
+
+<!-- 2. the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber s48-abs" style="top:0">The interview</div>
+  <div class="bubble them s48-abs" style="top:60px;left:0;width:880px;max-width:880px;font-size:42px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you s48-abs" id="you2" style="top:360px;right:0;width:860px;max-width:860px;font-size:42px;opacity:0">
+    <span class="who">YOU</span><span id="a2"></span>
+  </div>
+  <div class="s48-tag green" id="ok2" style="left:0;top:600px;transform:translate(0,-50%)">Looks fine</div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk2"></svg>
+  <div class="node s48-sm s48-app s48-ctr" id="app2" style="left:470px;top:660px;opacity:0" data-ico="hex">App</div>
+  <div class="card s48-abs" id="db2" style="top:770px;left:0;right:0;height:300px;padding:20px 30px;opacity:0">
+    <div class="s48-lbl">Database · files on disk</div>
+  </div>
+  <div id="f2"></div>
+  <div class="s48-d" id="dt2"></div>
+  <div class="s48-tag green" id="fd2" style="left:650px;top:1032px">✓ Found</div>
+  <div class="s48-tag cyan" id="ea2" style="left:470px;top:1125px">Checks each file in turn</div>
+</section>
+
+<!-- 3. the scale -->
+<section class="scene" id="s3">
+  <div class="kicker s48-abs" style="top:0">Google · Bigtable paper · 2006</div>
+  <div class="card hot s48-abs" id="c3a" style="top:60px;left:0;right:0;height:300px;opacity:0">
+    <div class="s48-lbl">Built for</div>
+    <div class="s48-big c-cyan" id="n3a" style="margin-top:26px;opacity:0">Petabytes</div>
+    <div class="s48-lbl" id="u3a" style="margin-top:20px;opacity:0">of data · the design target</div>
+    <div id="g3a"></div>
+  </div>
+  <div class="card s48-abs" id="c3b" style="top:390px;left:0;right:0;height:300px;opacity:0">
+    <div class="s48-lbl">Across</div>
+    <div class="s48-big" id="n3b" style="margin-top:26px;opacity:0">Thousands</div>
+    <div class="s48-lbl" id="u3b" style="margin-top:20px;opacity:0">of commodity servers</div>
+    <div id="g3b" style="position:absolute;left:640px;top:40px;width:280px;height:220px;-webkit-mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,#000 50%,transparent 100%)"></div>
+  </div>
+  <div class="card s48-abs" id="c3c" style="top:720px;left:0;right:0;height:300px;opacity:0">
+    <div class="s48-lbl">Used by more than</div>
+    <div class="s48-big c-green" id="n3c" style="margin-top:26px;opacity:0">60</div>
+    <div class="s48-lbl" id="u3c" style="margin-top:20px;opacity:0">Google products and projects</div>
+    <div id="g3c"></div>
+  </div>
+  <div class="s48-tag grey" id="as3" style="left:470px;top:1080px">As of the paper</div>
+</section>
+
+<!-- 4. where it breaks -->
+<section class="scene" id="s4">
+  <div class="kicker problem s48-abs" style="top:0">Where it breaks</div>
+  <div class="bubble you s48-abs" id="you4" style="top:56px;right:0;width:700px;max-width:700px;font-size:34px;padding:20px 30px;opacity:0">
+    <span class="who" style="margin-bottom:8px">YOU</span><span class="s48-sl">Check every file that could hold it.<i class="s48-strike" id="st4"></i></span>
+  </div>
+  <div class="node s48-sm s48-ctr" id="sv4" style="left:150px;top:276px;opacity:0" data-ico="srv">Server</div>
+  <div class="s48-tag cyan" id="rd4" style="left:410px;top:276px;font-size:26px">Get row</div>
+  <svg class="s48-clock" id="ck4" style="left:856px;top:236px;opacity:0" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="36" style="fill:#0b1422;stroke:#5a3040;stroke-width:4"/>
+    <line id="hd4" x1="42" y1="42" x2="42" y2="14" style="stroke:var(--red);stroke-width:5;stroke-linecap:round"/>
+    <circle cx="42" cy="42" r="5" style="fill:var(--red)"/>
+  </svg>
+  <svg class="links" viewBox="0 0 940 1180"><line x1="0" y1="352" x2="940" y2="352" id="dv4" style="stroke:#3a4558;stroke-dasharray:12 10;stroke-width:3"/></svg>
+  <div class="s48-lbl s48-abs" id="ml4" style="left:0;top:318px;font-size:20px;opacity:0">Memory ▲</div>
+  <div class="s48-lbl s48-abs" id="dl4" style="left:0;top:364px;font-size:20px;opacity:0">Disk ▼</div>
+  <div id="f4"></div>
+  <div class="s48-d" id="dt4"></div>
+  <div id="x4"></div>
+  <div class="s48-lbl s48-abs" id="tl4l" style="left:0;top:668px;font-size:21px;opacity:0">Disk accesses</div>
+  <div id="tl4"></div>
+  <div class="card bad s48-abs" id="qa4" style="top:740px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="s48-q">“…has to read from all SSTables that make up the state of a tablet.”<small>THE PAPER · ON EVERY READ</small></div>
+  </div>
+  <div class="card bad s48-abs" id="qb4" style="top:740px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="s48-q">“…we may end up doing many disk accesses.”<small>THE PAPER · IF THEY'RE NOT IN MEMORY</small></div>
+  </div>
+  <div class="card s48-abs" id="ob4" style="top:990px;left:0;right:0;height:150px;padding:24px 34px;opacity:0">
+    <div class="s48-lbl c-amber" id="ob4l">Our explanation</div>
+    <div style="font-size:36px;font-weight:700;margin-top:10px;white-space:nowrap" id="ob4t">Disk seeks are slow next to memory</div>
+  </div>
+  <div class="s48-tag red" id="ne4" style="left:540px;top:276px;transform:translate(0,-50%)">Not in any file</div>
+  <div class="s48-stamp" id="sp4" style="top:430px">Nothing found</div>
+</section>
+
+<!-- 5. the concept named -->
+<section class="scene" id="s5">
+  <div class="kicker fix s48-abs" style="top:0">The concept</div>
+  <div class="card good s48-abs" id="rv5" style="top:60px;left:0;right:0;text-align:center;padding:30px 30px;opacity:0">
+    <div class="kicker fix" style="font-size:25px">This is called</div>
+    <div class="h1" style="margin-top:12px;font-size:100px">Bloom filter</div>
+  </div>
+  <div class="card s48-abs" id="mm5" style="top:330px;left:0;right:0;height:230px;opacity:0">
+    <div class="s48-lbl">In memory</div>
+    <div id="bb5"></div>
+    <div class="s48-lbl s48-abs" id="ba5" style="left:39px;top:178px;color:var(--ink);opacity:0">A small bit array</div>
+    <div class="s48-lbl s48-abs" id="nk5" style="right:39px;top:178px;color:var(--green);font-size:20px;opacity:0">Bits, not the keys · stays small</div>
+  </div>
+  <div class="card s48-abs" id="o5a" style="top:680px;left:0;width:455px;height:200px;padding:28px 30px;opacity:0">
+    <div style="font-size:50px;font-weight:800;color:var(--green);line-height:1.05;white-space:nowrap">Definitely not</div>
+    <div class="s48-lbl" style="margin-top:22px;font-size:20px">Skip the disk</div>
+  </div>
+  <div class="card s48-abs" id="o5b" style="top:680px;left:485px;width:455px;height:200px;padding:28px 30px;opacity:0">
+    <div style="font-size:50px;font-weight:800;color:var(--amber);line-height:1.05">Maybe</div>
+    <div class="s48-lbl" style="margin-top:22px;font-size:20px">Go and look</div>
+  </div>
+  <div class="node s48-sm s48-db s48-ctr" id="dk5" style="left:712px;top:985px;opacity:0" data-ico="db">Disk</div>
+  <div id="pk5"></div>
+</section>
+
+<!-- 6. how it works: bits, hashes, definitely not / maybe / a wrong maybe -->
+<section class="scene" id="s6">
+  <div class="kicker s48-abs" style="top:0">How it works</div>
+  <div class="s48-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Our example</span></div>
+  <div class="s48-key" id="key6"><span class="act" id="ka6">ADD</span><span id="kn6">alice</span></div>
+  <div class="s48-tag grey" id="kt6" style="left:640px;top:110px;transform:translate(0,-50%);font-size:20px"></div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk6"></svg>
+  <div id="hs6"></div>
+  <div id="bits6"></div>
+  <div class="card good s48-ans" id="an6a"><div class="h c-green">Definitely not</div><div class="s">Bit 6 is 0 · no disk touched</div></div>
+  <div class="card s48-ans" id="an6b" style="border-color:rgba(255,176,32,.8);box-shadow:0 0 40px rgba(255,176,32,.25)"><div class="h c-amber">Maybe</div><div class="s">All its bits are 1 · go and look</div></div>
+  <div class="card s48-ans" id="an6c" style="border-color:rgba(255,176,32,.8);box-shadow:0 0 40px rgba(255,176,32,.25)"><div class="h c-amber">Maybe</div><div class="s">Its bits were set by alice and carol</div></div>
+  <div class="node s48-sm s48-db s48-ctr" id="dk6" style="left:790px;top:655px;opacity:0" data-ico="db">Disk</div>
+  <div class="s48-d" id="dt6"></div>
+  <div class="s48-tag green" id="fd6" style="left:790px;top:740px">✓ Found</div>
+  <div class="s48-tag red" id="nt6" style="left:790px;top:740px">✕ Not there</div>
+  <div class="card s48-abs" id="ad6" style="top:800px;left:0;right:0;height:160px;padding:24px 34px;opacity:0">
+    <div class="s48-lbl">Added so far <span style="color:#556178">· the filter keeps only the bits</span></div>
+    <div style="margin-top:18px"><span class="s48-chip" id="ca6">alice</span><span class="s48-chip" id="cc6">carol</span></div>
+  </div>
+  <div class="s48-tag amber" id="fp6" style="left:470px;top:1020px;font-size:26px">False positive: a wrong maybe</div>
+  <div class="s48-tag green" id="fn6" style="left:470px;top:1100px;font-size:26px">No false negatives: a no is never wrong</div>
+</section>
+
+<!-- 7. how Bigtable did it -->
+<section class="scene" id="s7">
+  <div class="kicker fix s48-abs" style="top:0">How Bigtable did it</div>
+  <div class="s48-abs" style="top:-6px;right:0"><span class="tag c-cyan" style="font-size:22px">As the paper describes</span></div>
+  <div class="s48-tag cyan" id="gq7" style="left:470px;top:110px;font-size:30px;padding:10px 24px">Get row: alice</div>
+  <div class="card s48-abs" id="mm7" style="top:180px;left:0;right:0;height:270px;padding:22px 30px;opacity:0">
+    <div class="s48-lbl">Server memory</div>
+    <div class="s48-lbl s48-abs" id="oi7" style="right:30px;top:22px;font-size:20px;color:var(--amber);opacity:0">Clients opt in · per locality group</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk7"><line x1="0" y1="478" x2="940" y2="478" style="stroke:#3a4558;stroke-dasharray:12 10;stroke-width:3"/></svg>
+  <div class="s48-lbl s48-abs" style="left:0;top:488px;font-size:20px">Disk ▼</div>
+  <div id="bf7"></div>
+  <div id="f7"></div>
+  <div class="s48-d" id="dt7"></div>
+  <div class="s48-tag grey" id="sx7" style="left:470px;top:716px">Ordered, immutable files · blocks typically 64 KB</div>
+  <div class="s48-stamp green" id="nd7" style="top:560px;font-size:76px">No disk touched</div>
+  <div class="card s48-abs" id="qa7" style="top:770px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="s48-q">“A Bloom filter allows us to ask whether an SSTable might contain any data for a specified row/column pair.”<small>THE PAPER</small></div>
+  </div>
+  <div class="card good s48-abs" id="qb7" style="top:770px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="s48-lbl">Lookups for rows that don't exist</div>
+    <div style="font-size:40px;font-weight:750;margin-top:16px;color:#8f9bb0"><span class="s48-sl">Many disk accesses<i class="s48-strike" id="sk7"></i></span></div>
+    <div id="af7" style="font-size:46px;font-weight:800;margin-top:12px;color:var(--green);opacity:0">→ most don't need to touch disk</div>
+    <div class="s48-lbl" style="margin-top:14px;font-size:20px">The paper</div>
+  </div>
+</section>
+
+<!-- 8. the cost -->
+<section class="scene" id="s8">
+  <div class="kicker amber s48-abs" style="top:0">What it cost them</div>
+  <div class="card s48-abs" id="c8a" style="top:60px;left:0;right:0;height:330px;padding:28px 36px;opacity:0">
+    <div class="h2" style="font-size:50px">Memory on every server</div>
+    <div class="s48-lbl" style="margin-top:10px;font-size:21px">The paper: “a small amount of tablet server memory”</div>
+    <div id="sv8"></div>
+  </div>
+  <div class="card s48-abs" id="c8b" style="top:420px;left:0;right:0;height:330px;padding:28px 36px;opacity:0">
+    <div class="h2" style="font-size:50px">A wrong maybe still<br>costs a disk read</div>
+    <div class="s48-abs" style="right:30px;top:24px"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+    <div class="s48-tag amber" id="my8" style="left:150px;top:250px;opacity:1">Maybe</div>
+    <div class="node s48-sm s48-db s48-ctr" style="left:560px;top:250px" data-ico="db">Disk</div>
+    <div class="s48-d" id="dt8"></div>
+    <div class="s48-tag red" id="em8" style="left:780px;top:250px">✕ Empty</div>
+  </div>
+  <div class="card s48-abs" id="c8c" style="top:780px;left:0;right:0;height:190px;padding:28px 36px;opacity:0">
+    <div class="h2" style="font-size:44px">Opt-in, for certain applications</div>
+    <div class="s48-lbl" style="margin-top:12px;font-size:21px">Clients turn it on per locality group · the paper</div>
+  </div>
+</section>
+
+<!-- 9. in your interview -->
+<section class="scene" id="s9">
+  <div class="kicker s48-abs" style="top:0">In your interview</div>
+  <div class="s48-abs" style="top:70px;left:0;right:0">
+    <div class="card s48-chk" id="k9a"><div class="s48-box" data-ico2="okg"></div><div class="s48-tx">A Bloom filter before the expensive check<small>USERNAMES TAKEN · URLS CRAWLED · ROWS ON DISK</small></div></div>
+    <div class="card s48-chk" id="k9b" style="margin-top:34px"><div class="s48-box" data-ico2="okg"></div><div class="s48-tx">Say what a wrong maybe costs<small>FALSE POSITIVES, YES · FALSE NEGATIVES, NEVER</small></div></div>
+    <div class="card s48-chk" id="k9c" style="margin-top:34px"><div class="s48-box" data-ico2="okg"></div><div class="s48-tx">Its size, and how you rebuild it<small>MORE BITS PER KEY, FEWER WRONG MAYBES ·<br>NO DELETES WITHOUT EXTRA TRICKS</small></div></div>
+  </div>
+  <div id="rc9" class="s48-abs" style="left:0;right:0;top:1070px;height:70px"></div>
+</section>
+
+<!-- 10. your turn -->
+<section class="scene" id="s10">
+  <div class="kicker amber s48-abs" style="top:0">Your turn</div>
+  <div class="s48-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Practice question</span></div>
+  <div class="card s48-abs" id="cw10" style="top:70px;left:0;right:0;height:430px;padding:26px 34px;opacity:0">
+    <div class="s48-lbl">A web crawler · skip URLs already visited</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk10"><path d="M20 340 H260"/><path d="M440 340 H700"/></svg>
+  <div class="node s48-sm s48-app s48-ctr" id="cr10" style="left:350px;top:340px;opacity:0" data-ico="hex">Crawler</div>
+  <div class="node s48-sm s48-db s48-ctr" id="vd10" style="left:800px;top:340px;opacity:0" data-ico="db">Visited</div>
+  <div class="s48-slot" id="sa10" style="left:140px;top:340px;width:170px;height:64px"></div>
+  <div class="s48-slot" id="sb10" style="left:570px;top:340px;width:170px;height:64px"></div>
+  <div class="s48-tag amber" id="bq10" style="left:140px;top:340px;font-size:20px;padding:6px 10px">Bloom filter?</div>
+  <div id="u10"></div>
+  <div class="s48-tag grey" id="sn10" style="left:800px;top:430px">Seen it?</div>
+  <div class="s48-abs" id="qq10" style="top:570px;left:0;right:0;text-align:center;opacity:0"><div class="h1 c-amber" style="font-size:82px">Where would a<br>Bloom filter help?</div></div>
+  <div class="s48-abs" id="cm10" style="top:820px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Tell me in the comments</span></div>
+  <div class="s48-abs" id="nx10" style="top:930px;left:0;right:0;text-align:center;opacity:0">
+    <div class="s48-lbl" style="font-size:22px">Next episode · S4E09</div>
+    <div style="font-size:46px;font-weight:750;margin-top:10px">Design the data first</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const T = (id) => R.t(id), TE = (id) => R.t(id, "end"), W = (id, i) => R.w(id, i);
+const ICO = {
+  srv: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  db: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  hex: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+const ICO2 = {
+  book: '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 4.5h6a2 2 0 012 2V20a2 2 0 00-2-2H4z"/><path d="M20 4.5h-6a2 2 0 00-2 2V20a2 2 0 012-2h6z"/></svg>',
+  okg: '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+  srv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+};
+document.querySelectorAll("[data-ico]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO[el.dataset.ico]));
+document.querySelectorAll("[data-ico2]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO2[el.dataset.ico2]));
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.15) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+function mk(box, cls, n) { const out = []; for (let i = 0; i < n; i++) { const d = document.createElement("div"); d.className = cls; box.appendChild(d); out.push(d); } return out; }
+function dotc(el, c) { el.style.background = c; el.style.boxShadow = `0 0 14px ${c}`; }
+function seg(a, b, p) { return [L(a[0], b[0], p), L(a[1], b[1], p)]; }
+function drawLine(el, p) { const x1 = +el.getAttribute("x1"), y1 = +el.getAttribute("y1"), x2 = +el.getAttribute("x2"), y2 = +el.getAttribute("y2");
+  const len = Math.hypot(x2 - x1, y2 - y1); el.style.strokeDasharray = len; el.style.strokeDashoffset = len * (1 - cl(p)); }
+function setLine(el, a, b) { el.setAttribute("x1", a[0]); el.setAttribute("y1", a[1]); el.setAttribute("x2", b[0]); el.setAttribute("y2", b[1]); }
+function stampIn(el, t, a, b = 1e9) {
+  const sp = rp(t, a - 0.05, a + 0.3, E.back);
+  el.style.opacity = cl((t - a + 0.05) / 0.12) * (1 - rp(t, b - 0.2, b));
+  el.style.transform = `scale(${L(1.3, 1, sp)}) rotate(-3deg)`;
+}
+const COL = { cyan: "var(--cyan)", red: "var(--red)", green: "var(--green)", amber: "var(--amber)", violet: "var(--violet)", teal: "var(--teal)" };
+const FX = [110, 290, 470, 650, 830];
+
+window.EPISODE = {
+  code: "S4E08",
+  asof: "2006",
+  source: "F. Chang et al., “Bigtable: A Distributed Storage System for Structured Data”, OSDI 2006.",
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], ["brk1", "problem"], ["name", "fix"],
+          ["cost", "amber"], ["tips", "neutral"], ["twist", "amber"]],
+  poster: 0,
+};
+
+// ---------- 1. hook: the library ----------
+const SHELF_Y = [330, 460, 590, 720];      // top of each shelf's spines (scene coords)
+const PAL = ["#2a4a6b", "#3a3f6b", "#24505a", "#4a3a5a", "#2f4d3a", "#3b4f74", "#5a4630"];
+let sh = "";
+SHELF_Y.forEach((y, r) => {
+  sh += `<div class="s48-shelf" id="sf1_${r}" style="top:${y + 66}px"></div>`;
+  let x = 60, k = 0;
+  while (x < 860) {
+    const w = 14 + Math.round(12 * R.rand(r * 97 + k)), h = 42 + Math.round(22 * R.rand(r * 53 + k + 5));
+    if (x + w > 880) break;
+    sh += `<i class="s48-spine" data-r="${r}" style="left:${x}px;top:${y + 66 - h}px;width:${w}px;height:${h}px;background:${PAL[Math.floor(R.rand(r * 31 + k + 9) * PAL.length)]}"></i>`;
+    x += w + 3 + (R.rand(r * 7 + k) > 0.85 ? 10 : 0); k++;
+  }
+});
+$("sh1").innerHTML = sh;
+const SP1 = [...document.querySelectorAll("#sh1 .s48-spine")];
+const AISLE = [[70, 424], [870, 424], [870, 554], [70, 554], [70, 684], [870, 684], [870, 820], [70, 820]];
+function plen(pts) { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; }
+function pdist(pts, dist) {
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (dist <= d || i === pts.length - 1) { const f = d ? cl(dist / d) : 1; return [L(pts[i - 1][0], pts[i][0], f), L(pts[i - 1][1], pts[i][1], f), i]; }
+    dist -= d;
+  }
+  return [...pts[pts.length - 1], pts.length - 1];
+}
+const AL = plen(AISLE);
+const tr1 = mk($("tr1"), "s48-d", 9);
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  const walk0 = 0.9, walk1 = W("hook", "Not") - 0.1, nh = W("hook", "Not");
+  R.enter($("rq1"), t, 0.05, 0.4);
+  R.type($("bk1"), "A book it never had", rp(t, 0.3, W("hook", "had") + 0.1, E.lin));
+  R.enter($("lib1"), t, 0.2, 0.45);
+  SP1.forEach((el, i) => { el.style.opacity = rp(t, 0.25 + (i % 40) * 0.008, 0.5 + (i % 40) * 0.008); });
+  // the librarian walks every aisle
+  const p = rp(t, walk0, walk1, E.lin);
+  const cur = pdist(AISLE, p * AL);
+  const seg1 = cur[2]; // which aisle segment
+  tr1.forEach((d, k) => {
+    const q = pdist(AISLE, cl(p - k * 0.012) * AL);
+    at(d, q[0], q[1]); dotc(d, COL.amber);
+    d.style.opacity = t >= walk0 ? (k === 0 ? 1 : 0.5 * (1 - k / 9)) * (1 - rp(t, nh + 0.6, nh + 1.0)) : 0;
+    const s = k === 0 ? 24 : 14; d.style.width = d.style.height = s + "px"; d.style.margin = `${-s / 2}px 0 0 ${-s / 2}px`;
+  });
+  // the shelf above the aisle being walked glows; shelves already done dim
+  const rowNow = Math.min(3, Math.floor((seg1 - 1) / 2));
+  SP1.forEach((el) => {
+    const r = +el.dataset.r;
+    const done = t >= walk0 && (r < rowNow || t >= walk1);
+    const now = t >= walk0 && t < walk1 && r === rowNow;
+    el.style.filter = now ? "brightness(1.9)" : "";
+    el.style.opacity = done ? 0.4 : el.style.opacity;
+  });
+  SHELF_Y.forEach((_, r) => { $("sf1_" + r).style.background = t >= walk0 && t < walk1 && r === rowNow ? "var(--cyan)" : ""; });
+  $("hd1").setAttribute("transform", `rotate(${(t < walk0 ? 0 : (Math.min(t, walk1) - walk0) * 400) % 360} 42 42)`);
+  $("ck1").style.opacity = rp(t, 0.4, 0.8);
+  stampIn($("nh1"), t, nh);
+  popc($("hr1"), t, nh + 0.25);
+}});
+
+// ---------- 2. interview + naive answer ----------
+const A2 = [470, 700];
+$("lk2").innerHTML = FX.map((x, i) => `<line id="l2_${i}" x1="${A2[0]}" y1="${A2[1]}" x2="${x}" y2="850"/>`).join("");
+$("f2").innerHTML = FX.map((x, i) => `<div class="s48-file" id="fl2_${i}" style="left:${x}px;top:850px;opacity:0"><div class="fl">FILE ${i + 1}</div><i></i><i></i><i></i><i></i></div>`).join("");
+R.scene("#s2", { from: "ask", to: "stat", update: (t) => {
+  R.type($("q2"), "A row might be in any of several files on disk. How do you find it?", rp(t, W("ask", 3) - 0.1, TE("ask"), E.lin));
+  R.enter($("you2"), t, T("you") - 0.1, 0.35);
+  R.type($("a2"), "Check every file that could hold it.", rp(t, W("you", 2), TE("you") - 0.05, E.lin));
+  popc($("app2"), t, W("ask", "row") - 0.1);
+  R.enter($("db2"), t, W("ask", "several") - 0.1, 0.4);
+  FX.forEach((_, i) => R.enter($("fl2_" + i), t, W("ask", "files") + i * 0.08, 0.35, 20));
+  $("lk2").style.opacity = rp(t, W("ask", "disk"), W("ask", "disk") + 0.4);
+  // the lookup visits each file in turn (from "check")
+  const st = W("you", "check"), per = 0.42, cyc = FX.length * per + 0.5;
+  const lt = t - st, c = lt % cyc, k = Math.floor(c / per), ph = (c % per) / per;
+  FX.forEach((_, i) => {
+    const f = $("fl2_" + i);
+    f.classList.toggle("hot", t >= st && k === i && ph > 0.45);
+    f.classList.toggle("good", t >= st && i === 3 && k >= 3 && k < FX.length + 1 && c > 3 * per + 0.2);
+    $("l2_" + i).style.stroke = t >= st && k === i ? "rgba(63,210,255,.6)" : "";
+  });
+  if (t >= st && k < FX.length) { const pt = seg(A2, [FX[k], 850], ph < 0.5 ? ph * 2 : 2 - ph * 2); at($("dt2"), pt[0], pt[1]); $("dt2").style.opacity = 1; dotc($("dt2"), COL.cyan); }
+  else $("dt2").style.opacity = 0;
+  const found = t >= st && c > 3 * per + 0.2;
+  $("fd2").style.opacity = found ? 1 : 0;
+  flash($("ea2"), t, W("you", "every"));
+  flash($("ok2"), t, TE("you") - 0.25);
+}});
+
+// ---------- 3. the scale ----------
+$("g3a").innerHTML = Array.from({ length: 35 }, (_, i) => `<i class="s48-sq" id="sq3_${i}" style="left:${630 + (i % 7) * 36}px;top:${40 + Math.floor(i / 7) * 36}px"></i>`).join("");
+$("g3b").innerHTML = Array.from({ length: 60 }, (_, i) => `<i class="s48-sv" id="sv3_${i}" style="left:${(i % 10) * 30}px;top:${10 + Math.floor(i / 10) * 34}px"></i>`).join("");
+$("g3c").innerHTML = Array.from({ length: 12 }, (_, i) => `<i class="s48-sq" id="pr3_${i}" style="width:22px;height:22px;border-radius:50%;left:${750 + 90 * Math.cos(i / 12 * 2 * Math.PI) - 11}px;top:${130 + 90 * Math.sin(i / 12 * 2 * Math.PI) - 11}px"></i>`).join("");
+const ord3 = Array.from({ length: 35 }, (_, i) => i).sort((a, b) => R.rand(a + 300) - R.rand(b + 300));
+R.scene("#s3", { from: "stat", to: "brk1", update: (t) => {
+  const A = T("stat"), pb = W("stat", "petabytes"), th = W("stat", "thousands"), sx = W("stat", "sixty");
+  R.enter($("c3a"), t, A, 0.4);
+  popc($("n3a"), t, pb - 0.05, 0.4, "translate(0,0)"); R.enter($("u3a"), t, pb + 0.2, 0.3, 8);
+  const lit = Math.floor(((t - A) / 2.4 % 1) * 40);
+  ord3.forEach((j, n) => { $("sq3_" + j).style.background = t >= A && n < lit ? "rgba(63,210,255,.75)" : ""; });
+  R.enter($("c3b"), t, th - 0.35, 0.4);
+  $("c3b").classList.toggle("hot", t >= th);
+  popc($("n3b"), t, th - 0.05, 0.4, "translate(0,0)"); R.enter($("u3b"), t, th + 0.2, 0.3, 8);
+  for (let i = 0; i < 60; i++) {
+    const c = i % 10, r = Math.floor(i / 10), w = 0.5 + 0.5 * Math.sin(t * 4 - (c + r) * 0.7);
+    $("sv3_" + i).style.background = t >= th ? `rgba(63,210,255,${0.15 + 0.6 * w})` : "";
+  }
+  R.enter($("c3c"), t, sx - 0.4, 0.4);
+  $("c3c").classList.toggle("good", t >= sx);
+  popc($("n3c"), t, sx - 0.05, 0.4, "translate(0,0)"); R.enter($("u3c"), t, sx + 0.2, 0.3, 8);
+  for (let i = 0; i < 12; i++) {
+    const on = t >= sx && ((i - (t - sx) * 8) % 12 + 12) % 12 < 9;
+    $("pr3_" + i).style.background = on ? "rgba(61,220,132,.8)" : "";
+  }
+  flash($("as3"), t, sx + 0.3);
+}});
+
+// ---------- 4. where it breaks ----------
+const RD = [470, 300];
+$("f4").innerHTML = FX.map((x, i) => `<div class="s48-file" id="fl4_${i}" style="left:${x}px;top:420px;opacity:0"><div class="fl">FILE ${i + 1}</div><i></i><i></i><i></i><i></i></div>`).join("");
+const x4 = mk($("x4"), "s48-tag red", 5); x4.forEach((el, i) => { el.textContent = "✕ Empty"; el.style.fontSize = "20px"; el.style.padding = "5px 10px"; at(el, FX[i], 625); });
+const tl4 = mk($("tl4"), "s48-tl", 24); tl4.forEach((el, i) => at(el, 250 + i * 19 + Math.floor(i / 5) * 22, 656));
+R.scene("#s4", { from: "brk1", to: "name", update: (t) => {
+  const A = T("brk1"), rd = W("brk1", "read"), nm = W("brk1", "Not"), many = W("brk1", "many"), b2 = T("brk2"),
+        ex = W("brk2", "exist"), ev = W("brk2", "Every"), no = W("brk2", "nothing");
+  R.enter($("you4"), t, A, 0.35);
+  strike($("st4"), t, many, 0.35);
+  $("you4").style.borderColor = t >= many ? "var(--red)" : "";
+  popc($("sv4"), t, A + 0.1);
+  flash($("rd4"), t, A + 0.2);
+  $("rd4").textContent = t >= ex - 0.1 ? "Get row: bob" : "Get row";
+  $("rd4").className = "s48-tag " + (t >= ex - 0.1 ? "red" : "cyan");
+  $("ck4").style.opacity = rp(t, rd, rd + 0.3);
+  $("hd4").setAttribute("transform", `rotate(${t >= rd ? ((t - rd) * 300) % 360 : 0} 42 42)`);
+  ["ml4", "dl4"].forEach((id) => { $(id).style.opacity = rp(t, A + 0.2, A + 0.5); });
+  $("dv4").style.opacity = rp(t, A + 0.2, A + 0.5);
+  FX.forEach((_, i) => R.enter($("fl4_" + i), t, A + 0.2 + i * 0.07, 0.35, 20));
+  // visits: brk1 loops through the files; brk2 does one slow pass that finds nothing
+  let k = -1, ph = 0, visits = 0;
+  const per1 = 0.42;
+  if (t >= rd && t < b2) { const lt = t - rd; k = Math.floor(lt / per1) % 5; ph = (lt % per1) / per1; visits = Math.floor(lt / per1 + 0.5); }
+  const per2 = Math.max((no - ev) / 5, 0.25);
+  const n1 = Math.floor((b2 - rd) / per1 + 0.5);
+  if (t >= b2) visits = n1;
+  if (t >= ev && t < no + 0.1) { const lt = t - ev; k = Math.min(4, Math.floor(lt / per2)); ph = cl((lt - k * per2) / per2); }
+  if (t >= ev) visits = n1 + Math.min(5, Math.floor((t - ev) / per2 + 0.5));
+  FX.forEach((_, i) => {
+    const f = $("fl4_" + i);
+    const done2 = t >= ev && (i < k || t >= no + 0.1 || (i === k && ph > 0.5));
+    f.classList.toggle("hot", k === i && ph > 0.4 && !done2);
+    f.classList.toggle("bad", done2);
+    x4[i].style.opacity = done2 ? 1 : 0;
+  });
+  if (k >= 0) { const pt = seg(RD, [FX[k], 420], ph < 0.5 ? ph * 2 : 2 - ph * 2); at($("dt4"), pt[0], pt[1]); $("dt4").style.opacity = 1; dotc($("dt4"), t >= b2 ? COL.red : COL.cyan); }
+  else $("dt4").style.opacity = 0;
+  $("tl4l").style.opacity = rp(t, rd, rd + 0.3);
+  tl4.forEach((el, i) => { el.style.opacity = i < visits ? 1 : 0; });
+  // quotes and our note
+  R.enter($("qa4"), t, rd - 0.1, 0.4); if (t >= many - 0.2) $("qa4").style.opacity = 1 - rp(t, many - 0.2, many + 0.05);
+  R.enter($("qb4"), t, many - 0.05, 0.35);
+  R.enter($("ob4"), t, nm, 0.4);
+  const sw = t >= ex;
+  $("ob4t").textContent = sw ? "Worst case: every file read, nothing found" : "Disk seeks are slow next to memory";
+  flash($("ne4"), t, ex);
+  stampIn($("sp4"), t, no);
+}});
+
+// ---------- 5. the concept named ----------
+const B5 = Array.from({ length: 16 }, (_, i) => (R.rand(i + 400) > 0.6 ? 1 : 0));
+$("bb5").innerHTML = B5.map((b, i) => `<div class="s48-bit${b ? " one" : ""}" id="b5_${i}" style="left:${39 + i * 54}px;top:74px;width:48px;height:76px;font-size:34px">${b}</div>`).join("");
+const pk5 = mk($("pk5"), "s48-d", 4);
+R.scene("#s5", { from: "name", to: "how1", update: (t) => {
+  const bl = W("name", "Bloom"), sm = W("name", "small"), de = W("name", "definitely"), my = W("name", "maybe.");
+  popc($("rv5"), t, bl - 0.15, 0.45, "translate(0,0)");
+  R.enter($("mm5"), t, sm - 0.35, 0.4);
+  $("mm5").classList.toggle("hot", t >= W("name", "memory"));
+  B5.forEach((_, i) => { $("b5_" + i).style.opacity = rp(t, sm - 0.3 + i * 0.03, sm + i * 0.03); });
+  const sc = ((t - sm) * 1.3) % 1.4;  // a scan light runs along the bits
+  B5.forEach((_, i) => { $("b5_" + i).style.boxShadow = t >= sm && Math.abs(sc * 16 - i) < 1.2 ? "0 0 0 3px rgba(63,210,255,.6)" : ""; });
+  R.enter($("ba5"), t, W("name", "bit"), 0.3, 8);
+  R.enter($("nk5"), t, W("name", "array") + 0.1, 0.3, 8);
+  R.enter($("o5a"), t, de - 0.2, 0.35); $("o5a").classList.toggle("good", t >= de);
+  R.enter($("o5b"), t, my - 0.25, 0.35); $("o5b").style.borderColor = t >= my ? "rgba(255,176,32,.8)" : "";
+  popc($("dk5"), t, my);
+  // questions drop out of the filter: one goes left (no disk), the next goes right and on to disk
+  pk5.forEach((d, i) => {
+    const st = de + i * 0.35, ph = ((t - st) / 1.4) % 1, right = i % 2 === 1;
+    if (t < st || (right && t < my)) { d.style.opacity = 0; return; }
+    // dots stop at a box's top edge (never over its text); "maybe" ones reappear under the box and go on to disk
+    let q, op;
+    if (!right) { q = seg([470, 560], [228, 672], rp(ph, 0, 0.6, E.inOut)); op = 1 - rp(ph, 0.6, 0.8); }
+    else if (ph < 0.5) { q = seg([470, 560], [712, 672], rp(ph, 0, 0.45, E.inOut)); op = 1 - rp(ph, 0.45, 0.5); }
+    else { q = seg([712, 884], [712, 948], rp(ph, 0.55, 0.9, E.inOut)); op = rp(ph, 0.5, 0.56) * (1 - rp(ph, 0.9, 1)); }
+    at(d, q[0], q[1]);
+    d.style.opacity = op; dotc(d, right ? COL.amber : COL.green);
+  });
+}});
+
+// ---------- 6. how it works ----------
+const BX = (i) => 2.5 + i * 47 + 21;   // centre x of bit i
+const HX = [230, 470, 710], HY = 262, KEY = [470, 152];
+$("bits6").innerHTML = Array.from({ length: 20 }, (_, i) =>
+  `<div class="s48-bit" id="b6_${i}" style="left:${BX(i) - 21}px;top:400px;width:42px;height:80px;font-size:32px;opacity:0">0</div>` +
+  `<div class="s48-ix" id="i6_${i}" style="left:${BX(i)}px;top:492px;opacity:0">${i}</div>`).join("");
+$("hs6").innerHTML = HX.map((x, j) => `<div class="s48-hash" id="h6_${j}" style="left:${x}px;top:${HY}px">h${j + 1}</div>`).join("");
+$("lk6").innerHTML = HX.map((x, j) => `<line id="ka6_${j}" x1="${KEY[0]}" y1="${KEY[1]}" x2="${x}" y2="${HY - 36}"/><line id="hb6_${j}" x1="${x}" y1="${HY + 36}" x2="${x}" y2="398"/>`).join("");
+const KEYS = { alice: [3, 9, 14], carol: [1, 9, 17], bob: [6, 9, 14], erin: [3, 14, 17] };
+R.scene("#s6", { from: "how1", to: "bt1", update: (t) => {
+  const A = T("how1"), add = W("how1", "add"), hf = W("how1", "hash"), setA = W("how1", "set");
+  const tC = Math.min(setA + 0.55, T("how2") - 0.6);           // carol, added right after alice
+  const tB = W("how2", "check") - 0.1, tA2 = W("how2", "All") - 0.15, tE = T("fp") - 0.3;
+  const phases = [
+    { s: add - 0.1, key: "alice", act: "ADD", draw: hf, flip: setA + 0.05 },
+    { s: tC, key: "carol", act: "ADD", draw: tC + 0.05, flip: tC + 0.35 },
+    { s: tB, key: "bob", act: "CHECK", draw: W("how2", "look"), flip: 1e9 },
+    { s: tA2, key: "alice", act: "CHECK", draw: tA2 + 0.1, flip: 1e9 },
+    { s: tE, key: "erin", act: "CHECK", draw: tE + 0.15, flip: 1e9 },
+  ];
+  let ph = null; for (const p of phases) if (t >= p.s) ph = p;
+  // bits appear, all zero
+  const ones = new Set();
+  if (t >= phases[0].flip) KEYS.alice.forEach((b) => ones.add(b));
+  if (t >= phases[1].flip) KEYS.carol.forEach((b) => ones.add(b));
+  for (let i = 0; i < 20; i++) {
+    const b = $("b6_" + i); b.style.opacity = rp(t, A + i * 0.04, A + 0.25 + i * 0.04);
+    $("i6_" + i).style.opacity = rp(t, A + 0.3 + i * 0.03, A + 0.6 + i * 0.03);
+    const on = ones.has(i); b.textContent = on ? "1" : "0"; b.classList.toggle("one", on);
+    const fl = [phases[0], phases[1]].find((p) => KEYS[p.key].includes(i) && t >= p.flip && t < p.flip + 0.35);
+    b.style.transform = fl ? `scale(${1 + 0.18 * Math.sin(Math.PI * (t - fl.flip) / 0.35)})` : "";
+    b.style.boxShadow = "";
+    $("i6_" + i).classList.remove("on");
+  }
+  // the key chip
+  const kp = $("key6");
+  if (ph) {
+    kp.style.opacity = cl((t - phases[0].s) / 0.15);
+    const pop = rp(t, ph.s, ph.s + 0.3, E.back);
+    kp.style.transform = `translate(-50%,-50%) scale(${L(0.85, 1, pop)})`;
+    $("ka6").textContent = ph.act; $("kn6").textContent = ph.key;
+    kp.classList.toggle("chk", ph.act === "CHECK");
+  } else kp.style.opacity = 0;
+  const note = ph && ph.key === "carol" ? "+ one more key" : ph && ph.key === "erin" ? "never added" : "";
+  $("kt6").textContent = note; $("kt6").style.opacity = note ? 1 : 0;
+  // hashes and lines
+  HX.forEach((_, j) => {
+    popc($("h6_" + j), t, hf - 0.1 + j * 0.08, 0.35);
+    const ka = $("ka6_" + j), hb = $("hb6_" + j);
+    if (!ph || t < ph.draw) { ka.style.opacity = 0; hb.style.opacity = 0; return; }
+    const pos = KEYS[ph.key][j];
+    setLine(hb, [HX[j], HY + 36], [BX(pos), 398]);
+    ka.style.opacity = 1; hb.style.opacity = 1;
+    drawLine(ka, rp(t, ph.draw, ph.draw + 0.2));
+    drawLine(hb, rp(t, ph.draw + 0.15, ph.draw + 0.45));
+    const col = ph.act === "ADD" ? "rgba(61,220,132,.7)" : ph.key === "bob" ? "rgba(63,210,255,.7)" : ph.key === "alice" ? "rgba(61,220,132,.7)" : "rgba(255,176,32,.75)";
+    ka.style.stroke = "rgba(169,139,255,.6)"; hb.style.stroke = col;
+  });
+  // rings on the checked bits
+  if (ph && ph.act === "CHECK" && t >= ph.draw + 0.4) {
+    KEYS[ph.key].forEach((b) => {
+      let ring = "rgba(63,210,255,.9)";
+      if (ph.key === "bob" && b === 6 && t >= W("how2", "Any") - 0.05) ring = "var(--red)";
+      if (ph.key === "alice") ring = "var(--green)";
+      if (ph.key === "erin") ring = "var(--amber)";
+      const pulse = ph.key === "bob" && b === 6 && t >= W("how2", "Any") ? 3 + 3 * Math.abs(Math.sin((t - W("how2", "Any")) * 6)) : 4;
+      $("b6_" + b).style.boxShadow = `0 0 0 ${pulse}px ${ring}`;
+      $("i6_" + b).classList.add("on");
+    });
+  }
+  // answers
+  const de = W("how2", "Definitely"), my = W("how2", "Maybe."), go = W("how2", "Go");
+  flash($("an6a"), t, de - 0.05, tA2 + 0.1);
+  flash($("an6b"), t, my - 0.05, tE + 0.1);
+  const myE = tE + 0.75;
+  flash($("an6c"), t, myE);
+  popc($("dk6"), t, my);
+  $("dk6").classList.toggle("good", t >= go + 0.6 && t < tE);
+  $("dk6").classList.toggle("bad", t >= myE + 0.75);
+  // the dot goes to disk: alice (found), then erin (not there)
+  const trips = [[go, "a"], [myE + 0.1, "e"]];
+  let shown = false;
+  trips.forEach(([s]) => {
+    if (t >= s && t < s + 0.6) { const pt = seg([560, 655], [700, 655], rp(t, s, s + 0.55, E.inOut)); at($("dt6"), pt[0], pt[1]); dotc($("dt6"), COL.amber); shown = true; }
+  });
+  $("dt6").style.opacity = shown ? 1 : 0;
+  flash($("fd6"), t, go + 0.6, tE);
+  flash($("nt6"), t, myE + 0.7);
+  R.enter($("ad6"), t, setA, 0.4);
+  $("ca6").classList.toggle("on", t >= phases[0].flip);
+  $("cc6").style.opacity = t >= phases[1].flip ? 1 : 0; $("cc6").classList.toggle("on", t >= phases[1].flip);
+  popc($("fp6"), t, W("fp", "wrong"));
+  popc($("fn6"), t, W("fp", "no"));
+}});
+
+// ---------- 7. how Bigtable did it ----------
+const BFB = FX.map((_, i) => Array.from({ length: 8 }, (_, j) => (R.rand(i * 17 + j + 500) > 0.55 ? 1 : 0)));
+$("bf7").innerHTML = FX.map((x, i) => `<div class="s48-bf" id="bf7_${i}" style="left:${x}px;top:262px"><div class="bl">BLOOM</div><div class="bs">${BFB[i].map((b) => `<b class="${b ? "on" : ""}"></b>`).join("")}</div></div>` +
+  `<div class="s48-ansl" id="aw7_${i}" style="left:${x}px;top:364px"></div>`).join("");
+$("f7").innerHTML = FX.map((x, i) => `<div class="s48-file" id="fl7_${i}" style="left:${x}px;top:520px;opacity:0"><div class="fl">SSTABLE</div><i></i><i></i><i></i><i></i></div>`).join("");
+$("lk7").insertAdjacentHTML("beforeend", FX.map((x, i) => `<line id="ln7_${i}" x1="${x}" y1="350" x2="${x}" y2="518" style="stroke-dasharray:6 8"/>`).join(""));
+R.scene("#s7", { from: "bt1", to: "cost", update: (t) => {
+  const A = T("bt1"), fs = W("bt1", "files"), ss = W("bt1", "SSTables."), cli = W("bt1", "Clients"), bl = W("bt1", "Bloom"), hm = W("bt1", "held");
+  const lk = W("bt2", "lookup"), my = W("bt2", "maybe."), ms = W("bt2", "most"), tc = W("bt2", "touch"), pa = W("bt2", "paper");
+  R.enter($("mm7"), t, A, 0.4);
+  $("mm7").classList.toggle("hot", t >= hm && t < lk);
+  flash($("oi7"), t, cli);
+  FX.forEach((_, i) => {
+    R.enter($("fl7_" + i), t, fs - 0.1 + i * 0.07, 0.35, 20);
+    R.enter($("bf7_" + i), t, bl - 0.1 + i * 0.1, 0.35, -16);
+    $("ln7_" + i).style.opacity = rp(t, bl + i * 0.1, bl + 0.3 + i * 0.1);
+  });
+  flash($("sx7"), t, ss);
+  R.enter($("qa7"), t, cli + 0.1, 0.4); if (t >= pa - 0.3) $("qa7").style.opacity = 1 - rp(t, pa - 0.3, pa);
+  // lookups: an existing row (one maybe), then a missing row (all no)
+  const rowB = t >= ms - 0.3;
+  flash($("gq7"), t, T("bt2") - 0.3);
+  $("gq7").textContent = rowB ? "Get row: bob" : "Get row: alice";
+  $("gq7").className = "s48-tag " + (rowB ? "red" : "cyan");
+  const pass = rowB ? { s: ms - 0.1, may: -1 } : { s: lk - 0.05, may: 2 };
+  const per = 0.22, lt = t - pass.s, k = Math.floor(lt / per);
+  let dot = null;
+  FX.forEach((_, i) => {
+    const seen = t >= T("bt2") - 0.3 && lt >= 0 && k >= i;
+    const isMay = i === pass.may;
+    const b = $("bf7_" + i);
+    b.classList.toggle("chk", lt >= 0 && k === i && k < 5);
+    b.classList.toggle("may", seen && isMay && k > i);
+    b.classList.toggle("no", seen && !isMay && k > i);
+    const aw = $("aw7_" + i);
+    aw.textContent = isMay ? "MAYBE" : "NO";
+    aw.style.color = isMay ? "var(--amber)" : "#8f9bb0";
+    aw.style.opacity = seen && k > i ? 1 : 0;
+  });
+  if (lt >= 0 && k < 5) { const p = (lt % per) / per; dot = seg([k === 0 ? 470 : FX[k - 1], k === 0 ? 150 : 300], [FX[k], 300], p); }
+  // the existing row: down to the one maybe file
+  const dn = my - 0.1;
+  if (!rowB && t >= dn && t < dn + 0.45) dot = seg([FX[2], 330], [FX[2], 540], rp(t, dn, dn + 0.4, E.inOut));
+  if (dot) { at($("dt7"), dot[0], dot[1]); $("dt7").style.opacity = 1; dotc($("dt7"), rowB ? COL.red : COL.cyan); } else $("dt7").style.opacity = 0;
+  FX.forEach((_, i) => {
+    const f = $("fl7_" + i);
+    const open = !rowB && i === 2 && t >= dn + 0.4;
+    f.classList.toggle("good", open);
+    f.classList.toggle("dim", (!rowB && t >= dn + 0.4 && i !== 2) || (rowB && t >= tc - 0.1));
+    if (f.classList.contains("dim")) f.style.opacity = 0.35;
+  });
+  stampIn($("nd7"), t, tc - 0.1);
+  R.enter($("qb7"), t, pa - 0.1, 0.4);
+  strike($("sk7"), t, W("bt2", "missing"), 0.35);
+  R.enter($("af7"), t, W("bt2", "need") - 0.15, 0.35, 10);
+}});
+
+// ---------- 8. the cost ----------
+$("sv8").innerHTML = Array.from({ length: 7 }, (_, i) => `<div class="s48-srv" id="s8_${i}" style="left:${36 + i * 124}px;top:170px;opacity:0">${ICO2.srv}<div class="mb"><i id="m8_${i}"></i></div></div>`).join("");
+R.scene("#s8", { from: "cost", to: "tips", update: (t) => {
+  const A = T("cost"), me = W("cost", "memory"), ev = W("cost", "every"), an = W("cost", "And"), dr = W("cost", "disk");
+  R.enter($("c8a"), t, A, 0.4);
+  for (let i = 0; i < 7; i++) {
+    R.enter($("s8_" + i), t, me + i * 0.06, 0.3, 14);
+    $("m8_" + i).style.width = (36 * rp(t, ev + i * 0.08, ev + 0.5 + i * 0.08)) + "%";
+  }
+  R.enter($("c8b"), t, an - 0.25, 0.4);
+  const ph = ((t - an) / 1.5) % 1;
+  if (t >= an) { const pt = seg([230, 250], [470, 250], rp(ph, 0, 0.45, E.inOut)); at($("dt8"), pt[0], pt[1]); dotc($("dt8"), COL.amber); $("dt8").style.opacity = ph < 0.47 ? 1 : 0; }
+  else $("dt8").style.opacity = 0;
+  $("em8").style.opacity = t >= an && ph >= 0.5 ? 1 : 0;
+  R.enter($("c8c"), t, dr - 0.2, 0.4);
+}});
+
+// ---------- 9. in your interview ----------
+$("rc9").innerHTML = `<div class="s48-lbl" style="position:absolute;left:0;top:-36px;font-size:20px">Recap · a small bit array</div>` +
+  Array.from({ length: 12 }, (_, i) => `<div class="s48-bit${R.rand(i + 900) > 0.55 ? " one" : ""}" id="r9_${i}" style="left:${i * 46}px;top:4px;width:40px;height:62px;font-size:28px">${R.rand(i + 900) > 0.55 ? 1 : 0}</div>`).join("") +
+  `<div style="position:absolute;left:586px;top:2px;font-size:30px;font-weight:750;line-height:1.1"><span class="c-green">Definitely not,</span><br><span class="c-amber">or maybe</span></div>`;
+R.scene("#s9", { from: "tips", to: "twist", update: (t) => {
+  const marks = [["k9a", W("tips", "put")], ["k9b", W("tips", "Say")], ["k9c", W("tips", "rebuild")]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, T("tips") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.15);
+    $(id).classList.toggle("good", t >= a + 0.15);
+  });
+  $("rc9").style.opacity = rp(t, T("tips") + 0.6, T("tips") + 1.0);
+  const sc = ((t - T("tips")) * 1.1) % 1.3;
+  for (let i = 0; i < 12; i++) $("r9_" + i).style.boxShadow = Math.abs(sc * 12 - i) < 1.1 ? "0 0 0 3px rgba(63,210,255,.6)" : "";
+}});
+
+// ---------- 10. your turn ----------
+const u10 = mk($("u10"), "s48-url", 5); u10.forEach((el, i) => { el.textContent = "url " + (i + 1); });
+R.scene("#s10", { from: "twist", update: (t) => {
+  const A = T("twist"), cw = W("twist", "crawler"), wh = W("twist", "Where"), tl = W("twist", "Tell"), cm = W("twist", "comments.");
+  R.enter($("cw10"), t, A, 0.4);
+  popc($("cr10"), t, cw - 0.1); popc($("vd10"), t, cw + 0.1);
+  // URLs flow into the crawler, which asks the visited store every time
+  u10.forEach((el, i) => {
+    const st = cw + i * 0.45, ph = ((t - st) / 2.2) % 1;
+    if (t < st) { el.style.opacity = 0; return; }
+    const pts = [[40, 262], [350, 262], [800, 262]];
+    const q = pdist(pts, rp(ph, 0, 0.8, E.lin) * plen(pts)); at(el, q[0], q[1]);
+    el.style.opacity = rp(ph, 0, 0.08) * (1 - rp(ph, 0.75, 0.85));
+  });
+  flash($("sn10"), t, W("twist", "visited.") - 0.2);
+  // the filter hops between slots: no answer given
+  const slots = ["sa10", "sb10"];
+  const on = t >= wh ? Math.floor((t - wh) * 1.4) % 2 : -1;
+  slots.forEach((id, i) => { $(id).classList.toggle("on", i === on); $(id).style.opacity = rp(t, cw, cw + 0.3); });
+  $("lk10").style.opacity = rp(t, cw - 0.1, cw + 0.3);
+  if (on >= 0) { at($("bq10"), [140, 570][on], 340); $("bq10").style.opacity = 1; } else $("bq10").style.opacity = 0;
+  const p = rp(t, wh - 0.05, wh + 0.35, E.back);
+  $("qq10").style.opacity = cl((t - wh + 0.05) / 0.15);
+  $("qq10").style.transform = `scale(${L(0.8, 1, p) * (1 + 0.02 * Math.sin((t - wh) * 4) * cl(t - wh - 0.4))})`;
+  R.enter($("cm10"), t, tl, 0.4);
+  R.enter($("nx10"), t, cm - 0.2, 0.4);
+}});
+
+window.EPISODE.poster = TE("name") - 0.05;
+</script></body></html>

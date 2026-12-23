@@ -1,0 +1,23 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.6,
+  "lines": [
+    {"id": "hook", "text": "Your design is on the board. The interviewer asks: what are the trade-offs?", "pause": 0.25},
+    {"id": "you", "text": "You say: none. It's fast, consistent and cheap.", "pause": 0.3},
+    {"id": "slip", "text": "Interviewers rarely fail you for a wrong box. They fail you for a design with no costs, as if every choice were free.", "pause": 0.3},
+    {"id": "name", "text": "Every company in this series paid for its design somewhere. Here's what they gave up.", "pause": 0.3},
+    {"id": "cons", "text": "Consistency. Amazon's Dynamo always accepted updates to shopping carts. The price: deleted items can come back.", "pause": 0.25},
+    {"id": "cons2", "text": "GitHub chose consistent data, and took 24 hours of degraded service.", "say": "GitHub chose consistent data, and took twenty-four hours of degraded service.", "pause": 0.6},
+    {"id": "simple", "text": "Simplicity. Stack Overflow scaled up one big database. The price: expensive machines, and a limit.", "pause": 0.5},
+    {"id": "safety", "text": "Safety. Cloudflare pushed rules worldwide in seconds. One bad rule took everything down.", "pause": 0.25},
+    {"id": "safety2", "text": "Stripe's limiters fail open. If Redis dies, the protection is off too.", "say": "Stripe's limiters fail open. If Reddiss dies, the protection is off too.", "pause": 0.6},
+    {"id": "money", "text": "Money. Hotstar starts servers before a match, and pays for them before viewers arrive.", "pause": 0.6},
+    {"id": "fresh", "text": "Freshness. Facebook's cache uses leases. Some requests wait. Some get stale values.", "pause": 0.4},
+    {"id": "pattern", "text": "Every choice costs something. A good answer says what, out loud.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview, say three sentences.", "pause": 0.2},
+    {"id": "s1", "text": "I'm choosing X, because the requirement is Y.", "pause": 0.2},
+    {"id": "s2", "text": "The cost is Z, and here's why it's acceptable.", "pause": 0.2},
+    {"id": "s3", "text": "If Y changes, I'd switch to W.", "pause": 0.3},
+    {"id": "turn", "text": "Your turn: you add a cache. Say its trade-off in those three sentences. Tell me in the comments.", "pause": 0.35},
+    {"id": "end", "text": "That's the series."}
+  ]
+}

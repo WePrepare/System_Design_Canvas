@@ -1,0 +1,771 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S4E03 only: every episode class starts with s43- */
+  .s43-abs { position: absolute; }
+  .s43-ctr { position: absolute; transform: translate(-50%, -50%); }
+  .s43-lbl { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .node.s43-sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.s43-sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .node.s43-db .ico { color: var(--violet); }
+  .node.s43-app .ico { color: var(--teal); }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .node.s43-off { border-style: dashed; border-color: #3a4558; color: #5d6b82; background: #0a101b; }
+  .node.s43-off .ico { color: #3a4558; }
+  .s43-d { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 12px rgba(63,210,255,.6); opacity: 0; }
+  .s43-tag { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; letter-spacing: .08em;
+    padding: 7px 16px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; text-transform: uppercase; }
+  .s43-tag.red { border-color: var(--red); color: #ff8f99; }
+  .s43-tag.green { border-color: var(--green); color: var(--green); }
+  .s43-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .s43-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .s43-tag.violet { border-color: var(--violet); color: var(--violet); }
+  .s43-strike { position: absolute; left: -8px; right: -8px; top: 54%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .s43-sl { position: relative; display: block; width: fit-content; }
+  .s43-x { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #1a0b12; border: 3px solid var(--red);
+    color: var(--red); display: flex; align-items: center; justify-content: center; opacity: 0; box-shadow: 0 0 18px rgba(255,77,94,.5); }
+  .s43-x svg { width: 24px; height: 24px; }
+  .s43-tick { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #0b1f16; border: 3px solid var(--green);
+    display: flex; align-items: center; justify-content: center; opacity: 0; box-shadow: 0 0 14px rgba(61,220,132,.45); }
+  .s43-tick svg { width: 24px; height: 24px; }
+  .s43-q { font-size: 36px; font-weight: 700; line-height: 1.3; }
+  .s43-q small { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); font-weight: 500; margin-top: 12px; }
+  .s43-stamp { position: absolute; left: 30px; right: 30px; text-align: center; font-weight: 900; font-size: 92px; line-height: 1;
+    letter-spacing: -.03em; text-transform: uppercase; color: var(--red); text-shadow: 0 0 34px rgba(255,77,94,.55); opacity: 0;
+    padding: 26px 0 22px; background: rgba(22,6,12,.92); border: 4px solid var(--red); border-radius: 22px; box-shadow: 0 0 50px rgba(255,77,94,.35); }
+  .s43-spin { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 5px solid rgba(255,176,32,.25);
+    border-top-color: var(--amber); opacity: 0; }
+
+  /* 1. hook: data centre + phone */
+  .s43-srv { position: absolute; width: 170px; height: 120px; margin: -60px 0 0 -85px; background: #0d1626; border: 2px solid #26354d;
+    border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--cyan); }
+  .s43-srv svg { width: 50px; height: 50px; }
+  .s43-srv span { font-family: var(--mono); font-size: 18px; letter-spacing: .12em; color: var(--dim); }
+  .s43-srv.warn { border-color: rgba(255,176,32,.75); color: var(--amber); box-shadow: 0 0 22px rgba(255,176,32,.2); }
+  .s43-srv.ping { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.45); }
+  .s43-phone { position: absolute; background: linear-gradient(180deg, #0f1828, #0a111e); border: 3px solid #2a3a55; border-radius: 48px; }
+  .s43-ph-img { position: absolute; border-radius: 18px; background: #15233a; display: flex; align-items: center; justify-content: center; color: #4e6a8f; }
+  .s43-bar { position: absolute; height: 22px; border-radius: 11px; background: #22304a; }
+  .s43-btn { position: absolute; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 18px;
+    font-size: 40px; font-weight: 800; background: var(--cyan); color: #061019; }
+  .s43-btn.wait { background: #0d2333; color: var(--cyan); border: 3px solid var(--cyan); }
+  .s43-ripple { position: absolute; border-radius: 50%; border: 4px solid var(--cyan); transform: translate(-50%, -50%); opacity: 0; }
+
+  /* rule / quote cards */
+  .s43-rule { font-size: 42px; font-weight: 750; margin-top: 12px; line-height: 1.15; }
+  .s43-toast { position: absolute; display: flex; align-items: center; gap: 22px; padding: 30px 40px; border-radius: 26px;
+    background: #1d0c14; border: 3px solid var(--red); box-shadow: 0 0 44px rgba(255,77,94,.4); font-size: 46px; font-weight: 800; color: #ffd0d5; white-space: nowrap; }
+  .s43-toast svg { width: 54px; height: 54px; flex: none; }
+
+  /* 5. CAP */
+  .s43-opt { position: absolute; top: 600px; height: 440px; width: 455px; padding: 30px 30px; }
+  .s43-opt .s43-big { font-size: 54px; font-weight: 800; letter-spacing: -.02em; margin-top: 10px; display: flex; align-items: center; gap: 18px; }
+  .s43-letter { width: 66px; height: 66px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono);
+    font-size: 38px; font-weight: 800; border: 3px solid currentColor; flex: none; }
+  .s43-opt .s43-sub { font-family: var(--mono); font-size: 23px; letter-spacing: .06em; color: #9aa6ba; line-height: 1.45; text-transform: uppercase; }
+  .s43-mini { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; border-radius: 16px; font-size: 30px; font-weight: 750; white-space: nowrap; }
+  .s43-mini svg { width: 32px; height: 32px; }
+  .s43-mini.red { background: #1d0c14; border: 2px solid var(--red); color: #ffb3ba; }
+  .s43-mini.green { background: #0b1f16; border: 2px solid var(--green); color: #b9f5d2; }
+
+  /* 6. shopping list analogy */
+  .s43-room { position: absolute; top: 110px; height: 500px; width: 400px; padding: 26px 30px; }
+  .s43-paper { position: absolute; left: 30px; right: 30px; top: 150px; bottom: 30px; border-radius: 14px; background: #dfe6f0; padding: 18px 26px;
+    background-image: repeating-linear-gradient(180deg, transparent 0 63px, rgba(60,90,140,.22) 63px 65px); background-position: 0 14px; }
+  .s43-paper div { font-size: 40px; font-weight: 700; color: #1a2233; height: 64px; line-height: 64px; white-space: nowrap; }
+  .s43-paper div.new { color: #0b7a45; }
+  .s43-paper div.newr { color: #7a3fd1; }
+  .s43-merged { position: absolute; left: 210px; width: 520px; top: 690px; height: 380px; border-radius: 18px; background: #dfe6f0;
+    box-shadow: 0 0 0 3px var(--green), 0 0 44px rgba(61,220,132,.35); padding: 18px 30px;
+    background-image: repeating-linear-gradient(180deg, transparent 0 63px, rgba(60,90,140,.22) 63px 65px); background-position: 0 14px; }
+  .s43-merged div { position: absolute; left: 30px; font-size: 40px; font-weight: 700; color: #1a2233; height: 64px; line-height: 64px; white-space: nowrap; }
+
+  /* 7. versions */
+  .s43-ver { position: absolute; width: 330px; height: 128px; transform: translate(-50%, -50%); background: #0d1626; border: 2px solid #26354d;
+    border-radius: 20px; opacity: 0; }
+  .s43-ver .vn { position: absolute; left: 20px; top: 14px; font-family: var(--mono); font-size: 30px; font-weight: 700; color: var(--ink); }
+  .s43-ver .vc { position: absolute; right: 14px; top: 14px; font-family: var(--mono); font-size: 19px; padding: 4px 10px; border-radius: 8px;
+    border: 2px solid var(--violet); color: var(--violet); white-space: nowrap; opacity: 0; }
+  .s43-ver .its { position: absolute; left: 20px; bottom: 16px; display: flex; gap: 8px; }
+  .s43-it { font-family: var(--mono); font-size: 22px; padding: 4px 12px; border-radius: 8px; background: #16233a; color: #c8d3e3; white-space: nowrap; position: relative; }
+  .s43-it.add { background: rgba(61,220,132,.16); color: var(--green); }
+  .s43-it.add2 { background: rgba(169,139,255,.18); color: var(--violet); }
+  .s43-it.back { background: rgba(255,77,94,.22); color: #ffb3ba; box-shadow: 0 0 0 2px var(--red); }
+  .s43-ver.old { opacity: .38; }
+  .s43-ver.conc { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.3); }
+  .s43-ver.good { border-color: var(--green); box-shadow: 0 0 34px rgba(61,220,132,.35); }
+
+  /* 8. rare */
+  .s43-track { position: relative; height: 34px; border-radius: 17px; background: #1a2435; margin-top: 22px; overflow: hidden; }
+  .s43-track i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 17px; background: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.5); }
+  .s43-req { position: absolute; height: 74px; width: 290px; margin-top: -37px; border-radius: 18px; background: #0d1626; border: 2px solid rgba(61,220,132,.55);
+    display: flex; align-items: center; gap: 14px; padding: 0 18px; font-family: var(--mono); font-size: 24px; color: #c8d3e3; white-space: nowrap; }
+  .s43-req svg { width: 34px; height: 34px; flex: none; }
+
+  /* 10. checklist */
+  .s43-chk { display: flex; align-items: center; gap: 30px; padding: 52px 44px; }
+  .s43-chk .s43-box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .s43-chk .s43-box svg { width: 32px; height: 32px; opacity: 0; }
+  .s43-chk.done .s43-box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .s43-chk.done .s43-box svg { opacity: 1; }
+  .s43-chk .s43-tx { font-size: 50px; font-weight: 700; line-height: 1.2; }
+  .s43-chk .s43-tx small { display: block; font-family: var(--mono); font-size: 23px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 10px; }
+
+  /* 11. your turn */
+  .s43-pick { position: absolute; left: 30px; right: 30px; bottom: 30px; height: 74px; display: flex; gap: 14px; }
+  .s43-pick span { flex: 1; display: flex; align-items: center; justify-content: center; border-radius: 16px; border: 2px solid #2a3a55;
+    font-family: var(--mono); font-size: 24px; letter-spacing: .1em; color: #8f9bb0; }
+  .s43-pick span.on { border-color: var(--amber); color: var(--amber); background: rgba(255,176,32,.1); box-shadow: 0 0 18px rgba(255,176,32,.25); }
+  .s43-heart { position: absolute; color: #ff6b8a; transform: translate(-50%, -50%); }
+  .s43-heart svg { width: 100%; height: 100%; display: block; }
+  .s43-acct { position: absolute; width: 140px; height: 110px; border-radius: 18px; background: #0d1626; border: 2px solid #2a3a55;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--teal); }
+  .s43-acct svg { width: 46px; height: 46px; }
+  .s43-acct span { font-family: var(--mono); font-size: 18px; letter-spacing: .12em; color: var(--dim); }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: busiest day, a data centre splits, a shopper taps Add to cart -->
+<section class="scene" id="s1">
+  <div class="kicker s43-abs" style="top:0">Busiest shopping day of the year</div>
+  <div class="card s43-abs" id="dc1" style="top:60px;left:0;right:0;height:500px;padding:24px 34px">
+    <div class="s43-lbl">One data centre</div>
+    <div class="s43-lbl s43-abs" style="right:300px;top:24px">Traffic</div>
+    <svg class="s43-abs" style="right:34px;top:14px;width:240px;height:52px;overflow:visible" viewBox="0 0 240 52">
+      <path id="spk1" d="M0 46 L30 42 L60 44 L90 36 L120 38 L150 28 L180 22 L210 12 L240 4" style="fill:none;stroke:var(--amber);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+    </svg>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk1"></svg>
+  <svg class="links" viewBox="0 0 940 1180"><path id="cut1" d="M610 130 L590 175 L630 220 L590 265 L630 310 L590 355 L630 400 L590 445 L612 492" style="stroke:var(--red);stroke-width:5;fill:none;stroke-linejoin:round;filter:drop-shadow(0 0 8px rgba(255,77,94,.7))"/></svg>
+  <div id="pk1"></div>
+  <div id="srv1"></div>
+  <div id="x1"></div>
+  <div class="s43-tag red" id="ct1" style="left:610px;top:528px">Can't reach each other</div>
+  <div class="s43-phone" id="ph1" style="left:210px;top:610px;width:520px;height:470px;opacity:0">
+    <div class="s43-lbl s43-abs" style="left:36px;top:30px">Shop</div>
+    <div class="s43-abs" style="right:36px;top:22px;color:#8f9bb0" data-ico2="cart"></div>
+    <div class="s43-ph-img" style="left:36px;top:92px;width:170px;height:170px" data-ico2="bag"></div>
+    <i class="s43-bar" style="left:232px;top:110px;width:240px"></i>
+    <i class="s43-bar" style="left:232px;top:150px;width:170px"></i>
+    <i class="s43-bar" style="left:232px;top:214px;width:110px;height:28px;background:#1f3b52"></i>
+    <div class="s43-btn" id="bt1" style="left:36px;right:36px;top:300px;height:100px"><span class="s43-spin" id="sp1" style="position:relative;margin:0;border-color:rgba(63,210,255,.25);border-top-color:var(--cyan)"></span><span id="bl1">Add to cart</span></div>
+  </div>
+  <div id="rp1"></div>
+  <div class="s43-d" id="wd1"></div>
+  <div class="s43-tag amber" id="q1" style="left:470px;top:1130px">Accept it, or say sorry?</div>
+</section>
+
+<!-- 2. the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber s43-abs" style="top:0">The interview</div>
+  <div class="bubble them s43-abs" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you s43-abs" id="you2" style="top:250px;right:0;width:820px;max-width:820px;font-size:42px;opacity:0">
+    <span class="who">YOU</span>
+    <span class="s43-sl"><span id="a2a"></span><i class="s43-strike" id="a2sa"></i></span>
+    <span class="s43-sl"><span id="a2b"></span><i class="s43-strike" id="a2sb"></i></span>
+  </div>
+  <div class="s43-tag green" id="ok2" style="left:60px;top:510px;transform:translate(0,-50%)">Looks fine</div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk2"><path id="l2a" d="M470 650 L170 830"/><path id="l2b" d="M470 650 V830"/><path id="l2c" d="M470 650 L770 830"/></svg>
+  <div class="node s43-sm s43-ctr" id="svc2" style="left:470px;top:615px" data-ico="srv">Cart service</div>
+  <div class="node s43-sm s43-db s43-ctr" id="c2a" style="left:170px;top:870px" data-ico="db">Copy A</div>
+  <div class="node s43-sm s43-db s43-ctr" id="c2b" style="left:470px;top:870px" data-ico="db">Copy B</div>
+  <div class="node s43-sm s43-db s43-ctr" id="c2c" style="left:770px;top:870px" data-ico="db">Copy C</div>
+  <div id="pk2"></div><div id="tk2"></div>
+  <div class="s43-tag" id="okp2" style="left:640px;top:615px;transform:translate(0,-50%);border-color:var(--green);color:var(--green)">OK</div>
+  <div class="s43-tag amber" id="wt2" style="left:470px;top:980px">Waits for every copy</div>
+  <div class="s43-tag green" id="ag2" style="left:470px;top:1060px">All copies agree</div>
+  <div class="s43-tag red" id="un2" style="left:470px;top:1060px">Until a copy is cut off</div>
+</section>
+
+<!-- 3. the stat: always writeable -->
+<section class="scene" id="s3">
+  <div class="kicker s43-abs" style="top:0">Amazon · Dynamo paper · 2007</div>
+  <div class="card hot s43-abs" id="g3" style="top:60px;left:0;right:0;height:330px;padding:32px 38px;opacity:0">
+    <div class="s43-lbl">The cart store's design goal</div>
+    <div style="font-size:96px;font-weight:850;letter-spacing:-.03em;margin-top:22px;color:var(--cyan);white-space:nowrap" id="aw3"></div>
+    <div class="s43-abs" id="nr3" style="left:38px;top:250px;opacity:0"><span class="tag c-green" style="font-size:26px">No update rejected</span></div>
+  </div>
+  <div class="s43-abs" style="left:0;width:520px;top:470px;height:260px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%)"><div id="ch3" style="position:absolute;left:0;top:-470px"></div></div>
+  <div class="node s43-sm s43-db s43-ctr" id="st3" style="left:600px;top:600px;opacity:0" data-ico="db">Cart store</div>
+  <div class="s43-tag green" id="ok3" style="left:840px;top:600px">✓ Accepted</div>
+  <div class="card s43-abs" id="qq3" style="top:800px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="s43-q">“…add and remove items from their shopping cart even amidst network and server failures.”<small>THE PAPER · WHAT THE CART MUST ALLOW</small></div>
+  </div>
+</section>
+
+<!-- 4. where it breaks -->
+<section class="scene" id="s4">
+  <div class="kicker problem s43-abs" style="top:0">Where it breaks</div>
+  <div class="card s43-abs" id="r4" style="top:60px;left:0;right:0;height:180px;padding:24px 36px;opacity:0">
+    <div class="s43-lbl">Your rule</div>
+    <div class="s43-rule">OK only once every copy has it</div>
+    <div class="s43-abs mono c-amber" id="r4m" style="left:36px;top:132px;font-size:24px;letter-spacing:.08em;opacity:0">… OR A MAJORITY OF THEM</div>
+  </div>
+  <div id="dg4">
+    <svg class="links" viewBox="0 0 940 1180" id="lk4"><path id="l4a" d="M470 345 L170 525"/><path id="l4b" d="M470 345 V525"/><path id="l4c" d="M470 345 L770 525"/></svg>
+    <div class="node s43-sm s43-ctr" id="svc4" style="left:470px;top:310px" data-ico="srv">Cart service</div>
+    <div class="node s43-sm s43-db s43-ctr" id="c4a" style="left:170px;top:565px" data-ico="db">Copy A</div>
+    <div class="node s43-sm s43-db s43-ctr" id="c4b" style="left:470px;top:565px" data-ico="db">Copy B</div>
+    <div class="node s43-sm s43-db s43-ctr" id="c4c" style="left:770px;top:565px" data-ico="db">Copy C</div>
+    <div id="pk4"></div><div id="tk4"></div><div id="x4"></div>
+    <div class="s43-spin" id="sp4" style="left:660px;top:310px"></div>
+    <div class="s43-tag amber" id="wt4" style="left:700px;top:310px;transform:translate(0,-50%)">Waiting</div>
+    <div class="s43-tag" id="ur4c" style="left:770px;top:645px;color:#8f9bb0">Unreachable</div>
+    <div class="s43-tag" id="ur4b" style="left:470px;top:645px;color:#8f9bb0">Unreachable</div>
+    <div class="s43-tag amber" id="nm4" style="left:700px;top:310px;transform:translate(0,-50%)">No majority</div>
+  </div>
+  <div class="s43-stamp" id="st4" style="top:350px">Write rejected</div>
+  <div class="s43-toast" id="ts4" style="left:470px;top:440px;opacity:0" data-ico2="xc">Sorry, try again later</div>
+  <div class="card bad s43-abs" id="qa4" style="top:730px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="s43-lbl c-red" style="margin-bottom:12px">Such stores may reject writes</div>
+    <div class="s43-q">“…if the data store cannot reach all (or a majority of) the replicas at a given time.”<small>THE PAPER</small></div>
+  </div>
+  <div class="card bad s43-abs" id="qb4" style="top:730px;left:0;right:0;padding:28px 36px;opacity:0">
+    <div class="s43-q">“…rejecting customer updates could result in a poor customer experience.”<small>THE PAPER · ON THE SHOPPING CART</small></div>
+  </div>
+</section>
+
+<!-- 5. the concept named: CAP -->
+<section class="scene" id="s5">
+  <div class="kicker fix s43-abs" style="top:0">The concept</div>
+  <div class="s43-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Our framing</span></div>
+  <div class="card good s43-abs" id="rv5" style="top:60px;left:0;right:0;text-align:center;padding:30px 30px;opacity:0">
+    <div class="kicker fix" style="font-size:25px">This is called</div>
+    <div class="h1" style="margin-top:12px;font-size:88px">The CAP trade-off</div>
+    <div class="mono muted" style="font-size:22px;margin-top:14px;letter-spacing:.06em">THE PAPER DOESN'T USE THE NAME · THE CHOICE IS ITS SUBJECT</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk5"><path id="l5" d="M290 470 H650"/></svg>
+  <div class="node s43-sm s43-db s43-ctr" id="p5a" style="left:180px;top:470px;opacity:0" data-ico="db">Copy A</div>
+  <div class="node s43-sm s43-db s43-ctr" id="p5b" style="left:760px;top:470px;opacity:0" data-ico="db">Copy B</div>
+  <div class="s43-x" id="x5" style="left:470px;top:470px" data-ico2="x"></div>
+  <div class="s43-tag red" id="pt5" style="left:470px;top:528px">Partition</div>
+  <div class="card s43-opt" id="o5a" style="left:0;opacity:0">
+    <div class="kicker c-red" style="color:#ff8f99">Refuse</div>
+    <div class="s43-big c-cyan"><span class="s43-letter">C</span>Consistent</div>
+    <div style="margin-top:26px"><span class="s43-mini red" id="m5a" style="opacity:0" data-ico2="xc">Try again later</span></div>
+    <div class="s43-sub" style="margin-top:30px">Strong consistency:<br>every read sees<br>the latest write</div>
+  </div>
+  <div class="card s43-opt" id="o5b" style="left:485px;opacity:0">
+    <div class="kicker c-green">Answer</div>
+    <div class="s43-big c-green"><span class="s43-letter">A</span>Available</div>
+    <div style="margin-top:26px"><span class="s43-mini green" id="m5b" style="opacity:0" data-ico2="ok">Added</span></div>
+    <div class="s43-sub" style="margin-top:30px">Eventual consistency:<br>copies may differ for<br>a while, then converge</div>
+  </div>
+</section>
+
+<!-- 6. the analogy: one list, two rooms -->
+<section class="scene" id="s6">
+  <div class="kicker s43-abs" style="top:0">Like this</div>
+  <div class="s43-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Our analogy</span></div>
+  <svg class="links" viewBox="0 0 940 1180"><path id="l6" d="M360 200 H580" style="stroke:#4e6a8f;stroke-width:5"/></svg>
+  <div class="card s43-room" id="rm6a" style="left:0;opacity:0">
+    <div class="s43-lbl">Room 1</div>
+    <div class="s43-abs" style="right:26px;top:20px;color:var(--cyan)" data-ico2="phone"></div>
+    <div class="s43-paper"><div>milk</div><div>rice</div><div class="new" id="w6a"></div></div>
+  </div>
+  <div class="card s43-room" id="rm6b" style="left:540px;opacity:0">
+    <div class="s43-lbl">Room 2</div>
+    <div class="s43-abs" style="right:26px;top:20px;color:var(--cyan)" data-ico2="phone"></div>
+    <div class="s43-paper"><div>milk</div><div>rice</div><div class="newr" id="w6b"></div></div>
+  </div>
+  <div class="s43-x" id="x6" style="left:470px;top:200px" data-ico2="x"></div>
+  <div class="s43-tag red" id="ld6" style="left:470px;top:70px">Line down</div>
+  <div class="s43-tag" id="kw6" style="left:470px;top:640px;border-color:var(--cyan);color:var(--cyan)">Both keep writing</div>
+  <div class="s43-merged" id="mg6" style="opacity:0">
+    <div id="mg6a" style="top:18px">milk</div><div id="mg6b" style="top:82px">rice</div>
+    <div id="mg6c" style="top:146px;color:#0b7a45">bread</div><div id="mg6d" style="top:210px;color:#7a3fd1">soap</div>
+  </div>
+  <div class="s43-tag green" id="mt6" style="left:470px;top:690px">Merged</div>
+  <div class="s43-tag green" id="dy6" style="left:470px;top:1120px">Dynamo chose: availability</div>
+</section>
+
+<!-- 7. how Dynamo did it: versions, vector clocks, the app merges -->
+<section class="scene" id="s7">
+  <div class="kicker fix s43-abs" style="top:0">How Dynamo did it</div>
+  <div class="card good s43-abs" id="ch7" style="top:60px;left:0;right:0;height:130px;padding:22px 34px">
+    <div style="font-size:44px;font-weight:750">Available for writes</div>
+    <div class="s43-lbl" style="margin-top:8px;color:#9aa6ba">Pays for it at read time</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk7">
+    <path id="e7a" d="M420 356 L270 452"/><path id="e7b" d="M520 356 L670 452"/>
+    <path id="e7c" d="M270 588 L420 712"/><path id="e7d" d="M670 588 L520 712"/>
+    <path id="e7e" d="M470 812 V922"/>
+    <path id="p7" d="M470 440 V600" style="stroke:var(--red);stroke-dasharray:10 10;stroke-width:4"/>
+  </svg>
+  <div class="s43-ver" id="v1" style="left:470px;top:290px"><span class="vn">v1</span><span class="vc">[A:1]</span><div class="its"><span class="s43-it">book</span><span class="s43-it">lamp</span></div></div>
+  <div class="s43-ver" id="v2a" style="left:230px;top:520px"><span class="vn">v2a</span><span class="vc">[A:1, B:1]</span><div class="its"><span class="s43-it">book</span><span class="s43-it">lamp</span><span class="s43-it add">mug</span></div></div>
+  <div class="s43-ver" id="v2b" style="left:710px;top:520px"><span class="vn">v2b</span><span class="vc">[A:1, C:1]</span><div class="its"><span class="s43-it">book</span><span class="s43-it">lamp</span><span class="s43-it add2">pen</span></div></div>
+  <div class="node s43-sm s43-app s43-ctr" id="app7" style="left:470px;top:765px;opacity:0" data-ico="hex">Cart app</div>
+  <div class="s43-ver" id="v3" style="left:470px;top:990px;width:480px"><span class="vn">v3 · merged</span><div class="its"><span class="s43-it">book</span><span class="s43-it">lamp</span><span class="s43-it add">mug</span><span class="s43-it add2">pen</span></div></div>
+  <div id="pk7"></div>
+  <div class="s43-tag red" id="pt7" style="left:470px;top:418px;font-size:20px">Partition</div>
+  <div class="s43-tag" id="od7" style="left:660px;top:290px;transform:translate(0,-50%);color:#8f9bb0">Older · dropped</div>
+  <div class="s43-tag amber" id="cc7" style="left:470px;top:625px">Concurrent</div>
+  <div class="s43-tag" id="bk7" style="left:640px;top:765px;transform:translate(0,-50%);border-color:var(--teal);color:var(--teal)">Both sent back</div>
+  <div class="card s43-abs" id="vk7" style="top:700px;left:110px;right:110px;padding:26px 34px;opacity:0;border-color:rgba(169,139,255,.6)">
+    <div class="s43-lbl c-violet">Vector clock · on every version</div>
+    <div style="display:flex;align-items:center;gap:26px;margin-top:16px"><span class="mono c-violet" style="font-size:40px;font-weight:700">[A:1, B:1]</span>
+      <span style="font-size:30px;line-height:1.25;color:#c6cfdc">changed via A,<br>then via B</span></div>
+  </div>
+</section>
+
+<!-- 8. conflicts are rare -->
+<section class="scene" id="s8">
+  <div class="kicker fix s43-abs" style="top:0">Conflicts are rare</div>
+  <div class="s43-abs" style="top:-6px;right:0"><span class="tag c-cyan" style="font-size:22px">As the paper reports</span></div>
+  <div class="card good stat s43-abs" id="c8" style="top:60px;left:0;right:0;height:440px;padding:32px 38px;opacity:0">
+    <div class="s43-lbl">Cart requests · <span id="h8" style="color:var(--ink);opacity:0">over 24 hours</span></div>
+    <div class="num c-green" style="font-size:150px;margin-top:22px;opacity:0" id="n8">99.94%</div>
+    <div class="lbl" id="l8" style="opacity:0">saw exactly one version of the cart</div>
+    <div class="s43-track"><i id="b8"></i></div>
+  </div>
+  <div class="s43-abs" style="left:0;right:0;top:560px;height:330px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)" id="cv8"></div>
+  <div class="s43-tag" id="fw8" style="left:470px;top:950px;color:#8f9bb0">A few saw 2, 3 or 4 versions</div>
+</section>
+
+<!-- 9. the cost -->
+<section class="scene" id="s9">
+  <div class="kicker amber s43-abs" style="top:0">What it cost them</div>
+  <div class="card s43-abs" id="c9a" style="top:60px;left:0;right:0;height:200px;padding:30px 36px;opacity:0">
+    <div class="s43-q" style="padding-right:80px">“…an ‘add to cart’ operation is never lost.”<small>THE PAPER</small></div>
+    <div class="s43-tick" id="k9" style="right:44px;left:auto;top:62px;width:60px;height:60px;margin:0" data-ico2="ok"></div>
+  </div>
+  <div class="card bad s43-abs" id="c9b" style="top:290px;left:0;right:0;height:460px;padding:28px 36px;opacity:0">
+    <div class="s43-q">“However, deleted items can resurface.”<small>THE PAPER</small></div>
+    <div class="s43-abs" style="left:36px;top:160px;width:400px">
+      <div class="s43-lbl" style="font-size:20px">Copy A · lamp deleted</div>
+      <div style="display:flex;gap:10px;margin-top:12px"><span class="s43-it">book</span><span class="s43-it" id="dl9" style="position:relative">lamp<i class="s43-strike" id="ds9" style="left:-4px;right:-4px;height:4px"></i></span></div>
+    </div>
+    <div class="s43-abs" style="left:470px;top:160px;width:400px">
+      <div class="s43-lbl" style="font-size:20px">Copy B · missed it</div>
+      <div style="display:flex;gap:10px;margin-top:12px"><span class="s43-it">book</span><span class="s43-it">lamp</span></div>
+    </div>
+    <div class="s43-abs" id="mr9" style="left:36px;right:36px;top:300px;height:120px;border-top:2px dashed #3a4558;padding-top:22px;opacity:0">
+      <div class="s43-lbl" style="font-size:20px">After the merge</div>
+      <div style="display:flex;gap:10px;margin-top:12px;align-items:center"><span class="s43-it">book</span><span class="s43-it" id="lb9">lamp</span>
+        <span class="tag c-red" id="bk9" style="font-size:20px;padding:4px 14px;margin-left:16px;opacity:0">Back again</span></div>
+    </div>
+  </div>
+  <div class="card s43-abs" id="c9c" style="top:790px;left:0;right:0;height:290px;padding:28px 36px;opacity:0">
+    <div class="h2" style="font-size:48px">Reads do more work</div>
+    <div class="s43-lbl" style="margin-top:8px;font-size:21px">Gather the versions, then reconcile</div>
+    <svg class="links" viewBox="0 0 868 300" style="left:36px;top:0;width:868px;height:300px" id="lk9">
+      <path id="r9a" d="M150 160 L480 210"/><path id="r9b" d="M150 210 H480"/><path id="r9c" d="M150 260 L480 210"/>
+    </svg>
+    <div id="rd9"></div>
+  </div>
+</section>
+
+<!-- 10. in your interview -->
+<section class="scene" id="s10">
+  <div class="kicker s43-abs" style="top:0">In your interview</div>
+  <div class="s43-abs" style="top:90px;left:0;right:0">
+    <div class="card s43-chk" id="k10a"><div class="s43-box" data-ico2="okg"></div><div class="s43-tx">Ask what a stale read costs<small>FOR THIS FEATURE</small></div></div>
+    <div class="card s43-chk" id="k10b" style="margin-top:44px"><div class="s43-box" data-ico2="okg"></div><div class="s43-tx">Partition: refuse or answer?<small>NAME THE CHOICE IN CAP TERMS</small></div></div>
+    <div class="card s43-chk" id="k10c" style="margin-top:44px"><div class="s43-box" data-ico2="okg"></div><div class="s43-tx">Say how versions merge<small>MERGE, OR LAST WRITE WINS · WHAT USERS SEE</small></div></div>
+  </div>
+</section>
+
+<!-- 11. your turn -->
+<section class="scene" id="s11">
+  <div class="kicker amber s43-abs" style="top:0">Your turn</div>
+  <div class="s43-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Practice question</span></div>
+  <div class="card s43-abs" id="t11a" style="top:70px;left:0;width:455px;height:430px;padding:28px 30px;opacity:0">
+    <div class="h2" style="font-size:46px">A likes counter</div>
+    <div id="hz11"></div>
+    <div class="s43-pick"><span id="p11a1">Strong</span><span id="p11a2">Eventual</span></div>
+  </div>
+  <div class="card s43-abs" id="t11b" style="top:70px;left:485px;width:455px;height:430px;padding:28px 30px;opacity:0">
+    <div class="h2" style="font-size:46px">A bank transfer</div>
+    <div class="s43-acct" style="left:40px;top:140px" data-ico2="bank"><span>FROM</span></div>
+    <div class="s43-acct" style="left:271px;top:140px" data-ico2="bank"><span>TO</span></div>
+    <div class="s43-d" id="cn11" style="width:26px;height:26px;margin:-13px 0 0 -13px;background:var(--amber);box-shadow:0 0 16px var(--amber)"></div>
+    <div class="s43-pick"><span id="p11b1">Strong</span><span id="p11b2">Eventual</span></div>
+  </div>
+  <div class="s43-abs" id="qq11" style="top:560px;left:0;right:0;text-align:center;opacity:0"><div class="h1 c-amber" style="font-size:84px">Strong or eventual,<br>for each?</div></div>
+  <div class="s43-abs" id="cm11" style="top:810px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Comment your answer</span></div>
+  <div class="s43-abs" id="nx11" style="top:920px;left:0;right:0;text-align:center;opacity:0">
+    <div class="s43-lbl" style="font-size:22px">Next episode · S4E04</div>
+    <div style="font-size:42px;font-weight:750;margin-top:10px">How do you number a billion tweets?</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const T = (id) => R.t(id), TE = (id) => R.t(id, "end"), W = (id, i) => R.w(id, i);
+const ICO = {
+  srv: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  db: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  hex: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+const ICO2 = {
+  srvbig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11h10.6l2-8H6.3"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>',
+  bag: '<svg viewBox="0 0 24 24" width="84" height="84" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6.5a3 3 0 016 0V8"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  xc: '<svg viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  okg: '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a11 11 0 006.6 6.6l1.4-2.3 4.5 1.8V19a2 2 0 01-2 2A16.5 16.5 0 013 5.5a2 2 0 012-2z"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1 1.8-1.9 3.3-3.1 5.4-3.1 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>',
+  bank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5H3z"/><path d="M5 10v7M9.5 10v7M14.5 10v7M19 10v7M3.5 19.5h17"/></svg>',
+};
+document.querySelectorAll("[data-ico]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO[el.dataset.ico]));
+document.querySelectorAll("[data-ico2]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO2[el.dataset.ico2]));
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.15) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+function mk(box, cls, n) { const out = []; for (let i = 0; i < n; i++) { const d = document.createElement("div"); d.className = cls; box.appendChild(d); out.push(d); } return out; }
+function plen(pts) { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; }
+function pdist(pts, dist) {
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (dist <= d || i === pts.length - 1) { const f = d ? cl(dist / d) : 1; return [L(pts[i - 1][0], pts[i][0], f), L(pts[i - 1][1], pts[i][1], f)]; }
+    dist -= d;
+  }
+  return pts[pts.length - 1];
+}
+const poly = (pts, p) => pdist(pts, cl(p) * plen(pts));
+function dotc(el, c) { el.style.background = c; el.style.boxShadow = `0 0 12px ${c}`; }
+function spin(el, t) { el.style.transform = `rotate(${(t * 360) % 360}deg)`; }
+function tagIn(el, t, a, b = 1e9) { flash(el, t, a, b); }
+function linkStyle(p, mode) {
+  if (mode === "cut") { p.style.stroke = "var(--red)"; p.style.strokeDasharray = "10 10"; p.style.opacity = 0.8; }
+  else if (mode === "hot") { p.style.stroke = "rgba(63,210,255,.55)"; p.style.strokeDasharray = ""; p.style.opacity = 1; }
+  else if (mode === "good") { p.style.stroke = "rgba(61,220,132,.6)"; p.style.strokeDasharray = ""; p.style.opacity = 1; }
+  else { p.style.stroke = ""; p.style.strokeDasharray = ""; p.style.opacity = 1; }
+}
+const COL = { cyan: "var(--cyan)", red: "var(--red)", green: "var(--green)", amber: "var(--amber)", violet: "var(--violet)", teal: "var(--teal)", grey: "#9fb3cf" };
+
+window.EPISODE = {
+  code: "S4E03",
+  asof: "2007",
+  source: "G. DeCandia et al., “Dynamo: Amazon’s Highly Available Key-value Store”, SOSP 2007.",
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], [["slip", "Here's"], "problem"], ["stat", "neutral"], ["brk1", "problem"],
+          ["name", "fix"], ["cost", "amber"], ["tips", "neutral"], ["twist", "amber"]],
+  poster: 0,
+};
+
+// ---------- 1. hook ----------
+const S1 = [[190, 220], [470, 220], [750, 220], [190, 430], [470, 430], [750, 430]];
+const LK1 = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5], [0, 4], [1, 5]];
+const CUT1 = [1, 3, 8];
+$("lk1").innerHTML = LK1.map(([a, b], i) => `<path id="k1_${i}" d="M${S1[a][0]} ${S1[a][1]} L${S1[b][0]} ${S1[b][1]}"/>`).join("");
+$("srv1").innerHTML = S1.map(([x, y], i) => `<div class="s43-srv" id="sv1_${i}" style="left:${x}px;top:${y}px;opacity:0">${ICO2.srvbig}<span>SERVER</span></div>`).join("");
+const X1 = CUT1.map((k) => { const [a, b] = LK1[k]; const d = document.createElement("div"); d.className = "s43-x"; d.innerHTML = ICO2.x;
+  $("x1").appendChild(d); return { el: d, x: 610, y: S1[a][1] + (S1[b][1] - S1[a][1]) * (610 - S1[a][0]) / (S1[b][0] - S1[a][0]) }; });
+const pk1 = mk($("pk1"), "s43-d", 14).map((el, i) => ({ el, k: i % LK1.length, o: R.rand(i + 7), sp: 0.45 + 0.3 * R.rand(i + 17) }));
+const rp1 = mk($("rp1"), "s43-ripple", 2);
+const cutPath = $("cut1"), cutLen = cutPath.getTotalLength(); cutPath.style.strokeDasharray = cutLen;
+const spk = $("spk1"), spkLen = spk.getTotalLength(); spk.style.strokeDasharray = spkLen;
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  const cut = W("hook", "can't");
+  $("dc1").style.opacity = rp(t, 0.05, 0.4);
+  S1.forEach((_, i) => {
+    const el = $("sv1_" + i); el.style.opacity = rp(t, 0.15 + i * 0.07, 0.45 + i * 0.07);
+    el.classList.toggle("warn", t >= cut + 0.2 && (i === 2 || i === 5));
+  });
+  $("lk1").style.opacity = rp(t, 0.3, 0.7);
+  spk.style.strokeDashoffset = spkLen * (1 - rp(t, 0.3, W("hook", "year") + 0.2, E.inOut));
+  LK1.forEach((_, i) => linkStyle($("k1_" + i), t >= cut && CUT1.includes(i) ? "cut" : "hot"));
+  const busy = 1 + 1.2 * rp(t, W("hook", "busiest"), W("hook", "year") + 0.3);
+  pk1.forEach((d, i) => {
+    const [a, b] = LK1[d.k];
+    let ph = (t * d.sp * busy + d.o) % 2; if (ph > 1) ph = 2 - ph;
+    const x = L(S1[a][0], S1[b][0], ph), y = L(S1[a][1], S1[b][1], ph);
+    at(d.el, x, y);
+    const isCut = CUT1.includes(d.k);
+    d.el.style.opacity = rp(t, 0.6, 1.0) * (isCut ? 1 - rp(t, cut, cut + 0.2) : 1);
+  });
+  cutPath.style.strokeDashoffset = cutLen * (1 - rp(t, cut - 0.05, cut + 0.5, E.inOut));
+  X1.forEach((x, i) => { at(x.el, x.x, x.y); popc(x.el, t, cut + 0.2 + i * 0.1, 0.35, "translate(0,0)"); });
+  tagIn($("ct1"), t, W("hook", "talk"));
+  // the phone
+  const ph = 1.0, tap = W("tap", "taps");
+  R.enter($("ph1"), t, ph, 0.45, 60);
+  const pressed = t >= tap + 0.1;
+  $("bt1").classList.toggle("wait", pressed);
+  $("bt1").style.transform = `scale(${t >= tap && t < tap + 0.2 ? 0.96 : 1})`;
+  $("bl1").textContent = pressed ? "Adding…" : "Add to cart";
+  $("sp1").style.opacity = pressed ? 1 : 0; $("sp1").style.display = pressed ? "block" : "none";
+  spin($("sp1"), t);
+  rp1.forEach((r, k) => {
+    const a = tap + k * 0.18, p = rp(t, a, a + 0.7);
+    const s = 60 + 360 * p; r.style.width = r.style.height = s + "px"; at(r, 470, 610 + 350);
+    r.style.opacity = t >= a ? 0.8 * (1 - p) : 0;
+  });
+  // the write rises to the data centre, which can't agree
+  const w0 = tap + 0.35, wp = rp(t, w0, w0 + 0.6, E.inOut);
+  const pt = poly([[470, 610], [470, 492]], wp); at($("wd1"), pt[0], pt[1]);
+  $("wd1").style.opacity = t >= w0 ? 1 - rp(t, w0 + 0.55, w0 + 0.7) : 0; dotc($("wd1"), COL.amber);
+  $("sv1_4").classList.toggle("ping", t >= w0 + 0.6);
+  popc($("q1"), t, W("tap", "cart") + 0.1);
+}});
+
+// ---------- 2. interview ----------
+const P2 = ["l2a", "l2b", "l2c"].map((id) => $(id));
+const C2 = [[170, 830], [470, 830], [770, 830]];
+const pk2 = mk($("pk2"), "s43-d", 3), tk2 = mk($("tk2"), "s43-tick", 3);
+tk2.forEach((el, i) => { el.innerHTML = ICO2.ok; at(el, C2[i][0] + 95, C2[i][1] + 2); });
+R.scene("#s2", { from: "ask", to: "stat", update: (t) => {
+  R.type($("q2"), "How do you keep the cart correct?", rp(t, W("ask", 3) - 0.1, TE("ask"), E.lin));
+  R.enter($("you2"), t, T("you") - 0.1, 0.35);
+  R.type($("a2a"), "Wait till every copy has the update.", rp(t, W("you", 2), W("you", 8) + 0.2, E.lin));
+  R.type($("a2b"), "Then they always agree.", rp(t, W("you", 9), TE("you") - 0.05, E.lin));
+  const sl = W("slip", "slips");
+  strike($("a2sa"), t, sl, 0.3); strike($("a2sb"), t, sl + 0.2, 0.3);
+  $("you2").style.borderColor = t >= sl ? "var(--red)" : "";
+  tagIn($("ok2"), t, W("slip", 0), sl);
+  const d0 = W("you", "wait") - 0.2;
+  popc($("svc2"), t, d0);
+  ["c2a", "c2b", "c2c"].forEach((id, i) => popc($(id), t, d0 + 0.15 + i * 0.1));
+  $("lk2").style.opacity = rp(t, d0, d0 + 0.4);
+  const st = W("you", "every"), per = 2.0;
+  const ph = t < st ? -1 : ((t - st) / per) % 1;
+  P2.forEach((p) => linkStyle(p, t >= st ? "hot" : ""));
+  pk2.forEach((d, i) => {
+    const pt = R.along(P2[i], ph / 0.4); at(d, pt.x, pt.y);
+    d.style.opacity = ph >= 0 && ph < 0.42 ? 1 : 0; dotc(d, COL.cyan);
+  });
+  tk2.forEach((el) => { el.style.opacity = ph >= 0.4 && ph < 0.95 ? 1 : 0; });
+  $("okp2").style.opacity = ph >= 0.5 && ph < 0.95 ? 1 : 0;
+  tagIn($("wt2"), t, W("you", "every") + 0.1);
+  tagIn($("ag2"), t, W("you", "agree"), sl);
+  tagIn($("un2"), t, sl + 0.3);
+}});
+
+// ---------- 3. stat: always writeable ----------
+const ch3 = mk($("ch3"), "s43-tag", 6).map((el, i) => { el.textContent = i % 2 ? "− remove item" : "+ add item"; el.style.fontSize = "22px";
+  if (i % 2) { el.style.borderColor = "var(--violet)"; el.style.color = "var(--violet)"; } else { el.style.borderColor = "var(--cyan)"; el.style.color = "var(--cyan)"; } return el; });
+R.scene("#s3", { from: "stat", to: "brk1", update: (t) => {
+  const A = T("stat");
+  R.enter($("g3"), t, A, 0.4);
+  R.type($("aw3"), "“always writeable”", rp(t, W("stat", "wanted") - 0.05, W("stat", "cart") + 0.3, E.lin));
+  R.enter($("nr3"), t, W("stat", "never") - 0.05, 0.35, 12);
+  popc($("st3"), t, A + 0.2);
+  const go = A + 0.3;
+  let hit = -1;
+  ch3.forEach((el, i) => {
+    const ph = t < go ? -1 : ((t - go) / 2.4 + i / 6) % 1;
+    const y = [540, 600, 660][i % 3];
+    at(el, L(0, 560, cl(ph / 0.8)), L(y, 600, rp(ph, 0.4, 0.75, E.inOut)));
+    el.style.opacity = ph >= 0 && ph < 0.8 ? 1 - rp(ph, 0.7, 0.8) : 0;
+    if (ph >= 0.78) hit = Math.max(hit, 1 - (ph - 0.78) / 0.22);
+  });
+  $("ok3").style.opacity = hit > 0 ? 0.35 + 0.65 * hit : (t >= go + 2 ? 0.35 : 0);
+  $("ok3").style.transform = `translate(-50%,-50%) scale(${hit > 0 ? 1 + 0.08 * hit : 1})`;
+  R.enter($("qq3"), t, W("stat", "rejects"), 0.45);
+}});
+
+// ---------- 4. where it breaks ----------
+const P4 = ["l4a", "l4b", "l4c"].map((id) => $(id));
+const C4 = [[170, 525], [470, 525], [770, 525]];
+const pk4 = mk($("pk4"), "s43-d", 3), tk4 = mk($("tk4"), "s43-tick", 3), x4 = mk($("x4"), "s43-x", 3);
+tk4.forEach((el, i) => { el.innerHTML = ICO2.ok; at(el, C4[i][0] + 95, C4[i][1] + 2); });
+x4.forEach((el, i) => { el.innerHTML = ICO2.x; const p = R.along(P4[i], 0.55); at(el, p.x, p.y); });
+R.scene("#s4", { from: "brk1", to: "name", update: (t) => {
+  const A = T("brk1"), cutC = W("brk1", 6), cutB = W("brk1", "majority"), rej = W("brk1", "reject"), b2 = T("brk2");
+  R.enter($("r4"), t, A, 0.4);
+  R.enter($("r4m"), t, cutB - 0.1, 0.3, 8);
+  ["svc4", "c4a", "c4b", "c4c"].forEach((id, i) => popc($(id), t, A + 0.1 + i * 0.08));
+  $("lk4").style.opacity = rp(t, A + 0.1, A + 0.4);
+  const cut = [false, t >= cutB, t >= cutC];
+  $("c4c").classList.toggle("s43-off", cut[2]); $("c4b").classList.toggle("s43-off", cut[1]);
+  $("svc4").classList.toggle("bad", t >= rej);
+  P4.forEach((p, i) => linkStyle(p, cut[i] ? "cut" : "hot"));
+  x4.forEach((el, i) => { if (i === 0) { el.style.opacity = 0; return; } popc(el, t, i === 2 ? cutC + 0.1 : cutB + 0.1, 0.35, "translate(0,0)"); if (!cut[i]) el.style.opacity = 0; });
+  const per = 1.8, st = A + 0.3;
+  const ph = ((t - st) / per) % 1;
+  const live = t < rej + 0.2;
+  pk4.forEach((d, i) => {
+    const lim = cut[i] ? 0.55 : 1;
+    const p = Math.min(ph / 0.4, lim); const pt = R.along(P4[i], p); at(d, pt.x, pt.y);
+    d.style.opacity = live && t >= st && ph < 0.42 ? (cut[i] && ph / 0.4 > 0.5 ? 0.3 : 1) : 0;
+    dotc(d, cut[i] ? COL.red : COL.cyan);
+  });
+  tk4.forEach((el, i) => { el.style.opacity = t >= st && !cut[i] && (ph >= 0.4 || t >= rej) && (t >= rej || ph < 0.97) ? 1 : 0; });
+  const waiting = t >= cutC + 0.3 && t < rej;
+  $("sp4").style.opacity = waiting ? 1 : 0; spin($("sp4"), t);
+  $("wt4").style.opacity = waiting && t < cutB + 0.3 ? 1 : 0;
+  tagIn($("ur4c"), t, cutC + 0.2); tagIn($("ur4b"), t, cutB + 0.2); tagIn($("nm4"), t, cutB + 0.3);
+  // stamp, then the shopper's toast
+  const sp = rp(t, rej - 0.05, rej + 0.3, E.back);
+  $("st4").style.opacity = cl((t - rej + 0.05) / 0.12) * (1 - rp(t, b2 - 0.1, b2 + 0.2));
+  $("st4").style.transform = `scale(${L(1.3, 1, sp)}) rotate(-3deg)`;
+  $("dg4").style.opacity = 1 - 0.65 * rp(t, b2, b2 + 0.4);
+  popc($("ts4"), t, W("brk2", "try") - 0.15, 0.4);
+  const sw = W("brk2", "paper") - 0.1;
+  R.enter($("qa4"), t, cutC - 0.2, 0.4); if (t >= sw) $("qa4").style.opacity = 1 - rp(t, sw, sw + 0.25);
+  R.enter($("qb4"), t, sw + 0.1, 0.35);
+}});
+
+// ---------- 5. CAP ----------
+R.scene("#s5", { from: "name", to: "list", update: (t) => {
+  const A = T("name");
+  popc($("rv5"), t, W("name", "CAP") - 0.15, 0.45, "translate(0,0)");
+  const wn = W("name", "When") - 0.1;
+  popc($("p5a"), t, wn); popc($("p5b"), t, wn + 0.1);
+  $("lk5").style.opacity = rp(t, wn, wn + 0.3);
+  linkStyle($("l5"), t >= W("name", 8) ? "cut" : "hot");
+  popc($("x5"), t, W("name", 8), 0.35, "translate(0,0)");
+  tagIn($("pt5"), t, W("name", 8) + 0.1);
+  const rf = W("name", "refuse"), an = W("name", "answer");
+  R.enter($("o5a"), t, rf - 0.25, 0.35);
+  R.enter($("o5b"), t, an - 0.25, 0.35);
+  $("o5a").classList.toggle("hot", t >= rf);
+  $("o5b").classList.toggle("good", t >= an);
+  popc($("m5a"), t, rf + 0.15, 0.35, "translate(0,0)");
+  popc($("m5b"), t, an + 0.15, 0.35, "translate(0,0)");
+}});
+
+// ---------- 6. the analogy (runs on through "Dynamo chose availability") ----------
+const l6 = $("l6");
+R.scene("#s6", { from: "list", to: ["ver", "Every", -0.2], update: (t) => {
+  const A = T("list"), drop = W("list", "drops"), kw = W("list", "keep"), mg = W("list", "merge");
+  R.enter($("rm6a"), t, A, 0.4); R.enter($("rm6b"), t, A + 0.15, 0.4);
+  linkStyle(l6, t >= drop ? "cut" : "");
+  l6.style.opacity = rp(t, A + 0.2, A + 0.5);
+  if (t < drop) { l6.style.stroke = "#4e6a8f"; l6.style.strokeDasharray = `${(t * 120) % 40 > 20 ? "14 8" : "8 14"}`; }
+  popc($("x6"), t, drop, 0.35, "translate(0,0)");
+  tagIn($("ld6"), t, drop + 0.1);
+  R.type($("w6a"), "+ bread", rp(t, kw, kw + 0.6, E.lin));
+  R.type($("w6b"), "+ soap", rp(t, kw + 0.25, kw + 0.8, E.lin));
+  tagIn($("kw6"), t, kw, mg - 0.1);
+  // merge: the two lists' new lines fly into one list
+  R.enter($("mg6"), t, mg - 0.35, 0.4, 30);
+  const fa = rp(t, mg - 0.1, mg + 0.4, E.inOut), fb = rp(t, mg, mg + 0.5, E.inOut);
+  $("mg6c").style.transform = `translate(${L(-184, 0, fa)}px, ${L(-430, 0, fa)}px)`; $("mg6c").style.opacity = cl((t - mg + 0.1) / 0.1);
+  $("mg6d").style.transform = `translate(${L(356, 0, fb)}px, ${L(-494, 0, fb)}px)`; $("mg6d").style.opacity = cl((t - mg) / 0.1);
+  popc($("mt6"), t, mg + 0.45);
+  popc($("dy6"), t, W("ver", "chose"));
+}});
+
+// ---------- 7. how Dynamo did it ----------
+const E7 = ["e7a", "e7b", "e7c", "e7d", "e7e"].map((id) => $(id));
+const pk7 = mk($("pk7"), "s43-d", 6);
+R.scene("#s7", { from: ["ver", "Every", -0.2], to: "rare", update: (t) => {
+  const ev = W("ver", "Every"), nv = W("ver", "new"), vs = W("ver", "version"), vc = W("ver", "vector"), tr = W("ver", "track");
+  $("ch7").style.opacity = 1;
+  popc($("v1"), t, ev - 0.05);
+  popc($("v2a"), t, nv); popc($("v2b"), t, nv + 0.15);
+  [["e7a", nv - 0.1], ["e7b", nv + 0.05]].forEach(([id, a]) => { const p = $(id); const Lp = p.getTotalLength(); p.style.strokeDasharray = Lp; p.style.strokeDashoffset = Lp * (1 - rp(t, a, a + 0.35)); });
+  $("p7").style.opacity = rp(t, vs, vs + 0.3); tagIn($("pt7"), t, vs);
+  const clocks = [["v1", vc], ["v2a", vc + 0.25], ["v2b", vc + 0.45]];
+  clocks.forEach(([id, a]) => popc($(id).querySelector(".vc"), t, a, 0.35, "translate(0,0)"));
+  // lineage dots run down the version tree while "track"
+  pk7.forEach((d, i) => {
+    const e = E7[i % 2], ph = ((t - tr) / 1.2 + i / 6) % 1;
+    const pt = R.along(e, ph); at(d, pt.x, pt.y); d.style.opacity = t >= tr && t < W("merge", 0) ? 0.9 * (1 - rp(ph, 0.85, 1)) : 0; dotc(d, COL.violet);
+  });
+  // merge line: older dropped, concurrent sent back, the app merges
+  const old = W("merge", "dropped") - 0.1, cc = W("merge", "concurrent"), bk = W("merge", "back"), ap = W("merge", "app"), mg = W("merge", "merges");
+  $("v1").classList.toggle("old", t >= old);
+  tagIn($("od7"), t, old + 0.1);
+  if (t >= old) $("v1").style.opacity = 0.38;
+  $("v2a").classList.toggle("conc", t >= cc); $("v2b").classList.toggle("conc", t >= cc);
+  tagIn($("cc7"), t, cc + 0.05);
+  popc($("app7"), t, bk - 0.2);
+  [["e7c", bk - 0.1], ["e7d", bk], ["e7e", mg - 0.15]].forEach(([id, a]) => { const p = $(id); const Lp = p.getTotalLength(); p.style.strokeDasharray = Lp; p.style.strokeDashoffset = Lp * (1 - rp(t, a, a + 0.35)); });
+  tagIn($("bk7"), t, ap);
+  popc($("v3"), t, mg, 0.45);
+  $("v3").classList.toggle("good", t >= mg);
+  R.enter($("vk7"), t, vc + 0.1, 0.4);
+  if (t >= W("merge", 0) - 0.3) $("vk7").style.opacity = 1 - rp(t, W("merge", 0) - 0.3, W("merge", 0));
+}});
+
+// ---------- 8. conflicts are rare ----------
+const RQ8 = 9;
+$("cv8").innerHTML = Array.from({ length: RQ8 }, (_, i) => `<div class="s43-req" id="rq8_${i}">${ICO2.cart.replace('width="44" height="44"', "")}<span>1 version</span><span style="margin-left:auto">${ICO2.ok.replace("<svg ", '<svg style="width:30px;height:30px" ')}</span></div>`).join("");
+R.scene("#s8", { from: "rare", to: "cost", update: (t) => {
+  const A = T("rare"), h = A + 0.3, n = W("rare", "99.94%");
+  R.enter($("c8"), t, A, 0.4);
+  R.enter($("h8"), t, h - 0.05, 0.3, 0);
+  popc($("n8"), t, n - 0.05, 0.45, "translate(0,0)");
+  R.enter($("l8"), t, W("rare", "saw") - 0.1, 0.35, 10);
+  $("b8").style.width = (99.94 * rp(t, n, n + 0.8, E.out)) + "%";
+  for (let i = 0; i < RQ8; i++) {
+    const el = $("rq8_" + i), lane = i % 3, ph = ((t - A) / 3.6 + i / RQ8 + lane * 0.13) % 1;
+    at(el, L(-320, 960, ph), 60 + lane * 105);
+    el.style.opacity = rp(t, A + 0.2 + i * 0.05, A + 0.5 + i * 0.05);
+  }
+  tagIn($("fw8"), t, W("rare", "version") - 0.2);
+}});
+
+// ---------- 9. the cost ----------
+const R9 = ["r9a", "r9b", "r9c"].map((id) => $(id));
+$("rd9").innerHTML = [0, 1, 2].map((i) => `<div class="s43-abs" style="left:${36 + 80}px;top:${160 + i * 50}px;transform:translate(-50%,-50%);color:var(--violet)">${ICO.db.replace('class="ico"', 'width="40" height="40"')}</div>`).join("") +
+  `<div class="s43-tag" id="rc9" style="left:${36 + 640}px;top:210px;border-color:var(--amber);color:var(--amber);opacity:1">Gather + reconcile</div>`;
+const pk9 = mk($("rd9"), "s43-d", 6);
+R.scene("#s9", { from: "cost", to: "tips", update: (t) => {
+  const A = T("cost");
+  R.enter($("c9a"), t, A + 0.05, 0.4);
+  popc($("k9"), t, W("cost", "ever"), 0.4, "translate(0,0)");
+  R.enter($("c9b"), t, W("cost", "But") - 0.2, 0.4);
+  strike($("ds9"), t, W("cost", "deleted"), 0.3);
+  $("dl9").style.opacity = t >= W("cost", "deleted") + 0.3 ? 0.5 : 1;
+  R.enter($("mr9"), t, W("cost", "can") - 0.1, 0.35, 12);
+  const rs = W("cost", "resurface");
+  $("lb9").className = "s43-it" + (t >= rs ? " back" : "");
+  popc($("bk9"), t, rs + 0.1, 0.35, "translate(0,0)");
+  const rd = W("cost", "reads");
+  R.enter($("c9c"), t, rd - 0.35, 0.35);
+  pk9.forEach((d, i) => {
+    const ph = ((t - rd) / 1.2 + (i % 3) / 3 + (i >= 3 ? 0.5 : 0)) % 1;
+    const pt = R.along(R9[i % 3], ph); at(d, 36 + pt.x, pt.y);
+    d.style.opacity = t >= rd ? (1 - rp(ph, 0.85, 1)) : 0; dotc(d, COL.violet);
+  });
+}});
+
+// ---------- 10. in your interview ----------
+R.scene("#s10", { from: "tips", to: "twist", update: (t) => {
+  const marks = [["k10a", W("tips", "ask")], ["k10b", W("tips", "Under")], ["k10c", W("tips", "say")]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, T("tips") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.15);
+    $(id).classList.toggle("good", t >= a + 0.15);
+  });
+}});
+
+// ---------- 11. your turn ----------
+const hz11 = mk($("hz11"), "s43-heart", 7).map((el, i) => { el.innerHTML = ICO2.heart; return { el, x: 60 + 330 * R.rand(i + 61), o: R.rand(i + 71), s: 28 + 26 * R.rand(i + 81) }; });
+R.scene("#s11", { from: "twist", update: (t) => {
+  const A = T("twist");
+  R.enter($("t11a"), t, W("twist", "likes") - 0.2, 0.4);
+  R.enter($("t11b"), t, W("twist", "bank") - 0.2, 0.4);
+  hz11.forEach((h, i) => {
+    const ph = ((t - A) / 2.2 + h.o) % 1;
+    h.el.style.width = h.el.style.height = h.s + "px";
+    at(h.el, h.x + Math.sin(t * 2 + i) * 12, L(300, 100, ph));
+    h.el.style.opacity = t >= W("twist", "likes") ? Math.sin(Math.PI * ph) * 0.9 : 0;
+  });
+  const cp = ((t - W("twist", "bank")) / 1.6) % 1;
+  const cq = rp(cp, 0.1, 0.8, E.inOut);
+  at($("cn11"), L(110, 341, cq), 195 - 80 * Math.sin(Math.PI * cq));
+  $("cn11").style.opacity = t >= W("twist", "bank") ? 1 - rp(cp, 0.85, 1) : 0;
+  const q = W("twist", "Strong");
+  ["a", "b"].forEach((k, j) => {
+    const alt = t >= q ? Math.floor((t - q) * 2.2 + j) % 2 : -1;
+    $("p11" + k + "1").classList.toggle("on", alt === 0);
+    $("p11" + k + "2").classList.toggle("on", alt === 1);
+  });
+  const p = rp(t, q - 0.05, q + 0.35, E.back);
+  $("qq11").style.opacity = cl((t - q + 0.05) / 0.15);
+  $("qq11").style.transform = `scale(${L(0.8, 1, p) * (1 + 0.02 * Math.sin((t - q) * 4) * cl(t - q - 0.4))})`;
+  R.enter($("cm11"), t, W("twist", "Tell"), 0.4);
+  R.enter($("nx11"), t, W("twist", "comments") - 0.2, 0.4);
+}});
+
+window.EPISODE.poster = TE("merge") + 0.1;
+</script></body></html>
