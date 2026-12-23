@@ -1,14 +1,13 @@
 # S7E05: "Design a payments flow"
 
-**Status:** draft v0, written 2026-12-17; UPI line added 2026-12-18. **Backlog → proposed for promotion.** Uses
-the same sources as S5E12 (Airbnb, read 2026-12-17; Stripe, READ; NPCI circulars, read 2026-12-18). A person must
-approve once S5E12 is approved.
+**Status:** draft v0, written 2026-12-17. **Backlog → proposed for promotion, without UPI.** Uses the same
+sources as S5E12 (Airbnb, read 2026-12-17; Stripe, READ). The NPCI circular is still not downloaded, so **no UPI
+claim is made**. A person must approve.
 **Season 7, Study link:** P8 Interview toolkit.
 **Focus:** a 45-minute interview walkthrough of a payments flow, using the S7E01 phases.
 **Concept IDs:** `idempotency`, `saga-transactions`, `eventual-consistency`.
 **Anchors:** Airbnb, "Avoiding double payments in a distributed payments system", 16 Apr 2019; Stripe, "Designing
-robust and predictable APIs with idempotency", 22 Feb 2017; NPCI UPI circular OC 215, 26 Apr 2025 (see S5E12);
-Uber's Fulfillment/Spanner post (29 Sep 2021) for the saga trade-off.
+robust and predictable APIs with idempotency"; Uber's Fulfillment/Spanner post (29 Sep 2021) for the saga trade-off.
 The walkthrough is **[ours]**.
 **Review by:** 17 Jun 2027.
 
@@ -60,9 +59,6 @@ Use Airbnb's and Stripe's published practices:
   interactions in the RPC phases".
 - **Retry only what's retryable:** 5xx yes, 4xx no; never change the payload between retries; use backoff with jitter
   (S5E02).
-- **In India, the network sets the retry rules:** for an unclear UPI payment, NPCI's OC 215 (26 Apr 2025) allows
-  the first status check only "after 90 seconds" (45 to 60 seconds under the new timers) and a "maximum of 3"
-  checks, preferably within 2 hours (S5E12).
 - **Multi-step flows (charge, then payout):** a saga with compensations (refund if the booking fails) or one database
   transaction where possible. Uber's 2021 post shows the cost of sagas: failures could leave "an inconsistent state of
   entities that often required manual intervention" (S5E07).
@@ -94,11 +90,9 @@ database transactions, careful retry rules, a ledger, and reconciliation.
 
 - Jon Chew and Ninad Khisti, "Avoiding double payments in a distributed payments system", 16 Apr 2019.
   https://medium.com/airbnb-engineering/avoiding-double-payments-in-a-distributed-payments-system-2981f6b070bb
-- Brandur Leach, "Designing robust and predictable APIs with idempotency", Stripe Blog, 22 Feb 2017.
-  https://stripe.com/blog/idempotency
-- NPCI, NPCI/UPI/OC/215/2025-26, 26 Apr 2025 (full reference and link in S5E12).
+- Stripe, "Designing robust and predictable APIs with idempotency". https://stripe.com/blog/idempotency
 - "Building Uber's Fulfillment Platform for Planet-Scale using Google Cloud Spanner", 29 Sep 2021.
-- **As of:** the dates above.
+- **As of:** the dates above. No UPI claims.
 - The walkthrough, estimates and trade-off framing are **[ours]**.
 
 ---

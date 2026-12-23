@@ -20,10 +20,6 @@
 > [Episodes/](Episodes/README.md). The Backlog drafts are **proposed for promotion**, not promoted: their sources were
 > opened by an automated fetch and need a person's read (§5's rule). Several use a new anchor; see the Episodes README.
 
-> **2026-12-18:** most of the Backlog's missing sources were found (archived originals and NPCI's circulars) and added to
-> the drafts. [Episodes/Backlog_Review_Pack.md](Episodes/Backlog_Review_Pack.md) lists every claim to check, with a link
-> to its place in the source. What's left for promotion is a person's read.
-
 ---
 
 ## 1. What the series is, and is not
@@ -234,31 +230,32 @@ These 18 episodes are **not in the series yet**. Each is added to its season
 only after a person reads its source, records what it confirms and passes the
 rules in section 3. IDs are reserved.
 
-| ID | Episode | Anchor in the draft (2026-12-18) | Why it is waiting |
+| ID | Episode | Anchor in mind | Why it is waiting |
 |---|---|---|---|
-| S1E04 | Requirements and clarifying questions | Instagram, "What Powers Instagram" (2 Dec 2011) | A person's read |
-| S2E03 | Stateless services and sessions | Instagram (2011) + Netflix Eureka wiki | A person's read; approve the anchor |
-| S2E04 | Forward and reverse proxies | Cloudflare learning page + Pingora post (14 Sep 2022) | A person's read; approve the anchor |
-| S3E04 | Pub/sub, streaming, delivery guarantees | LinkedIn, Kafka paper (2011) + "The Log" (16 Dec 2013) | A person's read |
-| S3E06 | API gateway | Netflix Zuul (12 Jun 2013) | A person's read |
-| S3E07 | Search and inverted indexes | Twitter Earlybird paper (2012) + blog post (31 May 2011) | A person's read |
-| S3E10 | Capstone: notification system | Netflix RENO (2022) + Swiggy Kabootar (2017) + Razorpay (2022) | A person's read |
-| S4E06 | Fan-out and feed generation | Yahoo!, "Feeding Frenzy" (SIGMOD 2010) + Instagram | A person's read; approve the anchor. The Twitter talk is video only |
-| S5E08 | Monitoring, tracing, SLOs | Google SRE book, chapters 4 and 6 | A person's read; tracing isn't covered |
-| S5E11 | Security: zero trust | Google BeyondCorp (;login:, Dec 2014) | A person's read |
-| S5E12 | Capstone: payments system | Airbnb (2019), Stripe (2017), NPCI circulars OC 214, 215, 215A (2025) | A person's read |
-| S6E05 | Event sourcing | Netflix Downloads, Episodes 1 and 2 (Sept 2017) | A person's read |
-| S6E06 | Multi-region and disaster recovery | Netflix Active-Active (2 Dec 2013) | A person's read |
-| S6E08 | Microservices, service mesh, monolith | Shopify (2019), Prime Video (22 Mar 2023), Envoy docs | A person's read |
-| S6E09 | Batch vs stream processing | Kreps, "Questioning the Lambda Architecture" (2 Jul 2014) | A person's read; approve the anchor |
+| S1E04 | Requirements and clarifying questions | Instagram, early stack (Dec 2011) | Source exists but could not be opened here |
+| S2E03 | Stateless services and sessions | Netflix | Exact post not yet pinned and read |
+| S2E04 | Forward and reverse proxies | Cloudflare | Page blocked here; needs reading |
+| S3E04 | Pub/sub, streaming, delivery guarantees | LinkedIn, "The Log" (2013) | Original post did not load |
+| S3E06 | API gateway | Netflix Zuul (2013) | Could not be opened; figures unconfirmed |
+| S3E07 | Search and inverted indexes | Twitter Earlybird | Primary paper and blog not read |
+| S3E10 | Capstone: notification system | Swiggy Kabootar or Razorpay | Neither could be opened |
+| S4E06 | Fan-out and feed generation | Twitter, "Timelines at Scale" talk | Talk not watched; circulating figures are secondary |
+| S5E08 | Monitoring, tracing, SLOs | Google SRE book | Only the contents page was read |
+| S5E11 | Security: zero trust | Google BeyondCorp | Only the abstract was read |
+| S5E12 | Capstone: payments system | Stripe, Airbnb, UPI context | Airbnb unread; UPI limits are news-only until the NPCI circular is downloaded |
+| S6E05 | Event sourcing | Netflix Downloads (2017) | Source exists but could not be opened |
+| S6E06 | Multi-region and disaster recovery | Netflix Active-Active | Could not be opened; publication date unclear |
+| S6E08 | Microservices, service mesh, monolith | Envoy docs; Shopify | Docs page does not name a company; Shopify unread. Prime Video's original article is gone |
+| S6E09 | Batch vs stream processing | To be found | No source found |
 | S6E10 | Capstone: a global system | Reuses S6E06 and S6E07 | Depends on S6E06 |
-| S7E05 | Design a payments flow | Same as S5E12, plus Uber | Follows S5E12 |
+| S7E05 | Design a payments flow | Stripe, Airbnb, UPI context | Same blockers as S5E12 |
 | S7E06 | What every company gave up | Compilation of earlier episodes | Compiles the series; wait until more is published |
 
 **Promotion rule:** an episode moves from the Backlog into its season when (1) a
 person has read the primary source in a normal browser, (2) the claims it will
 use are recorded in the Sources file, and (3) the framing matches what the
-source says. UPI claims come only from NPCI's circulars, not from news reports.
+source says. Also useful: the NPCI circular of 26 April 2025 must be downloaded
+from npci.org.in before any UPI claim is made.
 
 ---
 
@@ -446,9 +443,10 @@ Notes:
 
 1. **Who opens the Backlog sources?** They need a normal browser, because several
    sites block automated access. Start this early.
-2. **UPI:** settled 2026-12-18: NPCI's circulars were read (S5E12).
-3. **Missing anchors:** settled: S6E09 uses Kreps's 2014 essay.
-4. **Prime Video monolith story:** settled 2026-12-18: the article was recovered (S6E08).
+2. **UPI:** NPCI's April 2025 circular on status-check limits must be downloaded
+   from npci.org.in before any UPI claim is made.
+3. **Missing anchors:** S6E09 (batch vs stream) has no source yet.
+4. **Prime Video monolith story:** primary article not found; recover it or drop it.
 5. **Reviewer and source-register owner.**
 6. **Illustration approach:** hand-built SVG, generated, or a mix.
 7. **Cadence:** weekly, fortnightly, or in full-season drops.
