@@ -3,9 +3,9 @@
   "lines": [
     {"id": "hook", "text": "Design WhatsApp. 45 minutes, one blank whiteboard.",
      "say": "Design WhatsApp. Forty-five minutes, one blank whiteboard.", "pause": 0.3},
-    {"id": "naive", "text": "Most people panic and draw a database. They talk while they draw, and hope.", "pause": 0.25},
+    {"id": "naive", "text": "You might panic and draw a database. You talk while you draw, and hope.", "pause": 0.25},
     {"id": "brk", "text": "No questions: wrong product. No numbers: wrong size. And time runs out before scale and failures.", "pause": 0.3},
-    {"id": "name", "text": "People who do well do five things, in the same order, every time.", "pause": 0.25},
+    {"id": "name", "text": "Instead, try to always do five things, in the same order, every time.", "pause": 0.25},
     {"id": "clock", "text": "Clarify: 4 minutes. Estimate: 3. Design: 10. Scale: 6. Failures: 4.",
      "say": "Clarify: four minutes. Estimate: three. Design: ten. Scale: six. Failures: four.", "pause": 0.25},
     {"id": "rest", "text": "27 minutes of structure. The rest: intros, follow-ups, your questions.",
