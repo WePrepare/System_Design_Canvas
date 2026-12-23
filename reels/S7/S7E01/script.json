@@ -1,0 +1,25 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook", "text": "Design WhatsApp. 45 minutes, one blank whiteboard.",
+     "say": "Design WhatsApp. Forty-five minutes, one blank whiteboard.", "pause": 0.3},
+    {"id": "naive", "text": "Most people panic and draw a database. They talk while they draw, and hope.", "pause": 0.25},
+    {"id": "brk", "text": "No questions: wrong product. No numbers: wrong size. And time runs out before scale and failures.", "pause": 0.3},
+    {"id": "name", "text": "People who do well do five things, in the same order, every time.", "pause": 0.25},
+    {"id": "clock", "text": "Clarify: 4 minutes. Estimate: 3. Design: 10. Scale: 6. Failures: 4.",
+     "say": "Clarify: four minutes. Estimate: three. Design: ten. Scale: six. Failures: four.", "pause": 0.25},
+    {"id": "rest", "text": "27 minutes of structure. The rest: intros, follow-ups, your questions.",
+     "say": "Twenty-seven minutes of structure. The rest: intros, follow-ups, your questions.", "pause": 0.3},
+    {"id": "clar", "text": "Replay it. Clarify: one-to-one or groups? Media? Receipts? Write each answer down.", "pause": 0.25},
+    {"id": "est", "text": "Estimate, with 2014 numbers: 40 billion messages out a day. About 460,000 a second.",
+     "say": "Estimate, with twenty fourteen numbers: forty billion messages out a day. About four hundred sixty thousand a second.", "pause": 0.25},
+    {"id": "des", "text": "Design: phones stay connected to chat servers. Offline messages wait in storage. Media gets its own servers.", "pause": 0.25},
+    {"id": "scale", "text": "Scale: traffic 10x? Add chat servers, partition storage. WhatsApp ran about 150, about a million phones each.",
+     "say": "Scale: traffic ten x? Add chat servers, partition storage. WhatsApp ran about a hundred and fifty, about a million phones each.", "pause": 0.25},
+    {"id": "fail", "text": "Failures: a chat server dies? Its phones reconnect to others. Storage slows? A write-back cache can absorb overloads.", "pause": 0.3},
+    {"id": "habits", "text": "The WhatsApp talk names four habits that fit: decouple, parallelize, optimize, monitor.", "pause": 0.3},
+    {"id": "cost", "text": "The cost: rough edges. Say it out loud: I'd go deeper here, given time.", "pause": 0.25},
+    {"id": "intv", "text": "In your interview: write the five phases first. Keep notes visible. Move on when time's up.", "pause": 0.3},
+    {"id": "turn", "text": "Your turn: which phase do candidates skip most often? Tell me in the comments."}
+  ]
+}

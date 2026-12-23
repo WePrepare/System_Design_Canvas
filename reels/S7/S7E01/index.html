@@ -1,0 +1,810 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S7E01 only: every episode class starts with s71- */
+  .s71-abs { position: absolute; }
+  .s71-ctr { position: absolute; transform: translate(-50%, -50%); }
+  .s71-lbl { font-family: var(--mono); font-size: 22px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+  .s71-tag { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 22px; letter-spacing: .08em;
+    padding: 7px 16px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; text-transform: uppercase; }
+  .s71-tag.red { border-color: var(--red); color: #ff8f99; }
+  .s71-tag.green { border-color: var(--green); color: var(--green); }
+  .s71-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .s71-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .s71-tag.violet { border-color: var(--violet); color: var(--violet); }
+  .s71-tag.dim { border-color: #2a3a55; color: var(--dim); font-size: 18px; }
+  .s71-mini { display: inline-block; font-family: var(--mono); font-size: 13px; letter-spacing: .08em; padding: 2px 7px; border-radius: 7px;
+    border: 1.5px solid currentColor; text-transform: uppercase; vertical-align: 3px; margin-left: 8px; }
+  .s71-chip { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 22px; font-weight: 700; padding: 5px 12px;
+    border-radius: 11px; border: 2px solid #2a3a55; background: #0d1626; color: #c8d3e3; white-space: nowrap; text-transform: uppercase; letter-spacing: .06em; }
+  .s71-chip.red { border-color: var(--red); color: #ff8f99; background: rgba(255,77,94,.12); }
+  .s71-d { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 12px rgba(63,210,255,.7); opacity: 0; }
+  .s71-x { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: #1a0b12; border: 3px solid var(--red);
+    color: var(--red); display: flex; align-items: center; justify-content: center; opacity: 0; box-shadow: 0 0 18px rgba(255,77,94,.5); }
+  .s71-x svg { width: 24px; height: 24px; }
+  .s71-ok { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: #0b1d16; border: 3px solid var(--green);
+    display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .s71-ok svg { width: 22px; height: 22px; }
+
+  /* whiteboard */
+  .s71-board { position: absolute; border-radius: 28px; background: linear-gradient(180deg, rgba(15,24,40,.94), rgba(9,15,27,.94));
+    border: 2px solid #22324a; overflow: hidden; }
+  .s71-board::before { content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(120,150,200,.13) 1.6px, transparent 1.7px); background-size: 30px 30px; }
+  svg.s71-sv { position: absolute; left: 0; top: 0; width: 940px; height: 1180px; overflow: visible; }
+  .s71-drawn { fill: none; stroke: #d6deea; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  .s71-bx { position: absolute; display: flex; align-items: center; justify-content: center; font-size: 31px; font-weight: 750; opacity: 0; white-space: nowrap;
+    font-family: var(--sans); color: #e6ecf5; }
+  .s71-pen { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--amber);
+    box-shadow: 0 0 18px var(--amber); opacity: 0; }
+  .s71-time { font-family: var(--mono); font-size: 74px; font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; line-height: 1; margin-top: 12px; }
+  .s71-pill { position: absolute; height: 104px; border-radius: 18px; border: 2px solid #2a3a55; background: #0d1626; padding: 16px 18px; opacity: 0; }
+  .s71-pill b { display: block; font-size: 29px; font-weight: 800; }
+  .s71-pill i { display: block; font-style: normal; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; margin-top: 10px; text-transform: uppercase; }
+  .s71-pill.red { border-color: var(--red); box-shadow: 0 0 22px rgba(255,77,94,.25); } .s71-pill.red i { color: #ff8f99; }
+  .s71-pill.amber { border-color: var(--amber); } .s71-pill.amber i { color: var(--amber); }
+
+  /* the phase rows */
+  .s71-row { position: absolute; left: 0; width: 940px; height: 80px; display: flex; align-items: center; gap: 20px; padding: 0 20px;
+    border-radius: 20px; background: rgba(13,22,38,.92); border: 2px solid #1f2c42; opacity: 0; }
+  .s71-num { width: 46px; height: 46px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 800; font-size: 24px; color: #061019; }
+  .s71-row .nm { width: 180px; font-size: 36px; font-weight: 800; flex: none; }
+  .s71-row .pr { flex: 1; font-family: var(--mono); font-size: 19px; line-height: 1.3; color: var(--dim); }
+  .s71-row .mn { flex: none; width: 112px; text-align: center; font-family: var(--mono); font-size: 26px; font-weight: 700; padding: 6px 0; border-radius: 12px;
+    border: 2px solid currentColor; opacity: 0; }
+  .s71-big { font-size: 96px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s71-seg { position: absolute; top: 0; bottom: 0; }
+  .s71-hatch { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(125,138,160,.28) 0 10px, transparent 10px 20px);
+    border-left: 2px dashed #4a5a76; }
+
+  /* the replay board */
+  .s71-note { position: absolute; left: 22px; font-family: var(--mono); font-size: 20px; color: #c8d3e3; white-space: nowrap; }
+  .s71-note.hd { font-size: 17px; letter-spacing: .12em; }
+  .s71-qb { position: absolute; padding: 13px 24px; border-radius: 22px; background: #101a2b; border: 2px solid rgba(63,210,255,.55);
+    font-size: 32px; font-weight: 700; opacity: 0; white-space: nowrap; }
+  .s71-node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0d1626;
+    border: 2px solid #2f4262; border-radius: 18px; font-size: 28px; font-weight: 750; white-space: nowrap; opacity: 0; }
+  .s71-node small { font-family: var(--mono); font-size: 15px; letter-spacing: .12em; color: var(--dim); font-weight: 500; margin-top: 4px; text-transform: uppercase; }
+  .s71-node.hot { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.25); }
+  .s71-node.bad { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.4); color: #ff9aa3; }
+  .s71-node.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.35); }
+  .s71-node.good { border-color: var(--green); box-shadow: 0 0 24px rgba(61,220,132,.3); }
+  .s71-node.rough { border-style: dashed; border-color: rgba(255,176,32,.75); }
+  .s71-part { position: absolute; top: 984px; width: 62px; height: 16px; border-radius: 5px; background: rgba(255,176,32,.25); border: 2px solid var(--amber); opacity: 0; }
+  .s71-svc { position: absolute; width: 94px; height: 58px; display: flex; align-items: center; justify-content: center; border-radius: 12px;
+    background: #0d1626; border: 2px solid #2f4262; font-family: var(--mono); font-size: 16px; letter-spacing: .04em; color: #c8d3e3; opacity: 0; }
+  .s71-phone { position: absolute; width: 30px; height: 50px; margin: -25px 0 0 -15px; border: 3px solid var(--cyan); border-radius: 8px; opacity: 0; background: #0a1322; }
+  .s71-phone::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--cyan); }
+  .s71-q { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 14px rgba(255,176,32,.7); opacity: 0; }
+
+  /* habits */
+  .s71-hab { position: absolute; left: 0; width: 940px; height: 200px; padding: 30px 34px; opacity: 0; }
+  .s71-hab .hn { font-size: 52px; font-weight: 800; letter-spacing: -.01em; line-height: 1.05; }
+  .s71-hab .hn em { font-style: normal; color: var(--dim); font-weight: 650; font-size: 38px; }
+  .s71-hab .hq { font-family: var(--mono); font-size: 22px; color: #9aa7bb; margin-top: 16px; letter-spacing: .02em; }
+  .s71-hab .hp { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
+  .s71-ph { font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: .08em; padding: 7px 14px; border-radius: 12px; border: 2px solid currentColor;
+    text-transform: uppercase; background: rgba(10,19,34,.9); white-space: nowrap; }
+
+  /* interview checklist */
+  .s71-chk { position: absolute; left: 0; width: 940px; display: flex; align-items: center; gap: 30px; padding: 40px 42px; opacity: 0; }
+  .s71-chk .s71-box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .s71-chk .s71-box svg { width: 32px; height: 32px; opacity: 0; }
+  .s71-chk.done .s71-box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .s71-chk.done .s71-box svg { opacity: 1; }
+  .s71-chk .s71-tx { font-size: 46px; font-weight: 700; line-height: 1.2; }
+  .s71-chk .s71-tx small { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 10px; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. the naive run: straight to boxes, out of time -->
+<section class="scene" id="s1">
+  <div class="kicker amber s71-abs" style="top:0">System design round</div>
+  <span class="tag c-red s71-abs" id="or1" style="right:0;top:-6px;opacity:0">Our reading</span>
+  <div class="bubble them s71-abs" style="top:52px;left:0;width:600px;height:150px"><span class="who">INTERVIEWER</span><span id="q1"></span></div>
+  <div class="card s71-abs" id="ck1" style="top:52px;right:0;width:300px;height:150px;padding:24px 30px;opacity:0">
+    <div class="s71-lbl" id="ckl1">Time left</div><div class="s71-time" id="tm1">45:00</div>
+  </div>
+  <div class="s71-board" id="bd1" style="top:232px;left:0;width:940px;height:810px;opacity:0"></div>
+  <div id="in1" style="position:absolute;inset:0;opacity:0">
+    <div class="s71-lbl s71-abs" style="left:26px;top:254px;font-size:20px">Notes</div>
+    <svg class="s71-sv" id="sv1" viewBox="0 0 940 1180">
+      <line x1="292" y1="252" x2="292" y2="872" style="stroke:#22324a;stroke-width:2"/>
+      <g id="nl1" style="stroke:#22324a;stroke-width:2;stroke-dasharray:8 9"></g>
+      <rect id="b1db" class="s71-drawn" x="460" y="700" width="240" height="90" rx="16" pathLength="1"/>
+      <rect id="b1srv" class="s71-drawn" x="460" y="480" width="240" height="90" rx="16" pathLength="1"/>
+      <rect id="b1ca" class="s71-drawn" x="310" y="612" width="130" height="80" rx="16" pathLength="1"/>
+      <rect id="b1lb" class="s71-drawn" x="460" y="300" width="240" height="90" rx="16" pathLength="1"/>
+      <path id="a1sd" class="s71-drawn" d="M580 570 L580 700" pathLength="1"/>
+      <path id="a1sc" class="s71-drawn" d="M460 525 Q375 525 375 612" pathLength="1"/>
+      <path id="a1ls" class="s71-drawn" d="M580 390 L580 480" pathLength="1"/>
+    </svg>
+    <div class="s71-bx" id="l1db" style="left:460px;top:700px;width:240px;height:90px">Database</div>
+    <div class="s71-bx" id="l1srv" style="left:460px;top:480px;width:240px;height:90px">Server</div>
+    <div class="s71-bx" id="l1ca" style="left:310px;top:612px;width:130px;height:80px;font-size:28px">Cache</div>
+    <div class="s71-bx" id="l1lb" style="left:460px;top:300px;width:240px;height:90px;font-size:28px">Load balancer</div>
+    <div class="s71-lbl s71-ctr" id="bl1" style="left:615px;top:560px;opacity:0;font-size:24px">Blank whiteboard</div>
+    <div class="s71-chip red s71-abs" id="nq1" style="left:22px;top:300px;opacity:0">Questions: none</div>
+    <div class="s71-chip red s71-abs" id="nn1" style="left:22px;top:372px;opacity:0">Numbers: none</div>
+    <div class="s71-tag red" id="tp1" style="left:822px;top:345px;font-size:20px">Wrong product</div>
+    <div class="s71-tag red" id="ts1" style="left:822px;top:745px;font-size:20px">Wrong size</div>
+    <div class="s71-tag amber" id="th1" style="left:580px;top:852px">Hope they like it</div>
+    <div id="pl1"></div>
+    <div class="s71-pen" id="pen1"></div>
+  </div>
+  <div class="bubble you s71-abs" id="y1" style="top:1060px;right:0;width:940px;max-width:940px;padding:16px 28px;font-size:34px;opacity:0">
+    <span class="who" style="font-size:19px;margin-bottom:6px">YOU</span><span id="y1t"></span></div>
+</section>
+
+<!-- 2. the framework: five phases, the clock -->
+<section class="scene" id="s2">
+  <div class="kicker fix s71-abs" style="top:0">The people who do well</div>
+  <span class="tag c-green s71-abs" id="tg2" style="right:0;top:-6px;opacity:0">Same order · every time</span>
+  <svg class="s71-sv" id="sv2" viewBox="0 0 940 1180"></svg>
+  <div class="s71-ctr" style="left:470px;top:276px;text-align:center">
+    <div class="s71-big" id="c2n"></div><div class="s71-lbl" id="c2s" style="font-size:19px;margin-top:8px"></div>
+  </div>
+  <span class="s71-tag green" id="ar2" style="left:806px;top:280px">Our arithmetic</span>
+  <div id="rw2"></div>
+  <div class="s71-lbl s71-abs" id="bl2" style="left:0;top:962px;opacity:0">The 45-minute slot</div>
+  <div class="s71-lbl s71-abs" id="bq2" style="left:584px;top:962px;opacity:0;color:#c6cfdc">The rest</div>
+  <div class="s71-abs" id="bar2" style="left:0;top:1002px;width:940px;height:48px;border-radius:12px;border:2px solid #3a4a66;overflow:hidden;opacity:0;background:#0a1220">
+    <i class="s71-seg" id="bs2_0"></i><i class="s71-seg" id="bs2_1"></i><i class="s71-seg" id="bs2_2"></i><i class="s71-seg" id="bs2_3"></i><i class="s71-seg" id="bs2_4"></i>
+    <i class="s71-hatch" id="bh2" style="left:564px;right:0;opacity:0"></i>
+  </div>
+  <div class="s71-abs" id="bt2" style="left:0;top:1070px;opacity:0;white-space:nowrap">
+    <span class="mono" style="font-size:24px;color:#dfe6f0">Five phases · 27 min</span><span class="s71-mini c-green" style="font-size:15px;margin-left:14px">Our arithmetic</span></div>
+  <div class="s71-abs" style="left:584px;top:1066px;width:356px;font-size:30px;font-weight:750;line-height:1.22">
+    <span id="bw2_0" style="opacity:0">Intros,</span> <span id="bw2_1" style="opacity:0">follow-ups,</span> <span id="bw2_2" style="opacity:0">your questions</span></div>
+</section>
+
+<!-- 3. the same interview, replayed on the clock -->
+<section class="scene" id="s3">
+  <div class="kicker s71-abs" style="top:0">Same interview · replayed</div>
+  <span class="tag c-cyan s71-abs" style="right:0;top:-6px">Our worked example</span>
+  <svg class="s71-sv" id="rg3" viewBox="0 0 940 1180"></svg>
+  <div class="s71-ctr" style="left:130px;top:190px;text-align:center">
+    <div class="mono" id="cd3" style="font-size:36px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums"></div>
+    <div class="s71-lbl" id="cs3" style="font-size:14px;margin-top:8px"></div>
+  </div>
+  <div class="s71-lbl s71-abs" id="pp3" style="left:290px;top:58px"></div>
+  <div class="s71-abs" style="left:290px;top:92px;display:flex;align-items:center;gap:22px">
+    <div class="h2" id="pn3"></div><span class="s71-chip" id="pm3" style="font-size:24px"></span></div>
+  <div class="s71-abs" id="prw3" style="left:290px;top:172px;width:650px">
+    <div class="s71-lbl" style="font-size:17px">You produce</div>
+    <div id="pr3" style="font-size:28px;line-height:1.28;color:#c6cfdc;margin-top:6px"></div></div>
+  <div class="s71-board" style="top:300px;left:0;width:940px;height:880px"></div>
+  <div class="s71-lbl s71-abs" style="left:22px;top:322px;font-size:18px">Notes</div>
+  <svg class="s71-sv" id="sv3" viewBox="0 0 940 1180">
+    <line x1="304" y1="318" x2="304" y2="1162" style="stroke:#22324a;stroke-width:2"/>
+    <g id="lk3"></g>
+  </svg>
+  <div id="nt3"></div>
+  <!-- clarify: the questions -->
+  <div class="s71-lbl s71-abs" id="qk3" style="left:336px;top:322px;font-size:18px;color:var(--cyan);opacity:0">You ask</div>
+  <div id="qb3"></div>
+  <div class="s71-tag cyan" id="qw3" style="left:627px;top:842px">← Written in the notes</div>
+  <!-- estimate: the sum -->
+  <div class="s71-abs" id="e3" style="left:332px;top:318px;width:592px;height:640px;opacity:0">
+    <div class="kicker s71-abs" style="top:20px;font-size:21px;color:var(--violet)">Givens · the talk, 2014</div>
+    <div class="s71-abs" id="e3a" style="top:62px;opacity:0"><div class="h1">40 billion</div><div class="body" style="margin-top:4px">messages out a day</div></div>
+    <div class="mono s71-abs" id="e3b" style="top:232px;font-size:30px;color:#c8d3e3;opacity:0">÷ 86,400 seconds in a day</div>
+    <div class="s71-abs" id="e3c" style="top:300px;opacity:0"><div class="h1 c-green">≈ 460,000</div>
+      <div class="body" style="margin-top:4px">messages out a second<span class="s71-mini c-green" style="font-size:15px;vertical-align:6px;margin-left:16px">Our arithmetic</span></div></div>
+    <div class="mono s71-abs" id="e3d" style="top:478px;font-size:22px;color:#9aa7bb;opacity:0">Peak: 712,000 out a second · the talk</div>
+    <span class="tag c-violet s71-abs" id="e3r" style="top:540px;left:0;opacity:0;font-size:20px">↩ S1E05 · the estimation recipe</span>
+  </div>
+  <!-- design / scale / failures -->
+  <div id="ph3"></div>
+  <div id="ds3"></div>
+  <div class="s71-node" id="c3a" style="left:390px;top:555px;width:300px;height:90px"><span>Chat servers</span><small>persistent connections</small></div>
+  <div class="s71-node" id="c3_0" style="left:325px;top:555px;width:140px;height:90px"><span>Chat</span><small>server</small></div>
+  <div class="s71-node" id="c3_1" style="left:475px;top:555px;width:140px;height:90px"><span>Chat</span><small>server</small></div>
+  <div class="s71-node" id="c3_2" style="left:625px;top:555px;width:140px;height:90px"><span>Chat</span><small>server</small></div>
+  <div class="s71-x" id="x3" style="left:605px;top:560px"></div>
+  <div class="s71-node" id="m3" style="left:790px;top:555px;width:140px;height:90px"><span>mms</span><small>media</small></div>
+  <div class="s71-lbl s71-abs" id="svl3" style="left:740px;top:676px;font-size:15px;opacity:0">Services</div>
+  <div class="s71-svc" id="sv3_0" style="left:740px;top:702px">Account</div>
+  <div class="s71-svc" id="sv3_1" style="left:842px;top:702px">Profile</div>
+  <div class="s71-svc" id="sv3_2" style="left:740px;top:770px">Push</div>
+  <div class="s71-svc" id="sv3_3" style="left:842px;top:770px">Group</div>
+  <div class="s71-node" id="st3" style="left:390px;top:885px;width:300px;height:90px"><span>Offline storage</span><small>until delivered</small></div>
+  <i class="s71-part" style="left:398px"></i><i class="s71-part" style="left:472px"></i><i class="s71-part" style="left:546px"></i><i class="s71-part" style="left:620px"></i>
+  <div id="qd3"></div>
+  <div class="s71-node" id="wc3" style="left:400px;top:742px;width:280px;height:74px;font-size:26px"><span>Write-back cache</span></div>
+  <div class="s71-tag amber" id="sl3" style="left:652px;top:886px;font-size:18px">Slow</div>
+  <div class="s71-tag amber" id="pt3" style="left:800px;top:930px;font-size:18px">Partitioned</div>
+  <div class="s71-tag cyan" id="tg3d" style="left:627px;top:1046px;font-size:20px">Parts the talk's system overview names</div>
+  <div class="s71-tag amber" id="tg3s" style="left:627px;top:1046px">Interviewer: “Traffic 10×.”</div>
+  <div class="s71-tag cyan" id="tg3a" style="left:478px;top:1098px">~150 chat servers</div>
+  <div class="s71-tag cyan" id="tg3b" style="left:772px;top:1098px">~1M phones each</div>
+  <div class="s71-tag dim" id="tg3c" style="left:627px;top:1146px">The talk · 2014</div>
+  <div class="s71-tag green" id="tg3f" style="left:627px;top:1046px">Phones reconnect to others</div>
+  <div class="s71-tag amber" id="tg3q" style="left:627px;top:1098px;font-size:20px">“Can absorb overloads via sync delay”</div>
+  <div class="s71-tag dim" id="tg3r" style="left:627px;top:1146px">The talk</div>
+</section>
+
+<!-- 4. WhatsApp's four habits -->
+<section class="scene" id="s4">
+  <div class="kicker fix s71-abs" style="top:0">WhatsApp's four habits</div>
+  <span class="tag c-cyan s71-abs" style="right:0;top:-6px">As the talk names them</span>
+  <div id="pp4"></div>
+  <div id="hb4"></div>
+</section>
+
+<!-- 5. the cost -->
+<section class="scene" id="s5">
+  <div class="kicker amber s71-abs" style="top:0">What it costs you</div>
+  <span class="tag c-amber s71-abs" style="right:0;top:-6px">Our advice</span>
+  <div class="h2 s71-abs" id="h5" style="top:62px;opacity:0">Rough edges, everywhere.</div>
+  <div class="s71-board" style="top:160px;left:0;width:940px;height:470px"></div>
+  <svg class="s71-sv" id="sv5" viewBox="0 0 940 1180"><g id="lk5"></g></svg>
+  <div id="ph5"></div>
+  <div class="s71-node rough" id="n5c" style="left:300px;top:330px;width:330px;height:84px"><span>Chat servers</span></div>
+  <div class="s71-node rough" id="n5s" style="left:300px;top:500px;width:330px;height:84px"><span>Offline storage</span></div>
+  <div class="s71-node rough" id="n5m" style="left:700px;top:330px;width:190px;height:84px"><span>mms</span></div>
+  <div class="s71-node rough" id="n5v" style="left:50px;top:330px;width:190px;height:84px"><span>Services</span></div>
+  <div id="qq5"></div>
+  <div class="bubble you s71-abs" id="y5" style="top:676px;right:0;width:760px;max-width:760px;opacity:0"><span class="who">YOU · OUT LOUD</span><span id="y5t"></span></div>
+  <div class="s71-abs" id="mv5" style="left:0;top:930px;width:940px;height:150px;opacity:0">
+    <div class="s71-lbl" style="font-size:20px">The clock moves on</div>
+    <div class="s71-abs" id="mb5" style="left:0;top:48px;width:940px;height:40px;border-radius:10px;overflow:hidden;background:#0a1220;border:2px solid #2a3a55"></div>
+    <div class="s71-abs" id="ml5" style="left:0;top:100px;width:940px;height:30px"></div>
+  </div>
+</section>
+
+<!-- 6. in your interview -->
+<section class="scene" id="s6">
+  <div class="kicker s71-abs" style="top:0">In your interview</div>
+  <div class="card s71-abs" id="wb6" style="top:56px;left:0;width:940px;height:190px;padding:26px 34px;opacity:0">
+    <div class="s71-lbl" style="font-size:18px">Top of the board</div>
+    <div class="mono" id="wt6" style="font-size:31px;margin-top:14px;color:#e6ecf5;white-space:nowrap"></div>
+    <div class="s71-abs" id="wbar6" style="left:34px;right:34px;top:132px;height:22px;border-radius:8px;overflow:hidden;background:#0a1220"></div>
+    <div class="s71-d" id="wd6" style="top:143px"></div>
+  </div>
+  <div class="card s71-chk" id="k6_0" style="top:290px"><div class="s71-box" data-ok></div><div class="s71-tx">Write the five phases first<small>AT THE TOP OF THE BOARD · BEFORE YOU START</small></div></div>
+  <div class="card s71-chk" id="k6_1" style="top:516px"><div class="s71-box" data-ok></div><div class="s71-tx">Keep your notes visible<small>QUESTIONS · ANSWERS · NUMBERS</small></div></div>
+  <div class="card s71-chk" id="k6_2" style="top:742px"><div class="s71-box" data-ok></div><div class="s71-tx">Move on when time's up<small>COME BACK IF THERE'S TIME</small></div></div>
+</section>
+
+<!-- 7. your turn -->
+<section class="scene" id="s7">
+  <div class="kicker amber s71-abs" style="top:0">Your turn</div>
+  <span class="tag c-amber s71-abs" style="right:0;top:-6px">Practice question</span>
+  <svg class="s71-sv" id="sv7" viewBox="0 0 940 1180"></svg>
+  <div class="s71-ctr" style="left:470px;top:300px;text-align:center">
+    <div class="s71-big c-amber" id="c7">?</div></div>
+  <div id="lb7"></div>
+  <div class="h2 s71-abs c-amber" id="q7" style="top:600px;left:0;width:940px;text-align:center;opacity:0">Which phase do candidates<br>skip most often?</div>
+  <div class="s71-tag amber" id="tm7" style="left:470px;top:790px">Tell me in the comments</div>
+  <div class="s71-abs" id="nx7" style="top:860px;left:0;width:940px;text-align:center;opacity:0">
+    <div class="s71-lbl" style="font-size:22px">Next episode · S7E02</div>
+    <div style="font-size:46px;font-weight:800;margin-top:12px">Design a chat system</div></div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const T = (id) => R.t(id), TE = (id) => R.t(id, "end"), W = (id, i) => R.w(id, i);
+const RAD = Math.PI / 180;
+const COL = { cyan: "#3fd2ff", red: "#ff4d5e", green: "#3ddc84", amber: "#ffb020", violet: "#a98bff", teal: "#2fe0c0" };
+const ICO = {
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+};
+document.querySelectorAll(".s71-x").forEach((el) => { el.innerHTML = ICO.x; });
+document.querySelectorAll("[data-ok]").forEach((el) => { el.innerHTML = ICO.ok; });
+
+// ---------- helpers ----------
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function popn(el, t, a, d = 0.4) { const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12); el.style.transform = `scale(${L(0.6, 1, p)})`; return p; }
+function hide(el) { el.style.opacity = 0; }
+function vis(el, t, a, b, d = 0.25) { el.style.opacity = rp(t, a, a + d) * (1 - rp(t, b - d, b)); }
+function cyc(t, t0, per) { return t < t0 ? -1 : ((t - t0) / per) % 1; }
+function draw(el, t, a, d) { const p = rp(t, a, a + d, E.inOut); el.style.strokeDashoffset = 1 - p; return p; }
+function dotc(el, c) { el.style.background = c; el.style.boxShadow = `0 0 12px ${c}`; }
+function mmss(s) { s = Math.max(0, s); const m = Math.floor(s / 60), x = Math.floor(s % 60); return `${m}:${String(x).padStart(2, "0")}`; }
+function mk(box, tag, cls, n) { const out = []; for (let i = 0; i < n; i++) { const d = document.createElement(tag); if (cls) d.className = cls; box.appendChild(d); out.push(d); } return out; }
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(parent, name, attrs) { const e = document.createElementNS(SVGNS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+
+// ---------- the five phases (draft §2, from the Canvas round, M08 §2.2) ----------
+const PH = [
+  { n: "Clarify", m: 4, c: "#3fd2ff", prod: "the questions you asked and the answers, written down" },
+  { n: "Estimate", m: 3, c: "#a98bff", prod: "per-second numbers and storage, with units" },
+  { n: "Design", m: 10, c: "#2fe0c0", prod: "the boxes and arrows that meet the requirements" },
+  { n: "Scale", m: 6, c: "#ffb020", prod: "what breaks at 10x, and the fix" },
+  { n: "Failures", m: 4, c: "#ff6b78", prod: "what happens when two chosen parts die" },
+];
+const TOTM = PH.reduce((s, p) => s + p.m, 0);
+const ANG = [0]; PH.forEach((p, i) => ANG.push(ANG[i] + (p.m / TOTM) * 360));
+
+function sector(cx, cy, r0, r1, a0, a1) {
+  if (a1 - a0 < 0.05) return "";
+  const P = (r, a) => [(cx + r * Math.sin(a * RAD)).toFixed(2), (cy - r * Math.cos(a * RAD)).toFixed(2)];
+  const lg = a1 - a0 > 180 ? 1 : 0;
+  const [x1, y1] = P(r1, a0), [x2, y2] = P(r1, a1), [x3, y3] = P(r0, a1), [x4, y4] = P(r0, a0);
+  return `M${x1} ${y1}A${r1} ${r1} 0 ${lg} 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 ${lg} 0 ${x4} ${y4}Z`;
+}
+/** a phase ring: track, ghost slices, filling slices, numbers, a hand */
+function ring(svg, cx, cy, r0, r1, numSize) {
+  const g = sv(svg, "g", {});
+  sv(g, "circle", { cx, cy, r: (r0 + r1) / 2, fill: "none", stroke: "#162133", "stroke-width": r1 - r0 + 6 });
+  const ghosts = PH.map((p, i) => sv(g, "path", { d: sector(cx, cy, r0, r1, ANG[i] + 1, ANG[i + 1] - 1), fill: p.c, "fill-opacity": 0.13, stroke: p.c, "stroke-opacity": 0.45, "stroke-width": 2 }));
+  const fills = PH.map((p) => sv(g, "path", { d: "", fill: p.c, "fill-opacity": 0.92 }));
+  const nums = PH.map((p, i) => { const a = (ANG[i] + ANG[i + 1]) / 2, r = (r0 + r1) / 2;
+    const e = sv(g, "text", { x: cx + r * Math.sin(a * RAD), y: cy - r * Math.cos(a * RAD) + numSize * 0.36, "text-anchor": "middle",
+      "font-family": "JB Mono", "font-weight": 800, "font-size": numSize, fill: "#061019" }); e.textContent = i + 1; return e; });
+  const hand = sv(g, "line", { x1: cx, y1: cy - r0 + 4, x2: cx, y2: cy - r1 - 12, stroke: "#eef3fa", "stroke-width": 5, "stroke-linecap": "round" });
+  const tip = sv(g, "circle", { cx, cy: cy - r1 - 12, r: 8, fill: "#eef3fa" });
+  return {
+    g,
+    set(fill, handA, ghostOp = 1) {
+      fill.forEach((f, i) => {
+        const a0 = ANG[i] + 1, a1 = ANG[i + 1] - 1;
+        fills[i].setAttribute("d", sector(cx, cy, r0, r1, a0, L(a0, a1, cl(f))));
+        nums[i].style.opacity = cl((f - 0.45) / 0.2);
+        ghosts[i].style.opacity = ghostOp;
+      });
+      if (handA === null) { hand.style.opacity = 0; tip.style.opacity = 0; return; }
+      hand.style.opacity = 1; tip.style.opacity = 1;
+      const x = cx + (r1 + 12) * Math.sin(handA * RAD), y = cy - (r1 + 12) * Math.cos(handA * RAD);
+      hand.setAttribute("x1", (cx + (r0 - 4) * Math.sin(handA * RAD)).toFixed(1)); hand.setAttribute("y1", (cy - (r0 - 4) * Math.cos(handA * RAD)).toFixed(1));
+      hand.setAttribute("x2", x.toFixed(1)); hand.setAttribute("y2", y.toFixed(1));
+      tip.setAttribute("cx", x.toFixed(1)); tip.setAttribute("cy", y.toFixed(1));
+    },
+  };
+}
+
+window.EPISODE = {
+  code: "S7E01",
+  asof: "7 Mar 2014",
+  source: "Rick Reed, “That's ‘Billion’ with a ‘B’: Scaling to the next level at WhatsApp”, Erlang Factory SF, 7 Mar 2014. Phase times are ours.",
+  moods: [["hook", "amber"], ["naive", "neutral"], ["brk", "problem"], ["name", "fix"], ["rest", "neutral"], ["clar", "neutral"],
+          [["fail", 4], "problem"], [["fail", 16], "fix"], ["habits", "fix"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+  poster: R.t("rest", "end") - 0.1,
+};
+
+// =====================================================================
+// 1. the naive run
+// =====================================================================
+const A1 = {
+  q0: T("hook"), q1: W("hook", 2) - 0.15, ck: W("hook", 2), board: T("hook") + 0.9, blank: W("hook", 5),
+  cd0: T("naive"), cd1: W("brk", 10), panic: W("naive", 2),
+  db: W("naive", 6) - 0.2, srv: W("naive", 8), ca: W("naive", 11), lb: W("naive", 13) - 0.1,
+  you0: W("naive", 8) - 0.15, you1: W("naive", 13) + 0.2, hope: W("naive", 13),
+  nq: W("brk", 1), tp: W("brk", 3), nn: W("brk", 5), ts: W("brk", 7), dz: W("brk", 9), sc: W("brk", 13), fl: W("brk", 15),
+};
+for (let k = 0; k < 9; k++) sv($("nl1"), "line", { x1: 26, x2: 266, y1: 330 + k * 62, y2: 330 + k * 62 });
+const DRAW1 = [["b1db", A1.db, 0.6], ["b1srv", A1.srv, 0.5], ["a1sd", A1.srv + 0.5, 0.3], ["b1ca", A1.ca, 0.45], ["a1sc", A1.ca + 0.45, 0.3],
+               ["b1lb", A1.lb, 0.45], ["a1ls", A1.lb + 0.45, 0.3]];
+const LBL1 = [["l1db", A1.db + 0.35], ["l1srv", A1.srv + 0.3], ["l1ca", A1.ca + 0.3], ["l1lb", A1.lb + 0.3]];
+const PILL1 = [["Clarify", "Skipped", "red", A1.nq], ["Estimate", "Skipped", "red", A1.nn], ["Design", "Boxes only", "amber", A1.dz],
+               ["Scale", "No time", "red", A1.sc], ["Failures", "No time", "red", A1.fl]];
+const pills1 = PILL1.map((d, i) => { const e = document.createElement("div"); e.className = "s71-pill " + d[2];
+  e.innerHTML = `<b>${d[0]}</b><i>${d[1]}</i>`; e.style.left = (20 + i * 182) + "px"; e.style.top = "902px"; e.style.width = "172px"; $("pl1").appendChild(e); return e; });
+const YOU1 = "So, a database. Then a server, a cache…";
+
+R.scene("#s1", { from: 0, to: "name", update: (t) => {
+  R.type($("q1"), "Design WhatsApp.", rp(t, A1.q0, A1.q1, E.lin));
+  // the clock: 45:00 on "45", counting down once drawing starts, 0:00 when time runs out
+  popn($("ck1"), t, A1.ck);
+  const pc = rp(t, A1.cd0, A1.cd1, E.lin);
+  $("tm1").textContent = mmss(2700 * (1 - pc)).padStart(5, "0");
+  const up = t >= A1.cd1;
+  $("tm1").style.color = up ? COL.red : pc > 0.6 ? COL.amber : "";
+  $("ckl1").textContent = up ? "Time's up" : "Time left";
+  $("ckl1").style.color = up ? "#ff8f99" : "";
+  $("ck1").classList.toggle("bad", up);
+  if (up) $("tm1").style.transform = `scale(${1 + 0.05 * Math.sin((t - A1.cd1) * 9) * (1 - rp(t, A1.cd1 + 1.2, A1.cd1 + 1.6))})`;
+  else $("tm1").style.transform = "";
+  // the board
+  const bp = rp(t, A1.board, A1.board + 0.45);
+  $("bd1").style.opacity = bp; $("in1").style.opacity = bp;
+  $("bd1").style.transform = `translateY(${(1 - bp) * 30}px)`;
+  $("bl1").style.opacity = rp(t, A1.blank, A1.blank + 0.3) * (1 - rp(t, A1.db - 0.3, A1.db)) * (0.75 + 0.25 * Math.sin(t * 5));
+  // drawing
+  let pen = null;
+  for (const [id, a, d] of DRAW1) {
+    const p = draw($(id), t, a, d);
+    if (p > 0 && p < 1) pen = R.along($(id), p);
+  }
+  for (const [id, a] of LBL1) $(id).style.opacity = rp(t, a, a + 0.3);
+  const red = t >= A1.ts;
+  $("b1db").style.stroke = red ? COL.red : ""; $("l1db").style.color = red ? "#ff9aa3" : "";
+  $("b1lb").style.stroke = t >= A1.tp ? "#ff8f99" : ""; $("b1srv").style.stroke = t >= A1.tp ? "#ff8f99" : "";
+  // the pen: blinking on a blank board, jittering in panic, then drawing
+  const P = $("pen1");
+  if (!pen) {
+    if (t < A1.panic) pen = { x: 615, y: 610 };
+    else if (t < A1.db) { const k = Math.floor(t * 14); pen = { x: 600 + (R.rand(k) - 0.5) * 90, y: 600 + (R.rand(k + 77) - 0.5) * 70 }; }
+    else {
+      let last = null; for (const [id, a, d] of DRAW1) if (t >= a + d) last = id;
+      const el = last ? $(last) : $("b1db"); const q = R.along(el, last && last[0] === "a" ? 1 : 0.999);
+      pen = { x: q.x + Math.sin(t * 6) * 6, y: q.y + Math.cos(t * 5) * 6 };
+    }
+  }
+  at(P, pen.x, pen.y);
+  P.style.opacity = t < A1.panic ? (Math.sin(t * 7) > 0 ? 1 : 0.25) * bp : 1 - rp(t, T("brk") + 0.2, T("brk") + 0.5);
+  // talking while drawing
+  R.enter($("y1"), t, A1.you0, 0.35, 20);
+  R.type($("y1t"), YOU1, rp(t, A1.you0 + 0.1, A1.you1, E.lin));
+  popc($("th1"), t, A1.hope);
+  // where it breaks
+  popn($("nq1"), t, A1.nq); popn($("nn1"), t, A1.nn);
+  popc($("tp1"), t, A1.tp); popc($("ts1"), t, A1.ts); popn($("or1"), t, A1.nq);
+  PILL1.forEach((d, i) => R.enter(pills1[i], t, d[3], 0.35, 22));
+  $("th1").style.opacity *= 1 - rp(t, A1.nq, A1.nq + 0.3);
+}});
+
+// =====================================================================
+// 2. the five phases and the clock
+// =====================================================================
+const ring2 = ring($("sv2"), 470, 276, 120, 186, 30);
+const rows2 = PH.map((p, i) => {
+  const e = document.createElement("div"); e.className = "s71-row"; e.style.top = (496 + i * 92) + "px";
+  e.innerHTML = `<div class="s71-num" style="background:${p.c}">${i + 1}</div><div class="nm">${p.n}</div><div class="pr">${p.prod}</div>` +
+    `<div class="mn" style="color:${p.c}">${p.m} min</div>`;
+  $("rw2").appendChild(e); return e;
+});
+PH.forEach((p, i) => { const s = $("bs2_" + i); s.style.background = p.c; s.style.left = (ANG[i] / 360 * 564) + "px"; });
+const A2 = {
+  five: W("name", 5), order: W("name", 10), every: W("name", 11),
+  nameW: [0, 3, 5, 7, 9].map((k) => W("clock", k)), numW: [1, 4, 6, 8, 10].map((k) => W("clock", k)),
+  r27: W("rest", 0), rest: W("rest", 5), words: [6, 7, 8].map((k) => W("rest", k)),
+};
+R.scene("#s2", { from: "name", to: "clar", update: (t) => {
+  popn($("tg2"), t, A2.order);
+  // rows drop in on "five things", in order
+  rows2.forEach((r, i) => R.enter(r, t, A2.five + i * 0.22, 0.35, 26));
+  // "every time": a highlight runs down the rows until the clock starts
+  const lap = cyc(t, A2.every, 1.1);
+  let act = -1;
+  A2.nameW.forEach((a, i) => { if (t >= a) act = i; });
+  if (t >= A2.r27) act = -1;
+  rows2.forEach((r, i) => {
+    const runner = lap >= 0 && t < A2.nameW[0] && Math.floor(lap * 5) === i;
+    const on = act === i || runner;
+    r.style.borderColor = on ? PH[i].c : "#1f2c42";
+    r.style.boxShadow = on ? `0 0 26px ${PH[i].c}55` : "none";
+    const mn = r.querySelector(".mn"); const p = rp(t, A2.numW[i], A2.numW[i] + 0.35, E.back);
+    mn.style.opacity = cl((t - A2.numW[i]) / 0.12); mn.style.transform = `scale(${L(0.6, 1, p)})`;
+  });
+  // the ring: each slice sweeps in as its minutes are said
+  const fill = PH.map((p, i) => rp(t, A2.nameW[i], A2.numW[i] + 0.3, E.inOut));
+  let hand = null;
+  if (t >= A2.nameW[0] && t < A2.r27) { const i = Math.max(act, 0); hand = L(ANG[i], ANG[i + 1], fill[i]); }
+  if (t >= A2.r27) hand = 360 * rp(t, A2.r27, TE("rest"), E.inOut);
+  ring2.set(fill, hand, rp(t, A2.five, A2.five + 0.4) * 0.0);
+  ring2.g.style.opacity = rp(t, T("name"), T("name") + 0.4);
+  // centre: 5 phases → each phase's minutes → 27 (our arithmetic)
+  let n = "", s = "";
+  if (t >= A2.five) { n = "5"; s = "phases"; }
+  if (act >= 0) { s = "min · " + PH[act].n; n = t >= A2.numW[act] ? String(PH[act].m) : ""; }
+  if (t >= A2.r27) { n = "27"; s = "minutes"; }
+  $("c2n").textContent = n; $("c2s").textContent = s;
+  $("c2n").style.color = act >= 0 && t < A2.r27 ? PH[act].c : "";
+  popc($("ar2"), t, A2.r27);
+  // the 45-minute slot: five phases fill 27 of it; the rest is intros, follow-ups and your questions
+  const bp = rp(t, A2.r27, A2.r27 + 0.3);
+  $("bl2").style.opacity = bp; $("bar2").style.opacity = bp; $("bt2").style.opacity = rp(t, A2.r27 + 0.3, A2.r27 + 0.6);
+  PH.forEach((p, i) => { const g = rp(t, A2.r27 + 0.1 + i * 0.16, A2.r27 + 0.3 + i * 0.16, E.lin);
+    $("bs2_" + i).style.width = ((ANG[i + 1] - ANG[i]) / 360 * 564 - 2) * g + "px"; });
+  $("bh2").style.opacity = rp(t, A2.rest, A2.rest + 0.3);
+  $("bh2").style.backgroundPosition = `${t * 22}px 0`;
+  $("bq2").style.opacity = rp(t, A2.rest, A2.rest + 0.3);
+  A2.words.forEach((a, i) => popn($("bw2_" + i), t, a));
+}});
+
+// =====================================================================
+// 3. the replay: the clock split into five phases, the board growing
+// =====================================================================
+const ring3 = ring($("rg3"), 130, 190, 74, 116, 20);
+const S3 = [W("clar", 2), T("est"), T("des"), T("scale"), T("fail")];
+const E3 = [T("est") - 0.05, T("des") - 0.05, T("scale") - 0.05, T("fail") - 0.05, TE("fail") + 0.15];
+function cur3(t) { let i = -1; S3.forEach((s, k) => { if (t >= s) i = k; }); return i; }
+
+// notes: questions, answers and numbers, written down as they come
+const wr = W("clar", 8);
+const N3 = [
+  ["CLARIFY", W("clar", 2), "hd", COL.cyan, "Our example"],
+  ["? 1:1 or groups", W("clar", 3)],
+  ["? media, receipts", W("clar", 6)],
+  ["? online status", W("clar", 7) + 0.4],
+  ["? how many users", W("clar", 7) + 0.75],
+  ["→ 1:1 + group text", wr, "", COL.green],
+  ["→ under 1 s, online", wr + 0.4, "", COL.green],
+  ["→ offline: stored", wr + 0.8, "", COL.green],
+  ["  until delivered", wr + 1.05, "", COL.green],
+  ["ESTIMATE · 2014", T("est") + 0.1, "hd", COL.violet, "The talk"],
+  ["19B in / day", W("est", 4) - 0.25],
+  ["40B out / day", W("est", 4)],
+  ["147M connections", W("est", 9)],
+  ["40B ÷ 86,400", W("est", 10), "", "", "Our arithmetic"],
+  ["≈ 460K out / s", W("est", 11), "", COL.green],
+  ["peak 712K out / s", W("est", 13)],
+];
+const notes3 = N3.map((d, k) => {
+  const e = document.createElement("div"); e.className = "s71-note " + (d[2] || "");
+  e.style.top = (360 + k * 36 + (k >= 9 ? 18 : 0)) + "px"; if (d[3]) e.style.color = d[3];
+  e.innerHTML = `<span></span>` + (d[4] ? `<span class="s71-mini" style="color:${d[4] === "Our arithmetic" ? COL.green : d[3] || COL.cyan};font-size:12px;margin-left:10px">${d[4]}</span>` : "");
+  $("nt3").appendChild(e); return e;
+});
+// the questions you ask
+const QB3 = [["One-to-one or groups?", W("clar", 3), 336], ["Media?", W("clar", 6), 420], ["Delivery receipts?", W("clar", 7), 360],
+             ["Online status?", W("clar", 7) + 0.4, 440], ["How many users?", W("clar", 7) + 0.75, 380]];
+const qbs3 = QB3.map((d, k) => { const e = document.createElement("div"); e.className = "s71-qb"; e.textContent = d[0];
+  e.style.left = d[2] + "px"; e.style.top = (352 + k * 88) + "px"; $("qb3").appendChild(e);
+  const ok = document.createElement("div"); ok.className = "s71-ok"; ok.innerHTML = ICO.ok; $("qb3").appendChild(ok); e._ok = ok; return e; });
+
+// design: phones, chat servers, storage, services, media
+const PX = (k) => 340 + k * 50, PY = 420;
+const phones3 = mk($("ph3"), "div", "s71-phone", 9);
+phones3.forEach((e, k) => at(e, PX(k), PY));
+const FIRST = [1, 4, 7];
+const lk3 = $("lk3");
+const lnP = phones3.map(() => sv(lk3, "line", { "stroke-width": 3, stroke: "rgba(63,210,255,.55)" }));
+const lnS = [0, 1, 2].map(() => sv(lk3, "line", { "stroke-width": 3, stroke: "#3a4f72" }));
+const lnM = sv(lk3, "line", { "stroke-width": 3, stroke: "rgba(169,139,255,.6)", "stroke-dasharray": "8 8" });
+const lnV = sv(lk3, "line", { "stroke-width": 3, stroke: "#3a4f72" });
+const dP = mk($("ds3"), "div", "s71-d", 9), dS = mk($("ds3"), "div", "s71-d", 3), dM = mk($("ds3"), "div", "s71-d", 1)[0];
+const dPark = mk($("ds3"), "div", "s71-d", 1)[0];
+const qd3 = mk($("qd3"), "div", "s71-q", 8);
+const parts3 = [...$("s3").querySelectorAll(".s71-part")];
+const svc3 = [0, 1, 2, 3].map((k) => $("sv3_" + k));
+const A3 = {
+  ph: W("des", 1), chat: W("des", 5), conn: W("des", 3), off: W("des", 7), wait: W("des", 9), svc: W("des", 11) + 0.15, media: W("des", 12),
+  dtag: W("des", 7) + 0.2,
+  traffic: W("scale", 1), x10: W("scale", 2), add: W("scale", 3), part: W("scale", 6), n150: W("scale", 11), m1: W("scale", 14),
+  dies: W("fail", 4), rec: W("fail", 7), slow: W("fail", 10), wb: W("fail", 13), abs: W("fail", 16),
+};
+const NODEX = [395, 545, 695];
+function lineSet(l, x1, y1, x2, y2) { l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2); }
+function dotOn(d, x1, y1, x2, y2, ph, c) { if (ph < 0) { d.style.opacity = 0; return; } at(d, L(x1, x2, ph), L(y1, y2, ph)); d.style.opacity = Math.sin(Math.PI * ph); dotc(d, c); }
+
+R.scene("#s3", { from: "clar", to: "habits", update: (t) => {
+  const i = cur3(t);
+  const p = i >= 0 ? rp(t, S3[i], E3[i], E.lin) : 0;
+  // the clock: earlier phases full, this one filling, later ones waiting; the countdown is this phase's own minutes
+  ring3.set(PH.map((_, k) => (k < i ? 1 : k === i ? p : 0)), i >= 0 ? L(ANG[i], ANG[i + 1], p) : 0, 1);
+  const done = t >= E3[4];
+  $("cd3").textContent = i < 0 ? "Go" : done ? "✓" : mmss(PH[i].m * 60 * (1 - p));
+  $("cd3").style.color = i < 0 ? "" : done ? COL.green : PH[i].c;
+  $("cs3").textContent = i < 0 ? "ready" : done ? "done" : "left";
+  // the phase panel
+  const pf = i >= 0 ? rp(t, S3[i], S3[i] + 0.3) : rp(t, T("clar"), T("clar") + 0.3);
+  $("pp3").textContent = i < 0 ? "Same question" : `Phase ${i + 1} of 5`;
+  $("pn3").textContent = i < 0 ? "Design WhatsApp" : PH[i].n;
+  $("pn3").style.color = i < 0 ? "" : PH[i].c;
+  $("pm3").textContent = i < 0 ? "" : PH[i].m + " min"; $("pm3").style.display = i < 0 ? "none" : "";
+  $("pm3").style.color = i < 0 ? "" : PH[i].c; $("pm3").style.borderColor = i < 0 ? "" : PH[i].c;
+  $("pr3").textContent = i < 0 ? "" : PH[i].prod; $("prw3").style.opacity = i < 0 ? 0 : pf;
+  [$("pp3"), $("pn3"), $("pm3")].forEach((e) => { e.style.opacity = pf; });
+  $("pn3").style.transform = `translateX(${(1 - pf) * 20}px)`;
+
+  // notes, typed as they come
+  N3.forEach((d, k) => { const e = notes3[k]; const a = d[1];
+    e.style.opacity = t >= a ? 1 : 0; R.type(e.firstChild, d[0], rp(t, a, a + 0.35, E.lin));
+    if (e.children[1]) e.children[1].style.opacity = rp(t, a + 0.3, a + 0.5); });
+
+  // clarify: the questions, then "written in the notes"
+  $("qk3").style.opacity = rp(t, S3[0], S3[0] + 0.3) * (1 - rp(t, T("est") - 0.3, T("est")));
+  qbs3.forEach((e, k) => { const a = QB3[k][1];
+    const pe = rp(t, a, a + 0.35, E.back); e.style.opacity = cl((t - a) / 0.12) * (1 - rp(t, T("est") - 0.3, T("est")));
+    e.style.transform = `scale(${L(0.7, 1, pe)})`;
+    const w = e.offsetWidth; at(e._ok, QB3[k][2] + w + 28, 352 + k * 88 + 36);
+    e._ok.style.opacity = rp(t, wr + k * 0.12, wr + k * 0.12 + 0.2) * (1 - rp(t, T("est") - 0.3, T("est")));
+    e.style.borderColor = t >= wr + k * 0.12 ? "rgba(61,220,132,.7)" : ""; });
+  popc($("qw3"), t, wr + 0.2); $("qw3").style.opacity *= 1 - rp(t, T("est") - 0.3, T("est"));
+
+  // estimate: the givens and our sum
+  vis($("e3"), t, T("est"), T("des") + 0.05, 0.3);
+  popn($("e3a"), t, W("est", 4)); popn($("e3b"), t, W("est", 9) + 0.15);
+  popn($("e3c"), t, W("est", 11)); popn($("e3d"), t, W("est", 13) + 0.1); popn($("e3r"), t, W("est", 3));
+
+  // design
+  const sp = rp(t, A3.add, A3.add + 0.5, E.inOut);           // one chat node becomes several
+  const rc = rp(t, A3.rec, A3.rec + 0.7, E.inOut);           // the dead node's phones reconnect
+  const dead = t >= A3.dies;
+  phones3.forEach((e, k) => { const a = FIRST.includes(k) ? A3.ph + FIRST.indexOf(k) * 0.12 : A3.x10 + (k % 3) * 0.08 + Math.floor(k / 3) * 0.04;
+    popn(e, t, a); });
+  popn($("c3a"), t, A3.chat); $("c3a").style.opacity *= 1 - rp(t, A3.add, A3.add + 0.18);
+  $("c3a").classList.toggle("hot", t >= A3.conn);
+  [0, 1, 2].forEach((j) => { const e = $("c3_" + j); popn(e, t, A3.add + 0.12 + [0.15, 0, 0.3][j], 0.35);
+    e.className = "s71-node " + (j === 1 && dead ? "bad" : t >= A3.rec && j !== 1 ? "good" : "hot"); });
+  popc($("x3"), t, A3.dies, 0.4, "");
+  $("x3").style.transform = `scale(${L(0.6, 1, rp(t, A3.dies, A3.dies + 0.4, E.back))})`;
+  popn($("m3"), t, A3.media);
+  $("svl3").style.opacity = rp(t, A3.svc, A3.svc + 0.3);
+  svc3.forEach((e, k) => popn(e, t, A3.svc + k * 0.12));
+  popn($("st3"), t, A3.off);
+  const slow = t >= A3.slow;
+  $("st3").className = "s71-node " + (slow && t < A3.abs + 0.6 ? "warn" : t >= A3.off ? "hot" : "");
+  parts3.forEach((e, k) => { e.style.opacity = rp(t, A3.part + k * 0.12, A3.part + k * 0.12 + 0.2); });
+  popc($("pt3"), t, A3.part + 0.3);
+  popn($("wc3"), t, A3.wb);
+  $("wc3").className = "s71-node " + (t >= A3.abs ? "good" : "hot");
+  popc($("sl3"), t, A3.slow + 0.2);
+
+  // links: each phone holds a connection to a chat server
+  const linkOn = rp(t, A3.conn, A3.conn + 0.4);
+  phones3.forEach((e, k) => {
+    const j = k < 3 ? 0 : k < 6 ? 1 : 2;
+    const jr = j === 1 ? (k === 5 ? 2 : 0) : j;
+    let tx = L(540, NODEX[j], sp); if (j === 1) tx = L(tx, NODEX[jr], rc);
+    const show = (FIRST.includes(k) ? linkOn : rp(t, A3.x10 + 0.2, A3.x10 + 0.5)) * cl(+e.style.opacity);
+    lineSet(lnP[k], PX(k), PY + 27, tx, 555);
+    lnP[k].style.opacity = show;
+    const broken = j === 1 && dead && rc < 1;
+    lnP[k].setAttribute("stroke", broken ? "rgba(255,77,94,.8)" : rc > 0 && j === 1 ? "rgba(61,220,132,.8)" : "rgba(63,210,255,.5)");
+    lnP[k].setAttribute("stroke-dasharray", broken ? "8 8" : "");
+    const ph = cyc(t, A3.conn + 0.3 + R.rand(k) * 1.2, 1.3);
+    if (broken || show < 0.5) { dP[k].style.opacity = 0; return; }
+    const up = Math.floor((t - A3.conn) / 1.3 + R.rand(k + 9)) % 2 === 0;
+    dotOn(dP[k], up ? PX(k) : tx, up ? PY + 27 : 555, up ? tx : PX(k), up ? 555 : PY + 27, ph, rc > 0 && j === 1 ? COL.green : COL.cyan);
+  });
+  // chat → offline storage
+  const sOn = rp(t, A3.off, A3.off + 0.35);
+  [0, 1, 2].forEach((j) => {
+    const x1 = L(540, NODEX[j], sp), x2 = L(540, [470, 540, 610][j], sp);
+    lineSet(lnS[j], x1, 645, x2, 885);
+    lnS[j].style.opacity = sOn * (j === 1 && dead ? 0.25 : 1);
+    const wbOn = t >= A3.wb;
+    const per = slow && !wbOn ? 2.4 : 1.1;
+    const ph = cyc(t, A3.wait + j * 0.37, per);
+    if (j === 1 && dead) { dS[j].style.opacity = 0; return; }
+    if (wbOn) { // fast into the cache, slow out of it
+      const ph2 = cyc(t, A3.wb + j * 0.3, 0.8);
+      dotOn(dS[j], x1, 645, 540, 760, ph2, t >= A3.abs ? COL.green : COL.amber); return; }
+    dotOn(dS[j], x1, 645, x2, 885, ph, slow ? COL.amber : COL.cyan);
+  });
+  // a message for an offline phone waits in storage
+  if (t >= A3.wait) { const p0 = rp(t, A3.wait, A3.wait + 0.6, E.inOut);
+    at(dPark, 540, L(645, 915, p0)); dPark.style.opacity = t < T("scale") ? 1 : 1 - rp(t, T("scale"), T("scale") + 0.3);
+    dotc(dPark, COL.amber); dPark.style.transform = `scale(${1 + 0.25 * Math.sin(t * 6)})`; } else dPark.style.opacity = 0;
+  // media goes to its own servers; services hang off the chat servers
+  lineSet(lnM, PX(7), PY + 27, 860, 555); lnM.style.opacity = rp(t, A3.media, A3.media + 0.3);
+  lnM.style.strokeDashoffset = -t * 30;
+  dotOn(dM, PX(7), PY + 27, 860, 555, cyc(t, A3.media + 0.3, 1.2), COL.violet);
+  lineSet(lnV, L(640, 735, sp), 645, 760, 702); lnV.style.opacity = rp(t, A3.svc, A3.svc + 0.3);
+  // storage backlog, then the write-back cache drains it slowly
+  qd3.forEach((d, m) => {
+    const a = A3.slow + 0.25 + m * 0.16;
+    if (t < a) { d.style.opacity = 0; return; }
+    const into = rp(t, A3.wb + 0.15, A3.wb + 0.65, E.inOut);
+    at(d, L(420 + m * 27, 540 + (m - 3.5) * 22, into), L(858, 779, into));
+    d.style.opacity = (1 - into * 0.85) * cl((t - a) / 0.15);
+    dotc(d, t >= A3.abs ? COL.green : COL.amber);
+  });
+  // tags along the bottom
+  vis($("tg3d"), t, A3.dtag, T("scale"));
+  $("tg3d").style.transform = "translate(-50%,-50%)";
+  vis($("tg3s"), t, A3.traffic, T("fail")); $("tg3s").style.transform = "translate(-50%,-50%)";
+  vis($("tg3a"), t, A3.n150, T("fail")); $("tg3a").style.transform = "translate(-50%,-50%)";
+  vis($("tg3b"), t, A3.m1, T("fail")); $("tg3b").style.transform = "translate(-50%,-50%)";
+  vis($("tg3c"), t, A3.n150, T("fail")); $("tg3c").style.transform = "translate(-50%,-50%)";
+  popc($("tg3f"), t, A3.rec); popc($("tg3q"), t, A3.abs); popc($("tg3r"), t, A3.abs + 0.15);
+}});
+
+// =====================================================================
+// 4. WhatsApp's four habits (Reed, slide 12) and the phases they fit
+// =====================================================================
+const pills4 = PH.map((p, i) => { const e = document.createElement("div"); e.className = "s71-ph s71-abs";
+  e.style.color = p.c; e.style.left = (i * 190) + "px"; e.style.top = "64px"; e.style.width = "180px"; e.style.textAlign = "center"; e.style.fontSize = "21px";
+  e.textContent = p.n; $("pp4").appendChild(e); return e; });
+const HB = [
+  ["Decouple", "", "isolate bottlenecks · prefer asynchrony", [2, 4], W("habits", 8)],
+  ["Parallelize", "", "spread work over workers and partitions", [3], W("habits", 9)],
+  ["Optimize", " / patch", "find the real bottleneck, fix that", [3], W("habits", 10)],
+  ["Monitor", " / measure", "“bottlenecks show as backlog”", [4], W("habits", 11)],
+];
+const habs4 = HB.map((h, k) => { const e = document.createElement("div"); e.className = "card s71-hab"; e.style.top = (160 + k * 226) + "px";
+  e.innerHTML = `<div class="hn">${h[0]}<em>${h[1]}</em></div><div class="hq">${h[2]}</div><div class="hp">` +
+    h[3].map((i) => `<span class="s71-ph" style="color:${PH[i].c}">→ ${PH[i].n}</span>`).join("") + `</div>`;
+  $("hb4").appendChild(e); return e; });
+R.scene("#s4", { from: "habits", to: "cost", update: (t) => {
+  pills4.forEach((e, i) => {
+    R.enter(e, t, T("habits") + i * 0.08, 0.3, 14);
+    let lit = 0; HB.forEach((h) => { if (h[3].includes(i)) lit = Math.max(lit, 1 - rp(t, h[4] + 0.6, h[4] + 1.6) * 0.45 - (t < h[4] ? 1 : 0)); });
+    lit = Math.max(lit, 0);
+    e.style.background = `rgba(10,19,34,.9)`;
+    e.style.boxShadow = lit > 0 ? `0 0 ${24 * lit}px ${PH[i].c}` : "none";
+    e.style.opacity = +e.style.opacity * (lit > 0 ? 1 : HB.some((h) => h[3].includes(i)) ? 0.55 : 0.35 + 0.65 * (t < W("habits", 7) ? 1 : 0.4));
+  });
+  habs4.forEach((e, k) => {
+    // the card's outline appears on "four", its words on its own word
+    const a0 = T("habits") + 0.25 + k * 0.12, a = HB[k][4];
+    e.style.opacity = 0.35 * rp(t, a0, a0 + 0.3) + 0.65 * rp(t, a, a + 0.25);
+    e.style.transform = `translateX(${(1 - rp(t, a, a + 0.35)) * -24}px)`;
+    [...e.children].forEach((c) => { c.style.opacity = rp(t, a, a + 0.3); });
+    e.classList.toggle("hot", t >= a && t < a + 1.4);
+    const ph = e.querySelectorAll(".s71-ph");
+    ph.forEach((c, m) => { c.style.transform = `scale(${L(0.7, 1, rp(t, a + 0.15 + m * 0.15, a + 0.5 + m * 0.15, E.back))})`; });
+  });
+}});
+
+// =====================================================================
+// 5. the cost: rough edges; say so out loud; the clock moves on
+// =====================================================================
+const ph5 = mk($("ph5"), "div", "s71-phone", 3);
+[390, 465, 540].forEach((x, k) => at(ph5[k], x, 240));
+const lk5 = $("lk5");
+const L5 = [[465, 266, 465, 330], [465, 414, 465, 500], [630, 372, 700, 372], [300, 372, 240, 372]].map((c) =>
+  sv(lk5, "line", { x1: c[0], y1: c[1], x2: c[2], y2: c[3], stroke: "rgba(255,176,32,.55)", "stroke-width": 3, "stroke-dasharray": "10 9" }));
+const QQ5 = [[858, 330], [208, 330], [600, 500]];
+const qq5 = QQ5.map((c) => { const e = document.createElement("div"); e.className = "s71-tag amber";
+  e.style.fontSize = "16px"; e.style.padding = "4px 10px"; e.textContent = "rough"; at(e, c[0], c[1]); $("qq5").appendChild(e); return e; });
+PH.forEach((p, i) => { const s = document.createElement("i"); s.className = "s71-seg"; s.style.left = (ANG[i] / 360 * 940) + "px";
+  s.style.width = ((ANG[i + 1] - ANG[i]) / 360 * 940 - 3) + "px"; s.style.background = p.c; s.style.opacity = 0.3; $("mb5").appendChild(s);
+  const l = document.createElement("div"); l.className = "s71-lbl s71-abs"; l.style.fontSize = "16px"; l.style.left = (ANG[i] / 360 * 940 + 4) + "px";
+  l.style.color = p.c; l.textContent = p.n; $("ml5").appendChild(l); });
+const hand5 = document.createElement("div"); hand5.className = "s71-abs"; hand5.style.cssText += "top:-4px;width:6px;height:48px;margin-left:-3px;background:#eef3fa;border-radius:3px;box-shadow:0 0 12px #fff";
+$("mb5").appendChild(hand5);
+R.scene("#s5", { from: "cost", to: "intv", update: (t) => {
+  R.enter($("h5"), t, W("cost", 2), 0.35, 20);
+  ph5.forEach((e, k) => popn(e, t, T("cost") + 0.1 + k * 0.08));
+  ["n5c", "n5s", "n5m", "n5v"].forEach((id, k) => { popn($(id), t, T("cost") + 0.15 + k * 0.1); });
+  L5.forEach((l, k) => { l.style.opacity = rp(t, T("cost") + 0.3, T("cost") + 0.6); l.style.strokeDashoffset = -t * 24; });
+  qq5.forEach((e, k) => { const p = popc(e, t, W("cost", 2) + k * 0.15); e.style.transform = `translate(-50%,-50%) translateY(${Math.sin(t * 4 + k) * 5}px) scale(${L(0.7, 1, p)})`; });
+  R.enter($("y5"), t, W("cost", 4) - 0.1, 0.35, 20);
+  R.type($("y5t"), "I'd go deeper here, given time.", rp(t, W("cost", 8), TE("cost"), E.lin));
+  // the clock moves on, from Design into Scale, whatever is unfinished
+  $("mv5").style.opacity = rp(t, W("cost", 4), W("cost", 4) + 0.3);
+  const hp = L(ANG[2] + 40, ANG[3] + 25, rp(t, W("cost", 4), TE("cost"), E.lin));
+  hand5.style.left = (hp / 360 * 940) + "px";
+  [...$("mb5").querySelectorAll(".s71-seg")].forEach((s, i) => { s.style.opacity = ANG[i + 1] <= hp ? 0.9 : ANG[i] <= hp ? 0.6 : 0.25; });
+}});
+
+// =====================================================================
+// 6. in your interview
+// =====================================================================
+PH.forEach((p, i) => { const s = document.createElement("i"); s.className = "s71-seg"; s.style.left = (ANG[i] / 360 * 872) + "px";
+  s.style.width = ((ANG[i + 1] - ANG[i]) / 360 * 872 - 3) + "px"; s.style.background = p.c; s.style.opacity = 0.8; $("wbar6").appendChild(s); });
+const K6 = [W("intv", 3), W("intv", 8), W("intv", 11)];
+R.scene("#s6", { from: "intv", to: "turn", update: (t) => {
+  R.enter($("wb6"), t, T("intv"), 0.35, 20);
+  R.type($("wt6"), "CLARIFY · ESTIMATE · DESIGN · SCALE · FAILURES", rp(t, K6[0], W("intv", 7) + 0.25, E.lin));
+  $("wbar6").style.opacity = rp(t, W("intv", 7), W("intv", 7) + 0.3);
+  const dp = cyc(t, W("intv", 7), 2.6);
+  if (dp >= 0) { at($("wd6"), 34 + 872 * dp, 143); $("wd6").style.opacity = 1; dotc($("wd6"), "#eef3fa"); } else $("wd6").style.opacity = 0;
+  K6.forEach((a, k) => {
+    const e = $("k6_" + k);
+    R.enter(e, t, T("intv") + 0.15 + k * 0.12, 0.35, 24);
+    e.style.opacity = +e.style.opacity * (t >= a ? 1 : 0.4);
+    e.classList.toggle("done", t >= a);
+    const latest = t >= a && (k === 2 || t < K6[k + 1]);
+    e.classList.toggle("hot", latest);
+    e.style.transform += latest ? ` scale(${1 + 0.012 * Math.sin(t * 6)})` : "";
+  });
+}});
+
+// =====================================================================
+// 7. your turn
+// =====================================================================
+const ring7 = ring($("sv7"), 470, 300, 120, 186, 30);
+const lb7 = PH.map((p, i) => { const a = (ANG[i] + ANG[i + 1]) / 2, r = 236;
+  const e = document.createElement("div"); e.className = "s71-ctr mono"; e.style.cssText += `font-size:22px;font-weight:700;letter-spacing:.06em;color:${p.c}`;
+  e.textContent = p.n.toUpperCase(); at(e, 470 + r * Math.sin(a * RAD), 300 - r * Math.cos(a * RAD)); $("lb7").appendChild(e); return e; });
+R.scene("#s7", { from: "turn", update: (t) => {
+  // the "?" hops from phase to phase and never settles
+  const k = Math.floor((t - T("turn")) / 0.5);
+  const pick = Math.floor(R.rand(k + 3) * 5);
+  const on = t >= W("turn", 2);
+  ring7.set(PH.map((_, i) => (on && i === pick ? 1 : 0.0)), on ? (ANG[pick] + ANG[pick + 1]) / 2 : null, 1);
+  lb7.forEach((e, i) => { e.style.opacity = rp(t, T("turn") + i * 0.06, T("turn") + 0.3 + i * 0.06) * (on && i === pick ? 1 : 0.55); });
+  popc($("c7"), t, W("turn", 2), 0.4, "");
+  $("c7").style.transform = `scale(${1 + 0.06 * Math.sin(t * 7)})`;
+  R.enter($("q7"), t, W("turn", 2), 0.4, 20);
+  popc($("tm7"), t, W("turn", 9));
+  R.enter($("nx7"), t, W("turn", 13), 0.4, 20);
+}});
+</script>
+</body></html>
