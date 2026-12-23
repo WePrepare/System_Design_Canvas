@@ -1,0 +1,100 @@
+{
+  "voice": "af_heart",
+  "speed": 1.05,
+  "lead_in": 0.4,
+  "tail": 1.4,
+  "lines": [
+    {
+      "id": "hook1",
+      "text": "A server slows down. Calls fail. Every client tries again.",
+      "pause": 0.25
+    },
+    {
+      "id": "hook2",
+      "text": "Now it gets its normal load plus every retry, all at once. It falls over.",
+      "pause": 0.35
+    },
+    {
+      "id": "ask",
+      "text": "The interviewer asks: a call to another service fails. Now what?",
+      "pause": 0.25
+    },
+    {
+      "id": "you",
+      "text": "You say: retry at once, and wait as long as it takes. Sounds right. Here's where the round slips away.",
+      "pause": 0.35
+    },
+    {
+      "id": "stack",
+      "text": "Amazon's Builders' Library: five layers, each retrying three times.",
+      "pause": 0.2
+    },
+    {
+      "id": "mult",
+      "text": "The database starts failing, and its load goes up 243 times. Unlikely to ever recover.",
+      "say": "The database starts failing, and its load goes up two hundred and forty-three times. Unlikely to ever recover.",
+      "pause": 0.3
+    },
+    {
+      "id": "waves",
+      "text": "And when clients all retry at the same moment, the retries come in waves.",
+      "pause": 0.3
+    },
+    {
+      "id": "name",
+      "text": "Amazon's fix: timeouts, retries, and backoff with jitter.",
+      "pause": 0.3
+    },
+    {
+      "id": "tmo",
+      "text": "Give every remote call a timeout, picked from latency: say, 0.1% false timeouts.",
+      "say": "Give every remote call a timeout, picked from latency: say, zero point one percent false timeouts.",
+      "pause": 0.3
+    },
+    {
+      "id": "one",
+      "text": "Retry at one layer, not all five. Back off: wait longer after each failure, up to a cap.",
+      "pause": 0.3
+    },
+    {
+      "id": "sim",
+      "text": "AWS simulated it. Backoff alone helped a little. Calls still came in clusters.",
+      "pause": 0.25
+    },
+    {
+      "id": "jit",
+      "text": "Add jitter, a random part of each wait, and spikes spread to a nearly constant rate.",
+      "pause": 0.3
+    },
+    {
+      "id": "res",
+      "text": "For 100 clients updating one row, jitter cut calls by more than half.",
+      "say": "For a hundred clients updating one row, jitter cut calls by more than half.",
+      "pause": 0.35
+    },
+    {
+      "id": "cost1",
+      "text": "The cost: some calls succeed later. And timeouts are a guess.",
+      "pause": 0.2
+    },
+    {
+      "id": "cost2",
+      "text": "Too low, and small backend latency can turn into a complete outage.",
+      "pause": 0.35
+    },
+    {
+      "id": "iyi",
+      "text": "In your interview: time out every call. Retry idempotent calls at one layer. Back off, with jitter.",
+      "pause": 0.35
+    },
+    {
+      "id": "turn1",
+      "text": "Your turn. Every server runs a cleanup job at midnight. No retries.",
+      "pause": 0.3
+    },
+    {
+      "id": "turn2",
+      "text": "Does it still need jitter? Tell me in the comments."
+    }
+  ]
+}
