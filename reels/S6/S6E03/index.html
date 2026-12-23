@@ -1,0 +1,847 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S6E03 · Two people edit at once</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s63-a { position: absolute; }
+  .s63-ic { display: block; flex: none; }
+  .s63-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s63-red { color: var(--red); } .tag.s63-green { color: var(--green); } .tag.s63-amber { color: var(--amber); }
+  .tag.s63-dim { color: #7d8aa0; } .tag.s63-cyan { color: var(--cyan); } .tag.s63-violet { color: var(--violet); }
+  .tag.s63-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s63-bg { background: rgba(4,7,13,.92); }
+  .s63-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+
+  .s63-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s63-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s63-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s63-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s63-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+
+  .s63-nd { position: absolute; display: flex; align-items: center; gap: 16px; padding: 0 24px;
+    background: #0d1626; border: 2px solid #26354d; border-radius: 22px; font-size: 32px; font-weight: 750; line-height: 1.1; white-space: nowrap; }
+  .s63-nd small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 6px; }
+  .s63-nd .s63-ic { width: 46px; height: 46px; color: #8fa3c0; }
+  .s63-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+  .s63-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s63-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+  .s63-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); }
+  .s63-nd.you { border-color: rgba(63,210,255,.7); } .s63-nd.you .s63-ic { color: var(--cyan); }
+  .s63-nd.mate { border-color: rgba(169,139,255,.7); } .s63-nd.mate .s63-ic { color: var(--violet); }
+  svg.s63-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s63-links path, svg.s63-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+  .s63-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 16px var(--cyan); opacity: 0; }
+  .s63-dot.violet { background: var(--violet); box-shadow: 0 0 16px var(--violet); }
+  .s63-dot.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .s63-badge { position: absolute; width: 50px; height: 50px; border-radius: 50%; color: #061019; font-weight: 900; font-size: 30px;
+    display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .s63-badge svg { width: 30px; height: 30px; }
+  .s63-badge.ok { background: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s63-badge.no { background: var(--red); box-shadow: 0 0 18px rgba(255,77,94,.6); color: #fff; }
+  .s63-strike { position: absolute; left: -6px; top: 52%; height: 6px; width: 0; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .s63-quote { font-size: 38px; font-weight: 650; line-height: 1.28; color: #dfe6f0; }
+  .s63-stamp { position: absolute; font-weight: 900; font-size: 54px; color: var(--red); border: 6px solid var(--red);
+    border-radius: 18px; padding: 4px 26px 8px; text-transform: uppercase; background: rgba(40,6,12,.82); white-space: nowrap;
+    box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+
+  /* a plain design canvas (our own drawing) */
+  .s63-canvas { position: absolute; border-radius: 26px; background: #091120; border: 2px solid #1e2b40; overflow: hidden; }
+  .s63-canvas.good { border-color: rgba(61,220,132,.85); box-shadow: 0 0 34px rgba(61,220,132,.22); }
+  .s63-grid { position: absolute; inset: 0; background-image: radial-gradient(rgba(140,165,210,.2) 2px, transparent 2.5px); background-size: 36px 36px; background-position: 18px 18px; }
+  .s63-cl { position: absolute; left: 26px; top: 22px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 22px;
+    letter-spacing: .12em; color: #9aa7bb; text-transform: uppercase; }
+  .s63-cl i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+  .s63-btn { position: absolute; width: 250px; height: 96px; border-radius: 20px; background: #2a3a55; border: 2px solid rgba(255,255,255,.12);
+    display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 750; color: #eef3fa; }
+  .s63-sel { position: absolute; width: 270px; height: 116px; border-radius: 26px; border: 3px solid var(--cyan); opacity: 0; }
+  .s63-cur { position: absolute; width: 40px; height: 52px; }
+  .s63-cur svg { width: 40px; height: 52px; display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+  .s63-cur b { position: absolute; left: 34px; top: 44px; font-family: var(--mono); font-size: 22px; letter-spacing: .06em; font-weight: 600; white-space: nowrap; }
+  .s63-sw { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); }
+  .s63-ring { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; opacity: 0; }
+
+  /* whole-file thumbnails (naive) */
+  .s63-mini { position: absolute; width: 200px; height: 130px; border-radius: 16px; background: #091120; border: 2px solid #33476a; overflow: hidden; }
+  .s63-mini .s63-grid { background-size: 18px 18px; background-position: 9px 9px; }
+  .s63-mini .s63-mb { position: absolute; top: 51px; width: 70px; height: 28px; border-radius: 8px; }
+  .s63-mini .s63-mt { position: absolute; left: 10px; top: 6px; font-family: var(--mono); font-size: 14px; letter-spacing: .1em; color: #9aa7bb; }
+
+  /* chips: one change = (object, property, value) */
+  .s63-chip { position: absolute; height: 68px; border-radius: 16px; background: #0f1a2c; border: 2px solid #2a3a55; display: flex; align-items: center;
+    padding: 0 20px; gap: 12px; font-family: var(--mono); font-size: 25px; color: #dfe6f0; white-space: nowrap; }
+  .s63-chip.you { border-color: rgba(63,210,255,.8); box-shadow: 0 0 22px rgba(63,210,255,.22); }
+  .s63-chip.mate { border-color: rgba(169,139,255,.85); box-shadow: 0 0 22px rgba(169,139,255,.25); }
+  .s63-chip .sep { color: #4e5b70; }
+  .s63-chip .n { position: absolute; right: -16px; top: -18px; width: 40px; height: 40px; border-radius: 50%; background: var(--amber); color: #1a1205;
+    font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .s63-swd { display: inline-block; width: 22px; height: 22px; border-radius: 6px; vertical-align: -3px; margin-right: 8px; }
+
+  /* the document as a table, inside the server process */
+  .s63-row { position: absolute; left: 30px; right: 30px; height: 80px; border-radius: 18px; background: #0b1424; border: 2px solid #1e2b40;
+    display: flex; align-items: center; padding: 0 26px; font-family: var(--mono); font-size: 28px; color: #9aa7bb; }
+  .s63-row b { font-weight: 600; color: #c6cfdc; }
+  .s63-row i { margin-left: auto; font-style: normal; color: #eef3fa; display: flex; align-items: center; }
+  .s63-row.good { border-color: rgba(61,220,132,.85); background: rgba(61,220,132,.07); }
+  .s63-row.warn { border-color: rgba(255,176,32,.85); background: rgba(255,176,32,.06); }
+
+  .s63-big { font-size: 150px; font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+
+  /* text boxes (cost) */
+  .s63-tb { position: absolute; height: 120px; border-radius: 20px; background: #070d18; border: 2px solid #2a3a55; display: flex; align-items: center;
+    justify-content: center; font-size: 72px; font-weight: 800; letter-spacing: .04em; }
+  .s63-caret { display: inline-block; width: 5px; height: 70px; margin-left: 4px; border-radius: 2px; vertical-align: -8px; }
+
+  /* checklist rows */
+  .s63-cr { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 26px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s63-cr .s63-rt b { display: block; font-size: 42px; font-weight: 780; letter-spacing: -.01em; }
+  .s63-cr .s63-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 21px; letter-spacing: .07em; color: var(--dim); margin-top: 8px; text-transform: uppercase; }
+  .s63-cr.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s63-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s63-cr.ok .s63-chk { background: var(--green); border-color: var(--green); }
+  .s63-chk svg { width: 38px; height: 38px; }
+  .s63-yn { position: absolute; width: 440px; height: 130px; border-radius: 26px; border: 3px solid #2a3a55; background: #0d1626;
+    display: flex; align-items: center; justify-content: center; font-size: 58px; font-weight: 850; color: #4e5b70; }
+  .s63-frame { position: absolute; width: 150px; height: 84px; border-radius: 14px; border: 2px solid #2a3a55; background: #091120; display: flex; align-items: center; justify-content: center; }
+  .s63-frame span { width: 70px; height: 30px; border-radius: 8px; display: block; }
+  .s63-spin { width: 34px; height: 34px; }
+  .s63-spin circle { fill: none; stroke: var(--violet); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 40 200; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: two screens, one button, two edits at once -->
+<section class="scene" id="sHook">
+  <div class="kicker s63-a" id="hK" style="left:0;top:0">Two people · one design</div>
+  <div class="s63-canvas" id="hC0" style="left:0;top:60px;width:940px;height:430px">
+    <div class="s63-grid"></div>
+    <div class="s63-cl"><i style="background:var(--cyan);box-shadow:0 0 10px var(--cyan)"></i>Your screen</div>
+    <div class="s63-btn" id="hB0" style="left:345px;top:170px">Button</div>
+    <div class="s63-sel" id="hS0"></div>
+    <div class="s63-cur" id="hU0" style="color:var(--cyan)" data-cur="You"></div>
+    <div class="tag s63-green s63-bg s63-a" id="hOk0" style="right:24px;top:356px">✓ blue · moved left</div>
+  </div>
+  <svg class="s63-links" width="940" height="1180"><line x1="440" y1="490" x2="440" y2="620"/><line x1="500" y1="490" x2="500" y2="620"/></svg>
+  <div class="s63-nd" id="hSrv" style="left:340px;top:523px;width:260px;height:64px;font-size:26px;justify-content:center;padding:0"><span class="s63-ic" data-i="server" style="width:34px;height:34px"></span>server</div>
+  <div class="s63-dot" id="hD0"></div><div class="s63-dot violet" id="hD1"></div>
+  <div class="s63-canvas" id="hC1" style="left:0;top:620px;width:940px;height:430px">
+    <div class="s63-grid"></div>
+    <div class="s63-cl"><i style="background:var(--violet);box-shadow:0 0 10px var(--violet)"></i>Teammate's screen</div>
+    <div class="s63-sw" style="left:690px;top:44px;background:#2a3a55"></div>
+    <div class="s63-sw" id="hSwB" style="left:746px;top:44px;background:#4a6bff"></div>
+    <div class="s63-sw" style="left:802px;top:44px;background:#ff8a3d"></div>
+    <div class="s63-ring" id="hRing" style="left:746px;top:44px"></div>
+    <div class="s63-btn" id="hB1" style="left:345px;top:170px">Button</div>
+    <div class="s63-sel" id="hS1" style="border-color:var(--violet)"></div>
+    <div class="s63-cur" id="hU1" style="color:var(--violet)" data-cur="Teammate"></div>
+    <div class="tag s63-green s63-bg s63-a" id="hOk1" style="right:24px;top:356px">✓ blue · moved left</div>
+  </div>
+  <div class="tag s63-green s63-a" id="hAgree" style="left:0;top:1090px">both screens agree · nobody locked the file</div>
+</section>
+
+<!-- 2 · the interview, the naive answer, where it slips -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s63-a" id="bQ" style="left:0;top:0;width:820px;min-height:200px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s63-a" id="bY" style="right:0;top:222px;width:700px;min-height:200px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <div class="tag s63-green s63-a" id="bOk" style="right:0;top:444px">✓ sounds simple</div>
+  <div class="tag s63-solid s63-a" id="bOurs" style="left:0;top:444px">our example</div>
+  <svg class="s63-links" width="940" height="1180">
+    <path id="bL0" d="M140 640 C 140 720, 240 745, 330 745"/>
+    <path id="bL1" d="M800 640 C 800 720, 700 745, 610 745"/>
+    <path id="bL2" d="M470 800 L 470 900"/>
+  </svg>
+  <div class="s63-nd you" id="aY" style="left:0;top:530px;width:280px;height:110px"><span class="s63-ic" data-i="laptop"></span><span>You<small id="aYs">EDITS A COPY</small></span></div>
+  <div class="s63-nd mate" id="aT" style="left:660px;top:530px;width:280px;height:110px"><span class="s63-ic" data-i="laptop"></span><span>Teammate<small id="aTs">EDITS A COPY</small></span></div>
+  <div class="s63-a" id="aTsp" style="left:900px;top:494px"><svg class="s63-spin" viewBox="0 0 40 40"><circle id="aSpin" cx="20" cy="20" r="14"/></svg></div>
+  <div class="s63-nd" id="aS" style="left:330px;top:690px;width:280px;height:110px"><span class="s63-ic" data-i="server"></span><span>Server<small id="aSs">KEEPS ONE FILE</small></span></div>
+  <div class="s63-a" id="aLock" style="left:575px;top:660px;width:64px;height:64px;border-radius:50%;background:#1d1408;border:3px solid var(--amber);display:flex;align-items:center;justify-content:center;opacity:0"><span class="s63-ic" data-i="lock" style="width:38px;height:38px;color:var(--amber)"></span></div>
+  <div class="s63-mini" id="aSlot" style="left:370px;top:900px;border:3px dashed #2a3a55;background:transparent"></div>
+  <div class="s63-a s63-mk" id="aSlotL" style="left:590px;top:950px;font-size:20px">saved file</div>
+  <div class="s63-mini" id="aFY" style="border-color:rgba(63,210,255,.8)"><div class="s63-grid"></div><div class="s63-mt">YOUR COPY</div><div class="s63-mb" style="left:14px;background:#2a3a55;border:2px solid rgba(255,255,255,.2)"></div></div>
+  <div class="s63-mini" id="aFT" style="border-color:rgba(169,139,255,.85)"><div class="s63-grid"></div><div class="s63-mt">THEIR COPY</div><div class="s63-mb" style="left:65px;background:#4a6bff"></div>
+    <div class="s63-mb" id="aGhost" style="left:14px;border:3px dashed var(--red);background:rgba(255,77,94,.08);opacity:0"></div></div>
+  <div class="tag s63-violet s63-bg s63-a" id="aLast" style="left:590px;top:990px">saved last · wins</div>
+  <div class="tag s63-red s63-bg s63-a" id="aLost" style="left:0;top:1080px">your move · lost</div>
+  <div class="tag s63-amber s63-bg s63-a" id="aTurns" style="right:0;top:1080px;white-space:nowrap">locks: take turns</div>
+</section>
+
+<!-- 3 · the textbook answer: operational transforms -->
+<section class="scene" id="sOt">
+  <div class="kicker amber s63-a" style="left:0;top:0">The textbook answer for text</div>
+  <div class="h2 s63-a" id="oH" style="left:0;top:52px;font-size:62px">Operational transforms</div>
+  <div class="s63-a s63-mk" id="oSub" style="left:0;top:136px">OT · as in Google Docs</div>
+  <div class="tag s63-dim s63-a" id="oSk" style="right:0;top:128px">our sketch</div>
+  <div class="s63-a s63-mk" style="left:0;top:206px;color:var(--cyan)">your edits</div>
+  <div class="s63-a s63-mk" style="right:0;top:206px;color:var(--violet)">their edits, at once</div>
+  <svg class="s63-links" width="940" height="1180" id="oSvg"></svg>
+  <div id="oEd"></div>
+  <div class="s63-a" id="oL" style="left:0;top:560px;width:940px;text-align:center;font-family:var(--mono);font-size:23px;letter-spacing:.08em;color:var(--amber)">TRANSFORM EACH EDIT AGAINST EVERY CONCURRENT ONE</div>
+  <div class="s63-card warn" id="oQ" style="left:0;right:0;top:640px;height:250px">
+    <div class="s63-a s63-quote" style="left:36px;right:36px;top:36px;font-size:44px">“OTs were <span id="oHi">unnecessarily complex</span> for our problem space”</div>
+    <div class="s63-a s63-mk" style="left:36px;top:192px">— Figma's post</div>
+  </div>
+  <div class="s63-a" id="oSv" style="left:0;top:922px;width:940px;font-size:28px;line-height:1.35;color:#9aa7bb">A survey it quotes: formal proofs for OT are<br><span style="color:#dfe6f0">“very complicated and error-prone”</span></div>
+</section>
+
+<!-- 4 · Figma's answer: CRDT-inspired -->
+<section class="scene" id="sName">
+  <div class="kicker fix s63-a" style="left:0;top:0">Figma's answer</div>
+  <div class="s63-a" id="nH" style="left:0;top:50px;font-size:110px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--green);text-shadow:0 0 40px rgba(61,220,132,.35);white-space:nowrap">CRDT-inspired</div>
+  <div class="tag s63-green s63-a" id="nNot" style="left:0;top:180px">not a pure CRDT</div>
+  <div class="s63-card" id="nC1" style="left:0;right:0;top:260px;height:260px">
+    <div class="s63-a" style="left:34px;top:28px;font-size:42px;font-weight:800"><span class="c-green">1</span>&nbsp; Keep every change small</div>
+    <div class="s63-a" id="nFile" style="left:34px;top:110px;width:300px;height:120px;border-radius:16px;border:2px solid #33476a;background:#091120;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:24px;color:#9aa7bb;letter-spacing:.08em">WHOLE FILE</div>
+    <div class="s63-a" id="nArr" style="left:350px;top:146px;font-size:44px;color:var(--green)">→</div>
+    <div class="s63-chip you" id="nP0" style="left:420px;top:118px;height:60px;font-size:23px">position</div>
+    <div class="s63-chip mate" id="nP1" style="left:600px;top:118px;height:60px;font-size:23px">colour</div>
+    <div class="s63-chip" id="nP2" style="left:760px;top:118px;height:60px;font-size:23px;border-color:rgba(61,220,132,.7)">text</div>
+    <div class="s63-a s63-mk" id="nPl" style="left:420px;top:196px;font-size:19px;color:var(--green)">one property at a time</div>
+  </div>
+  <div class="s63-card" id="nC2" style="left:0;right:0;top:550px;height:350px">
+    <div class="s63-a" style="left:34px;top:28px;font-size:42px;font-weight:800"><span class="c-green">2</span>&nbsp; One server decides the order</div>
+    <div class="s63-nd good" id="nSrv" style="left:370px;top:110px;width:200px;height:90px;font-size:28px;justify-content:center;padding:0;z-index:3"><span class="s63-ic" data-i="server" style="width:36px;height:36px"></span>server</div>
+    <div id="nQ"></div>
+    <div class="s63-a s63-mk" id="nOl" style="left:34px;top:268px;font-size:19px">order</div>
+  </div>
+  <div class="s63-a" id="nDef" style="left:0;top:930px;width:940px;font-size:27px;line-height:1.4;color:#9aa7bb"><span class="mono" style="color:var(--green);font-size:24px;letter-spacing:.08em">CRDT</span> · copies can update independently, without coordinating, and still converge. Figma borrows the ideas; one server sets the order.</div>
+</section>
+
+<!-- 5 · the architecture: one process per document -->
+<section class="scene" id="sArch">
+  <div class="kicker fix s63-a" style="left:0;top:0">How Figma did it</div>
+  <div class="tag s63-dim s63-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s63-card hot" id="rStat" style="left:0;right:0;top:60px;height:220px">
+    <div class="s63-a s63-big c-cyan" id="rN" style="left:44px;top:34px">1</div>
+    <div class="s63-a" style="left:170px;top:46px;font-size:50px;font-weight:800">process per document</div>
+    <div class="s63-a s63-mk" style="left:172px;top:126px;font-size:21px;line-height:1.5;white-space:normal;width:700px">everyone editing it connects there</div>
+  </div>
+  <svg class="s63-links" width="940" height="1180">
+    <path id="rL0" d="M470 640 C 470 760, 140 740, 140 860"/>
+    <path id="rL1" d="M470 640 L 470 860"/>
+    <path id="rL2" d="M470 640 C 470 760, 800 740, 800 860"/>
+  </svg>
+  <div class="s63-nd" id="rDB" style="left:0;top:330px;width:300px;height:96px;font-size:26px;opacity:.5"><span class="s63-ic" data-i="server" style="width:34px;height:34px"></span><span>Document B<small>ITS OWN PROCESS</small></span></div>
+  <div class="s63-nd" id="rDC" style="left:640px;top:330px;width:300px;height:96px;font-size:26px;opacity:.5"><span class="s63-ic" data-i="server" style="width:34px;height:34px"></span><span>Document C<small>ITS OWN PROCESS</small></span></div>
+  <div class="s63-nd good" id="rS" style="left:270px;top:480px;width:400px;height:160px;justify-content:center"><span class="s63-ic" data-i="server" style="width:56px;height:56px"></span><span>Server process<small>DOCUMENT A</small></span></div>
+  <div class="tag s63-cyan s63-a" id="rWs" style="left:0;top:690px">websockets</div>
+  <div class="s63-nd you" id="rC0" style="left:0;top:860px;width:280px;height:110px"><span class="s63-ic" data-i="laptop"></span>You</div>
+  <div class="s63-nd mate" id="rC1" style="left:330px;top:860px;width:280px;height:110px"><span class="s63-ic" data-i="laptop"></span>Teammate</div>
+  <div class="s63-nd" id="rC2" style="left:660px;top:860px;width:280px;height:110px;font-size:28px"><span class="s63-ic" data-i="laptop"></span>Editor 3</div>
+  <div id="rPk"></div>
+  <div class="s63-a s63-mk" id="rOpen" style="left:0;top:1010px;width:940px;text-align:center;font-size:21px">on open: download the file, then sync both ways</div>
+</section>
+
+<!-- 6 · conflicts per property; same property: last to reach the server wins -->
+<section class="scene" id="sProp">
+  <div class="kicker fix s63-a" style="left:0;top:0">Conflicts, per property</div>
+  <div class="tag s63-dim s63-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s63-a s63-mk" style="left:0;top:62px;font-size:20px">every change</div>
+  <div class="s63-a mono" id="pTup" style="left:0;top:94px;font-size:46px;color:#c6cfdc;white-space:nowrap">(<span id="pT0">ObjectID</span>, <span id="pT1">Property</span>, <span id="pT2">Value</span>)</div>
+  <div class="s63-nd you" id="pY" style="left:0;top:186px;width:290px;height:92px"><span class="s63-ic" data-i="laptop"></span>You</div>
+  <div class="s63-nd mate" id="pM" style="left:650px;top:186px;width:290px;height:92px"><span class="s63-ic" data-i="laptop"></span>Teammate</div>
+  <div class="s63-card good" id="pSrv" style="left:0;right:0;top:420px;height:440px">
+    <div class="s63-a s63-mk" style="left:30px;top:24px;color:var(--green)">server process · document A</div>
+    <div class="s63-a s63-mk" style="right:30px;top:24px;font-size:18px;color:#6b7890;letter-spacing:.04em;text-transform:none">Map&lt;ObjectID, Map&lt;Property, Value&gt;&gt;</div>
+    <div class="s63-a" style="left:30px;top:66px;display:flex;align-items:center;gap:12px;font-size:32px;font-weight:780"><span style="width:44px;height:22px;border-radius:6px;background:#2a3a55;border:2px solid #3a4d6c;display:block"></span>Button</div>
+    <div class="s63-row" id="pR0" style="top:122px"><b>position</b><i id="pV0">centre</i></div>
+    <div class="s63-row" id="pR1" style="top:216px"><b>colour</b><i id="pV1"><span class="s63-swd" style="background:#2a3a55"></span>grey</i></div>
+    <div class="s63-row" id="pR2" style="top:310px"><b>text</b><i>“Button”</i></div>
+  </div>
+  <div class="s63-chip you" id="pC0"><span id="pC0t"></span><span class="n" id="pC0n">2</span></div>
+  <div class="s63-chip mate" id="pC1"><span id="pC1t"></span><span class="n" id="pC1n">1</span></div>
+  <div class="tag s63-amber s63-bg s63-a" id="pBoth" style="left:30px;top:592px;opacity:0">both want colour</div>
+  <div class="s63-card good" id="pZero" style="left:0;right:0;top:900px;height:230px">
+    <div class="s63-a s63-big c-green" id="pZn" style="left:44px;top:38px">0</div>
+    <div class="s63-a" style="left:170px;top:52px;font-size:52px;font-weight:800">conflicts</div>
+    <div class="s63-a s63-mk" style="left:172px;top:128px;font-size:21px;white-space:normal;width:720px;line-height:1.5">different properties of the same object</div>
+  </div>
+  <div class="s63-card good" id="pWin" style="left:0;right:0;top:900px;height:250px">
+    <div class="s63-a" style="left:36px;top:28px;font-size:40px;font-weight:800;color:var(--green)">Last value to reach the server wins</div>
+    <div class="s63-a" id="pTs" style="left:36px;top:102px;display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:26px;color:#9aa7bb"><span style="position:relative;display:flex;align-items:center;gap:10px"><span class="s63-ic" data-i="clock" style="width:30px;height:30px"></span>timestamp<i class="s63-strike" id="pTsS"></i></span><span style="color:#dfe6f0">→ not needed</span></div>
+    <div class="s63-a s63-mk" id="pTsL" style="left:36px;top:160px;font-size:19px;line-height:1.55;white-space:normal;width:870px;text-transform:none;letter-spacing:.04em">“the server can define the order of events” · like a last-writer-wins register, minus the timestamp</div>
+  </div>
+</section>
+
+<!-- 7 · instant local edits, no flicker -->
+<section class="scene" id="sFlick">
+  <div class="kicker fix s63-a" style="left:0;top:0">Instant, without flicker</div>
+  <div class="tag s63-dim s63-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s63-nd good" id="fS" style="left:560px;top:66px;width:380px;height:100px;justify-content:center;z-index:3"><span class="s63-ic" data-i="server"></span>Server process</div>
+  <svg class="s63-links" width="940" height="1180"><path id="fL" d="M750 166 L 750 250" style="stroke-dasharray:10 10"/></svg>
+  <div class="s63-canvas" id="fC" style="left:0;top:250px;width:940px;height:360px">
+    <div class="s63-grid"></div>
+    <div class="s63-cl"><i style="background:var(--cyan);box-shadow:0 0 10px var(--cyan)"></i>Your screen</div>
+    <div class="s63-sw" style="left:760px;top:44px;background:#ff5fa2"></div>
+    <div class="s63-sw" style="left:816px;top:44px;background:#4a6bff"></div>
+    <div class="s63-sw" style="left:872px;top:44px;background:#ff8a3d"></div>
+    <div class="s63-ring" id="fRing" style="left:760px;top:44px"></div>
+    <div class="s63-btn" id="fB" style="left:100px;top:132px;background:#4a6bff">Button</div>
+    <div class="s63-cur" id="fU" style="color:var(--cyan)" data-cur="You"></div>
+    <div class="tag s63-cyan s63-bg s63-a" id="fInst" style="left:390px;top:146px">instant</div>
+    <div class="tag s63-amber s63-bg s63-a" id="fPend" style="left:26px;top:290px">⏳ unacknowledged</div>
+  </div>
+  <div class="s63-chip mate" id="fIn" style="height:58px;font-size:22px"><span class="s63-swd" style="background:#ff8a3d"></span>colour · orange</div>
+  <div class="s63-chip" id="fAck" style="height:58px;font-size:22px;border-color:var(--green);color:var(--green)">✓ ack</div>
+  <div class="s63-dot" id="fUp"></div>
+  <div class="tag s63-red s63-bg s63-a" id="fIgn" style="left:390px;top:466px;white-space:nowrap">ignored · clashes with yours</div>
+  <div class="s63-card" id="fStrip" style="left:0;right:0;top:650px;height:420px">
+    <div class="s63-a s63-mk" style="left:30px;top:24px">what you see, moment by moment</div>
+    <div class="tag s63-dim s63-a" style="right:30px;top:16px">our sketch</div>
+    <div class="s63-a" style="left:30px;top:100px;font-size:30px;font-weight:750;width:300px;line-height:1.15">Ignore clashing updates</div>
+    <div class="s63-a" style="left:30px;top:280px;font-size:30px;font-weight:750;width:300px;line-height:1.15;color:#9aa7bb">Apply everything</div>
+    <div id="fFr"></div>
+    <div class="tag s63-green s63-bg s63-a" id="fSteady" style="left:400px;top:196px">steady</div>
+    <div class="tag s63-red s63-bg s63-a" id="fFlk" style="left:400px;top:346px">flicker: an older value</div>
+  </div>
+</section>
+
+<!-- 8 · the cost: text doesn't merge -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s63-a" style="left:0;top:0">What it cost</div>
+  <div class="tag s63-dim s63-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s63-a s63-mk" style="left:0;top:96px">the text is</div>
+  <div class="s63-tb" id="cB0" style="left:250px;top:60px;width:200px">B</div>
+  <div class="s63-card" id="cY" style="left:0;top:220px;width:450px;height:230px">
+    <div class="s63-a s63-mk" style="left:28px;top:22px;color:var(--cyan)">you type</div>
+    <div class="s63-tb" style="left:28px;top:70px;width:390px"><span id="cYt"></span></div>
+  </div>
+  <div class="s63-card" id="cM" style="left:490px;top:220px;width:450px;height:230px">
+    <div class="s63-a s63-mk" style="left:28px;top:22px;color:var(--violet)">teammate types</div>
+    <div class="s63-tb" style="left:28px;top:70px;width:390px"><span id="cMt"></span></div>
+  </div>
+  <div class="s63-chip you" id="cC0" style="height:58px;font-size:22px">text · “AB”</div>
+  <div class="s63-chip mate" id="cC1" style="height:58px;font-size:22px">text · “BC”</div>
+  <div class="s63-card warn" id="cR" style="left:0;right:0;top:530px;height:250px">
+    <div class="s63-a s63-mk" style="left:30px;top:22px;color:var(--amber)">same property · one value wins</div>
+    <div class="s63-tb" id="cRt" style="left:30px;top:80px;width:250px;border-color:var(--amber)">AB</div>
+    <div class="s63-a" id="cOr" style="left:300px;top:110px;font-size:40px;font-weight:800;color:#9aa7bb">or</div>
+    <div class="s63-tb" id="cRt2" style="left:370px;top:80px;width:250px;border-color:var(--amber)">BC</div>
+    <div class="s63-a" id="cNv" style="left:660px;top:80px;width:250px;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <span class="s63-a mono" style="left:0;top:-30px;width:250px;text-align:center;font-size:20px;letter-spacing:.12em;color:var(--red)">NEVER</span>
+      <span style="position:relative;font-size:72px;font-weight:800;color:#ff8a95;letter-spacing:.04em">ABC<i class="s63-strike" id="cNs" style="height:8px"></i></span>
+    </div>
+  </div>
+  <div class="s63-card" id="cQ" style="left:0;right:0;top:820px;height:250px">
+    <div class="s63-a s63-quote" style="left:36px;right:36px;top:32px;font-size:38px">“That's ok with us because Figma is <span id="cHi">a design tool, not a text editor</span>.”</div>
+    <div class="s63-a s63-mk" style="left:36px;top:190px">— Figma's post</div>
+  </div>
+  <div class="s63-a s63-mk" id="cAlso" style="left:0;top:1100px;font-size:20px;white-space:normal;width:940px">also: one central server per document, not peer-to-peer</div>
+</section>
+
+<!-- 9 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s63-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s63-a" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:46px">“Build Figma” or “build Google Docs”:</div>
+  <div class="s63-cr" id="iR1" style="top:190px"><span class="s63-chk" data-i="check"></span><span class="s63-rt"><b>Pick the unit of conflict</b><i>a character · a property · an object</i></span></div>
+  <div class="s63-cr" id="iR2" style="top:410px"><span class="s63-chk" data-i="check"></span><span class="s63-rt"><b>Pick OT, CRDTs or server order</b><i>text · no central server · simple, central</i></span></div>
+  <div class="s63-cr" id="iR3" style="top:630px"><span class="s63-chk" data-i="check"></span><span class="s63-rt"><b>Say what users lose</b><i>e.g. merging text typed at once</i></span></div>
+</section>
+
+<!-- 10 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s63-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s63-solid s63-a" style="right:0;top:-6px">practice question</div>
+  <div class="s63-card" id="qDoc" style="left:0;right:0;top:80px;height:300px">
+    <div class="s63-a s63-mk" style="left:32px;top:26px">one sentence · two people typing · google docs style</div>
+    <div class="s63-a" id="qTx" style="left:32px;top:110px;width:876px;font-size:52px;font-weight:700;line-height:1.3;color:#dfe6f0"></div>
+  </div>
+  <div class="h2 s63-a" id="qH" style="left:0;right:0;top:440px;font-size:62px">Is <span class="c-amber">last-writer-wins</span> still enough?</div>
+  <div class="s63-yn" id="qY" style="left:0;top:640px">YES?</div>
+  <div class="s63-yn" id="qN" style="left:500px;top:640px">NO?</div>
+  <div class="tag s63-solid s63-a" id="qCm" style="left:0;top:820px">tell me in the comments</div>
+  <div class="s63-a" id="qNext" style="left:0;right:0;top:930px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S6E04</div><div style="font-size:44px;font-weight:750;margin-top:10px">Why writes can be fast</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  laptop: SV('<rect x="4.5" y="5" width="15" height="10" rx="1.5"/><path d="M2.5 18.5h19"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/>'),
+  clock: SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  cross: SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 'stroke-width="3.2"'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+const CUR = '<svg viewBox="0 0 40 52"><path d="M3 3 L3 40 L13 31 L20 47 L27 44 L20 28 L34 28 Z" fill="currentColor" stroke="#04070d" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+document.querySelectorAll("[data-cur]").forEach((el) => (el.innerHTML = CUR + `<b>${el.dataset.cur}</b>`));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+const GREY = "#2a3a55", BLUE = "#4a6bff", PINK = "#ff5fa2", ORANGE = "#ff8a3d";
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function badge(el, t, a, kind) {
+  if (t < a) { el.style.opacity = 0; return; }
+  el.className = "s63-badge " + kind;
+  el.innerHTML = kind === "ok" ? ICON.check : ICON.cross;
+  pop(el, t, a, 0.3);
+}
+function jolt(t, a, amt = 8, dur = 0.5) { return t > a && t < a + dur ? Math.sin(t * 50) * amt * (1 - (t - a) / dur) : 0; }
+function hex(c) { return [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); }
+function mix(c1, c2, p) { const a = hex(c1), b = hex(c2); return `rgb(${a.map((v, i) => Math.round(R.lerp(v, b[i], R.clamp(p)))).join(",")})`; }
+/** move el from (x0,y0) to (x1,y1) as t goes a..b, with an upward arc; returns progress */
+function fly(el, t, a, b, x0, y0, x1, y1, arc = 0) {
+  const p = R.ramp(t, a, b, EIO);
+  place(el, R.lerp(x0, x1, p), R.lerp(y0, y1, p) - arc * Math.sin(Math.PI * p));
+  return p;
+}
+function flash(t, a, dur = 0.6) { return t > a && t < a + dur ? 1 - (t - a) / dur : 0; }
+
+// =============== 1 · hook ===============
+R.scene("#sHook", { from: 0, to: T("ask", "start", -0.05), fadeIn: 0.25, update(t) {
+  vis($("#hK"), t, 0.05, 1e9, 0.4);
+  vis($("#hC0"), t, 0.05, 1e9, 0.45, 0.2, 40);
+  vis($("#hSrv"), t, 0.25, 1e9, 0.4, 0.2, 10);
+  vis($("#hC1"), t, 0.15, 1e9, 0.45, 0.2, 40);
+  const dr = W("hook", "drag", -0.1), lf = W("hook", "left", 0.35);
+  const tm = W("hook", "teammate", -0.2), tu = W("hook", "turns", -0.1), bl = W("hook", "blue", -0.05);
+  const sc = W("hook2", "second", -0.15), ag = W("hook2", "agree", -0.1);
+  const arrive = Math.min(sc + 0.9, ag);
+  // your screen: you grab the button and drag it left
+  const mv = R.ramp(t, dr + 0.1, lf, EIO);
+  const bx = R.lerp(345, 70, mv);
+  const B0 = $("#hB0");
+  place(B0, bx, 170);
+  B0.style.background = mix(GREY, BLUE, R.ramp(t, arrive, arrive + 0.3));
+  place($("#hS0"), bx - 10, 160);
+  $("#hS0").style.opacity = R.ramp(t, dr - 0.15, dr + 0.05);
+  const ap = R.ramp(t, 0.3, dr, EIO);
+  const U0 = $("#hU0");
+  if (t < dr) place(U0, R.lerp(720, bx + 170, ap), R.lerp(380, 228, ap)); else place(U0, bx + 170, 228);
+  U0.style.opacity = R.ramp(t, 0.2, 0.5);
+  // teammate's screen: they select the same button and pick blue
+  const B1 = $("#hB1");
+  const mv1 = R.ramp(t, arrive, arrive + 0.5, EIO);
+  const bx1 = R.lerp(345, 70, mv1);
+  place(B1, bx1, 170);
+  B1.style.background = mix(GREY, BLUE, R.ramp(t, bl, bl + 0.2));
+  place($("#hS1"), bx1 - 10, 160);
+  $("#hS1").style.opacity = R.ramp(t, tm - 0.1, tm + 0.1);
+  const U1 = $("#hU1");
+  const tp = R.ramp(t, tu, bl - 0.05, EIO);
+  if (t < tu) place(U1, R.lerp(700, 560, R.ramp(t, 0.3, tm, EIO)), R.lerp(380, 236, R.ramp(t, 0.3, tm, EIO)));
+  else place(U1, R.lerp(560, 744, tp), R.lerp(236, 42, tp));
+  U1.style.opacity = R.ramp(t, 0.3, 0.6);
+  const rg = R.ramp(t, bl, bl + 0.6, EO);
+  $("#hRing").style.opacity = rg > 0 && rg < 1 ? 1 - rg : 0;
+  $("#hRing").style.transform = `scale(${1 + rg * 1.6})`;
+  $("#hSwB").style.transform = `scale(${1 - 0.25 * Math.sin(Math.PI * R.ramp(t, bl, bl + 0.25, LIN))})`;
+  // a second later: each change reaches the other screen through the server
+  const D0 = $("#hD0"), D1 = $("#hD1");
+  if (t > sc && t < arrive + 0.1) {
+    const p = R.ramp(t, sc, arrive, EIO);
+    place(D0, 440, R.lerp(490, 620, p)); place(D1, 500, R.lerp(620, 490, p));
+    D0.style.opacity = D1.style.opacity = 1 - R.ramp(t, arrive - 0.05, arrive + 0.1);
+  } else { D0.style.opacity = 0; D1.style.opacity = 0; }
+  $("#hSrv").classList.toggle("hot", t > sc + 0.25 && t < arrive);
+  $("#hC0").classList.toggle("good", t > ag);
+  $("#hC1").classList.toggle("good", t > ag);
+  pop($("#hOk0"), t, ag + 0.05, 0.3);
+  pop($("#hOk1"), t, ag + 0.15, 0.3);
+  vis($("#hAgree"), t, W("hook2", "moved", -0.1), 1e9, 0.35, 0.2, 14);
+} });
+
+// =============== 2 · the interview + naive answer + where it slips ===============
+const qText = "Nobody locked the file. How does that work?";
+const yText = "Send the whole file. Last save wins.";
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("ot", "start", -0.05), update(t) {
+  vis($("#bQ"), t, T("ask", "start", -0.05), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", 0.25), T("ask", "end", -0.15), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "send", -0.1), T("you", "end", -0.1), LIN));
+  const q0 = W("ask", "how", -0.1);
+  pop($("#aY"), t, q0); pop($("#aT"), t, q0 + 0.12); pop($("#aS"), t, q0 + 0.24);
+  ["#bL0", "#bL1", "#bL2"].forEach((s, i) => ($(s).style.opacity = R.ramp(t, q0 + 0.25 + i * 0.1, q0 + 0.55 + i * 0.1)));
+  vis($("#aSlot"), t, q0 + 0.35, 1e9, 0.3, 0.2, 10);
+  vis($("#aSlotL"), t, q0 + 0.45, 1e9, 0.3, 0.2, 10);
+  // whole copies, sent to the server; the last one to arrive is what's saved
+  const sd = W("you", "send", -0.05);
+  const f1 = W("you", "last", -0.35), f2 = W("you", "wins", -0.3);
+  const FY = $("#aFY"), FT = $("#aFT");
+  const py = fly(FY, t, f1, f1 + 0.6, 40, 660, 370, 900, 40);
+  const pt = fly(FT, t, f2, f2 + 0.6, 700, 660, 370, 900, 40);
+  FY.style.opacity = R.ramp(t, sd, sd + 0.3) * (1 - R.ramp(t, f2 + 0.45, f2 + 0.6));
+  FT.style.opacity = R.ramp(t, sd + 0.1, sd + 0.4);
+  FY.style.transform = `scale(${0.85 + 0.15 * R.ramp(t, sd, sd + 0.3, R.ease.back)})`;
+  FT.style.transform = `scale(${0.85 + 0.15 * R.ramp(t, sd + 0.1, sd + 0.4, R.ease.back)})`;
+  FY.style.zIndex = 1; FT.style.zIndex = 2;
+  $("#aS").classList.toggle("hot", (py > 0.3 && py < 1) || (pt > 0.3 && pt < 1));
+  const wins = f2 + 0.6;
+  pop($("#aLast"), t, wins, 0.3);
+  vis($("#bOk"), t, W("slip", "sounds", -0.05), 1e9, 0.25, 0.2, 14);
+  const sl = W("slip", "slips", -0.1);
+  $("#bOk").style.opacity = t > sl ? 0.3 : $("#bOk").style.opacity;
+  // where it slips: your move is lost; a lock just means taking turns
+  const tl = W("brk", "their", -0.1), lost = W("brk", "lost", -0.15), lk = W("brk", "locks", -0.1), tt = W("brk", "turns", -0.15);
+  pop($("#bOurs"), t, Math.min(tl, sl + 0.2), 0.3);
+  FT.style.boxShadow = t > tl ? "0 0 30px rgba(169,139,255,.5)" : "";
+  $("#aGhost").style.opacity = R.ramp(t, lost, lost + 0.3) * (0.7 + 0.3 * Math.sin(t * 7));
+  $("#aY").classList.toggle("bad", t > lost && t < lk);
+  $("#aY").style.transform += ` translateX(${jolt(t, lost)}px)`;
+  pop($("#aLost"), t, lost + 0.05, 0.3);
+  pop($("#aLock"), t, lk, 0.3);
+  $("#aSs").textContent = t > lk ? "LOCKED BY YOU" : "KEEPS ONE FILE";
+  $("#aYs").textContent = t > lk ? "EDITING" : "EDITS A COPY";
+  $("#aTs").textContent = t > lk ? "WAITING…" : "EDITS A COPY";
+  $("#aT").style.opacity = t > lk + 0.2 ? 0.55 : $("#aT").style.opacity;
+  $("#aTsp").style.opacity = R.ramp(t, lk + 0.2, lk + 0.4);
+  $("#aSpin").style.transformOrigin = "20px 20px"; $("#aSpin").style.transform = `rotate(${t * 400}deg)`;
+  pop($("#aTurns"), t, tt, 0.3);
+} });
+
+// =============== 3 · operational transforms ===============
+{
+  let h = "";
+  for (let s = 0; s < 2; s++) for (let k = 0; k < 3; k++)
+    h += `<div class="s63-chip ${s ? "mate" : "you"}" id="oE${s}${k}" style="left:${s ? 680 : 0}px;top:${250 + k * 100}px;width:260px;height:72px;justify-content:center">${s ? "their" : "your"} edit ${k + 1}</div>`;
+  $("#oEd").innerHTML = h;
+  let p = "";
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
+    p += `<line id="oX${i}${j}" x1="262" y1="${286 + i * 100}" x2="678" y2="${286 + j * 100}" style="stroke:#ffb020;stroke-width:3;opacity:0"/>`;
+  $("#oSvg").innerHTML = p;
+}
+R.scene("#sOt", { from: T("ot", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const a = T("ot", "start");
+  vis($("#oH"), t, a, 1e9, 0.35, 0.2, 20);
+  vis($("#oSub"), t, W("ot", "google", -0.1), 1e9, 0.3, 0.2, 10);
+  vis($("#oSk"), t, a + 0.3, 1e9, 0.3, 0.2, 0);
+  for (let s = 0; s < 2; s++) for (let k = 0; k < 3; k++) pop($(`#oE${s}${k}`), t, a + 0.1 + k * 0.12 + s * 0.06, 0.3);
+  const op = W("ot", "operational", -0.1);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const L = $(`#oX${i}${j}`), d = op + (i * 3 + j) * 0.11;
+    const len = Math.hypot(416, (j - i) * 100);
+    const p = R.ramp(t, d, d + 0.4, EO);
+    L.style.strokeDasharray = `${len}`; L.style.strokeDashoffset = `${len * (1 - p)}`;
+    L.style.opacity = p > 0 ? 0.35 + 0.5 * p * (0.6 + 0.4 * Math.sin(t * 6 + i * 2 + j)) : 0;
+  }
+  vis($("#oL"), t, op + 0.6, 1e9, 0.3, 0.2, 10);
+  vis($("#oQ"), t, W("ot", "figma", -0.15), 1e9, 0.4, 0.2, 30);
+  const un = W("ot", "unnecessarily", -0.1);
+  const hi = $("#oHi"); hi.style.color = t > un ? "var(--amber)" : ""; hi.style.textShadow = t > un ? "0 0 16px rgba(255,176,32,.6)" : "";
+  vis($("#oSv"), t, W("ot", "complex", 0.2), 1e9, 0.35, 0.2, 12);
+} });
+
+// =============== 4 · Figma's answer ===============
+{
+  let h = "";
+  for (let k = 0; k < 6; k++) h += `<div class="s63-a" id="nq${k}" style="width:64px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:22px;font-weight:700;color:#061019;background:${k % 2 ? "var(--violet)" : "var(--cyan)"};opacity:0"></div>`;
+  $("#nQ").innerHTML = h;
+}
+R.scene("#sName", { from: T("name", "start", -0.05), to: T("arch", "start", -0.05), update(t) {
+  const a = T("name", "start");
+  const cr = Math.min(W("name", "crdt", -0.15), a + 0.6);
+  vis($("#nH"), t, cr, 1e9, 0.4, 0.2, 40);
+  $("#nH").style.transformOrigin = "0 50%";
+  $("#nH").style.transform += ` scale(${0.94 + 0.06 * R.ramp(t, cr, cr + 0.5, R.ease.back)})`;
+  pop($("#nNot"), t, cr + 0.5, 0.3);
+  const kp = W("name", "keep", -0.25), sm = W("name", "small", -0.1);
+  vis($("#nC1"), t, Math.min(kp, cr + 1.0), 1e9, 0.35, 0.2, 30);
+  $("#nC1").classList.toggle("good", t > sm + 0.4);
+  const sp = R.ramp(t, sm, sm + 0.4, EO);
+  $("#nFile").style.opacity = 1 - 0.65 * sp;
+  $("#nFile").style.transform = `scale(${1 - 0.1 * sp})`;
+  vis($("#nArr"), t, sm, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, sm, sm + 0.3)) * -20}px)`);
+  ["#nP0", "#nP1", "#nP2"].forEach((s, i) => {
+    const el = $(s), p = R.ramp(t, sm + 0.1 + i * 0.1, sm + 0.5 + i * 0.1, R.ease.back);
+    el.style.opacity = R.clamp(p * 1.5);
+    el.style.transform = `translateX(${(1 - p) * -240}px) scale(${0.7 + 0.3 * p})`;
+  });
+  vis($("#nPl"), t, sm + 0.5, 1e9, 0.3, 0.2, 8);
+  // one server decides the order: edits arrive from both sides, get a number, line up
+  const ls = W("name", "let", -0.25), sv = W("name", "server", -0.2);
+  vis($("#nC2"), t, ls, 1e9, 0.35, 0.2, 30);
+  $("#nSrv").classList.toggle("good", true);
+  vis($("#nOl"), t, sv + 0.4, 1e9, 0.3, 0.2, 6);
+  for (let k = 0; k < 6; k++) {
+    const el = $("#nq" + k), s0 = sv + k * 0.38;
+    const fromX = k % 2 ? 860 : 20;
+    const p1 = R.ramp(t, s0, s0 + 0.45, EIO), p2 = R.ramp(t, s0 + 0.45, s0 + 0.8, EIO);
+    if (t < s0) { el.style.opacity = 0; continue; }
+    el.style.opacity = 1;
+    if (p1 < 1) { place(el, R.lerp(fromX, 438, p1), 132); el.textContent = ""; }
+    else { place(el, R.lerp(438, 160 + k * 90, p2), R.lerp(132, 260, p2)); el.textContent = String(k + 1); }
+    el.style.transform = `scale(${p1 >= 1 && p2 < 0.4 ? 1.15 : 1})`;
+  }
+  $("#nSrv").style.boxShadow = [0, 1, 2, 3, 4, 5].some((k) => { const s0 = sv + k * 0.38 + 0.45; return t > s0 && t < s0 + 0.2; }) ? "0 0 40px rgba(61,220,132,.6)" : "";
+  $("#nC2").classList.toggle("good", t > sv + 0.6);
+  vis($("#nDef"), t, cr + 0.7, 1e9, 0.35, 0.2, 12);
+} });
+
+// =============== 5 · one process per document ===============
+{
+  let h = "";
+  for (let k = 0; k < 6; k++) h += `<div class="s63-dot ${k % 3 === 1 ? "violet" : k % 3 === 2 ? "" : ""}" id="rp${k}"></div>`;
+  for (let k = 0; k < 3; k++) h += `<div class="s63-dot green" id="rq${k}"></div>`;
+  $("#rPk").innerHTML = h;
+}
+R.scene("#sArch", { from: T("arch", "start", -0.05), to: T("prop", "start", -0.05), update(t) {
+  const a = T("arch", "start");
+  const one = W("arch", "one", -0.15);
+  vis($("#rStat"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  $("#rN").style.opacity = R.ramp(t, one, one + 0.2);
+  $("#rN").style.transform = `scale(${0.6 + 0.4 * R.ramp(t, one, one + 0.35, R.ease.back)})`;
+  const pr = W("arch", "process", -0.2);
+  pop($("#rS"), t, pr, 0.35);
+  vis($("#rDB"), t, pr + 0.4, 1e9, 0.35, 0.2, 10); $("#rDB").style.opacity *= 0.5;
+  vis($("#rDC"), t, pr + 0.5, 1e9, 0.35, 0.2, 10); $("#rDC").style.opacity *= 0.5;
+  const ed = W("arch", "editor", -0.25);
+  ["#rC0", "#rC1", "#rC2"].forEach((s, i) => pop($(s), t, ed + i * 0.1, 0.3));
+  const cn = W("arch", "connects", -0.1);
+  ["#rL0", "#rL1", "#rL2"].forEach((s, i) => ($(s).style.opacity = R.ramp(t, ed + 0.1 + i * 0.1, ed + 0.4 + i * 0.1)));
+  vis($("#rWs"), t, cn, 1e9, 0.3, 0.2, 8);
+  vis($("#rOpen"), t, cn + 0.4, 1e9, 0.3, 0.2, 8);
+  // changes flow up to the process and back out to everyone, both ways
+  for (let k = 0; k < 6; k++) {
+    const D = $("#rp" + k), L = $("#rL" + (k % 3));
+    const ph = ((t - cn) * 0.9 + k * 0.37) % 1;
+    if (t > cn) { const pt = R.along(L, 1 - ph); place(D, pt.x, pt.y); D.style.opacity = R.ramp(t, cn, cn + 0.3) * R.clamp(ph * 6) * R.clamp((1 - ph) * 6); D.className = "s63-dot" + (k % 3 === 1 ? " violet" : ""); }
+    else D.style.opacity = 0;
+  }
+  for (let k = 0; k < 3; k++) {
+    const D = $("#rq" + k), L = $("#rL" + k);
+    const ph = ((t - cn) * 0.9 + 0.5 + k * 0.21) % 1;
+    if (t > cn + 0.3) { const pt = R.along(L, ph); place(D, pt.x, pt.y); D.style.opacity = R.clamp(ph * 6) * R.clamp((1 - ph) * 6); }
+    else D.style.opacity = 0;
+  }
+  $("#rS").style.boxShadow = t > cn ? `0 0 ${30 + 14 * Math.sin(t * 5)}px rgba(61,220,132,.4)` : "";
+} });
+
+// =============== 6 · per-property conflicts ===============
+const CHIP_X = [0, 490], CHIP_Y = 306;
+function chipText(obj, prop, val, sw) {
+  let h = `<span>${obj}</span>`;
+  if (prop) h += `<span class="sep">·</span><span>${prop}</span>`;
+  if (val) h += `<span class="sep">·</span><span>${sw ? `<span class="s63-swd" style="background:${sw}"></span>` : ""}${val}</span>`;
+  return h;
+}
+R.scene("#sProp", { from: T("prop", "start", -0.05), to: T("flick", "start", -0.05), update(t) {
+  const a = T("prop", "start");
+  vis($("#pTup"), t, a - 0.05, 1e9, 0.35, 0.2, 16);
+  pop($("#pY"), t, a); pop($("#pM"), t, a + 0.1);
+  vis($("#pSrv"), t, a + 0.2, 1e9, 0.4, 0.2, 30);
+  const wo = W("prop", "object", -0.1), wp = W("prop", "property", -0.1), wv = W("prop", "value", -0.1);
+  const hiT = (el, on) => { el.style.color = on ? "var(--cyan)" : ""; el.style.textShadow = on ? "0 0 16px rgba(63,210,255,.6)" : ""; };
+  const sA = T("same", "start", -0.1);
+  hiT($("#pT0"), t > wo && t < sA); hiT($("#pT1"), t > wp && t < sA + 1.2); hiT($("#pT2"), t > wv && t < sA);
+  // part 1: you move it, they recolour it: two changes, two different rows
+  const pos = W("prop", "position", -0.15), col = W("prop", "colour", -0.15);
+  const C0 = $("#pC0"), C1 = $("#pC1"), t0 = $("#pC0t"), t1 = $("#pC1t");
+  const df = W("prop", "different", -0.1), zr = W("prop", "zero", -0.1);
+  const lastL = W("same", "last", -0.25);
+  if (t < sA) {
+    t0.innerHTML = chipText("Button", t > wp ? "position" : "", t > wv ? "left" : "");
+    t1.innerHTML = chipText("Button", t > wp ? "colour" : "", t > wv ? "blue" : "", BLUE);
+    const o0 = R.ramp(t, wo, wo + 0.3), o1 = R.ramp(t, wo + 0.1, wo + 0.4);
+    const p0 = fly(C0, t, pos, pos + 0.6, CHIP_X[0], CHIP_Y, 420, 420 + 122 + 6, 30);
+    const p1 = fly(C1, t, col, col + 0.6, CHIP_X[1], CHIP_Y, 420, 420 + 216 + 6, 30);
+    C0.style.opacity = o0 * (1 - R.ramp(t, pos + 0.5, pos + 0.65));
+    C1.style.opacity = o1 * (1 - R.ramp(t, col + 0.5, col + 0.65));
+    C0.style.transform = `scale(${1 - 0.2 * p0})`; C1.style.transform = `scale(${1 - 0.2 * p1})`;
+    $("#pC0n").style.opacity = 0; $("#pC1n").style.opacity = 0;
+  }
+  const land0 = pos + 0.6, land1 = col + 0.6;
+  $("#pV0").textContent = t > land0 ? "left" : "centre";
+  // part 2: both change the same property; the server's order decides
+  const f1 = lastL, f2 = lastL + 0.55;
+  let colour = GREY, cname = "grey";
+  if (t > land1) { colour = BLUE; cname = "blue"; }
+  if (t >= sA) {
+    t0.innerHTML = chipText("Button", "colour", "pink", PINK);
+    t1.innerHTML = chipText("Button", "colour", "orange", ORANGE);
+    const o = R.ramp(t, sA, sA + 0.3);
+    const q1 = fly(C1, t, f1, f1 + 0.55, CHIP_X[1], CHIP_Y, 520, 420 + 216 + 6, 30);
+    const q0 = fly(C0, t, f2, f2 + 0.55, CHIP_X[0], CHIP_Y, 420, 420 + 216 + 6, 30);
+    C1.style.opacity = o * (1 - R.ramp(t, f1 + 0.9, f1 + 1.1));
+    C0.style.opacity = o * (1 - R.ramp(t, f2 + 0.9, f2 + 1.1));
+    C0.style.transform = `scale(${1 - 0.2 * q0})`; C1.style.transform = `scale(${1 - 0.2 * q1})`;
+    pop($("#pC1n"), t, f1 + 0.35, 0.25); pop($("#pC0n"), t, f2 + 0.35, 0.25);
+    if (t > f1 + 0.55) { colour = ORANGE; cname = "orange"; }
+    if (t > f2 + 0.55) { colour = PINK; cname = "pink"; }
+  }
+  $("#pV1").innerHTML = `<span class="s63-swd" style="background:${colour}"></span>${cname}`;
+  const fl0 = flash(t, land0), fl1 = Math.max(flash(t, land1), flash(t, f1 + 0.55), flash(t, f2 + 0.55));
+  $("#pR0").style.boxShadow = fl0 ? `0 0 ${36 * fl0}px rgba(61,220,132,.7)` : "";
+  $("#pR1").style.boxShadow = fl1 ? `0 0 ${36 * fl1}px rgba(61,220,132,.7)` : "";
+  $("#pR0").classList.toggle("good", t > land0 && t < sA);
+  $("#pR1").classList.toggle("good", (t > land1 && t < sA) || t > f2 + 0.55);
+  $("#pR1").classList.toggle("warn", t >= sA && t <= f2 + 0.55);
+  $("#pBoth").style.opacity = t >= sA + 0.2 && t < f2 + 0.55 ? 1 : 0;
+  place($("#pBoth"), 300, 420 + 216 + 18);
+  // results
+  vis($("#pZero"), t, zr, sA, 0.3, 0.25, 20);
+  $("#pZn").style.transform = `scale(${0.6 + 0.4 * R.ramp(t, zr, zr + 0.35, R.ease.back)})`;
+  $("#pZero").classList.toggle("good", true);
+  void df;
+  const wn = W("same", "wins", -0.1), ts = W("same", "timestamp", -0.15);
+  vis($("#pWin"), t, Math.min(wn, f2 + 0.6), 1e9, 0.35, 0.2, 20);
+  vis($("#pTs"), t, ts, 1e9, 0.3, 0.2, 8);
+  $("#pTsS").style.width = `${108 * R.ramp(t, ts + 0.3, ts + 0.6)}%`;
+  vis($("#pTsL"), t, ts + 0.35, 1e9, 0.3, 0.2, 8);
+} });
+
+// =============== 7 · instant, without flicker ===============
+{
+  let h = "";
+  for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) h += `<div class="s63-frame" id="fr${r}${k}" style="left:${400 + k * 170}px;top:${92 + r * 170}px"><span></span></div>`;
+  $("#fFr").innerHTML = h;
+}
+R.scene("#sFlick", { from: T("flick", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("flick", "start");
+  vis($("#fS"), t, a - 0.05, 1e9, 0.3, 0.2, 10);
+  vis($("#fC"), t, a, 1e9, 0.35, 0.2, 30);
+  $("#fL").style.opacity = R.ramp(t, a, a + 0.3);
+  $("#fL").style.strokeDashoffset = -t * 30;
+  const ed = W("flick", "edits", -0.1), ins = W("flick", "instantly", -0.1);
+  const cl = W("flick", "clashing", -0.15), ig = W("flick", "ignored", -0.1);
+  const un = W("flick", "until", -0.1), cf = W("flick", "confirmed", -0.05);
+  // you click pink: your screen shows it at once
+  const U = $("#fU"), up = R.ramp(t, a + 0.1, ed, EIO);
+  place(U, R.lerp(560, 758, up), R.lerp(280, 42, up));
+  U.style.opacity = R.ramp(t, a + 0.05, a + 0.3);
+  const rg = R.ramp(t, ed, ed + 0.6, EO);
+  $("#fRing").style.opacity = rg > 0 && rg < 1 ? 1 - rg : 0;
+  $("#fRing").style.transform = `scale(${1 + rg * 1.6})`;
+  $("#fB").style.background = t > ed ? PINK : BLUE;
+  $("#fB").style.transform = `scale(${1 + 0.06 * flash(t, ed, 0.4)})`;
+  pop($("#fInst"), t, ins, 0.3);
+  pop($("#fPend"), t, ins + 0.2, 0.3);
+  const acked = t > cf;
+  $("#fPend").textContent = acked ? "✓ acknowledged" : "⏳ unacknowledged";
+  $("#fPend").className = "tag s63-bg s63-a " + (acked ? "s63-green" : "s63-amber");
+  // your change goes up to the server
+  const UP = $("#fUp"), upp = R.ramp(t, ins, ins + 0.6, EIO);
+  if (t > ins && upp < 1) { place(UP, 750, R.lerp(250, 166, upp)); UP.style.opacity = 1; } else UP.style.opacity = 0;
+  // an older, clashing update comes down, and is ignored
+  const IN = $("#fIn");
+  const dn = R.ramp(t, cl, ig, EIO);
+  const bounce = R.ramp(t, ig, ig + 0.5, EO);
+  place(IN, R.lerp(540, 330, dn), R.lerp(110, 188, dn) - 50 * bounce);
+  IN.style.opacity = t > cl ? (1 - bounce) * R.ramp(t, cl, cl + 0.15) : 0;
+  IN.style.borderColor = t > ig ? "var(--red)" : "";
+  IN.style.textDecoration = t > ig ? "line-through" : "";
+  IN.style.transform = `translateX(${jolt(t, ig, 10)}px)`;
+  pop($("#fIgn"), t, ig + 0.05, 0.3);
+  $("#fIgn").style.opacity *= 1 - R.ramp(t, cf + 0.6, cf + 0.9);
+  // the server acknowledges yours
+  const AK = $("#fAck"), ak = R.ramp(t, un, cf, EIO);
+  place(AK, R.lerp(600, 560, ak), R.lerp(110, 188, ak));
+  AK.style.opacity = t > un ? 1 - R.ramp(t, cf + 0.6, cf + 0.9) : 0;
+  // what you see: with the rule, steady; without it, an older value flashes back
+  vis($("#fStrip"), t, ins + 0.1, 1e9, 0.35, 0.2, 30);
+  const at3 = [ins + 0.2, ig, cf];
+  for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) {
+    const el = $(`#fr${r}${k}`);
+    const on = t > at3[k];
+    el.style.opacity = on ? 1 : 0.25;
+    const c = r === 1 && k === 1 ? ORANGE : PINK;
+    el.querySelector("span").style.background = on ? c : "#1e2b40";
+    el.style.borderColor = on && r === 1 && k === 1 ? "var(--red)" : on && r === 0 ? "rgba(61,220,132,.6)" : "";
+  }
+  pop($("#fSteady"), t, cf + 0.1, 0.3); place($("#fSteady"), 400, 188);
+  pop($("#fFlk"), t, ig + 0.15, 0.3); place($("#fFlk"), 400, 358);
+} });
+
+// =============== 8 · the cost: text doesn't merge ===============
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("intv", "start", -0.05), update(t) {
+  const a = T("cost", "start");
+  pop($("#cB0"), t, a, 0.3);
+  const ty1 = W("cost", 9, -0.35), ty2 = W("cost", 12, -0.35);
+  vis($("#cY"), t, Math.min(W("cost", "merge", 0), ty1 - 0.3), 1e9, 0.35, 0.2, 20);
+  vis($("#cM"), t, Math.min(W("cost", "merge", 0.1), ty2 - 0.3), 1e9, 0.35, 0.2, 20);
+  const caret = (c) => `<span class="s63-caret" style="background:${c};opacity:${Math.sin(t * 9) > -0.2 ? 1 : 0}"></span>`;
+  $("#cYt").innerHTML = t > ty1 ? `<span style="color:var(--cyan)">A</span>${t < ty1 + 0.7 ? caret("var(--cyan)") : ""}B` : `${caret("var(--cyan)")}B`;
+  $("#cMt").innerHTML = t > ty2 ? `B<span style="color:var(--violet)">C</span>${t < ty2 + 0.7 ? caret("var(--violet)") : ""}` : `B${caret("var(--violet)")}`;
+  // both go to the server as one property value each
+  const g = W("cost", 13, -0.2);
+  const C0 = $("#cC0"), C1 = $("#cC1");
+  const p0 = fly(C0, t, g, g + 0.5, 110, 462, 60, 610, 20);
+  const p1 = fly(C1, t, g + 0.1, g + 0.6, 610, 462, 400, 610, 20);
+  C0.style.opacity = R.ramp(t, ty1 + 0.4, ty1 + 0.7) * (1 - R.ramp(t, g + 0.4, g + 0.55));
+  C1.style.opacity = R.ramp(t, ty2 + 0.4, ty2 + 0.7) * (1 - R.ramp(t, g + 0.5, g + 0.65));
+  void p0; void p1;
+  vis($("#cR"), t, g - 0.1, 1e9, 0.35, 0.2, 24);
+  const r1 = W("cost", 15, -0.1), r2 = W("cost", 17, -0.1), nv = W("cost", 18, -0.1);
+  // AB or BC: one of them wins, which one depends on the order; flip between them
+  const alt = t > nv + 0.6 ? Math.floor((t - nv) * 1.6) % 2 : -1;
+  $("#cRt").style.opacity = t > r1 ? (alt === 1 ? 0.35 : 1) : 0;
+  $("#cRt2").style.opacity = t > r2 ? (alt === 0 ? 0.35 : 1) : 0;
+  $("#cRt").style.transform = `scale(${0.8 + 0.2 * R.ramp(t, r1, r1 + 0.3, R.ease.back)})`;
+  $("#cRt2").style.transform = `scale(${0.8 + 0.2 * R.ramp(t, r2, r2 + 0.3, R.ease.back)})`;
+  $("#cOr").style.opacity = R.ramp(t, W("cost", 16, -0.1), W("cost", 16, 0.15));
+  vis($("#cNv"), t, nv, 1e9, 0.3, 0.2, 10);
+  $("#cNs").style.width = `${112 * R.ramp(t, nv + 0.3, nv + 0.6)}%`;
+  // Figma's view
+  const q = T("cost2", "start", -0.1);
+  vis($("#cQ"), t, q, 1e9, 0.35, 0.2, 30);
+  const dz = W("cost2", "design", -0.1);
+  $("#cHi").style.color = t > dz ? "var(--amber)" : ""; $("#cHi").style.textShadow = t > dz ? "0 0 16px rgba(255,176,32,.55)" : "";
+  $("#cQ").classList.toggle("warn", t > dz);
+  vis($("#cAlso"), t, W("cost2", "editor", 0.15), 1e9, 0.35, 0.2, 10);
+} });
+
+// =============== 9 · in your interview ===============
+R.scene("#sIntv", { from: T("intv", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  const ws = [W("intv", 3, -0.1), W("intv", 8, -0.1), W("intv", 14, -0.1)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.12), T("intv", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s63-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+} });
+
+// =============== 10 · your turn ===============
+const S_A = "Ship the ", S_Y = "final ", S_B = "draft today", S_M = " by noon";
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const a = T("turn", "start");
+  vis($("#qDoc"), t, a, 1e9, 0.35, 0.2, 30);
+  const ty = W("turn", "type", -0.1);
+  const p = R.ramp(t, ty, ty + 2.2, LIN);
+  const ny = Math.round(S_Y.length * p), nm = Math.round(S_M.length * p);
+  const blink = Math.sin(t * 9) > -0.2 ? 1 : 0;
+  const car = (c) => `<span style="display:inline-block;width:4px;height:58px;vertical-align:-10px;margin:0 2px;border-radius:2px;background:${c};opacity:${blink}"></span>`;
+  $("#qTx").innerHTML = `${S_A}<span style="color:var(--cyan)">${S_Y.slice(0, ny)}</span>${t > ty - 0.3 ? car("var(--cyan)") : ""}${S_B}<span style="color:var(--violet)">${S_M.slice(0, nm)}</span>${t > ty - 0.3 ? car("var(--violet)") : ""}`;
+  vis($("#qH"), t, W("turn", "is", -0.2), 1e9, 0.35);
+  const yn = W("turn", "enough", 0);
+  ["#qY", "#qN"].forEach((s, i) => {
+    const el = $(s); vis(el, t, W("turn", "last", 0) + i * 0.25, 1e9, 0.3, 0.2, 20);
+    const on = Math.floor((t - yn) * 2.2) % 2 === i && t > yn + 0.2;
+    el.style.borderColor = on ? "var(--amber)" : "#2a3a55";
+    el.style.color = on ? "var(--amber)" : "#4e5b70";
+    el.style.boxShadow = on ? "0 0 30px rgba(255,176,32,.3)" : "";
+  });
+  pop($("#qCm"), t, W("turn", "tell", -0.1));
+  vis($("#qNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S6E03",
+  asof: "16 Oct 2019",
+  source: "Evan Wallace, \u201cHow Figma\u2019s multiplayer technology works\u201d, Figma Blog.",
+  poster: T("prop", "end", -0.2),
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], [["slip", "slips"], "problem"], ["ot", "amber"],
+          ["name", "fix"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>
