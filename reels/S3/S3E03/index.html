@@ -459,7 +459,7 @@ R.scene("#sAsk", { from: "ask", to: "stat", update(t) {
 R.scene("#sStat", { from: "stat", to: "chain", update(t) {
   const a = W("stat", "8,400", -0.3);
   vis($("#cA"), t, T("stat", "start", 0.1), 1e9, 0.4);
-  R.count($("#cAn"), 0, 8400, R.ramp(t, T("stat", "start", 0.3), a + 0.6));
+  R.count($("#cAn"), 0, 8400, R.ramp(t, a + 0.15, a + 0.6));
   pop($("#cAt"), t, T("stat", "end", -0.3), 0.3);
   const b = W("kafka", "450", -0.3);
   // the card arrives with its number, so it never shows "0M+" while the voice is still on "Kafka moved over"

@@ -643,7 +643,7 @@ R.scene("#sStat", { from: "stat", to: "brk1", update(t) {
   R.enter($("#stB"), t, n0 - 0.1, 0.4, 24);
   const cp = R.ramp(t, tk - 0.05, tk + 0.5, E_.out);
   $("#stN").style.opacity = R.ramp(t, tk - 0.1, tk + 0.05);
-  $("#stN").textContent = cp < 1 ? R.fmt(Math.round(10000 * cp / 100) * 100) : "10,000+";
+  $("#stN").textContent = cp > 0 ? "10,000+" : "";
   $("#stNl").style.opacity = R.ramp(t, tk + 0.2, tk + 0.5);
   R.enter($("#stPr"), t, n0 + 0.1, 0.35, 12);
   stPd.forEach((d, i) => { const ph = ((t - n0) * 1.6 + i / 7) % 1; place(d, { x: R.lerp(620, 900, ph), y: 190 }); d.style.opacity = t >= n0 + 0.3 ? (ph < 0.92 ? 1 : 0) * R.ramp(t, n0 + 0.3, n0 + 0.6) : 0; });
