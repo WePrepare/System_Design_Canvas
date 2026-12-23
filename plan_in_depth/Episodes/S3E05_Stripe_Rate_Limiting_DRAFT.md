@@ -4,8 +4,9 @@
 **Season 3, Study link:** P6 Reliability and operations.
 **Concept:** rate limiting (token bucket, concurrency limits) and load shedding.
 **Concept ID:** `rate-limiting`. Related: `backpressure`.
-**Anchor:** Paul Tarjan, "Scaling your API with rate limiters", Stripe Blog, **30 Mar 2017** (READ, Sources file
-row S3E05; re-opened 2026-12-17; author and date from the page's own metadata). The post's counts are for "this month" at the time of writing. Anything marked
+**Anchor:** Stripe, "Scaling your API with rate limiters", Stripe Blog (READ, Sources file row S3E05;
+re-opened 2026-12-17). **The publication date did not appear in the fetched page; confirm it on the
+page before publishing.** The post's counts are for "this month" at the time of writing. Anything marked
 **[ours]** is our own explanation.
 **Review by:** 17 Jun 2027.
 
@@ -124,9 +125,9 @@ when the whole system struggles, and fail open.
 
 ## 10. Sources and "as of"
 
-- Paul Tarjan, "Scaling your API with rate limiters", Stripe Blog, 30 Mar 2017.
-  https://stripe.com/blog/rate-limiters
-- **As of:** 30 Mar 2017. Its monthly counts are for the month it was written.
+- Stripe, "Scaling your API with rate limiters", Stripe Blog. https://stripe.com/blog/rate-limiters
+  **Date: confirm on the page.**
+- **As of:** the post's date. Its monthly counts are for the month it was written.
 - The ticket-machine analogy and practice question are **[ours]**.
 - Simplified, based on public sources.
 
@@ -134,7 +135,7 @@ when the whole system struggles, and fail open.
 
 ## Checklist
 
-- [ ] Publication date seen on the page (metadata: 30 Mar 2017).
+- [ ] Publication date confirmed and filled in.
 - [ ] Every claim re-traced to the post (four limiters; N per second; bursts; 20 in progress; 12,000;
       critical vs non-critical and 20%/80% example; four traffic classes; flapping; 100; token bucket;
       Redis; fail open; 429 vs 503; kill switches; dark launch).

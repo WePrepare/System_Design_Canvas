@@ -1,17 +1,15 @@
 # S6E06: "What if a whole region goes dark?"
 
 **Status:** draft v0, written 2026-12-17. **Backlog → proposed for promotion.** The post was opened and read in
-full on 2026-12-17 (Medium repost of the Netflix Tech Blog). **Date confirmed on
-2026-12-18:** the original page on techblog.netflix.com, read from the Internet Archive, is headed "Monday,
-December 2, 2013". (The Medium repost's "Feb 12, 2013" is wrong; the post itself mentions June 2013.) A person
-must re-read and approve.
-**Review pack:** [Backlog_Review_Pack.md](Backlog_Review_Pack.md#s6e06).
+full on 2026-12-17 (Medium repost of the Netflix Tech Blog). **Date pinned by content:** the repost shows "Feb 12,
+2013", but the post itself says Zuul was opened "to the community in June 2013", so it can't be from February 2013;
+this fits the original URL's **December 2013**. A person must confirm and approve.
 **Season 6, Study link:** P5 Distributed systems theory.
 **Concept:** multi-region active-active and disaster recovery: routing, asynchronous replication, cache
 invalidation, and failover exercises.
 **Concept ID:** `multi-region`.
 **Anchor:** Ruslan Meshenberg, Naresh Gopalani and Luke Kosewski, "Active-Active for Multi-Regional Resiliency",
-Netflix Technology Blog, **2 Dec 2013**. Anything marked **[ours]** is our own
+Netflix Technology Blog (original URL techblog.netflix.com/2013/12/…). Anything marked **[ours]** is our own
 explanation.
 **Review by:** 17 Jun 2027.
 
@@ -35,7 +33,7 @@ viewers barely notice?
 | **1 million / 500 ms** | records written in one region, all read successfully in the other 500 ms later (their test) |
 | **24+ hours** | that most US traffic ran from US-West-2 alone in the "Chaos Kong" exercise |
 
-*Source: Netflix Technology Blog, 2 Dec 2013.*
+*Source: Netflix Technology Blog, 2013.*
 
 ## 3. The naive approach
 
@@ -121,10 +119,9 @@ asynchronously; steer with DNS; shed load during failover; practise it.
 ## 10. Sources and "as of"
 
 - R. Meshenberg, N. Gopalani and L. Kosewski, "Active-Active for Multi-Regional Resiliency", Netflix Technology Blog,
-  2 Dec 2013. Read at https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b
-  Original page, archived (shows the date):
-  https://web.archive.org/web/20140101202919/http://techblog.netflix.com/2013/12/active-active-for-multi-regional.html
-- **As of:** 2 Dec 2013.
+  2013. Read at https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b
+  (original: techblog.netflix.com/2013/12/active-active-for-multi-regional.html).
+- **As of:** late 2013.
 - The bakery analogy and section 7's marked point are **[ours]**.
 - Simplified, based on public sources.
 
@@ -132,7 +129,7 @@ asynchronously; steer with DNS; shed load during failover; practise it.
 
 ## Checklist (promotion)
 
-- [ ] A person sees the date, "Monday, December 2, 2013", on the archived original (link in section 10).
+- [ ] A person confirms the date (Dec 2013 per original URL; the repost's Feb 2013 contradicts the text).
 - [ ] Records: 99.99% goal; US-East-1/US-West-2; four rules; 50/50 geo-DNS; UltraDNS + Route53 + Denominator; Zuul
       enhancements; Cassandra and the 1M/500 ms test; EvCache + SQS invalidation; Gorilla, Split-brain, Chaos Kong
       (24+ h); real failover; environments 4 → 6; next steps.

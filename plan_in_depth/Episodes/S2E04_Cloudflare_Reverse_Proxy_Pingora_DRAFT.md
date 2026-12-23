@@ -10,8 +10,8 @@ person must re-read both, record the claims, and approve.
 **Concept ID:** none in `concepts.json` yet. Proposed: `proxies`. Related: `load-balancing`, `cdn`.
 **Anchors:**
 - Cloudflare Learning Center, "What is a reverse proxy?" (undated page; read 17 Dec 2026).
-- Cloudflare Blog, "How we built Pingora, the proxy that connects Cloudflare to the Internet" (**14 Sep
-  2022**, from the page's own metadata).
+- Cloudflare Blog, "How we built Pingora, the proxy that connects Cloudflare to the Internet" (2022; **confirm
+  the exact date on the page**).
 Anything marked **[ours]** is our own explanation.
 **Review by:** 17 Jun 2027.
 
@@ -118,9 +118,9 @@ connections to origins to save handshakes.
 
 - Cloudflare Learning Center, "What is a reverse proxy?", read 17 Dec 2026.
   https://www.cloudflare.com/learning/cdn/glossary/reverse-proxy/
-- Cloudflare Blog, "How we built Pingora, the proxy that connects Cloudflare to the Internet", 14 Sep 2022.
+- Cloudflare Blog, "How we built Pingora, the proxy that connects Cloudflare to the Internet", 2022.
   https://blog.cloudflare.com/how-we-built-pingora-the-proxy-that-connects-cloudflare-to-the-internet/
-- **As of:** 14 Sep 2022 (post) and Dec 2026 (learning page).
+- **As of:** 2022 (post) and Dec 2026 (learning page).
 - The assistant/receptionist analogy is **[ours]**.
 - Simplified, based on public sources.
 
@@ -131,5 +131,5 @@ connections to origins to save handshakes.
 - [ ] A person re-reads both sources and records the claims in the Sources file (definitions; 1 trillion/day;
       NGINX limits; three options; Rust, Tokio, shared pools; a third as many connections; 87.1% → 99.92%,
       160x; 434 years; 5 ms; 70%/67%; no crash from service code).
-- [ ] See the Pingora post's date on the page (metadata: 14 Sep 2022).
+- [ ] Confirm the Pingora post's date.
 - [ ] Move S2E04 from the Backlog into Season 2.

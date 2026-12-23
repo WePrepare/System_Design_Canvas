@@ -6,7 +6,8 @@
 the person.
 **Concept ID:** `reliability-observability`.
 **Anchor:** John Graham-Cumming, "Details of the Cloudflare outage on July 2, 2019", Cloudflare Blog,
-**12 Jul 2019** (READ, Sources file row S5E10; re-opened 2026-12-17). All times UTC, from the post. Anything marked **[ours]** is our own explanation.
+July 2019 (READ, Sources file row S5E10; re-opened 2026-12-17). All times UTC, from the post. **Confirm
+the exact publication date on the page.** Anything marked **[ours]** is our own explanation.
 **Review by:** 17 Jun 2027.
 
 > Writing notes are in `[brackets]`. Delete them before publishing. The title is a hook: the outage hit
@@ -115,7 +116,7 @@ keep working kill switches, and write blameless postmortems.
 
 ## 10. Sources and "as of"
 
-- John Graham-Cumming, "Details of the Cloudflare outage on July 2, 2019", Cloudflare Blog, 12 Jul 2019.
+- John Graham-Cumming, "Details of the Cloudflare outage on July 2, 2019", Cloudflare Blog, July 2019.
   https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/
 - **As of:** July 2019 (the actions' ETAs were July 2019).
 - The postmortem checklist and the aircraft analogy are **[ours]**.
@@ -128,5 +129,5 @@ keep working kill switches, and write blameless postmortems.
 - [ ] Every time and claim re-traced (13:42, 13:45, 14:00, 14:02, 14:07, 14:09, 14:52; 27 minutes; 80%;
       every HTTP core; 502s; contributing factors; DOG/PIG/Canary; 350 changes/s; p99 2.29 s; 3,868 rules;
       the action list; six years without a global outage).
-- [ ] Publication date seen on the page (metadata: 12 Jul 2019).
+- [ ] Publication date confirmed.
 - [ ] Time spent writing: ______ h. Diagrams: ______ h.

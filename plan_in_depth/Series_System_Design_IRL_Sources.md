@@ -226,37 +226,3 @@ it. A person must still open each in a normal browser and change the status to R
 
 Still not opened: Swiggy Kabootar, Razorpay notifications, "The Log" (LinkedIn URL), Twitter's search blog post and
 "Timelines at Scale" talk, the NPCI circular, Prime Video's article.
-
----
-
-## Pass of 2026-12-18 (clearing the Backlog's sources)
-
-Sources that had not opened before, with what was found. "ARCHIVED" means the full text was read from the Internet
-Archive's copy because the original no longer opens. As before, a person must still read each one; the list of claims
-is in [Episodes/Backlog_Review_Pack.md](Episodes/Backlog_Review_Pack.md).
-
-| ID | Source | Status | Notes |
-|---|---|---|---|
-| S3E04 | Jay Kreps, "The Log", LinkedIn Engineering, 16 Dec 2013 | ARCHIVED ([copy](https://web.archive.org/web/20150203061524/http://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying)) | Second source, beside the Kafka paper |
-| S3E07 | Twitter, "The Engineering Behind Twitter's New Search Experience", 31 May 2011 | ARCHIVED ([copy](https://web.archive.org/web/20231129130752/https://blog.twitter.com/engineering/en_us/a/2011/the-engineering-behind-twitter-s-new-search-experience)) | 2,200 tweets/s indexed; 18,000 queries/s; Blender in April 2011 |
-| S3E10 | Swiggy, "Kabootar", 31 May 2017 | ARCHIVED ([copy](https://web.archive.org/web/20230426183530/https://bytes.swiggy.com/kabootar-swiggys-communication-platform-e5a43cc25629?gi=88405f384d1a)) | 8 microservices on RabbitMQ; 1M messages in 15 minutes on 4 nodes |
-| S3E10 | Razorpay, "How Razorpay's Notification Service Handles Increasing Load", 16 May 2022 | ARCHIVED ([copy](https://web.archive.org/web/20220517125154/https://engineering.razorpay.com/how-razorpays-notification-service-handles-increasing-load-f787623a490f?gi=388948a4b98d)) | Up to 2K TPS; P0/P1/P2 queues; stream before database writes |
-| S6E08 | Prime Video Tech, 22 Mar 2023 | ARCHIVED ([copy](https://web.archive.org/web/20230323220106/https://www.primevideotech.com/video-streaming/scaling-up-the-prime-video-audio-video-monitoring-service-and-reducing-costs-by-90)) | Hard limit near 5% of expected load; over 90% cheaper as one process. No longer on hold |
-| S5E12, S7E05 | NPCI OC 215 and OC 214, 26 Apr 2025; OC 215A, 21 May 2025 | ARCHIVED ([215](https://web.archive.org/web/20250914050013/https://www.npci.org.in/PDF/npci/upi/circular/2025/UPI-OC-No-215-FY-2025-26-Streamlining-the-initiation-of-Check-Transaction-in-UPI-and-misuse-of-APIs.pdf), [214](https://web.archive.org/web/20250915195259/https://www.npci.org.in/PDF/npci/upi/circular/2025/UPI-OC-No-214-FY-2025-26-Reduction-in-response-time-of-UPI-Transaction.pdf), [215A](https://web.archive.org/web/20250603030811/https://www.npci.org.in/PDF/npci/upi/circular/2025/UPI-OC-No-215-A-FY-2025-26-Guidelines-on-usage-of-UPI-APIs.pdf)) | Scanned images, read page by page. npci.org.in refuses automated downloads |
-
-### Corrections
-
-1. **UPI status checks are not "90 seconds apart".** The circular says the *first* check comes after 90 seconds (45 to 60
-   once the new timers apply), then at most three checks, preferably within two hours. The news summary in finding 8
-   above was wrong on this.
-2. **S6E06 date:** the original page is headed "Monday, December 2, 2013".
-3. **Dates from the pages' own data:** Pingora 14 Sep 2022 (S2E04); Stripe idempotency 22 Feb 2017, by Brandur Leach
-   (S5E04, S5E12, S7E05); Stripe rate limiters 30 Mar 2017, by Paul Tarjan (S3E05); Zuul 12 Jun 2013 (S3E06);
-   Cloudflare outage 12 Jul 2019 (S5E10); AWS jitter post 4 Mar 2015, by Marc Brooker (S5E02).
-4. **Paper copies:** the Kafka and Earlybird PDFs read earlier are byte-identical to Microsoft Research's copy and to the
-   copy on co-author Jimmy Lin's page. The drafts now link to those.
-5. **Quotes:** quotations of four words or more were compared with the sources word for word. Four were altered and are
-   fixed (S1E04, S5E12, S6E05, S6E10).
-
-Still not read: Twitter's "Timelines at Scale" (S4E06). It's a video with no transcript on its page, and the episode
-no longer depends on it.
