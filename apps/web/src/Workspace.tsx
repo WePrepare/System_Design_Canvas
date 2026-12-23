@@ -11,7 +11,7 @@ import { DrillPanel, NudgeBanner, PhaseIndicator } from "./Phase";
 import { BriefPanel, InterviewPanel, ReviewPanel, ScorePanel, WritePanel } from "./Panels";
 import { useStore, type Tab } from "./store";
 import { Glyph, Sep, ToolButton } from "./toolbar-parts";
-import { fmtClock, useNow, useTheme } from "./util";
+import { fmtClock, HOST_THEME, useNow, useTheme } from "./util";
 
 /** Undo/redo and zoom, always visible above the canvas. */
 function CanvasToolbar() {
@@ -242,9 +242,11 @@ export function Workspace({ id, embed, readOnlyParam }: { id: string; embed: boo
             History
           </button>
         )}
-        <button type="button" className="themebtn" onClick={cycleTheme} title="Cycle theme">
-          Theme: {theme}
-        </button>
+        {!HOST_THEME && (
+          <button type="button" className="themebtn" onClick={cycleTheme} title="Cycle theme">
+            Theme: {theme}
+          </button>
+        )}
         {!readOnly && !hosted && (
           <button type="button" className="btn" onClick={() => void evaluate()} disabled={evaluating}>
             {evaluating ? "Grading…" : "Evaluate"}

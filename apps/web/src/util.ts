@@ -42,8 +42,14 @@ export function fmtClock(totalSeconds: number): string {
 
 export type ThemeChoice = "system" | "light" | "dark";
 
+/** A site that frames the canvas passes `?theme=light|dark`: the canvas then follows that site's theme and leaves its own
+ *  theme and interviewer controls out. */
+const hostParam = new URLSearchParams(location.search).get("theme");
+export const HOST_THEME: "light" | "dark" | null = hostParam === "light" || hostParam === "dark" ? hostParam : null;
+
 export function useTheme(): [ThemeChoice, () => void] {
   const [theme, setTheme] = useState<ThemeChoice>(() => {
+    if (HOST_THEME) return HOST_THEME;
     try {
       return (localStorage.getItem("sdc-theme") as ThemeChoice) || "system";
     } catch {
@@ -54,12 +60,22 @@ export function useTheme(): [ThemeChoice, () => void] {
     const el = document.documentElement;
     if (theme === "system") el.removeAttribute("data-theme");
     else el.setAttribute("data-theme", theme);
+    if (HOST_THEME) return; // the host's choice is not the visitor's own
     try {
       localStorage.setItem("sdc-theme", theme);
     } catch {
       /* private mode */
     }
   }, [theme]);
+  useEffect(() => {
+    if (!HOST_THEME) return;
+    const on = (e: MessageEvent) => {
+      if (e.source !== window.parent || e.data?.type !== "sdc:theme") return;
+      if (e.data.theme === "light" || e.data.theme === "dark") setTheme(e.data.theme);
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, []);
   const next = () => setTheme((t) => (t === "system" ? "dark" : t === "dark" ? "light" : "system"));
   return [theme, next];
 }

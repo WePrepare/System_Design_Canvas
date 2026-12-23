@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ProblemSummary } from "@sdc/core";
 import { api, type Meta } from "./api";
-import { SMALL_SCREEN_PX, useSmallScreen, useTheme } from "./util";
+import { HOST_THEME, SMALL_SCREEN_PX, useSmallScreen, useTheme } from "./util";
 
 interface Recent {
   id: string;
@@ -70,12 +70,14 @@ export function Home() {
           <h1>System Design Canvas</h1>
           <p className="muted">Draw the architecture, write the reasoning, get graded against a reference answer. {meta ? `${problems.length} problems, four levels.` : ""}</p>
         </div>
-        <div className="row">
-          <a className="themebtn" href="#/interview">Interviewer</a>
-          <button type="button" className="themebtn" onClick={cycleTheme}>
-            Theme: {theme}
-          </button>
-        </div>
+        {!HOST_THEME && (
+          <div className="row">
+            <a className="themebtn" href="#/interview">Interviewer</a>
+            <button type="button" className="themebtn" onClick={cycleTheme}>
+              Theme: {theme}
+            </button>
+          </div>
+        )}
       </header>
 
       {err && <p className="error">{err}</p>}
