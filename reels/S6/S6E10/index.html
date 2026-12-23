@@ -1,0 +1,848 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S6E10 · Design a global system</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s610-a { position: absolute; }
+  canvas.s610-a { left: 0; top: 0; }
+  .s610-ic { display: block; flex: none; }
+  .s610-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s610-red { color: var(--red); } .tag.s610-green { color: var(--green); } .tag.s610-amber { color: var(--amber); }
+  .tag.s610-dim { color: #7d8aa0; } .tag.s610-cyan { color: var(--cyan); } .tag.s610-violet { color: var(--violet); }
+  .tag.s610-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s610-bg { background: rgba(4,7,13,.92); }
+  .tag.s610-sm { font-size: 19px; padding: 6px 14px; }
+  .s610-mk { font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .s610-ph { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 26px; letter-spacing: .12em; color: var(--green);
+    text-transform: uppercase; display: flex; align-items: center; white-space: nowrap; }
+  .s610-ph b { display: inline-flex; width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #04140b; align-items: center;
+    justify-content: center; margin-right: 14px; font-size: 24px; }
+  .s610-ph.red { color: var(--red); } .s610-ph.red b { background: var(--red); color: #fff; }
+  .s610-ph.amber { color: var(--amber); } .s610-ph.amber b { background: var(--amber); color: #1a1205; }
+
+  /* map (our own dot drawing from rough outlines) */
+  .s610-map { position: absolute; left: 0; width: 940px; height: 376px; }
+  .s610-chip { position: absolute; font-family: var(--mono); font-size: 20px; letter-spacing: .12em; padding: 5px 12px; border-radius: 10px;
+    background: rgba(6,12,22,.92); border: 2px solid rgba(63,210,255,.65); color: var(--cyan); white-space: nowrap; text-transform: uppercase; opacity: 0; }
+  .s610-chip.red { border-color: var(--red); color: var(--red); }
+  .s610-chip.amber { border-color: var(--amber); color: var(--amber); }
+
+  .s610-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s610-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s610-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s610-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s610-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s610-card.vio { border-color: rgba(169,139,255,.8); box-shadow: 0 0 36px rgba(169,139,255,.22); }
+  .s610-gr { position: absolute; left: 26px; right: 26px; height: 88px; border-radius: 20px; background: #0b1424; border: 2px solid #1e2b40;
+    display: flex; align-items: center; gap: 22px; padding: 0 24px; font-size: 38px; font-weight: 760; }
+  .s610-gr .s610-ic { width: 46px; height: 46px; color: var(--cyan); }
+  .s610-gr b { margin-left: auto; font-family: var(--mono); font-size: 22px; letter-spacing: .1em; font-weight: 500; }
+  .s610-br { position: absolute; left: 26px; right: 26px; height: 64px; display: flex; align-items: center; gap: 18px; font-size: 34px; font-weight: 650; color: #b9c4d4; }
+  .s610-br b { color: var(--ink); font-weight: 800; }
+  .s610-bn { width: 42px; height: 42px; flex: none; border-radius: 50%; background: #16233a; color: var(--amber); display: flex; align-items: center;
+    justify-content: center; font-family: var(--mono); font-size: 22px; }
+  .s610-sw { position: relative; display: inline-block; }
+  .s610-strike { position: absolute; left: -6px; top: 50%; height: 6px; width: 0; border-radius: 3px; background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .s610-stamp { position: absolute; font-weight: 900; font-size: 60px; letter-spacing: .01em; color: var(--red); border: 6px solid var(--red);
+    border-radius: 18px; padding: 6px 30px 10px; text-transform: uppercase; background: rgba(40,6,12,.8); white-space: nowrap;
+    box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+  .s610-badge { position: absolute; width: 50px; height: 50px; border-radius: 50%; background: var(--amber); color: #1a1205; font-weight: 900;
+    font-size: 32px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 18px rgba(255,176,32,.6); opacity: 0; }
+  .s610-badge.red { background: var(--red); color: #fff; box-shadow: 0 0 18px rgba(255,77,94,.6); }
+  .s610-badge.green { background: var(--green); color: #04140b; box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s610-badge svg { width: 30px; height: 30px; }
+  .s610-dbn { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 18px; background: #0d1626; border: 3px solid var(--cyan);
+    color: var(--cyan); padding: 11px; box-shadow: 0 0 26px rgba(63,210,255,.4); }
+  .s610-dbn.bad { border-color: var(--red); color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.5); }
+  .s610-wr { position: absolute; left: 26px; right: 26px; height: 72px; border-radius: 18px; background: #0b1424; border: 2px solid #1e2b40;
+    display: flex; align-items: center; gap: 18px; padding: 0 22px; font-size: 34px; font-weight: 720; }
+  .s610-wr .s610-ic { width: 34px; height: 34px; color: #8fa3c0; }
+  .s610-wr b { margin-left: auto; font-family: var(--mono); font-size: 21px; letter-spacing: .1em; font-weight: 500; }
+  .s610-wr.warn { border-color: var(--amber); box-shadow: 0 0 24px rgba(255,176,32,.25); }
+  .s610-wr.bad { border-color: var(--red); background: rgba(40,10,16,.6); }
+
+  /* sorting the data */
+  .s610-bin { position: absolute; top: 236px; width: 455px; height: 560px; border-radius: 28px; border: 2px dashed #2a3a55; background: rgba(10,17,30,.6); }
+  .s610-bin.l.on { border-style: solid; border-color: rgba(63,210,255,.6); box-shadow: 0 0 30px rgba(63,210,255,.15); }
+  .s610-bin.r.on { border-style: solid; border-color: rgba(169,139,255,.75); box-shadow: 0 0 30px rgba(169,139,255,.2); }
+  .s610-bin .s610-bh { position: absolute; left: 24px; top: 20px; font-family: var(--mono); font-size: 23px; letter-spacing: .12em; text-transform: uppercase; }
+  .s610-bin .s610-bf { position: absolute; left: 24px; right: 20px; bottom: 22px; font-family: var(--mono); font-size: 19px; letter-spacing: .06em; text-transform: uppercase; line-height: 1.35; }
+  .s610-dc { position: absolute; width: 415px; height: 116px; border-radius: 20px; background: #0f1828; border: 2px solid #2a3a55; padding: 14px 22px;
+    display: flex; flex-direction: column; justify-content: center; gap: 6px; opacity: 0; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .s610-dc b { font-size: 30px; font-weight: 780; white-space: nowrap; }
+  .s610-dc i { font-style: normal; font-family: var(--mono); font-size: 19px; letter-spacing: .08em; text-transform: uppercase; }
+  .s610-dc.l { border-color: rgba(63,210,255,.55); } .s610-dc.l i { color: var(--cyan); }
+  .s610-dc.r { border-color: rgba(169,139,255,.7); } .s610-dc.r i { color: var(--violet); }
+
+  /* the global diagram */
+  svg.s610-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s610-links path, svg.s610-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+  svg.s610-links .s610-async { stroke: var(--cyan); stroke-width: 3; stroke-dasharray: 9 9; opacity: 0; }
+  svg.s610-links .s610-inv { stroke: #4a6a8f; stroke-width: 3; stroke-dasharray: 6 7; opacity: 0; }
+  svg.s610-links .s610-vl { stroke: rgba(169,139,255,.55); stroke-width: 3; stroke-dasharray: 6 7; opacity: 0; }
+  .s610-user { position: absolute; top: 46px; width: 28px; height: 34px; color: var(--cyan); opacity: 0; }
+  .s610-dns { position: absolute; left: 0; top: 112px; width: 940px; height: 44px; border-radius: 22px; border: 2px solid rgba(63,210,255,.7); background: #06111d;
+    display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: var(--cyan);
+    text-transform: uppercase; opacity: 0; white-space: nowrap; overflow: hidden; }
+  .s610-dns.warn { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 24px rgba(255,176,32,.3); }
+  .s610-reg { position: absolute; top: 200px; width: 270px; height: 270px; border-radius: 24px; background: #0b1322; border: 2px solid #26354d; opacity: 0; }
+  .s610-reg .s610-rh { position: absolute; left: 20px; top: 10px; font-size: 31px; font-weight: 800; }
+  .s610-reg .s610-rs { position: absolute; right: 18px; top: 22px; font-family: var(--mono); font-size: 15px; letter-spacing: .12em; color: var(--dim); }
+  .s610-reg.hot { border-color: var(--cyan); box-shadow: 0 0 28px rgba(63,210,255,.28); }
+  .s610-reg.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.4); }
+  .s610-reg.bad .s610-rs { color: var(--red); }
+  .s610-rr { position: absolute; left: 12px; right: 12px; height: 44px; border-radius: 12px; background: #0d1626; border: 2px solid #1c2a40;
+    display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 22px; font-weight: 700; color: #4e5b70; }
+  .s610-rr .s610-ic { width: 24px; height: 24px; color: #3a4558; }
+  .s610-rr i { margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 14px; letter-spacing: .08em; font-weight: 500; color: #3a4558; }
+  .s610-rr.on { color: var(--ink); border-color: rgba(63,210,255,.45); }
+  .s610-rr.on .s610-ic { color: var(--cyan); }
+  .s610-rr.on i { color: #8f9bb0; }
+  .s610-rr.now { box-shadow: 0 0 20px rgba(63,210,255,.45); border-color: var(--cyan); }
+  .s610-alab { position: absolute; font-family: var(--mono); font-size: 15px; letter-spacing: .12em; color: var(--cyan); text-transform: uppercase; opacity: 0; }
+  .s610-band { position: absolute; left: 30px; top: 548px; width: 880px; height: 60px; border-radius: 30px; border: 5px solid var(--violet);
+    background: rgba(169,139,255,.08); box-shadow: 0 0 30px rgba(169,139,255,.3); opacity: 0; }
+  .s610-band.green { border-color: var(--green); background: rgba(61,220,132,.07); box-shadow: 0 0 30px rgba(61,220,132,.3); }
+  .s610-band.red { border-color: var(--red); border-style: dashed; background: rgba(255,77,94,.07); box-shadow: 0 0 30px rgba(255,77,94,.3); }
+  .s610-rep { position: absolute; top: 578px; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: #140f26; border: 3px solid var(--violet);
+    color: var(--violet); padding: 10px; opacity: 0; box-shadow: 0 0 18px rgba(169,139,255,.45); }
+  .s610-rep.green { border-color: var(--green); color: var(--green); background: #0a1a12; box-shadow: 0 0 18px rgba(61,220,132,.5); }
+  .s610-rep.off { border-color: #3a4558; color: #3a4558; background: #0b0f18; box-shadow: none; }
+  .s610-blab { position: absolute; top: 568px; font-family: var(--mono); font-size: 16px; letter-spacing: .1em; color: #c9b8ff; text-transform: uppercase;
+    white-space: nowrap; opacity: 0; }
+  .s610-pipe { position: absolute; left: 0; top: 626px; width: 940px; height: 38px; border-radius: 19px; border: 2px solid rgba(255,176,32,.55);
+    background: rgba(255,176,32,.05); opacity: 0; }
+  .s610-pipe span { position: absolute; left: 18px; top: 7px; font-family: var(--mono); font-size: 16px; letter-spacing: .1em; color: var(--amber); text-transform: uppercase; }
+  .s610-kx { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 27px; letter-spacing: .14em; text-transform: uppercase; opacity: 0; white-space: nowrap; }
+  .s610-nchip { position: absolute; font-family: var(--mono); font-size: 16px; letter-spacing: .1em; line-height: 1.3; text-align: center; padding: 6px 12px; border-radius: 12px;
+    background: rgba(22,15,4,.95); border: 2px solid var(--amber); color: var(--amber); text-transform: uppercase; white-space: nowrap; opacity: 0; }
+  .s610-nchip.cyan { background: rgba(4,14,22,.95); border-color: var(--cyan); color: var(--cyan); }
+
+  /* panels under the diagram */
+  .s610-pnl { position: absolute; left: 0; right: 0; top: 700px; height: 480px; opacity: 0; }
+  .s610-prow { position: absolute; left: 0; right: 0; height: 74px; border-radius: 18px; background: #0b1424; border: 2px solid #1e2b40;
+    display: flex; align-items: center; padding: 0 22px; gap: 16px; font-size: 29px; font-weight: 720; }
+  .s610-prow .s610-ic { width: 32px; height: 32px; color: var(--cyan); }
+  .s610-prow i { margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 18px; letter-spacing: .08em; color: var(--amber); font-weight: 500; white-space: nowrap; }
+  .s610-prow.on { border-color: rgba(63,210,255,.6); box-shadow: 0 0 22px rgba(63,210,255,.18); }
+  .s610-g4 { position: absolute; width: 455px; height: 100px; border-radius: 20px; background: #0b1424; border: 2px solid #1e2b40;
+    display: flex; align-items: center; gap: 18px; padding: 0 22px; }
+  .s610-g4 .s610-ic { width: 40px; height: 40px; color: var(--cyan); }
+  .s610-g4 b { display: block; font-size: 32px; font-weight: 780; }
+  .s610-g4 i { display: block; font-style: normal; font-family: var(--mono); font-size: 17px; letter-spacing: .08em; color: var(--dim); margin-top: 4px; }
+  .s610-g4.on { border-color: rgba(63,210,255,.6); box-shadow: 0 0 22px rgba(63,210,255,.18); }
+  .s610-pbox { position: absolute; top: 0; width: 250px; height: 150px; border-radius: 22px; background: #0d1626; border: 2px solid rgba(255,176,32,.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 30px; font-weight: 760; text-align: center; }
+  .s610-pbox .s610-ic { width: 44px; height: 44px; color: var(--amber); }
+  .s610-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 24px; padding: 20px 26px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s610-row .s610-rt b { display: block; font-size: 38px; font-weight: 780; letter-spacing: -.01em; }
+  .s610-row .s610-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 19px; letter-spacing: .07em; color: var(--dim); margin-top: 8px; text-transform: uppercase; }
+  .s610-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s610-row.bad { border-color: rgba(255,77,94,.75); box-shadow: 0 0 30px rgba(255,77,94,.2); }
+  .s610-row.warn { border-color: rgba(255,176,32,.75); box-shadow: 0 0 30px rgba(255,176,32,.2); }
+  .s610-chk { width: 58px; height: 58px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s610-chk svg { width: 34px; height: 34px; }
+  .s610-row.ok .s610-chk { background: var(--green); border-color: var(--green); }
+  .s610-row.bad .s610-chk { background: var(--red); border-color: var(--red); color: #fff; }
+  .s610-row.warn .s610-chk { background: var(--amber); border-color: var(--amber); color: #1a1205; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: users on three continents; fast, and survive losing a region -->
+<section class="scene" id="sHook">
+  <div class="kicker s610-a" style="left:0;top:0">Season 6 · capstone</div>
+  <div class="tag s610-dim s610-a" id="hCap" style="left:0;top:50px">design a global system</div>
+  <div class="s610-map" id="hMap" style="top:140px">
+    <canvas class="s610-a" id="hMapC" width="940" height="376"></canvas>
+    <canvas class="s610-a" id="hOv" width="940" height="376"></canvas>
+    <div class="s610-chip" id="hC0">India</div><div class="s610-chip" id="hC1">Europe</div><div class="s610-chip" id="hC2">US</div>
+  </div>
+  <div class="s610-card" id="hG" style="left:0;right:0;top:600px;height:330px">
+    <div class="s610-a s610-mk" style="left:30px;top:24px">what they want</div>
+    <div class="s610-gr" id="hG1" style="top:76px;height:100px"><span class="s610-ic" data-i="bolt"></span>Fast, wherever they are<b class="c-cyan" id="hG1b">✓</b></div>
+    <div class="s610-gr" id="hG2" style="top:196px;height:100px"><span class="s610-ic" data-i="shield"></span>Survive losing a region<b class="c-red" id="hG2b">ANY ONE</b></div>
+  </div>
+</section>
+
+<!-- 2 · the interview: the brief -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s610-a" id="bQ" style="left:0;top:0;width:940px;min-height:204px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="s610-card" id="bBrief" style="left:0;right:0;top:244px;height:370px">
+    <div class="s610-a s610-mk" style="left:30px;top:24px">The brief · Global Notes</div>
+    <div class="tag s610-solid s610-sm s610-a" style="right:24px;top:16px">our exercise</div>
+    <div class="s610-br" id="bR1" style="top:74px"><span class="s610-bn">1</span><span>Users <b>create and share</b> notes</span></div>
+    <div class="s610-br" id="bR2" style="top:144px"><span class="s610-bn">2</span><span>Collaborators <b>edit together</b></span></div>
+    <div class="s610-br" id="bR3" style="top:214px"><span class="s610-bn">3</span><span>A <b>paid subscription</b> + a storage quota</span></div>
+    <div class="s610-br" id="bR4" style="top:284px"><span class="s610-bn">4</span><span><b>Three regions</b> · survive losing any one</span></div>
+  </div>
+  <div class="s610-card warn" id="bPrac" style="left:0;right:0;top:650px;height:250px">
+    <div class="s610-a s610-mk" style="left:30px;top:24px;color:var(--amber)">practice figures</div>
+    <div class="tag s610-amber s610-sm s610-a" style="right:24px;top:16px">not from any source</div>
+    <div class="stat s610-a" style="left:30px;top:76px"><div class="num" style="font-size:88px">30 million</div><div class="lbl" style="font-size:24px;font-family:var(--mono);letter-spacing:.08em">USERS · THREE REGIONS</div></div>
+    <div class="stat s610-a" style="left:640px;top:76px"><div class="num" style="font-size:88px">5%</div><div class="lbl" style="font-size:24px;font-family:var(--mono);letter-spacing:.08em">ONLINE AT PEAK</div></div>
+  </div>
+</section>
+
+<!-- 3 · the naive answer: one database in the US -->
+<section class="scene" id="sYou">
+  <div class="bubble you s610-a" id="yB" style="right:0;top:0;width:620px;min-height:150px"><span class="who">YOU</span><span class="s610-sw"><span id="yBt"></span><i class="s610-strike" id="yS"></i></span></div>
+  <div class="tag s610-green s610-a" id="yOk" style="right:0;top:172px">✓ sounds right</div>
+  <div class="s610-map" id="yMap" style="top:236px">
+    <canvas class="s610-a" id="yMapC" width="940" height="376"></canvas>
+    <canvas class="s610-a" id="yOv" width="940" height="376"></canvas>
+    <div class="s610-dbn" id="yDb" data-i="db"></div>
+    <div class="s610-badge red" id="yX" style="font-size:30px">✕</div>
+  </div>
+  <div class="s610-card" id="yRows" style="left:0;right:0;top:646px;height:330px">
+    <div class="s610-a s610-mk" style="left:30px;top:24px">every call goes to the US</div>
+    <div class="s610-wr" id="yW0" style="top:70px"><span class="s610-ic" data-i="person"></span>US users<b class="c-green" id="yW0b">NEARBY</b></div>
+    <div class="s610-wr" id="yW1" style="top:154px"><span class="s610-ic" data-i="person"></span>Europe users<b class="c-amber" id="yW1b">ACROSS AN OCEAN</b></div>
+    <div class="s610-wr" id="yW2" style="top:238px"><span class="s610-ic" data-i="person"></span>India users<b class="c-amber" id="yW2b">ACROSS THE WORLD</b></div>
+  </div>
+  <div class="s610-stamp" id="yStamp" style="left:190px;top:1020px">Everyone down</div>
+</section>
+
+<!-- 4 · the trick: sort the data -->
+<section class="scene" id="sSort">
+  <div class="kicker fix s610-a" style="left:0;top:0">The trick</div>
+  <div class="tag s610-solid s610-a" style="right:0;top:-6px">our model answer</div>
+  <div class="s610-a" id="nH1" style="left:0;top:56px;font-size:58px;font-weight:800;letter-spacing:-.02em">Some data can be a little <span class="c-cyan">stale</span>.</div>
+  <div class="s610-a" id="nH2" style="left:0;top:132px;font-size:58px;font-weight:800;letter-spacing:-.02em">Some <span style="color:var(--violet)">never</span> can.</div>
+  <div class="s610-bin l" id="nBL" style="left:0">
+    <div class="s610-bh c-cyan">can lag a little</div>
+    <div class="s610-bf c-cyan" id="nBLf">→ copy across asynchronously</div>
+  </div>
+  <div class="s610-bin r" id="nBR" style="left:485px">
+    <div class="s610-bh" style="color:var(--violet)">must never disagree</div>
+    <div class="s610-bf" id="nBRf" style="color:var(--violet)">→ strong consistency</div>
+  </div>
+  <div class="s610-a s610-mk" id="nTray" style="left:0;right:0;top:826px;text-align:center">can it be briefly stale?</div>
+  <div class="s610-dc l" id="nC0"><b>Note contents</b><i>yes, seconds</i></div>
+  <div class="s610-dc l" id="nC1"><b>Quota usage</b><i>slightly</i></div>
+  <div class="s610-dc l" id="nC2"><b>Activity history</b><i>yes</i></div>
+  <div class="s610-dc r" id="nC3"><b>Sharing settings</b><i>not for revocations</i></div>
+  <div class="s610-dc r" id="nC4"><b>Subscription + payments</b><i>no</i></div>
+</section>
+
+<!-- 5 · the global design, built piece by piece (stays to the end) -->
+<section class="scene" id="sDiag">
+  <div class="s610-kx c-green" id="kB">Build it · piece by piece</div>
+  <div class="s610-kx c-red" id="kS">Stress test · a region fails</div>
+  <div class="s610-kx c-amber" id="kP">The price</div>
+  <div class="s610-kx c-cyan" id="kW">The whole design</div>
+  <div class="tag s610-solid s610-a" id="kTag" style="right:0;top:-6px">our model answer</div>
+  <div class="tag s610-dim s610-a" id="kTag2" style="right:0;top:-6px">global notes</div>
+  <div id="gD"></div>
+
+  <div class="s610-pnl" id="pn1">
+    <div class="s610-ph"><b>1</b>Who serves whom?</div>
+    <div class="s610-card hot" style="left:0;right:0;top:60px;height:160px">
+      <div class="s610-a" style="left:34px;top:26px;font-size:50px;font-weight:820;color:var(--cyan)">Geo-DNS</div>
+      <div class="s610-a s610-mk" style="left:34px;top:100px;font-size:22px;color:#c6cfdc">each user → the nearest region</div>
+    </div>
+    <div class="s610-g4" id="g40" style="left:0;top:250px"><span class="s610-ic" data-i="gate"></span><span><b>Edge</b><i>API GATEWAY · SHEDS LOAD</i></span></div>
+    <div class="s610-g4" id="g41" style="left:485px;top:250px"><span class="s610-ic" data-i="gear"></span><span><b>Services</b><i>STATELESS</i></span></div>
+    <div class="s610-g4" id="g42" style="left:0;top:370px"><span class="s610-ic" data-i="bolt"></span><span><b>Cache</b><i>LOCAL</i></span></div>
+    <div class="s610-g4" id="g43" style="left:485px;top:370px"><span class="s610-ic" data-i="db"></span><span><b>Store</b><i>LOCAL</i></span></div>
+  </div>
+
+  <div class="s610-pnl" id="pn2">
+    <div class="s610-ph"><b>2</b>How do the copies agree?</div>
+    <div class="s610-card hot" id="p2Q" style="left:0;right:0;top:60px;height:150px">
+      <div class="s610-a" style="left:34px;top:24px;font-size:37px;font-weight:760;color:#e6edf6">“no cross-regional calls on user's call path”</div>
+      <div class="s610-a s610-mk" style="left:34px;top:94px;font-size:19px">Netflix · as the post puts it · ↩ S6E06</div>
+    </div>
+    <div class="s610-prow" id="p2r0" style="top:236px"><span class="s610-ic" data-i="sync"></span>Most data copies across, async<i>NETFLIX: CASSANDRA</i></div>
+    <div class="s610-prow" id="p2r1" style="top:322px"><span class="s610-ic" data-i="merge"></span>One note, two edits → resolve<i>↩ S6E03</i></div>
+    <div class="s610-prow" id="p2r2" style="top:408px"><span class="s610-ic" data-i="bolt"></span>Caches invalidated across regions<i>NETFLIX: EVCACHE VIA SQS</i></div>
+  </div>
+
+  <div class="s610-pnl" id="pn3">
+    <div class="s610-ph"><b>3</b>What must never disagree?</div>
+    <div class="s610-card vio" style="left:0;right:0;top:60px;height:190px">
+      <div class="s610-a" style="left:34px;top:24px;font-size:46px;font-weight:820">Money + permissions</div>
+      <div class="s610-a s610-mk" id="p3a" style="left:34px;top:94px;font-size:21px;color:var(--violet)">one strongly consistent store</div>
+      <div class="s610-a s610-mk" id="p3b" style="left:34px;top:136px;font-size:20px">Paxos or Raft · consensus ↩ S6E01</div>
+    </div>
+    <div class="s610-card" id="p3S" style="left:0;right:0;top:278px;height:200px">
+      <div class="s610-a s610-mk" style="left:34px;top:22px;color:var(--cyan)">Like Google's Spanner · ↩ S6E07</div>
+      <div class="s610-a" style="left:34px;top:64px;font-size:32px;font-weight:720">Paxos groups in datacentres worldwide</div>
+      <div class="s610-a" style="left:34px;top:110px;font-size:32px;font-weight:720">TrueTime + commit wait</div>
+      <div class="s610-a s610-mk" style="left:34px;top:160px;font-size:18px">F1: five replicas across the US</div>
+    </div>
+  </div>
+
+  <div class="s610-pnl" id="pn4">
+    <div class="s610-ph"><b>4</b>Where does history go?</div>
+    <svg class="s610-links" width="940" height="480"><line x1="250" y1="155" x2="345" y2="155" style="stroke:rgba(255,176,32,.5)"/><line x1="595" y1="155" x2="690" y2="155" style="stroke:rgba(255,176,32,.5)"/><line x1="125" y1="266" x2="815" y2="266" style="stroke:rgba(255,176,32,.25);stroke-width:3;stroke-dasharray:6 8"/></svg>
+    <div class="s610-pbox" id="p4b0" style="left:0;top:80px"><span class="s610-ic" data-i="person"></span>Activity</div>
+    <div class="s610-pbox" id="p4b1" style="left:345px;top:80px"><span class="s610-ic" data-i="log"></span>Event log</div>
+    <div class="s610-pbox" id="p4b2" style="left:690px;top:80px"><span class="s610-ic" data-i="wave"></span>Stream</div>
+    <div id="p4dots"></div>
+    <div class="s610-a s610-mk" id="p4t" style="left:690px;top:292px;width:250px;text-align:center;font-size:18px;color:var(--amber)">history · analytics</div>
+    <div class="tag s610-dim s610-a" id="p4c" style="left:0;top:360px">↩ S6E05 event sourcing · S6E09 streams</div>
+  </div>
+
+  <div class="s610-pnl" id="pnS">
+    <div class="s610-ph red"><b>!</b>Europe goes offline</div>
+    <div class="s610-row" id="sR0" style="top:62px"><span class="s610-chk" data-i="check"></span><span class="s610-rt"><b>DNS moves its users to the US</b><i>Netflix had tools for this · ↩ S6E06</i></span></div>
+    <div class="s610-row" id="sR1" style="top:192px"><span class="s610-chk" data-i="clock"></span><span class="s610-rt"><b>Recent edits may arrive late</b><i>not yet copied when it went down</i></span></div>
+    <div class="s610-row" id="sR2" style="top:322px"><span class="s610-chk" data-i="check"></span><span class="s610-rt"><b>Payments are safe</b><i>they live in the consistent store</i></span></div>
+    <div class="tag s610-dim s610-sm s610-a" id="sPr" style="left:0;top:444px">practise it · Netflix ran Split-brain + Chaos Kong</div>
+  </div>
+
+  <div class="s610-pnl" id="pnP">
+    <div class="s610-ph amber"><b>$</b>The price of consistency</div>
+    <div class="s610-row ok" id="pR0" style="top:62px"><span class="s610-chk" data-i="check"></span><span class="s610-rt"><b>A majority remains → it keeps working</b><i>Europe down, the other two agree</i></span></div>
+    <div class="s610-row" id="pR1" style="top:204px"><span class="s610-chk" style="font-size:30px;font-weight:900">✕</span><span class="s610-rt"><b>No majority → it stops taking changes</b><i>notes still work · only that data waits</i></span></div>
+    <div class="tag s610-dim s610-sm s610-a" id="pR2" style="left:0;top:350px">the price of consistency · ↩ S6E01</div>
+  </div>
+
+  <div class="s610-pnl" id="pnI">
+    <div class="kicker s610-a" style="left:0;top:0">In your interview</div>
+    <div class="s610-row" id="iR1" style="top:52px"><span class="s610-chk" data-i="check"></span><span class="s610-rt"><b>Sort data by how stale it can be</b><i>notes: seconds · payments: never</i></span></div>
+    <div class="s610-row" id="iR2" style="top:196px"><span class="s610-chk" data-i="check"></span><span class="s610-rt"><b>Replicate most, keep calls local</b><i>async copies · no cross-region calls</i></span></div>
+    <div class="s610-row" id="iR3" style="top:340px"><span class="s610-chk" data-i="check"></span><span class="s610-rt"><b>Save consensus for what can't disagree</b><i>money + permissions · Paxos / Raft</i></span></div>
+  </div>
+
+  <div class="s610-pnl" id="pnT">
+    <div class="kicker amber s610-a" style="left:0;top:0">Your turn</div>
+    <div class="tag s610-solid s610-a" style="right:0;top:-6px">practice question</div>
+    <div class="h2 s610-a" id="qH" style="left:0;right:0;top:56px;font-size:46px">Someone in <span class="c-amber">India</span> revokes sharing.</div>
+    <div class="h2 s610-a" id="qH2" style="left:0;right:0;top:122px;font-size:46px">A collaborator in the <span class="c-cyan">US</span> is reading.</div>
+    <div class="h2 s610-a" id="qH3" style="left:0;right:0;top:200px;font-size:56px;color:var(--amber)">What do you do?</div>
+    <div class="tag s610-solid s610-a" id="qCm" style="left:0;top:300px">tell me in the comments</div>
+    <div class="s610-a" id="qNext" style="left:0;right:0;top:374px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S7E01</div><div style="font-size:42px;font-weight:750;margin-top:8px">Forty-five minutes, five phases</div></div>
+  </div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9v-13"/><path d="M4.5 12c0 1.6 3.4 2.9 7.5 2.9s7.5-1.3 7.5-2.9"/>'),
+  gate: SV('<path d="M4 20V8l8-4.5L20 8v12"/><path d="M8 20v-7h8v7M4 20h16"/>'),
+  gear: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  bolt: SV('<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'),
+  shield: SV('<path d="M12 2.8l7.5 3v6c0 4.6-3.2 8.2-7.5 9.6-4.3-1.4-7.5-5-7.5-9.6v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  person: SV('<circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/>', 'stroke-width="2.2"'),
+  lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>', 'stroke-width="2.4"'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  clock: SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 'stroke-width="2.6"'),
+  sync: SV('<path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/>'),
+  merge: SV('<path d="M6 3v5c0 3 6 4 6 8v5M18 3v5c0 3-6 4-6 8"/><path d="M9 18l3 3 3-3"/>'),
+  log: SV('<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+  wave: SV('<path d="M2.5 12c2.4-4 4.8-4 7.2 0s4.8 4 7.2 0 3.6-2.7 4.6-1.4"/><path d="M2.5 17c2.4-4 4.8-4 7.2 0s4.8 4 7.2 0"/>'),
+};
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+const frac = (x) => x - Math.floor(x);
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function polyAt(pts, p) {
+  const seg = []; let L = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+  let s = R.clamp(p) * L;
+  for (let i = 0; i < seg.length; i++) {
+    if (s <= seg[i] || i === seg.length - 1) { const q = seg[i] ? R.clamp(s / seg[i]) : 0; return [R.lerp(pts[i][0], pts[i + 1][0], q), R.lerp(pts[i][1], pts[i + 1][1], q)]; }
+    s -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+function dot(c, x, y, r, col, a = 1, glow = 14) {
+  if (a <= 0) return;
+  c.globalAlpha = a; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = glow;
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.shadowBlur = 0; c.globalAlpha = 1;
+}
+const COL = { cyan: "#3fd2ff", red: "#ff4d5e", amber: "#ffb020", green: "#3ddc84", violet: "#a98bff", dim: "#3a4558" };
+
+// ---------- the world, as a dot map (rough outlines we drew; lon, lat) ----------
+const LON0 = -130, LON1 = 150, LAT0 = 72, LAT1 = -40, MW = 940, MH = 376;
+const proj = (lon, lat) => [(lon - LON0) / (LON1 - LON0) * MW, (LAT0 - lat) / (LAT0 - LAT1) * MH];
+const LAND = [
+  // North and Central America
+  [[-100,68],[-95,71.5],[-88,68.5],[-82,66.5],[-86,64],[-94,61],[-93,58.7],[-88,56.5],[-82.3,52.9],[-79,51.5],[-78.5,55],[-77,58],[-78,62.3],[-73,62],[-70,61],[-69,58.8],[-65,59.5],[-64,60.3],[-61.5,56],[-57,52],[-56,51.4],[-59,48],[-64.5,48.5],[-66.5,49.2],[-64.5,46],[-61,45.5],[-65.5,43.5],[-66,45],[-67,44.7],[-70,43.6],[-70.5,41.8],[-74,40.6],[-74.5,39.4],[-76,38],[-76.2,36.5],[-75.6,35.2],[-77.5,34.4],[-79.2,33.2],[-81.2,31.5],[-80.2,27],[-80.4,25.2],[-81.2,25.3],[-82.6,27.8],[-83,29],[-84.5,29.9],[-86,30.4],[-89.5,30.2],[-89.3,29.2],[-90.5,29.1],[-94,29.6],[-97,27.6],[-97.5,25],[-97.6,22],[-96,19.5],[-94.5,18.2],[-91.5,18.5],[-90.5,20.8],[-87.2,21.5],[-87.6,18.5],[-88.3,16],[-84,15.8],[-83.4,12],[-83.7,10.8],[-82,9],[-79.5,9.6],[-77.4,8.6],[-78.2,7.5],[-80,7.3],[-80.5,8.2],[-82.8,8.2],[-85.7,10],[-85.8,11.2],[-87.5,13],[-91.4,13.9],[-94.5,16.2],[-96.5,15.7],[-101.5,17.6],[-105.5,20.5],[-105.3,22.5],[-108,25.2],[-110.5,27.8],[-112.6,30.5],[-114.8,31.8],[-113,28.5],[-111.5,26],[-110,24],[-109.5,23.2],[-112,24.8],[-114,27.5],[-115.2,29.8],[-116.8,31.9],[-117.3,33.1],[-118.5,34],[-120.6,34.6],[-121.9,36.6],[-122.5,37.8],[-123.8,39.8],[-124.3,42],[-124,46.2],[-124.7,48.4],[-123,49],[-125,50],[-127.5,51],[-130,54.5],[-132.5,56.5],[-135.5,58.5],[-139.5,59.8],[-143.5,60],[-146.5,61],[-150,61.2],[-151.5,59.5],[-154,58.2],[-157,58.5],[-158,56.5],[-162,55],[-158.2,57.8],[-157.6,58.9],[-161.8,58.7],[-164.5,60.5],[-165.4,62.5],[-164,63.3],[-161,64.5],[-166,64.6],[-168,65.6],[-163,66.5],[-166,68.8],[-162,70],[-157,71.2],[-150,70.5],[-143,70],[-137,69],[-131,69.8],[-125,69.3],[-117,68.9],[-111,67.8],[-108,68.3],[-104,68.2]],
+  [[-62,66.5],[-66,61.6],[-72,63],[-78,64.4],[-74,66.5],[-82,69.5],[-90,71.5],[-80,73.5],[-70,70],[-64,67.6]],
+  [[-73,78],[-58,76],[-52,70],[-50,64],[-44,60],[-41,63],[-37,66],[-22,70],[-20,75],[-18,80],[-30,83],[-60,82]],
+  [[-24,65],[-22,66.5],[-15,66.5],[-13.5,65],[-18,63.5],[-22,63.8]],
+  // South America
+  [[-77,8],[-72,11.5],[-64,10.7],[-60,8.5],[-52,5],[-50,0],[-44,-2.5],[-35,-5.5],[-35,-9],[-39,-13.5],[-39,-18],[-41,-22],[-48,-26],[-48.5,-28.5],[-53,-33.5],[-57.5,-35],[-57,-38],[-62,-39],[-65,-42],[-63.5,-42.5],[-67.5,-46],[-66,-48],[-69,-51],[-68.5,-52.5],[-72,-53.5],[-74.5,-52],[-75.5,-46],[-73.5,-41],[-73.5,-37],[-71.5,-30],[-70.3,-18],[-75.5,-14.5],[-79.5,-7.5],[-81,-5],[-80,-1],[-80,1.5],[-78,3],[-77.5,6.5]],
+  // Africa + Madagascar
+  [[-17,21],[-16.5,16],[-17,14.5],[-15,11],[-13,9],[-11,7],[-7.5,4.5],[-2,5],[3,6.3],[6,4.3],[9,4],[9.5,2],[9,-1],[11.5,-5],[12,-9],[13.5,-11],[11.8,-16.5],[14.5,-22.5],[15.5,-27.5],[18.5,-34],[20,-34.8],[25.5,-34],[28,-33],[32.5,-28.5],[33,-26],[35.5,-24],[35.5,-21],[34.7,-19.8],[40.5,-15.5],[40.5,-10.5],[39.5,-6],[40.5,-2.5],[43,0.5],[47,4.5],[51,11.8],[49,11.3],[44,10.5],[43.5,12.5],[42,15],[39.5,15.8],[37.3,19],[35.5,23.5],[34,27.5],[32.5,30],[29,31],[25,31.7],[20,30.8],[19,30.3],[15.5,31.5],[11,33.3],[10.2,37.2],[3,36.8],[-2,35.2],[-6,35.8],[-9.5,32],[-10,29],[-13,27.5],[-15.5,24],[-17,22]],
+  [[44,-25],[47,-25],[50,-15],[49.5,-12],[44,-17]],
+  // Eurasia
+  [[-9,37],[-9.5,43],[-8,43.7],[-1.8,43.4],[-1.2,46],[-4.5,48],[-1.5,48.8],[1.5,50],[4,51.5],[5,53.3],[8.5,53.8],[8.2,56.5],[10.5,57.6],[10.5,55],[12.5,54.4],[14,54],[18.5,54.6],[21,55.5],[21.5,57.5],[24,57.5],[23.5,59.3],[28,59.7],[29.5,60.2],[22.5,60.3],[21.5,61.5],[21.5,63.3],[25.5,65],[24,65.8],[22,65.6],[19,63.5],[17.5,61],[18.5,59.5],[16.5,57],[14.5,56],[12.8,55.6],[11,58.5],[10,59],[8,58],[5.5,58.8],[5,61.5],[8,63.5],[12.5,66],[15,68.5],[19,70],[24,71],[28,71],[31,70],[33,69.3],[41,67.5],[40,66],[35,66.5],[38,64.5],[44,66],[44,68.5],[53,68.5],[59,68.5],[66,69.5],[69,72.5],[73,72],[75,72.5],[80,73.5],[87,74],[100,76],[112,76],[127,73],[140,72.5],[150,71.5],[160,70],[170,70],[180,69],[180,65],[178,64],[179,62.5],[173,61.5],[170,60],[163,59.8],[162,58],[163,56],[156,51],[156,57],[160,61],[155,59],[148,59.3],[142,59],[136,54.5],[141,53],[141,48],[139,43],[132,43],[129,41],[129.5,36],[127,35],[126,37.5],[125,40],[121.5,39],[122,40.5],[119,39],[118.5,37.5],[122,37],[119.5,35],[121.5,31.5],[122,30],[119.5,25.5],[116,22.8],[111,21.5],[110,20.5],[108.5,21.6],[106,20],[106.5,18],[109,15],[109,11.5],[105,8.6],[104.8,10.5],[102.5,12.5],[100.5,13.5],[100,12],[99.2,9.5],[100.5,7],[103.5,4],[103.5,1.3],[101,2.8],[98.5,8],[98.2,13],[97.6,16.5],[94.5,16.2],[94,19],[92,21.5],[90,22],[88.3,21.6],[86.5,20],[85,19.3],[80.3,15.8],[80.2,13],[79.8,10.3],[77.5,8.1],[76.4,9.5],[74.8,12.8],[73.5,16],[72.8,19.3],[72.5,21.3],[70,22.5],[68.5,23.6],[67,24.8],[61.5,25.2],[57.3,25.8],[56.4,27],[54,26.6],[51.5,27.9],[50,30],[48,30],[48.4,28.5],[50,26.5],[51.5,24.5],[54,24.2],[56,26],[56.5,24.4],[59.7,22.5],[58.5,20.5],[57,18.8],[55,17],[52,15.7],[48,14],[43.5,12.7],[42.7,15.5],[41,19],[39,21.5],[38,24],[35.5,28],[34.5,28],[33.6,27.8],[34.9,29.5],[34.2,31.3],[35.5,33.5],[36,35.8],[32,36.8],[28,36.6],[26.5,38.5],[26.5,40.3],[28.5,41],[29.5,41.2],[33,42],[38,41],[41.5,41.5],[39.5,44],[37.5,45],[35,45.3],[33.5,44.5],[32.5,45.5],[30.5,46.5],[29.5,45.3],[28.5,43.5],[27.8,42],[26,40.7],[24,40.8],[23.5,38.5],[22.5,36.5],[21.5,37],[20.2,39.6],[19.5,41.8],[16,43.5],[13.7,45.6],[12.3,45.2],[12.5,44],[14,42.3],[16,41.4],[18.5,40.2],[16.5,38.4],[15.7,38],[15.7,40],[12.5,41.7],[10.5,43],[8.5,44.3],[6,43.1],[3.2,43.3],[3.2,41.9],[0.8,41],[-0.3,39.5],[0.2,38.7],[-0.7,37.6],[-2.2,36.7],[-5.5,36]],
+  [[-5.7,50],[1.4,51.2],[1.7,52.7],[0,53.5],[-1.5,55],[-2,57],[-1.8,57.6],[-4,58.6],[-5,58.6],[-6.2,57.5],[-5.6,56],[-4.8,54.8],[-3,54],[-4.5,53.3],[-4.7,52],[-5.3,51.7],[-3.5,51.4]],
+  [[-6,52],[-6,54],[-7.5,55.3],[-10,54.2],[-10,51.7]],
+  [[130,31],[131.5,33.8],[135,34.5],[137,34.6],[139.8,35],[141,36.5],[141.8,39.5],[141.5,41.5],[140,41.5],[140,40],[139.5,38],[138.5,37.5],[136.8,37],[136,35.8],[133,35.5],[131,34.4],[129.7,33.3]],
+  [[140,41.5],[141.5,42.5],[143.3,42],[145.5,43.3],[142,45.5],[141.3,43.5]],
+  [[79.8,6.5],[80,9.6],[81.3,8.5],[81.8,7],[80.6,6]],
+  [[120,18.5],[122.3,18.5],[124,12.5],[126,9],[126,6.5],[122,7],[123.5,10.5],[121,13],[120.5,15]],
+  [[109.5,1.5],[111,-3],[114.5,-4],[116.5,-2],[118,1],[119,5],[117,7],[115.5,5],[113,3]],
+  [[95.3,5.5],[98,4],[104,-1.5],[106,-6],[104.5,-5.8],[101,-2.5],[98.5,1.5]],
+  [[105.5,-6.5],[109,-6.8],[114.5,-7.8],[114,-8.7],[108,-7.8],[105.5,-7]],
+  [[119,-5.5],[120.5,-5.5],[121,1],[124.5,1],[120,0],[119.3,-3]],
+  [[131,-1],[138,-1.8],[141,-2.6],[145.5,-4.5],[147.5,-6],[150,-10.5],[143,-9],[141,-9.2],[138,-8.3],[136,-4.5],[132.5,-4]],
+  // Australia
+  [[113.5,-22],[114.3,-26.5],[115,-30],[115,-34],[118,-35],[121.5,-33.8],[124,-33],[126,-32.2],[131,-31.5],[134,-32.8],[136,-35],[138,-34.5],[138.5,-35.7],[140,-37.8],[143.5,-38.8],[146.3,-39.1],[148,-37.8],[150,-37.5],[153,-32],[153.5,-28],[153,-25],[150.8,-22.5],[149,-20.5],[146.3,-19],[145.4,-16],[145.3,-14.8],[143.5,-12.8],[142.5,-10.7],[141.5,-13],[141.5,-16],[140.6,-17.6],[139,-17],[136.7,-15.9],[135.5,-14.8],[136.8,-12.2],[133,-11.3],[130.4,-12.4],[129.5,-14.8],[126.9,-13.7],[124.3,-16.4],[122.2,-18],[121.2,-19.5],[118.8,-20.3],[116.7,-20.6]],
+  [[144.7,-40.7],[148.3,-40.9],[148,-43.2],[146,-43.6]],
+];
+function inPoly(x, y, poly) {
+  let ins = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins;
+  }
+  return ins;
+}
+const MAPDOTS = (() => {
+  const out = [];
+  for (let r = 0, py = 6; py < MH; py += 11, r++)
+    for (let px = 6 + (r % 2) * 5.5; px < MW; px += 11) {
+      const lon = LON0 + (px / MW) * (LON1 - LON0), lat = LAT0 - (py / MH) * (LAT0 - LAT1);
+      if (LAND.some((p) => inPoly(lon, lat, p))) out.push([px, py]);
+    }
+  return out;
+})();
+function drawMap(cv) {
+  const c = cv.getContext("2d"); c.clearRect(0, 0, MW, MH); c.fillStyle = "rgba(120,160,215,.30)";
+  for (const [x, y] of MAPDOTS) { c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fill(); }
+}
+const REG = { in: proj(77, 21), eu: proj(8, 50), us: proj(-95, 38) };
+/** user dots scattered around a region (seeded) */
+function users(k, n = 9, rmin = 16, rmax = 46) {
+  const [cx, cy] = REG[k], seed = { in: 11, eu: 37, us: 73 }[k], out = [];
+  for (let i = 0; i < n; i++) {
+    const a = R.rand(seed + i * 3) * Math.PI * 2, r = rmin + R.rand(seed + i * 3 + 1) * (rmax - rmin);
+    out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.75]);
+  }
+  return out;
+}
+const UH = { in: users("in"), eu: users("eu"), us: users("us") };
+const UY = { in: users("in", 9, 40, 64), eu: users("eu", 9, 22, 50), us: users("us", 9, 46, 70) };
+drawMap($("#hMapC")); drawMap($("#yMapC"));
+
+// ---------- the global diagram ----------
+const CX = [135, 470, 805], RX = [0, 335, 670], RN = ["US", "Europe", "India"];
+const ROWS = [["gate", "Edge", "SHEDS LOAD"], ["gear", "Services", "STATELESS"], ["bolt", "Cache", "LOCAL"], ["db", "Store", "LOCAL"]];
+(function buildDiag() {
+  let h = `<svg class="s610-links" width="940" height="700">`;
+  CX.forEach((x, i) => {
+    h += `<line id="dUL${i}" x1="${x}" y1="84" x2="${x}" y2="112"/><line id="dBL${i}" x1="${x}" y1="156" x2="${x}" y2="200"/>`;
+    h += `<line id="dVL${i}" class="s610-vl" x1="${x}" y1="470" x2="${x}" y2="553"/>`;
+  });
+  h += `<path id="dA0" class="s610-async" d="M195 470 C 195 528, 410 528, 410 470"/><path id="dA1" class="s610-async" d="M530 470 C 530 528, 745 528, 745 470"/>`;
+  h += `<line id="dI0" class="s610-inv" x1="272" y1="386" x2="333" y2="386"/><line id="dI1" class="s610-inv" x1="607" y1="386" x2="668" y2="386"/>`;
+  h += `<path id="dX" d="M335 334 C 300 334, 305 438, 270 438" style="stroke:#ff4d5e;stroke-dasharray:8 8;opacity:0"/>`;
+  h += `<path id="dRR" d="M470 156 C 470 186, 190 168, 160 200" style="stroke:#ffb020;stroke-dasharray:9 9;opacity:0"/>`;
+  h += `<path id="dRV" d="M780 44 C 650 -22, 290 -22, 160 44" style="stroke:#ffb020;stroke-dasharray:9 9;opacity:0"/>`;
+  h += `<path id="dBP" d="M60 551 H880 A27 27 0 0 1 880 605 H60 A27 27 0 0 1 60 551 Z" style="opacity:0"/>`;
+  h += `</svg>`;
+  CX.forEach((x, i) => { for (let k = 0; k < 5; k++) h += `<span class="s610-user" id="dU${i}${k}" style="left:${x - 14 + (k - 2) * 40}px" data-i="person"></span>`; });
+  h += `<div class="s610-dns" id="dDns"><span id="dDnsT">geo-DNS · each user → the nearest region</span></div>`;
+  CX.forEach((x, i) => {
+    h += `<div class="s610-reg" id="dR${i}" style="left:${RX[i]}px"><span class="s610-rh">${RN[i]}</span><span class="s610-rs" id="dRs${i}">REGION</span>`;
+    ROWS.forEach(([ico, lab, sub], j) => (h += `<div class="s610-rr" id="dRr${i}${j}" style="top:${60 + 52 * j}px"><span class="s610-ic" data-i="${ico}"></span>${lab}<i>${sub}</i></div>`));
+    h += `</div>`;
+  });
+  h += `<div class="s610-alab" id="dAl0" style="left:302px;top:518px">async</div><div class="s610-alab" id="dAl1" style="left:637px;top:518px">async</div>`;
+  h += `<div class="s610-band" id="dBand"></div>`;
+  CX.forEach((x, i) => (h += `<div class="s610-rep" id="dP${i}" style="left:${x}px" data-i="lock"></div>`));
+  h += `<div class="s610-blab" id="dBl0" style="left:302px">money + permissions</div><div class="s610-blab" id="dBl1" style="left:637px">paxos / raft</div>`;
+  h += `<div class="s610-pipe" id="dPipe"><span>event log → stream</span></div>`;
+  h += `<canvas class="s610-a" id="dOv" width="940" height="700"></canvas>`;
+  h += `<div class="s610-badge red" id="dXb" style="left:278px;top:361px;font-size:28px">✕</div>`;
+  h += `<div class="s610-nchip" id="dXt" style="left:20px;top:478px;border-color:var(--red);color:var(--red);background:rgba(40,6,12,.95)">no cross-region calls</div>`;
+  h += `<div class="s610-badge red" id="dEx" style="left:586px;top:164px;font-size:28px">✕</div>`;
+  h += `<div class="s610-nchip" id="dEd" style="left:355px;top:398px;width:230px">recent edits<br>may arrive late</div>`;
+  h += `<div class="s610-badge red" id="dPx" style="left:782px;top:530px;font-size:26px;width:44px;height:44px">✕</div>`;
+  h += `<div class="s610-stamp" id="dStop" style="left:300px;top:536px;font-size:40px;padding:2px 22px 6px">Changes stop</div>`;
+  h += `<div class="s610-nchip" id="dRvA" style="left:690px;top:4px">revokes sharing</div>`;
+  h += `<div class="s610-nchip cyan" id="dRvB" style="left:40px;top:4px">reading</div>`;
+  h += `<div class="s610-badge" id="dQ" style="left:445px;top:-30px">?</div>`;
+  $("#gD").innerHTML = h;
+})();
+$("#p4dots").innerHTML = [0, 1, 2, 3, 4, 5].map((k) => `<div class="pkt" id="p4d${k}" style="background:var(--amber);box-shadow:0 0 16px var(--amber);opacity:0"></div>`).join("");
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+// =============== 1 · the hook ===============
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0), fadeIn: 0.25, fadeOut: 0.2, update(t) {
+  vis($("#hCap"), t, 0.25, 1e9, 0.3, 0.2, 10);
+  vis($("#hMap"), t, 0.05, 1e9, 0.5, 0.2, 30);
+  const ks = ["in", "eu", "us"], ap = [W("hook", "india", -0.1), W("hook", "europe", -0.1), W("hook", "us.", -0.1)];
+  const tf = W("hook", "fast", -0.1), tl = W("hook", "losing", -0.05);
+  const c = $("#hOv").getContext("2d"); c.clearRect(0, 0, MW, MH);
+  ks.forEach((k, i) => {
+    const [cx, cy] = REG[k], p = R.ramp(t, ap[i], ap[i] + 0.4);
+    if (p <= 0) return;
+    const fl = tl + i * 0.5, red = t > fl && t < fl + 0.48;
+    const col = red ? COL.red : COL.cyan;
+    // ping rings
+    for (let n = 0; n < 2; n++) {
+      const q = frac((t - ap[i]) / 1.8 + n * 0.5);
+      c.globalAlpha = p * (1 - q) * 0.6; c.strokeStyle = col; c.lineWidth = 3;
+      c.beginPath(); c.arc(cx, cy, 12 + q * 62, 0, 7); c.stroke(); c.globalAlpha = 1;
+    }
+    UH[k].forEach(([ux, uy], j) => {
+      const pj = R.ramp(t, ap[i] + j * 0.03, ap[i] + j * 0.03 + 0.3);
+      dot(c, ux, uy, 5, col, pj, 10);
+      if (t > tf && !red) {  // calls go to a server close by
+        const q = frac((t - tf) * 0.8 + R.rand(j * 5 + i * 17));
+        dot(c, R.lerp(ux, cx, q), R.lerp(uy, cy, q), 3, "#ffffff", R.ramp(t, tf, tf + 0.4) * Math.sin(Math.PI * q), 8);
+      }
+    });
+    dot(c, cx, cy, 9, col, p, 18);
+    if (red) {  // this region goes down, for a moment
+      c.strokeStyle = COL.red; c.lineWidth = 6; c.globalAlpha = 1 - R.ramp(t, fl + 0.34, fl + 0.48);
+      const s = 22; c.beginPath(); c.moveTo(cx - s, cy - s); c.lineTo(cx + s, cy + s); c.moveTo(cx + s, cy - s); c.lineTo(cx - s, cy + s); c.stroke(); c.globalAlpha = 1;
+    }
+    const chip = $("#hC" + i);
+    const pos = [[cx + 26, cy + 26], [cx + 24, cy - 58], [cx - 40, cy + 40]][i];
+    place(chip, pos[0], pos[1]); pop(chip, t, ap[i] + 0.1, 0.3);
+    chip.classList.toggle("red", red);
+  });
+  vis($("#hG"), t, W("hook", "they", -0.1), 1e9, 0.35, 0.2, 24);
+  vis($("#hG1"), t, tf, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, tf, tf + 0.35, EO)) * 60}px)`);
+  const sv = W("hook", "survive", -0.15);
+  vis($("#hG2"), t, sv, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, sv, sv + 0.35, EO)) * 60}px)`);
+  $("#hG1").style.borderColor = t > tf && t < sv ? "rgba(63,210,255,.7)" : "";
+  $("#hG2").style.borderColor = t > tl ? "rgba(255,77,94,.7)" : "";
+  $("#hG2b").style.opacity = R.ramp(t, tl, tl + 0.3);
+} });
+
+// =============== 2 · the interview: the brief ===============
+const qText = "Design “Global Notes”. Three regions; survive losing any one.";
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("you", "start", 0), fadeIn: 0.22, fadeOut: 0.2, update(t) {
+  vis($("#bQ"), t, T("ask", "start", -0.05), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", 0.15), T("ask", "end", -0.1), LIN));
+  vis($("#bBrief"), t, W("ask", "design", 0), 1e9, 0.35);
+  const rr = [W("ask", "shared", -0.1), W("ask", "edited", -0.1), W("ask", "paid", -0.1), W("ask", "three", -0.1)];
+  ["#bR1", "#bR2", "#bR3", "#bR4"].forEach((s, i) => vis($(s), t, rr[i], 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, rr[i], rr[i] + 0.35, EO)) * 50}px)`));
+  vis($("#bPrac"), t, W("ask", "global", -0.05), 1e9, 0.35, 0.2, 24);
+  $("#bPrac").style.boxShadow = `0 0 ${26 + 10 * Math.sin(t * 4)}px rgba(255,176,32,.2)`;
+} });
+
+// =============== 3 · the naive answer and where it slips ===============
+const yText = "One database, in the US.";
+R.scene("#sYou", { from: T("you", "start", -0.05), to: T("name", "start", 0), fadeIn: 0.22, fadeOut: 0.2, update(t) {
+  const a = T("you"), on = W("you", "one", -0.1), ok = W("you", "sounds", -0.05);
+  const bt = T("slip", "start", -0.05), cr = W("slip", "crosses", -0.15), lo = W("slip", "lose", -0.1), ev = W("slip", "everyone", -0.1);
+  vis($("#yB"), t, a - 0.05, 1e9, 0.3);
+  R.type($("#yBt"), yText, R.ramp(t, on, W("you", "us.", 0.3), LIN));
+  vis($("#yOk"), t, ok, 1e9, 0.25, 0.2, 14);
+  if (t > bt) $("#yOk").style.opacity = 0.35;
+  $("#yS").style.width = `${104 * R.ramp(t, bt, bt + 0.3)}%`;
+  $("#yB").style.borderColor = t > bt ? "rgba(255,77,94,.75)" : "";
+  vis($("#yMap"), t, a, 1e9, 0.4, 0.2, 20);
+  const [ux, uy] = REG.us, db = $("#yDb");
+  place(db, ux, uy); pop(db, t, W("you", "database", -0.1), 0.35, "");
+  db.classList.toggle("bad", t > lo);
+  place($("#yX"), ux + 14, uy - 66); pop($("#yX"), t, lo, 0.3);
+  // every region's users call the one database
+  const c = $("#yOv").getContext("2d"); c.clearRect(0, 0, MW, MH);
+  const down = t > lo;
+  [["eu", 1], ["in", 2], ["us", 0]].forEach(([k, i]) => {
+    const [cx, cy] = REG[k];
+    const hot = k === "in" && t > cr && !down;
+    if (k !== "us") {  // the long way over
+      const mx = (cx + ux) / 2, my = Math.min(cy, uy) - Math.abs(cx - ux) * 0.28;
+      const L = R.ramp(t, a + 0.3 + i * 0.15, a + 0.9 + i * 0.15);
+      c.globalAlpha = L; c.strokeStyle = down ? COL.red : hot ? COL.amber : "rgba(63,210,255,.55)"; c.lineWidth = hot ? 5 : 3;
+      c.setLineDash(down ? [10, 10] : []); c.lineDashOffset = -t * 40;
+      c.beginPath(); c.moveTo(cx, cy); c.quadraticCurveTo(mx, my, ux, uy); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+      if (!down && L > 0.9) {
+        const per = k === "in" ? 2.4 : 1.6, q = frac((t - a) / per + i * 0.3), g = q < 0.5 ? q * 2 : 2 - q * 2;
+        const bx = (1 - g) * (1 - g) * cx + 2 * (1 - g) * g * mx + g * g * ux, by = (1 - g) * (1 - g) * cy + 2 * (1 - g) * g * my + g * g * uy;
+        dot(c, bx, by, hot ? 8 : 6, hot ? COL.amber : COL.cyan, 1, 16);
+      }
+    }
+    UY[k].forEach(([x, y], j) => {
+      dot(c, x, y, 5, down ? COL.red : hot ? COL.amber : COL.cyan, R.ramp(t, a + j * 0.03, a + 0.3 + j * 0.03) * (down ? 0.55 + 0.45 * Math.abs(Math.sin(t * 5 + j)) : 1), 10);
+      if (k === "us" && !down && t > a + 0.6) {
+        const q = frac((t - a) * 0.9 + R.rand(j + 3));
+        dot(c, R.lerp(x, ux, q), R.lerp(y, uy, q), 3, "#ffffff", Math.sin(Math.PI * q), 8);
+      }
+    });
+  });
+  vis($("#yRows"), t, W("you", "database", 0.2), 1e9, 0.35, 0.2, 24);
+  [0, 1, 2].forEach((i) => {
+    const el = $("#yW" + i), b = $("#yW" + i + "b");
+    vis(el, t, W("you", "database", 0.35 + i * 0.15), 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, W("you", "database", 0.35 + i * 0.15), W("you", "database", 0.7 + i * 0.15), EO)) * 60}px)`);
+    el.classList.toggle("warn", i === 2 && t > cr && !down);
+    el.classList.toggle("bad", down);
+    if (down) { b.textContent = "✕ DOWN"; b.className = "c-red"; }
+    else { b.textContent = ["NEARBY", "ACROSS AN OCEAN", "ACROSS THE WORLD"][i]; b.className = i === 0 ? "c-green" : "c-amber"; }
+  });
+  stamp($("#yStamp"), t, ev, -5);
+} });
+
+// =============== 4 · the trick: sort the data ===============
+R.scene("#sSort", { from: T("name", "start", -0.05), to: T("p1", "start", 0), fadeIn: 0.22, fadeOut: 0.2, update(t) {
+  const a = T("name"), st = W("name", "stale", -0.15), nv = W("name", "never", -0.15);
+  vis($("#nH1"), t, a + 0.1, 1e9, 0.35, 0.2, 20);
+  vis($("#nH2"), t, nv - 0.35, 1e9, 0.35, 0.2, 20);
+  vis($("#nBL"), t, st, 1e9, 0.35, 0.2, 30); vis($("#nBR"), t, nv, 1e9, 0.35, 0.2, 30);
+  $("#nBL").classList.toggle("on", t > st + 0.2); $("#nBR").classList.toggle("on", t > nv + 0.2);
+  const e = T("sort", "end", -0.2);
+  vis($("#nBLf"), t, e, 1e9, 0.3, 0.2, 10); vis($("#nBRf"), t, e + 0.15, 1e9, 0.3, 0.2, 10);
+  vis($("#nTray"), t, T("sort", "start", -0.3), 1e9, 0.3, 0.2, 10);
+  // each kind of data drops in the tray, then flies to its bin
+  const sec = W("sort", "seconds", 0);
+  const plan = [[W("sort", "note", -0.15), 20, 300], [sec + 0.05, 20, 432], [sec + 0.4, 20, 564], [W("sort", "revoked", -0.2), 505, 300], [W("sort", "payments", -0.15), 505, 432]];
+  plan.forEach(([t0, x1, y1], i) => {
+    const el = $("#nC" + i), x0 = 262, y0 = 880;
+    const pin = R.ramp(t, t0, t0 + 0.25, R.ease.back), fly = R.ramp(t, t0 + 0.35, t0 + 0.8, EIO);
+    place(el, R.lerp(x0, x1, fly), R.lerp(y0, y1, fly) - Math.sin(Math.PI * fly) * 40);
+    el.style.opacity = R.clamp(pin * 1.5);
+    el.style.transform = `scale(${0.7 + 0.3 * pin}) rotate(${(1 - fly) * (i % 2 ? 3 : -3) * pin}deg)`;
+  });
+} });
+
+// =============== 5 · the global design ===============
+R.scene("#sDiag", { from: T("p1", "start", -0.05), fadeIn: 0.22, update(t) {
+  const P1 = T("p1"), P2 = T("p2"), P3 = T("p3"), P4 = T("p4"), ST = T("stress"), PR = T("price"), IV = T("intv"), TU = T("turn");
+  // kickers and panels
+  [["#kB", P1 - 0.05, ST], ["#kS", ST, PR], ["#kP", PR, IV], ["#kW", IV, TU]].forEach(([s, a, b]) => vis($(s), t, a, b, 0.3, 0.2, 10));
+  vis($("#kTag"), t, P1, IV, 0.3, 0.2, 8); vis($("#kTag2"), t, IV, TU, 0.3, 0.2, 8);
+  [["#pn1", P1, P2], ["#pn2", P2, P3], ["#pn3", P3, P4], ["#pn4", P4, ST], ["#pnS", ST, PR], ["#pnP", PR, IV], ["#pnI", IV, TU], ["#pnT", TU, 1e9]]
+    .forEach(([s, a, b]) => vis($(s), t, a - 0.05, b - 0.02, 0.3, 0.22, 24));
+
+  // ---- piece 1: users, geo-DNS, regions, the rows inside
+  const gd = W("p1", "geo", -0.1), nr = W("p1", "nearest", -0.1), sd = W("p1", "sends", -0.1);
+  CX.forEach((x, i) => {
+    for (let k = 0; k < 5; k++) pop($(`#dU${i}${k}`), t, P1 + i * 0.12 + k * 0.03, 0.3);
+    $("#dUL" + i).style.opacity = R.ramp(t, gd, gd + 0.3);
+    $("#dBL" + i).style.opacity = R.ramp(t, nr + i * 0.1, nr + 0.3 + i * 0.1);
+    pop($("#dR" + i), t, nr + i * 0.1, 0.35);
+  });
+  const dns = $("#dDns"), dp = R.ramp(t, gd, gd + 0.45, EO);
+  dns.style.opacity = R.clamp(dp * 2); dns.style.clipPath = `inset(0 ${50 * (1 - dp)}% 0 ${50 * (1 - dp)}% round 22px)`;
+  const rw = [W("p1", "edge", -0.1), W("p1", "services", -0.1), W("p1", "cache", -0.1), W("p1", "store", -0.1)];
+  for (let j = 0; j < 4; j++) {
+    for (let i = 0; i < 3; i++) {
+      const el = $(`#dRr${i}${j}`);
+      el.classList.toggle("on", t > rw[j]);
+      el.classList.toggle("now", t > rw[j] && t < (j < 3 ? rw[j + 1] : P2 - 0.2));
+    }
+    const g = $("#g4" + j); vis(g, t, rw[j], 1e9, 0.3, 0.2, 16); g.classList.toggle("on", t > rw[j] && t < (j < 3 ? rw[j + 1] : P2));
+  }
+
+  // ---- state of the world at time t
+  const off = W("stress", "offline", -0.15), dnsT = W("stress", "dns", -0.1), rec = W("stress", "recent", -0.1), pay = W("stress", "payments", -0.1);
+  const lose = W("price", "majority", -0.1), chg = W("price", "changes", -0.1);
+  const euDown = t > off && t < IV - 0.05, reroute = t > dnsT && t < IV - 0.05, noMaj = t > lose && t < IV - 0.05;
+  const turnOn = t > W("turn", "india", -0.1);
+  // regions
+  [0, 1, 2].forEach((i) => {
+    const el = $("#dR" + i), isEu = i === 1;
+    el.classList.toggle("bad", isEu && euDown);
+    el.classList.toggle("hot", (i === 0 && reroute) || (i === 0 && turnOn) || (i === 2 && turnOn));
+    if (isEu && euDown) el.style.opacity = R.lerp(1, 0.42, R.ramp(t, off + 0.5, off + 1.0));
+    $("#dRs" + i).textContent = isEu && euDown ? "OFFLINE" : "REGION";
+  });
+  pop($("#dEx"), t, off, 0.3); if (!euDown) $("#dEx").style.opacity = 0;
+  vis($("#dEd"), t, rec, IV - 0.05, 0.3, 0.2, 10);
+  $("#dEd").style.boxShadow = t > rec ? `0 0 ${14 + 8 * Math.sin(t * 6)}px rgba(255,176,32,.5)` : "";
+  // users: Europe's turn red, then go to the US
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 5; k++) {
+    const u = $(`#dU${i}${k}`);
+    u.style.color = i === 1 && euDown && !reroute ? COL.red : i === 1 && reroute ? COL.amber : (i === 2 && turnOn) ? COL.amber : COL.cyan;
+  }
+  $("#dRR").style.opacity = reroute ? R.ramp(t, dnsT, dnsT + 0.3) : 0;
+  $("#dRR").style.strokeDashoffset = -t * 40;
+  dns.classList.toggle("warn", reroute);
+  $("#dDnsT").textContent = reroute ? "DNS moves Europe's users → US" : "geo-DNS · each user → the nearest region";
+  $("#dBL1").style.stroke = euDown ? "#ff4d5e" : ""; $("#dBL1").style.strokeDasharray = euDown ? "8 8" : "";
+
+  // ---- piece 2: local calls, async copies, conflicts, cache invalidation
+  const lc = W("p2", "local", -0.15), cp = W("p2", "copies", -0.1), cf = W("p2", "conflicts", -0.15), rs = W("p2", "resolved", 0.1);
+  const xc = W("p2", "calls", -0.1);
+  $("#dX").style.opacity = R.ramp(t, xc, xc + 0.25) * (1 - R.ramp(t, cp - 0.1, cp + 0.2));
+  pop($("#dXb"), t, xc + 0.35, 0.25); $("#dXb").style.opacity *= 1 - R.ramp(t, cp - 0.1, cp + 0.2);
+  vis($("#dXt"), t, xc + 0.4, cp + 0.2, 0.25, 0.25, 8);
+  ["#dA0", "#dA1"].forEach((s, i) => {
+    const el = $(s); el.style.opacity = R.ramp(t, cp + i * 0.15, cp + 0.35 + i * 0.15) * (euDown ? 0.35 : 1);
+    el.style.strokeDashoffset = -t * 30;
+    vis($("#dAl" + i), t, cp + 0.2 + i * 0.15, 1e9, 0.3, 0.2, 6, "translateX(-50%)");
+    if (euDown) $("#dAl" + i).style.opacity = 0.3;
+  });
+  ["#dI0", "#dI1"].forEach((s, i) => ($(s).style.opacity = R.ramp(t, rs + i * 0.1, rs + 0.3 + i * 0.1) * (euDown ? 0.3 : 1)));
+  [["#p2r0", cp], ["#p2r1", cf], ["#p2r2", rs]].forEach(([s, at], i) => {
+    vis($(s), t, at, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, at, at + 0.35, EO)) * 60}px)`);
+    $(s).classList.toggle("on", t > at && t < [cf, rs, P3][i]);
+  });
+
+  // ---- piece 3: the consistent store across all three regions
+  const mo = W("p3", "money", -0.1), sg = W("p3", "strongly", -0.1), px = W("p3", "paxos", -0.1);
+  const band = $("#dBand"), bp = R.ramp(t, mo, mo + 0.6, EO);
+  band.style.opacity = R.clamp(bp * 2); band.style.clipPath = `inset(-20px ${50 * (1 - bp)}% -20px ${50 * (1 - bp)}%)`;
+  band.classList.toggle("green", t > pay && t < lose && !noMaj);
+  band.classList.toggle("red", noMaj);
+  CX.forEach((x, i) => {
+    const r = $("#dP" + i); pop(r, t, sg + i * 0.1, 0.3);
+    const isOff = (i === 1 && euDown) || (i === 2 && noMaj);
+    r.classList.toggle("off", isOff);
+    r.classList.toggle("green", !isOff && t > pay && t < lose);
+    $("#dVL" + i).style.opacity = R.ramp(t, sg + i * 0.1, sg + 0.3 + i * 0.1) * (isOff ? 0.25 : 1);
+  });
+  vis($("#dBl0"), t, mo + 0.4, 1e9, 0.3, 0.2, 6, "translateX(-50%)"); vis($("#dBl1"), t, px, 1e9, 0.3, 0.2, 6, "translateX(-50%)");
+  const b0 = $("#dBl0"), b1 = $("#dBl1");
+  if (noMaj) { b0.textContent = "no majority"; b0.style.color = COL.red; b1.textContent = ""; }
+  else if (t > pay && t < IV - 0.05) { b0.textContent = "payments safe ✓"; b0.style.color = COL.green; b1.textContent = "majority left"; b1.style.color = COL.green; }
+  else { b0.textContent = "money + permissions"; b0.style.color = ""; b1.textContent = "paxos / raft"; b1.style.color = ""; }
+  pop($("#dPx"), t, lose, 0.3); if (!noMaj) $("#dPx").style.opacity = 0;
+  stamp($("#dStop"), t, chg, -3); if (!noMaj) $("#dStop").style.opacity = 0;
+  vis($("#p3a"), t, sg, 1e9, 0.3, 0.2, 8); vis($("#p3b"), t, px, 1e9, 0.3, 0.2, 8);
+  vis($("#p3S"), t, W("p3", "spanner", -0.5), 1e9, 0.35, 0.2, 20);
+
+  // ---- piece 4: activity into an event log, processed as a stream
+  const ac = W("p4", "activity", -0.1), ev = W("p4", "event", -0.1), sm = W("p4", "stream", -0.1);
+  const pipe = $("#dPipe"), pp = R.ramp(t, ev, ev + 0.5, EO);
+  pipe.style.opacity = R.clamp(pp * 2); pipe.style.clipPath = `inset(-10px ${100 * (1 - pp)}% -10px 0)`;
+  [["#p4b0", ac], ["#p4b1", ev], ["#p4b2", sm]].forEach(([s, at]) => pop($(s), t, at, 0.3));
+  for (let k = 0; k < 6; k++) {
+    const d = $("#p4d" + k), q = frac((t - ac) / 2.4 + k / 6);
+    if (t < ac + 0.3) { d.style.opacity = 0; continue; }
+    const lim = t < ev + 0.2 ? 0.34 : t < sm + 0.2 ? 0.67 : 1;
+    const x = R.lerp(125, 815, Math.min(q, lim)), y = 266;
+    place(d, x, y); d.style.opacity = q > lim ? 0 : Math.sin(Math.PI * Math.min(1, q / lim)) * 0.9 + 0.1;
+  }
+  vis($("#p4t"), t, sm + 0.2, 1e9, 0.3, 0.2, 8); vis($("#p4c"), t, T("p4", "end", -0.4), 1e9, 0.3, 0.2, 8);
+
+  // ---- stress test + price panels
+  [["#sR0", dnsT, "ok"], ["#sR1", rec, "warn"], ["#sR2", pay, "ok"]].forEach(([s, at, cls]) => {
+    const el = $(s); el.style.opacity = 0.35 + 0.65 * R.ramp(t, at - 0.15, at + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, ST, ST + 0.4)) * 30}px)`;
+    el.className = "s610-row" + (t > at ? " " + cls : "");
+  });
+  vis($("#sPr"), t, T("stress", "end", -0.3), 1e9, 0.3, 0.2, 8);
+  vis($("#pR0"), t, PR - 0.05, 1e9, 0.3, 0.2, 20);
+  vis($("#pR1"), t, lose - 0.1, 1e9, 0.3, 0.2, 20); $("#pR1").className = "s610-row" + (t > chg ? " bad" : "");
+  vis($("#pR2"), t, T("price", "end", -0.6), 1e9, 0.3, 0.2, 8);
+
+  // ---- in your interview
+  const iw = [W("intv", "sort", -0.1), W("intv", "replicate", -0.1), W("intv", "save", -0.1)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, iw[i] - 0.15, iw[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, IV + i * 0.1, IV + 0.4 + i * 0.1)) * 40}px)`;
+    el.classList.toggle("ok", t > iw[i]);
+    el.querySelector(".s610-chk").style.transform = `scale(${t > iw[i] ? 0.7 + 0.3 * R.ramp(t, iw[i], iw[i] + 0.3, R.ease.back) : 1})`;
+  });
+
+  // ---- your turn
+  const rv = W("turn", "revokes", -0.1), rd = W("turn", "reading", -0.15), wh = W("turn", "what", -0.1);
+  vis($("#qH"), t, W("turn", "someone", -0.1), 1e9, 0.35, 0.2, 16);
+  vis($("#qH2"), t, W("turn", "collaborator", -0.3), 1e9, 0.35, 0.2, 16);
+  vis($("#qH3"), t, wh, 1e9, 0.35, 0.2, 16);
+  pop($("#qCm"), t, W("turn", "tell", -0.1));
+  vis($("#qNext"), t, W("turn", "comments", 0.1), 1e9, 0.4, 0.2, 16);
+  pop($("#dRvA"), t, rv, 0.3); pop($("#dRvB"), t, rd, 0.3);
+  $("#dRV").style.opacity = R.ramp(t, rv + 0.2, rv + 0.5); $("#dRV").style.strokeDashoffset = -t * 40;
+  pop($("#dQ"), t, wh, 0.3); $("#dQ").style.transform += ` translateY(${Math.sin(t * 4) * 6}px)`;
+
+  // ---- everything that moves, drawn each frame
+  const c = $("#dOv").getContext("2d"); c.clearRect(0, 0, 940, 700);
+  // user requests: user → DNS → their region (Europe's go to the US after the override)
+  if (t > sd) for (let i = 0; i < 3; i++) for (let k = 0; k < 5; k++) {
+    const ux = CX[i] + (k - 2) * 40, q = frac((t - sd) * 0.55 + R.rand(i * 13 + k * 7));
+    const fade = R.ramp(t, sd, sd + 0.4);
+    let col = COL.cyan;
+    if (i === 1 && euDown && !reroute) col = COL.red;
+    if (i === 1 && reroute) col = COL.amber;
+    if (q < 0.4) { const [x, y] = polyAt([[ux, 84], [CX[i], 112]], q / 0.4); dot(c, x, y, 5, col, fade, 10); }
+    else if (q > 0.5 && q < 0.95) {
+      const g = (q - 0.5) / 0.45;
+      if (i === 1 && reroute) { const pt = R.along($("#dRR"), g); dot(c, pt.x, pt.y, 5, col, fade, 10); }
+      else if (!(i === 1 && euDown)) { const [x, y] = polyAt([[CX[i], 156], [CX[i], 200]], g); dot(c, x, y, 5, col, fade, 10); }
+    }
+  }
+  // calls stay local: services ↔ store, inside each region
+  if (t > lc) for (let i = 0; i < 3; i++) {
+    if (i === 1 && euDown) continue;
+    const q = frac((t - lc) * 0.7 + i * 0.33), g = q < 0.5 ? EIO(q * 2) : 1 - EIO((q - 0.5) * 2);
+    dot(c, RX[i] + 270, R.lerp(334, 438, g), 6, COL.cyan, R.ramp(t, lc, lc + 0.3), 12);
+  }
+  // async copies both ways (paused while Europe is down)
+  if (t > cp + 0.3 && !euDown) ["#dA0", "#dA1"].forEach((s, i) => {
+    const el = $(s);
+    for (let d = 0; d < 2; d++) {
+      const q = frac((t - cp) / 1.9 + d * 0.5 + i * 0.25), pt = R.along(el, d ? 1 - q : q);
+      if (i === 0 && t > cf && t < cf + 1.7) continue;
+      dot(c, pt.x, pt.y, 5, COL.cyan, Math.sin(Math.PI * q), 10);
+    }
+  });
+  // one note, two edits: they meet, and are resolved into one
+  if (t > cf && t < cf + 1.7) {
+    const el = $("#dA0"), m = R.ramp(t, cf, cf + 0.6, EIO);
+    if (t < cf + 0.65) { const a1 = R.along(el, 0.5 * m), a2 = R.along(el, 1 - 0.5 * m); dot(c, a1.x, a1.y, 7, COL.amber, 1, 14); dot(c, a2.x, a2.y, 7, COL.violet, 1, 14); }
+    else {
+      const g = R.ramp(t, cf + 0.75, cf + 1.5, EIO), mid = R.along(el, 0.5), fl = R.ramp(t, cf + 0.6, cf + 1.0);
+      c.globalAlpha = 1 - fl; c.strokeStyle = COL.green; c.lineWidth = 3; c.beginPath(); c.arc(mid.x, mid.y, 8 + fl * 30, 0, 7); c.stroke(); c.globalAlpha = 1;
+      const p1 = R.along(el, 0.5 - 0.5 * g), p2 = R.along(el, 0.5 + 0.5 * g);
+      dot(c, p1.x, p1.y, 7, COL.green, 1, 14); dot(c, p2.x, p2.y, 7, COL.green, 1, 14);
+    }
+  }
+  // cache invalidations across regions
+  if (t > rs + 0.3 && !euDown) [[272, 333], [607, 668]].forEach(([x0, x1], i) => {
+    const q = frac((t - rs) / 1.3 + i * 0.5), g = q < 0.5 ? q * 2 : 2 - q * 2;
+    dot(c, R.lerp(x0, x1, g), 386, 4, "#8fb3d9", 1, 8);
+  });
+  // the consistent store: agreement circling the band; money and permissions going down to it
+  if (t > px) {
+    const bpath = $("#dBP");
+    for (let d = 0; d < 3; d++) {
+      if (noMaj) break;
+      const q = frac((t - px) / 4.2 + d / 3), pt = R.along(bpath, q);
+      dot(c, pt.x, pt.y, 6, t > pay && t < lose ? COL.green : COL.violet, R.ramp(t, px, px + 0.4), 14);
+    }
+  }
+  if (t > sg + 0.4) for (let i = 0; i < 3; i++) {
+    if ((i === 1 && euDown)) continue;
+    const q = frac((t - sg) / 1.6 + i * 0.37), blocked = noMaj;
+    const y = blocked ? R.lerp(474, 530, Math.min(q * 1.6, 1)) : R.lerp(474, 552, q);
+    dot(c, CX[i], y, 5, blocked ? COL.red : COL.violet, blocked ? 0.9 : Math.sin(Math.PI * q), 10);
+  }
+  // history: events flowing down the stream
+  if (t > ev + 0.3) for (let k = 0; k < 9; k++) {
+    const q = frac((t - ev) / 3.4 + k / 9), x = R.lerp(300, 925, q);
+    dot(c, x, 645, 4, COL.amber, R.ramp(t, ev + 0.3, ev + 0.7) * Math.min(1, (1 - q) * 6, q * 8), 10);
+  }
+  // your turn: the revocation sets off from India towards the US, and stops halfway
+  if (t > rv + 0.4) {
+    const g = R.ramp(t, rv + 0.4, rv + 1.6, EO) * 0.5, pt = R.along($("#dRV"), g);
+    dot(c, pt.x, pt.y, 8, COL.amber, 0.6 + 0.4 * Math.abs(Math.sin(t * 5)), 16);
+  }
+} });
+
+window.EPISODE = {
+  code: "S6E10",
+  asof: "2012–2013",
+  source: "Meshenberg et al., “Active-Active for Multi-Regional Resiliency”, Netflix Tech Blog, 2013; Corbett et al., “Spanner”, OSDI 2012.",
+  poster: T("intv", "end", -0.1),
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], ["slip", "problem"], ["name", "fix"],
+          ["stress", "problem"], [["stress", "payments"], "fix"], ["price", "amber"], [["price", "changes"], "problem"],
+          ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>
