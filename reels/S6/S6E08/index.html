@@ -1,0 +1,1035 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S6E08 · Do you really need microservices?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s68-a { position: absolute; }
+  .s68-ic { display: block; flex: none; }
+  .s68-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s68-red { color: var(--red); } .tag.s68-green { color: var(--green); } .tag.s68-amber { color: var(--amber); }
+  .tag.s68-dim { color: #7d8aa0; } .tag.s68-cyan { color: var(--cyan); } .tag.s68-violet { color: var(--violet); }
+  .tag.s68-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s68-bg { background: rgba(4,7,13,.92); }
+  .s68-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+
+  .s68-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s68-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s68-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s68-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s68-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s68-quote { font-size: 30px; font-weight: 600; line-height: 1.34; color: #dfe6f0; }
+  .s68-src { font-family: var(--mono); font-size: 20px; letter-spacing: .1em; color: #7d8aa0; text-transform: uppercase; }
+  .s68-big { font-size: 150px; font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s68-ttl { font-size: 46px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+
+  /* component node (a part of the codebase) */
+  .s68-nd { position: absolute; width: 230px; height: 84px; display: flex; align-items: center; gap: 14px; padding: 0 22px; background: #0d1626;
+    border: 2px solid #26354d; border-radius: 20px; font-size: 31px; font-weight: 760; white-space: nowrap; }
+  .s68-nd i { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+  .s68-nd.hot { border-color: var(--cyan); box-shadow: 0 0 28px rgba(63,210,255,.35); }
+  .s68-nd.bad { border-color: var(--red); box-shadow: 0 0 28px rgba(255,77,94,.4); color: #ffb3ba; }
+  svg.s68-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s68-links path, svg.s68-links line { fill: none; stroke-linecap: round; }
+  .s68-pk { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 16px var(--cyan); }
+  .s68-pk.r { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .s68-pk.g { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .s68-pk.v { background: var(--violet); box-shadow: 0 0 16px var(--violet); }
+
+  /* tests */
+  .s68-td { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #1e2b40; }
+  .s68-tl { position: absolute; font-family: var(--mono); font-size: 25px; color: #c6cfdc; white-space: nowrap; }
+  .s68-res { position: absolute; font-family: var(--mono); font-size: 22px; letter-spacing: .1em; white-space: nowrap; }
+
+  /* small services */
+  .s68-sv { position: absolute; width: 170px; height: 80px; border-radius: 16px; background: #0d1626; border: 2px solid #2b3d58; display: flex; align-items: center;
+    justify-content: center; gap: 10px; font-family: var(--mono); font-size: 20px; color: #8fa3c0; }
+  .s68-sv .s68-ic { width: 30px; height: 30px; color: var(--cyan); }
+  .s68-stamp { position: absolute; border: 5px solid var(--amber); border-radius: 26px; background: rgba(12,10,4,.94); padding: 26px 40px; color: var(--amber);
+    box-shadow: 0 0 50px rgba(255,176,32,.25); }
+
+  /* chips */
+  .s68-chip { position: absolute; height: 56px; border-radius: 16px; background: #0f1a2c; border: 2px solid #2a3a55; display: flex; align-items: center;
+    padding: 0 20px; gap: 10px; font-family: var(--mono); font-size: 24px; color: #dfe6f0; white-space: nowrap; }
+  .s68-chip.cy { border-color: rgba(63,210,255,.8); box-shadow: 0 0 22px rgba(63,210,255,.22); }
+  .s68-chip.gr { border-color: rgba(61,220,132,.85); box-shadow: 0 0 22px rgba(61,220,132,.22); }
+  .s68-chip.rd { border-color: rgba(255,77,94,.85); color: #ff8a95; }
+  .s68-chip.am { border-color: rgba(255,176,32,.85); color: #ffd27a; }
+
+  /* microservice boxes */
+  .s68-ms { position: absolute; width: 280px; height: 140px; border-radius: 22px; background: #0d1626; border: 2px solid #2b3d58; }
+  .s68-ms b { position: absolute; left: 24px; top: 20px; font-size: 32px; font-weight: 780; }
+  .s68-ms .s68-ops { position: absolute; left: 24px; top: 80px; display: flex; gap: 14px; align-items: center; }
+  .s68-ms .s68-ops span { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 17px; letter-spacing: .06em; color: #ffb3ba; }
+  .s68-ms .s68-ops .s68-ic { width: 28px; height: 28px; color: #ff8a95; }
+  .s68-band { position: absolute; border: 3px dashed rgba(255,77,94,.45); border-radius: 30px; background: rgba(40,10,18,.35); }
+
+  /* modular monolith box */
+  .s68-cell { position: absolute; padding: 22px 24px; }
+  .s68-cell b { display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 780; white-space: nowrap; }
+  .s68-cell b i { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+  .s68-sk { position: absolute; height: 14px; border-radius: 7px; background: #1b2638; }
+  .s68-door { position: absolute; width: 30px; height: 64px; margin: -32px 0 0 -15px; border-radius: 8px; background: #0b1f18; border: 3px solid var(--green);
+    box-shadow: 0 0 16px rgba(61,220,132,.4); }
+  .s68-shape { position: absolute; top: 0; width: 296px; height: 200px; border-radius: 24px; background: #0b1424; border: 2px solid #1e2b40; }
+  .s68-shape svg { position: absolute; left: 88px; top: 14px; width: 120px; height: 90px; }
+  .s68-shape b { position: absolute; left: 0; right: 0; top: 112px; text-align: center; font-size: 26px; font-weight: 780; white-space: nowrap; }
+  .s68-shape i { position: absolute; left: 0; right: 0; top: 152px; text-align: center; font-style: normal; font-family: var(--mono); font-size: 17px; letter-spacing: .06em; color: var(--dim); white-space: nowrap; }
+  .s68-shape.on { border-color: rgba(61,220,132,.85); box-shadow: 0 0 34px rgba(61,220,132,.25); background: #0b1d17; }
+
+  /* folders + spreadsheet */
+  .s68-fd { position: absolute; height: 62px; border-radius: 16px; background: #0b1424; border: 2px solid #1e2b40; display: flex; align-items: center; gap: 12px;
+    padding: 0 18px; font-family: var(--mono); font-size: 26px; color: #c6cfdc; white-space: nowrap; }
+  .s68-fd .s68-ic { width: 30px; height: 30px; color: #8fa3c0; }
+  .s68-fl { position: absolute; width: 26px; height: 32px; border-radius: 6px; }
+  .s68-sheet { position: absolute; overflow: hidden; border-radius: 14px; border: 2px solid #1e2b40; background: #070d18; }
+  .s68-srow { position: absolute; left: 0; right: 0; height: 50px; border-top: 1px solid #16202f; }
+  .s68-cc { position: absolute; top: 9px; height: 32px; border-radius: 10px; display: flex; align-items: center; padding: 0 14px; font-family: var(--mono); font-size: 20px; color: #061019; font-weight: 700; }
+
+  /* mesh */
+  .s68-box { position: absolute; width: 220px; height: 150px; border-radius: 22px; background: #0d1626; border: 2px solid #2b3d58; display: flex; flex-direction: column;
+    justify-content: center; padding: 0 22px; }
+  .s68-box b { display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 780; white-space: nowrap; }
+  .s68-box b .s68-ic { width: 38px; height: 38px; }
+  .s68-box small { font-family: var(--mono); font-size: 18px; letter-spacing: .08em; color: var(--dim); margin-top: 8px; text-transform: uppercase; white-space: nowrap; }
+  .s68-box.px { width: 180px; border-color: rgba(169,139,255,.85); box-shadow: 0 0 26px rgba(169,139,255,.25); background: #120f24; }
+  .s68-box.px b .s68-ic { color: var(--violet); }
+  .s68-lh { position: absolute; font-family: var(--mono); font-size: 17px; letter-spacing: .04em; color: #7d8aa0; white-space: nowrap; }
+
+  /* checklist */
+  .s68-cr { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 26px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s68-cr .s68-rt b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; }
+  .s68-cr .s68-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 21px; letter-spacing: .07em; color: var(--dim); margin-top: 8px; text-transform: uppercase; }
+  .s68-cr.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s68-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s68-cr.ok .s68-chk { background: var(--green); border-color: var(--green); }
+  .s68-chk svg { width: 38px; height: 38px; }
+  .s68-bar { position: absolute; height: 26px; border-radius: 13px; background: #1b2638; overflow: hidden; }
+  .s68-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 13px; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: change tax, shipping-rate tests break, nobody sees why -->
+<section class="scene" id="sHook">
+  <div class="kicker s68-a" id="hK" style="left:0;top:0">One codebase</div>
+  <div class="tag s68-dim s68-a" id="hTag" style="right:0;top:-6px">as shopify describes it</div>
+  <div class="s68-card" id="hBox" style="left:0;top:70px;width:940px;height:620px">
+    <div class="s68-a s68-mk" style="left:30px;top:24px">no walls between the parts</div>
+    <svg class="s68-links" id="hLinks" width="940" height="620"></svg>
+    <div id="hNodes"></div>
+    <div class="s68-chip cy" id="hEdit" style="left:40px;top:196px">✎ change</div>
+    <div class="s68-a" id="hQm" style="left:400px;top:250px;font-size:130px;font-weight:850;color:var(--red);text-shadow:0 0 30px rgba(255,77,94,.6)">?</div>
+  </div>
+  <div class="s68-card" id="hTests" style="left:0;top:720px;width:940px;height:330px">
+    <div class="s68-a s68-mk" style="left:30px;top:24px">ci · the test run</div>
+    <div class="s68-tl" style="left:30px;top:88px">tax</div>
+    <div class="s68-tl" id="hShipL" style="left:30px;top:168px">shipping-rate</div>
+    <div class="s68-tl" style="left:30px;top:248px">orders</div>
+    <div id="hDots"></div>
+    <div class="s68-res" id="hR0" style="left:780px;top:90px;color:var(--green)">✓ pass</div>
+    <div class="s68-res" id="hR1" style="left:780px;top:170px;color:var(--red)">✕ fail</div>
+    <div class="s68-res" id="hR2" style="left:780px;top:250px;color:var(--green)">✓ pass</div>
+  </div>
+  <div class="tag s68-red s68-bg s68-a" id="hWhy" style="left:0;top:1086px">why? not obvious</div>
+</section>
+
+<!-- 2 · the interview, the trend, Shopify's answer -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s68-a" id="bQ" style="left:0;top:0;width:820px;min-height:170px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s68-a" id="bY" style="right:0;top:196px;width:820px;min-height:222px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <div class="s68-card" id="aTr" style="left:0;top:450px;width:940px;height:560px">
+    <div class="s68-a s68-mk" id="aTrL" style="left:30px;top:24px">the trend · many small services</div>
+    <svg class="s68-links" id="aLinks" width="940" height="560"></svg>
+    <div id="aSvcs"></div>
+    <div class="s68-a" id="aOne" style="left:300px;top:220px;width:340px;height:140px;border-radius:24px;background:#0d1626;border:2px solid #2b3d58;display:flex;align-items:center;justify-content:center;gap:16px;font-size:36px;font-weight:780">
+      <span class="s68-ic" data-i="box" style="width:46px;height:46px;color:#8fa3c0"></span>One app</div>
+  </div>
+  <div class="tag s68-green s68-a" id="aOk" style="right:0;top:1030px">✓ sounds right</div>
+  <div class="s68-stamp s68-a" id="aSt" style="left:150px;top:620px;width:640px">
+    <div class="s68-mk" style="color:var(--amber)">shopify's answer</div>
+    <div style="font-size:64px;font-weight:850;letter-spacing:-.02em;margin-top:10px;white-space:nowrap">Not for us.<br>Not yet.</div>
+  </div>
+</section>
+
+<!-- 3 · Shopify, as of 2019 -->
+<section class="scene" id="sStat">
+  <div class="kicker s68-a" id="tK" style="left:0;top:0">Shopify · as of 2019</div>
+  <div class="tag s68-dim s68-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s68-card hot" id="tA" style="left:0;top:70px;width:940px;height:380px">
+    <div class="s68-a s68-mk" style="left:40px;top:30px">one rails codebase · worked on for</div>
+    <div class="s68-a" id="tDec" style="left:36px;top:84px;font-size:104px;font-weight:850;letter-spacing:-.03em;white-space:nowrap">Over a decade</div>
+    <div class="s68-bar" style="left:40px;right:40px;top:262px"><i id="tBar" style="background:linear-gradient(90deg,#1d6f8f,#3fd2ff)"></i></div>
+    <div class="s68-a s68-mk" id="tNow" style="right:40px;top:304px;color:var(--cyan)">→ 2019</div>
+  </div>
+  <div class="s68-card" id="tB" style="left:0;top:490px;width:940px;height:600px">
+    <div class="s68-a s68-big c-cyan" id="tNum" style="left:36px;top:40px">1,000+</div>
+    <div class="s68-a" id="tDev" style="left:40px;top:200px;font-size:44px;font-weight:780">more than a thousand developers</div>
+    <div id="tDots"></div>
+  </div>
+</section>
+
+<!-- 4 · where it breaks: 2016, fragile, slow tests, onboarding; root cause -->
+<section class="scene" id="sBrk">
+  <div class="kicker problem s68-a" style="left:0;top:0">Where it broke</div>
+  <div class="tag s68-dim s68-a" style="right:0;top:-6px">as shopify describes it</div>
+  <div class="s68-card bad" id="kY" style="left:0;top:60px;width:940px;height:170px">
+    <div class="s68-a" id="kYr" style="left:36px;top:26px;font-size:112px;font-weight:850;letter-spacing:-.03em;color:var(--red);line-height:1">2016</div>
+    <div class="s68-a" id="kOut" style="left:340px;top:40px;font-size:39px;font-weight:800;line-height:1.1;white-space:nowrap">Outgrew the plain monolith</div>
+    <div class="s68-a s68-mk" id="kSays" style="left:342px;top:96px;margin-top:0">shopify says</div>
+  </div>
+  <div class="s68-card" id="kF" style="left:0;top:260px;width:940px;height:250px">
+    <div class="s68-a s68-ttl" style="left:36px;top:30px;color:#ffb3ba">Fragile</div>
+    <div class="s68-a s68-quote" style="left:36px;top:104px;width:540px;font-size:28px">“extremely fragile with new code having unexpected repercussions”</div>
+    <svg class="s68-links" id="kFs" width="940" height="250"></svg>
+  </div>
+  <div class="s68-card" id="kT" style="left:0;top:540px;width:940px;height:250px">
+    <div class="s68-a s68-ttl" style="left:36px;top:30px;color:#ffd27a">Slow tests on CI</div>
+    <div class="s68-a s68-quote" style="left:36px;top:104px;width:540px;font-size:28px">“difficult to write, and very slow to run on CI”</div>
+    <div class="s68-a s68-mk" id="kRun" style="left:610px;top:112px;color:var(--amber)">running…</div>
+    <div class="s68-bar" style="left:610px;width:290px;top:156px"><i id="kCi" style="background:var(--amber)"></i></div>
+    <div class="s68-a" id="kSpin" style="left:850px;top:100px;width:40px;height:40px"></div>
+  </div>
+  <div class="s68-card" id="kO" style="left:0;top:820px;width:940px;height:340px">
+    <div class="s68-a s68-ttl" style="left:36px;top:30px">New developers</div>
+    <div class="s68-a s68-ic" id="kUser" data-i="user" style="left:40px;top:118px;width:64px;height:64px;color:var(--cyan)"></div>
+    <svg class="s68-links" id="kPath" width="940" height="340"></svg>
+    <div class="s68-a s68-ic" id="kFlag" data-i="flag" style="left:800px;top:112px;width:64px;height:64px;color:#4e5b70"></div>
+    <div class="s68-a s68-mk" style="left:690px;top:188px;font-size:19px;width:290px;text-align:center">first feature</div>
+    <div class="s68-a s68-mk" style="left:36px;top:256px;font-size:19px">learn first:</div>
+    <div class="s68-chip" id="kC0" style="left:226px;top:240px">orders</div>
+    <div class="s68-chip" id="kC1" style="left:372px;top:240px">payments</div>
+    <div class="s68-chip" id="kC2" style="left:548px;top:240px">and much more</div>
+  </div>
+  <div class="s68-card bad" id="kR" style="left:0;top:260px;width:940px;height:900px">
+    <div class="tag s68-red s68-a" style="left:30px;top:24px">root cause</div>
+    <div class="s68-a" id="kRt" style="left:0;top:40px;width:940px;height:620px">
+      <svg class="s68-links" id="kRLinks" width="940" height="620"></svg>
+      <div id="kRNodes"></div>
+    </div>
+    <div class="s68-a s68-quote" id="kRq" style="left:40px;top:690px;width:860px;font-size:44px;font-weight:750;line-height:1.2">“a lack of boundaries between distinct functionality”</div>
+    <div class="s68-a s68-src" style="left:40px;top:836px">— shopify's post</div>
+  </div>
+</section>
+
+<!-- 5 · microservices, as Shopify weighs them -->
+<section class="scene" id="sMs">
+  <div class="kicker s68-a" style="left:0;top:0">Then microservices?</div>
+  <div class="tag s68-dim s68-a" style="right:0;top:-6px">as shopify weighs them</div>
+  <div class="s68-card" id="mA" style="left:0;top:60px;width:440px;height:150px">
+    <div class="s68-a s68-ic" data-i="check" style="left:28px;top:44px;width:56px;height:56px;color:var(--green)"></div>
+    <div class="s68-a s68-quote" style="left:100px;top:30px;width:320px;font-size:30px">“would address the problems”</div>
+  </div>
+  <div class="s68-card bad" id="mB" style="left:500px;top:60px;width:440px;height:150px">
+    <div class="s68-a s68-quote" style="left:30px;top:30px;width:390px;font-size:30px">but bring <span style="color:#ff8a95">“another whole suite”</span></div>
+  </div>
+  <svg class="s68-links" id="mLinks" width="940" height="1180"></svg>
+  <div class="s68-band" id="mBand" style="left:0;top:430px;width:940px;height:160px"></div>
+  <div class="s68-a s68-mk" id="mBandL" style="left:30px;top:446px;color:#ff8a95">the network</div>
+  <div id="mSvcs"></div>
+  <div id="mPk"></div>
+  <div class="tag s68-amber s68-bg s68-a" id="mLat" style="left:180px;top:530px">⏱ + latency</div>
+  <div class="tag s68-red s68-bg s68-a" id="mRel" style="left:560px;top:530px">✕ call failed</div>
+  <div class="s68-a" id="mTags" style="left:0;top:820px;width:940px;display:flex;flex-wrap:wrap;gap:12px">
+    <span class="tag s68-red s68-bg" id="mT0">a pipeline per service</span><span class="tag s68-red s68-bg" id="mT1">infrastructure per service</span>
+    <span class="tag s68-red s68-bg" id="mT2">data not always there</span><span class="tag s68-red s68-bg" id="mT3">cross-service refactors</span>
+  </div>
+  <div class="s68-a" id="mQ" style="left:0;top:960px;width:940px">
+    <div class="s68-quote" style="font-size:29px">“communicating between services means crossing the network, which adds latency and decreases reliability with every call”</div>
+    <div class="s68-src" style="margin-top:12px">— shopify's post</div>
+  </div>
+</section>
+
+<!-- 6 · this is called: a modular monolith -->
+<section class="scene" id="sName">
+  <div class="kicker fix s68-a" style="left:0;top:0">This is called</div>
+  <div class="s68-a" id="nH" style="left:0;top:44px;font-size:100px;font-weight:850;letter-spacing:-.03em;color:var(--green);white-space:nowrap;text-shadow:0 0 40px rgba(61,220,132,.35)">Modular monolith</div>
+  <div class="s68-a s68-mk" id="nSl" style="left:0;top:170px">three shapes · our summary</div>
+  <div class="s68-a" id="nShapes" style="left:0;top:206px;width:940px;height:200px">
+    <div class="s68-shape" id="nS0" style="left:0"><svg viewBox="0 0 120 90" id="nI0"></svg><b>Plain monolith</b><i>1 deploy · no walls</i></div>
+    <div class="s68-shape on" id="nS1" style="left:322px"><svg viewBox="0 0 120 90" id="nI1"></svg><b>Modular monolith</b><i>1 deploy · walls in code</i></div>
+    <div class="s68-shape" id="nS2" style="left:644px"><svg viewBox="0 0 120 90" id="nI2"></svg><b>Microservices</b><i>many · over the network</i></div>
+  </div>
+  <div class="s68-card good" id="nBox" style="left:0;top:436px;width:940px;height:560px">
+    <div class="s68-a s68-mk" style="left:30px;top:22px;color:var(--green)">one codebase</div>
+    <svg class="s68-links" id="nWalls" width="940" height="560"></svg>
+    <div id="nCells"></div>
+    <div id="nDoors"></div>
+    <div class="s68-pk g" id="nPg"></div>
+    <div class="s68-pk r" id="nPr"></div>
+    <div class="tag s68-green s68-bg s68-a" id="nOk" style="left:345px;top:250px">✓ via its interface</div>
+    <div class="tag s68-red s68-bg s68-a" id="nNo" style="left:330px;top:492px">✕ blocked</div>
+  </div>
+  <div class="s68-a" id="nQ" style="left:0;top:1016px;width:940px">
+    <div class="s68-quote" style="font-size:27px">“keep all of the code in one codebase, but ensure that boundaries were defined and respected between different components”</div>
+    <div class="s68-src" style="margin-top:10px">— shopify's post</div>
+  </div>
+</section>
+
+<!-- 7 · how Shopify did it: survey, componentization, ~6,000 classes -->
+<section class="scene" id="sHow">
+  <div class="kicker fix s68-a" style="left:0;top:0">How Shopify did it</div>
+  <div class="tag s68-dim s68-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s68-card" id="wS" style="left:0;top:60px;width:940px;height:220px">
+    <div class="s68-a" id="wSheet" style="left:30px;top:30px;width:230px;height:160px;border-radius:16px;background:#070d18;border:2px solid #1e2b40"></div>
+    <div class="s68-a s68-ttl" style="left:300px;top:30px">Data first</div>
+    <div class="s68-a s68-mk" id="wS0" style="left:302px;top:102px;color:#c6cfdc">a developer survey</div>
+    <div class="s68-a s68-mk" id="wS1" style="left:302px;top:140px;color:var(--amber)">→ the main pain points</div>
+    <div class="s68-a s68-mk" id="wS2" style="left:302px;top:178px;color:var(--green)">→ then a solution</div>
+  </div>
+  <div class="s68-card good" id="wC" style="left:0;top:310px;width:940px;height:470px">
+    <div class="s68-a s68-ttl" style="left:36px;top:26px">Componentization</div>
+    <div class="tag s68-green s68-a" id="wYr" style="right:30px;top:34px">from early 2017</div>
+    <div class="s68-a s68-mk" style="left:36px;top:110px;font-size:19px">by rails layer</div>
+    <div class="s68-a s68-mk" style="left:486px;top:110px;font-size:19px;color:var(--green)">by real-world concept</div>
+    <div class="s68-fd" style="left:30px;top:150px;width:400px"><span class="s68-ic" data-i="folder"></span>models/</div>
+    <div class="s68-fd" style="left:30px;top:226px;width:400px"><span class="s68-ic" data-i="folder"></span>views/</div>
+    <div class="s68-fd" style="left:30px;top:302px;width:400px"><span class="s68-ic" data-i="folder"></span>controllers/</div>
+    <div class="s68-fd" id="wF0" style="left:480px;top:150px;width:430px"><span class="s68-ic" data-i="folder"></span>orders/</div>
+    <div class="s68-fd" id="wF1" style="left:480px;top:216px;width:430px"><span class="s68-ic" data-i="folder"></span>shipping/</div>
+    <div class="s68-fd" id="wF2" style="left:480px;top:282px;width:430px"><span class="s68-ic" data-i="folder"></span>inventory/</div>
+    <div class="s68-fd" id="wF3" style="left:480px;top:348px;width:430px"><span class="s68-ic" data-i="folder"></span>billing/</div>
+    <div id="wFiles"></div>
+    <div class="s68-a s68-mk" id="wMini" style="left:36px;top:420px;font-size:20px;color:var(--green)">each component · its own mini rails app</div>
+  </div>
+  <div class="s68-card" id="wX" style="left:0;top:810px;width:940px;height:350px">
+    <div class="s68-a" id="wNum" style="left:36px;top:22px;font-size:78px;font-weight:850;letter-spacing:-.03em;color:var(--cyan);white-space:nowrap">≈6,000</div>
+    <div class="s68-a" id="wCls" style="left:330px;top:34px;font-size:38px;font-weight:760;line-height:1.1;white-space:nowrap">Ruby classes,<br><span style="color:#9aa7bb;font-size:30px">each labelled with a component</span></div>
+    <div class="tag s68-amber s68-a" id="wHand" style="left:36px;top:124px">✎ by hand</div>
+    <div class="tag s68-cyan s68-a" id="wSs" style="left:262px;top:124px">▦ in a spreadsheet</div>
+    <div class="s68-sheet" id="wTab" style="left:30px;top:188px;width:880px;height:142px"></div>
+  </div>
+</section>
+
+<!-- 8 · if you do split: sidecar proxies, a mesh -->
+<section class="scene" id="sMesh">
+  <div class="kicker s68-a" style="left:0;top:0">If you do split</div>
+  <div class="tag s68-dim s68-a" style="right:0;top:-6px">as envoy's docs describe</div>
+  <svg class="s68-links" id="eLinks" width="940" height="1180"></svg>
+  <div id="ePods"></div>
+  <div id="ePk"></div>
+  <div class="tag s68-red s68-bg s68-a" id="eQ0" style="left:300px;top:262px">timeouts?</div>
+  <div class="tag s68-red s68-bg s68-a" id="eQ1" style="left:350px;top:322px">retries?</div>
+  <div class="tag s68-red s68-bg s68-a" id="eQ2" style="left:400px;top:382px">tls?</div>
+  <div class="s68-a s68-mk" id="eHl" style="left:0;top:700px">what the proxies handle</div>
+  <div class="s68-a" id="eChips" style="left:0;top:742px;width:940px;display:flex;flex-wrap:wrap;gap:12px">
+    <span class="tag s68-violet" id="eC0">routing</span><span class="tag s68-violet" id="eC1">retries</span><span class="tag s68-violet" id="eC2">rate limiting</span>
+    <span class="tag s68-violet" id="eC3">tls</span><span class="tag s68-violet" id="eC4">observability</span><span class="tag s68-dim" id="eC5">any language</span>
+  </div>
+  <div class="s68-a" id="eQ" style="left:0;top:880px;width:940px">
+    <div class="s68-quote" style="font-size:30px">“each application sends and receives messages to and from localhost and is unaware of the network topology”</div>
+    <div class="s68-src" style="margin-top:12px">— envoy's docs · an out-of-process proxy</div>
+  </div>
+</section>
+
+<!-- 9 · the catch (our explanation) -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s68-a" style="left:0;top:0">The catch</div>
+  <div class="tag s68-solid s68-a" style="right:0;top:-6px">our explanation</div>
+  <div class="s68-card warn" id="cD" style="left:0;top:60px;width:940px;height:470px">
+    <div class="s68-a s68-ttl" style="left:36px;top:28px">Still deploys as one</div>
+    <div class="s68-a" id="cMini" style="left:36px;top:110px;width:520px;height:270px;border-radius:20px;border:3px solid rgba(61,220,132,.7);background:#0b1a16"></div>
+    <div class="s68-bar" style="left:36px;width:520px;top:404px"><i id="cDep" style="background:var(--amber)"></i></div>
+    <div class="s68-a s68-mk" id="cDepL" style="left:36px;top:438px;font-size:18px;color:var(--amber)">one deploy · everything ships</div>
+    <div class="s68-a" id="cNo" style="left:600px;top:150px;width:300px;font-size:32px;font-weight:700;line-height:1.25;color:#ffd27a">No deploying or scaling one component on its own</div>
+  </div>
+  <div class="s68-card" id="cW" style="left:0;top:560px;width:940px;height:420px">
+    <div class="s68-a s68-ttl" style="left:36px;top:28px;font-size:40px">Walls hold only if tools enforce them</div>
+    <div class="s68-a" style="left:36px;top:130px;width:300px;height:220px;border-radius:20px;background:#0d1626;border:2px solid #2b3d58"></div>
+    <div class="s68-a" style="left:604px;top:130px;width:300px;height:220px;border-radius:20px;background:#0d1626;border:2px solid #2b3d58"></div>
+    <div class="s68-a" style="left:66px;top:156px;font-size:30px;font-weight:760">Orders</div>
+    <div class="s68-a" style="left:634px;top:156px;font-size:30px;font-weight:760">Billing</div>
+    <div class="s68-a" id="cWall" style="left:458px;top:150px;width:24px;height:220px;border-radius:8px"></div>
+    <div class="s68-a s68-ic" id="cShield" data-i="shield" style="left:440px;top:86px;width:60px;height:60px;color:var(--green)"></div>
+    <div class="s68-a s68-mk" id="cTool" style="left:510px;top:104px;font-size:18px;color:var(--green)">boundary check</div>
+    <div class="s68-pk r" id="cPr"></div>
+    <div class="tag s68-red s68-bg s68-a" id="cLeak" style="left:330px;top:362px">slips through</div>
+    <div class="tag s68-green s68-bg s68-a" id="cStop" style="left:360px;top:362px">✕ caught</div>
+  </div>
+  <div class="s68-a" id="cMs" style="left:0;top:1010px;width:940px;font-size:26px;line-height:1.45;color:#9aa7bb">
+    <span class="s68-mk" style="font-size:20px;color:var(--amber)">microservices + a mesh:</span> an extra process beside every service, and a control layer to configure them all</div>
+</section>
+
+<!-- 10 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s68-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s68-a" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:46px">“Monolith or microservices?”</div>
+  <div class="s68-cr" id="iR1" style="top:180px"><span class="s68-chk" data-i="check"></span><span class="s68-rt"><b>Ask about team size</b><i>how often do teams block each other?</i></span></div>
+  <div class="s68-cr" id="iR2" style="top:400px"><span class="s68-chk" data-i="check"></span><span class="s68-rt"><b>Start modular</b><i>one codebase · enforced boundaries</i></span></div>
+  <div class="s68-a" id="iSh" style="left:0;top:830px;width:940px;height:200px"></div>
+  <div class="tag s68-green s68-bg s68-a" id="iHere" style="left:362px;top:1050px">▲ start here</div>
+  <div class="tag s68-cyan s68-bg s68-a" id="iThen" style="right:0;top:1106px">→ split only where it pays</div>
+  <div class="s68-cr" id="iR3" style="top:620px"><span class="s68-chk" data-i="check"></span><span class="s68-rt"><b>Split only where it pays</b><i>scaling or deploys · then name the network costs</i></span></div>
+</section>
+
+<!-- 11 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s68-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s68-solid s68-a" style="right:0;top:-6px">practice question</div>
+  <div class="s68-card" id="qC" style="left:0;top:60px;width:940px;height:540px">
+    <svg class="s68-links" id="qLinks" width="940" height="540"></svg>
+    <div id="qSvcs"></div>
+    <div class="s68-chip cy" id="qChg" style="left:40px;top:20px">✎ one change</div>
+    <div class="tag s68-red s68-bg s68-a" id="qAll" style="left:270px;top:474px">all deployed together</div>
+  </div>
+  <div class="s68-a" id="qH" style="left:0;top:640px;font-size:84px;font-weight:850;letter-spacing:-.02em;color:var(--amber);white-space:nowrap">What went wrong?</div>
+  <div class="tag s68-solid s68-a" id="qCm" style="left:0;top:790px">tell me in the comments</div>
+  <div class="s68-a" id="qNext" style="left:0;right:0;top:880px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S7E01</div><div style="font-size:44px;font-weight:750;margin-top:10px">Forty-five minutes, five phases</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  close: SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 'stroke-width="3"'),
+  user: SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/>'),
+  flag: SV('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+  box: SV('<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>'),
+  server: SV('<rect x="3" y="4" width="18" height="7" rx="1.6"/><rect x="3" y="13" width="18" height="7" rx="1.6"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/>'),
+  pipe: SV('<circle cx="4.5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19.5" cy="12" r="2.5"/><path d="M7 12h2.5M14.5 12h2.5"/>'),
+  folder: SV('<path d="M3 6.5A1.5 1.5 0 014.5 5H9l2 2.5h8.5A1.5 1.5 0 0121 9v9a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18z"/>'),
+  shield: SV('<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  proxy: SV('<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M8 12h8M13 9l3 3-3 3"/>'),
+  link: SV('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/>'),
+  spin: SV('<path d="M12 3a9 9 0 019 9"/>', 'stroke-width="3"'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function flash(t, a, dur = 0.6) { return t > a && t < a + dur ? 1 - (t - a) / dur : 0; }
+function jolt(t, a, amt = 8, dur = 0.5) { return t > a && t < a + dur ? Math.sin(t * 50) * amt * (1 - (t - a) / dur) : 0; }
+function draw(path, p) { const L = path.__L || (path.__L = path.getTotalLength()); path.style.strokeDasharray = `${L}`; path.style.strokeDashoffset = `${L * (1 - R.clamp(p))}`; }
+const NS = "http://www.w3.org/2000/svg";
+function mkPath(svg, d, stroke, w = 4, extra = {}) {
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", d); p.setAttribute("stroke", stroke); p.setAttribute("stroke-width", w);
+  for (const k in extra) p.setAttribute(k, extra[k]);
+  svg.appendChild(p); return p;
+}
+function mkPk(parent, cls = "") { const d = document.createElement("div"); d.className = "s68-pk " + cls; parent.appendChild(d); return d; }
+
+// the parts of the codebase (names from the post's examples) and a colour each
+const COMP = { orders: "#3fd2ff", shipping: "#2fe0c0", inventory: "#a98bff", billing: "#ffb020", payments: "#3ddc84", tax: "#ff8fb1" };
+const CAP = (s) => s[0].toUpperCase() + s.slice(1);
+
+// a tangled codebase: six parts, every part wired to the others (our drawing)
+const TN = { tax: [50, 110], orders: [360, 70], payments: [660, 130], billing: [60, 420], inventory: [350, 470], shipping: [650, 410] };
+function tangle(svg, nodesEl, pre) {
+  let h = "";
+  for (const k in TN) h += `<div class="s68-nd" id="${pre}${k}" style="left:${TN[k][0]}px;top:${TN[k][1]}px"><i style="background:${COMP[k]}"></i>${CAP(k)}</div>`;
+  nodesEl.innerHTML = h;
+  const c = (k) => [TN[k][0] + 115, TN[k][1] + 42];
+  const ks = Object.keys(TN), paths = [];
+  let s = 1;
+  for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
+    const [x1, y1] = c(ks[i]), [x2, y2] = c(ks[j]);
+    const cx1 = x1 + (R.rand(s++) - 0.5) * 520, cy1 = y1 + (R.rand(s++) - 0.5) * 420;
+    const cx2 = x2 + (R.rand(s++) - 0.5) * 520, cy2 = y2 + (R.rand(s++) - 0.5) * 420;
+    paths.push(mkPath(svg, `M${x1} ${y1} C${cx1} ${cy1} ${cx2} ${cy2} ${x2} ${y2}`, "#2a3a55", 3));
+  }
+  return paths;
+}
+
+// =============== 1 · hook ===============
+const hPaths = tangle($("#hLinks"), $("#hNodes"), "hn-");
+// the change's hidden route: tax -> payments -> inventory -> shipping
+const hRoute = mkPath($("#hLinks"), "M165 152 C420 40 640 60 775 172 C900 300 560 300 465 512 C420 600 700 560 765 452", "#3fd2ff", 5, { opacity: 0 });
+{
+  let h = "";
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) h += `<div class="s68-td" id="hd${r}_${i}" style="left:${330 + i * 36}px;top:${105 + r * 80}px"></div>`;
+  $("#hDots").innerHTML = h;
+}
+const hPk = mkPk($("#hBox"));
+R.scene("#sHook", { from: 0, to: T("ask", "start", -0.05), fadeIn: 0.25, update(t) {
+  vis($("#hK"), t, 0.05, 1e9, 0.4);
+  vis($("#hTag"), t, 0.2, 1e9, 0.4, 0.2, 10);
+  vis($("#hBox"), t, 0.05, 1e9, 0.45, 0.2, 40);
+  const ch = W("hook", "change", -0.1), tx = W("hook", "tax", -0.1), sw = W("hook", "elsewhere", -0.1);
+  const br = W("hook", "break", -0.1), nb = W("hook", "nobody", -0.1);
+  // the wires draw themselves in: everything touches everything
+  hPaths.forEach((p, i) => { draw(p, R.ramp(t, 0.1 + i * 0.07, 0.9 + i * 0.07, EIO)); p.setAttribute("stroke", t > br ? "#5a2a36" : "#2a3a55"); });
+  Object.keys(TN).forEach((k, i) => pop($("#hn-" + k), t, 0.15 + i * 0.08, 0.3));
+  // the change lands on Tax
+  const tax = $("#hn-tax");
+  tax.className = "s68-nd" + (t > tx ? " hot" : "");
+  pop($("#hEdit"), t, ch, 0.3);
+  // it travels a route nobody planned, to Shipping
+  hRoute.style.opacity = t > sw ? 0.9 : 0;
+  draw(hRoute, R.ramp(t, sw, br + 0.1, EIO));
+  const pp = R.ramp(t, sw, br + 0.1, EIO);
+  const pt = R.along(hRoute, pp);
+  place(hPk, pt.x, pt.y);
+  hPk.style.opacity = t > sw && t < br + 0.4 ? 1 : 0;
+  const sh = $("#hn-shipping");
+  sh.className = "s68-nd" + (t > br + 0.05 ? " bad" : "");
+  sh.style.transform = `translateX(${jolt(t, br + 0.05, 10)}px)`;
+  // tests: tax and orders pass, shipping-rate fails
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) {
+    const d = $(`#hd${r}_${i}`);
+    const a = (r === 1 ? br : tx + 0.3) + i * 0.05 + (r === 2 ? 0.25 : 0);
+    const on = t > a;
+    d.style.background = !on ? "#1e2b40" : r === 1 ? "#ff4d5e" : "#3ddc84";
+    d.style.boxShadow = on && r === 1 ? "0 0 12px rgba(255,77,94,.7)" : "";
+  }
+  vis($("#hR0"), t, tx + 0.9, 1e9, 0.25, 0.2, 8);
+  vis($("#hR2"), t, tx + 1.15, 1e9, 0.25, 0.2, 8);
+  vis($("#hR1"), t, br + 0.5, 1e9, 0.25, 0.2, 8);
+  $("#hShipL").style.color = t > br ? "#ff8a95" : "";
+  // nobody can see why
+  $("#hQm").style.opacity = R.ramp(t, nb, nb + 0.3) ;
+  $("#hQm").style.transform = `translateY(${Math.sin(t * 4) * 10}px) scale(${0.7 + 0.3 * R.ramp(t, nb, nb + 0.3, R.ease.back)})`;
+  pop($("#hWhy"), t, W("hook", "why", -0.15), 0.3);
+} });
+
+// =============== 2 · interview + the trend + Shopify's answer ===============
+const SG = [];
+{
+  let h = "";
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+    const x = 40 + c * 225, y = 90 + r * 150;
+    SG.push([x, y]);
+    h += `<div class="s68-sv" id="sv${r * 4 + c}" style="left:${x}px;top:${y}px"><span class="s68-ic">${ICON.server}</span>svc</div>`;
+  }
+  $("#aSvcs").innerHTML = h;
+}
+const aL = [];
+for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+  const i = r * 4 + c, [x, y] = SG[i];
+  if (c < 3) aL.push([i, i + 1, mkPath($("#aLinks"), `M${x + 170} ${y + 40} L${x + 225} ${y + 40}`, "#2a3a55", 3)]);
+  if (r < 2) aL.push([i, i + 4, mkPath($("#aLinks"), `M${x + 85} ${y + 80} L${x + 85} ${y + 150}`, "#2a3a55", 3)]);
+  if (c < 3 && r < 2) aL.push([i, i + 5, mkPath($("#aLinks"), `M${x + 170} ${y + 80} L${x + 225} ${y + 150}`, "#2a3a55", 3)]);
+}
+const aPk = [0, 1, 2, 3, 4, 5].map(() => mkPk($("#aTr")));
+const qText = "Monolith or microservices?";
+const yText = "Microservices. Every conference talk says so.";
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("stat", "start", -0.05), update(t) {
+  vis($("#bQ"), t, T("ask", "start", -0.05), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", 0.15), T("ask", "end", -0.05), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "microservices", -0.1), T("you", "end", -0.1), LIN));
+  // the trend: one app splits into many services
+  vis($("#aTr"), t, T("ask", "start", 0.15), 1e9, 0.35, 0.2, 30);
+  const sp = W("you", "microservices", 0.05);
+  const ps = R.ramp(t, sp, sp + 0.9, EIO);
+  const one = $("#aOne");
+  one.style.opacity = 1 - R.ramp(t, sp, sp + 0.35);
+  one.style.transform = `scale(${1 + 0.15 * R.ramp(t, sp - 0.3, sp)}) rotate(${jolt(t, sp - 0.3, 2, 0.3)}deg)`;
+  const st = W("slip", "shopifys", -0.1);
+  const dim = t > st ? 0.3 : 1;
+  SG.forEach(([x, y], i) => {
+    const el = $("#sv" + i);
+    const q = R.ramp(t, sp + i * 0.03, sp + 0.6 + i * 0.03, EIO);
+    place(el, R.lerp(385, x, q), R.lerp(250, y, q));
+    el.style.opacity = R.clamp(q * 3) * dim;
+  });
+  aL.forEach(([a, b, p], i) => { draw(p, R.ramp(t, sp + 0.6 + i * 0.03, sp + 1.0 + i * 0.03)); p.style.opacity = dim; });
+  $("#aTrL").style.opacity = t > sp ? 1 : 0;
+  // packets hop between services all the time
+  aPk.forEach((pk, k) => {
+    const per = 0.9, ph = (t - sp - 1 + k * 0.33) / per;
+    const n = Math.floor(ph), f = ph - n;
+    const [a, b, p] = aL[Math.floor(R.rand(n * 7 + k * 31) * aL.length)];
+    const pt = R.along(p, R.rand(n + k) > 0.5 ? f : 1 - f);
+    place(pk, pt.x, pt.y);
+    pk.style.opacity = t > sp + 1 ? dim : 0;
+    void a; void b;
+  });
+  vis($("#aOk"), t, W("slip", "sounds", -0.05), 1e9, 0.25, 0.2, 14);
+  if (t > st) $("#aOk").style.opacity = 0.3;
+  // Shopify's answer, stamped on top
+  const sa = W("slip", "not", -0.15);
+  const p = R.ramp(t, sa, sa + 0.3, R.ease.back);
+  $("#aSt").style.opacity = R.clamp(p * 1.5);
+  $("#aSt").style.transform = `rotate(${-5 + 1.5 * (1 - p)}deg) scale(${1.4 - 0.4 * p})`;
+} });
+
+// =============== 3 · Shopify as of 2019 ===============
+{
+  let h = "";
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 13; c++) h += `<div class="s68-a s68-ic" id="tu${r}_${c}" style="left:${40 + c * 66}px;top:${300 + r * 56}px;width:40px;height:40px;color:#1e2b40">${ICON.user}</div>`;
+  $("#tDots").innerHTML = h;
+}
+R.scene("#sStat", { from: T("stat", "start", -0.05), to: T("brk", "start", -0.05), update(t) {
+  const a = T("stat", "start");
+  vis($("#tK"), t, a - 0.05, 1e9, 0.3);
+  vis($("#tA"), t, a, 1e9, 0.35, 0.2, 30);
+  const dc = W("stat", "decade", -0.1);
+  $("#tBar").style.width = 100 * R.ramp(t, a + 0.2, dc + 0.4, EIO) + "%";
+  pop($("#tDec"), t, W("stat", "over", -0.1), 0.35);
+  $("#tDec").style.color = t > dc ? "var(--cyan)" : "";
+  vis($("#tNow"), t, dc + 0.2, 1e9, 0.3, 0.2, 10);
+  vis($("#tB"), t, a + 0.35, 1e9, 0.35, 0.2, 30);
+  // the number appears with "thousand" (never shown before it's said)
+  const th = W("stat", "thousand", -0.25);
+  const n = $("#tNum");
+  n.style.opacity = R.ramp(t, th, th + 0.15);
+  R.count(n, 0, 1000, R.ramp(t, th, th + 0.45, EO), (x) => R.fmt(Math.round(x)) + (t > th + 0.45 ? "+" : ""));
+  vis($("#tDev"), t, W("stat", "more", -0.1), 1e9, 0.3, 0.2, 14);
+  const mo = W("stat", "more", -0.1);
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 13; c++) {
+    const el = $(`#tu${r}_${c}`);
+    const on = t > mo + (c + r) * 0.05;
+    el.style.color = on ? (R.rand(r * 13 + c) > 0.85 ? "#a98bff" : "#3fd2ff") : "#1e2b40";
+    el.style.transform = `translateY(${on ? Math.sin(t * 3 + c * 0.6 + r) * 3 : 0}px)`;
+  }
+} });
+
+// =============== 4 · where it broke ===============
+// fragile: a tiny network where one change ripples out (our drawing)
+const FN = [[640, 70], [760, 50], [860, 120], [700, 190], [820, 210]];
+const kFl = [];
+[[0, 1], [1, 2], [0, 3], [3, 4], [2, 4], [1, 3], [0, 4]].forEach(([a, b]) => kFl.push([a, b, mkPath($("#kFs"), `M${FN[a][0]} ${FN[a][1]} L${FN[b][0]} ${FN[b][1]}`, "#2a3a55", 3)]));
+const kFd = FN.map(([x, y]) => { const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 16); $("#kFs").appendChild(c); return c; });
+const kPth = mkPath($("#kPath"), "M130 150 L780 150", "#2a3a55", 4, { "stroke-dasharray": "14 12" });
+const kPthOn = mkPath($("#kPath"), "M130 150 L780 150", "#3ddc84", 5);
+const kRPaths = tangle($("#kRLinks"), $("#kRNodes"), "kr-");
+R.scene("#sBrk", { from: T("brk", "start", -0.05), to: T("ms", "start", -0.05), update(t) {
+  const a = T("brk", "start"), rt = T("root", "start", -0.1);
+  const out = R.ramp(t, rt - 0.2, rt + 0.15);
+  // 2016
+  vis($("#kY"), t, a - 0.05, 1e9, 0.3, 0.2, 20);
+  pop($("#kYr"), t, W("brk", "2016", -0.2), 0.35);
+  vis($("#kOut"), t, W("brk", "outgrown", -0.15), 1e9, 0.3, 0.2, 12);
+  $("#kOut").style.top = "26px";
+  vis($("#kSays"), t, W("brk", "outgrown", 0.2), 1e9, 0.3, 0.2, 8);
+  $("#kSays").style.top = "112px";
+  // fragile
+  const fr = W("brk", "fragile", -0.15), ts = W("brk", "slow", -0.15), nd = T("brk2", "start", -0.1);
+  const base = R.ramp(t, a + 0.3, a + 0.8);
+  [["#kF", fr], ["#kT", ts], ["#kO", nd]].forEach(([s, w], i) => {
+    const lit = R.ramp(t, w, w + 0.3);
+    const el = $(s);
+    el.style.opacity = Math.max(0.28 * R.ramp(t, a + 0.3 + i * 0.12, a + 0.8 + i * 0.12), lit) * (1 - R.ramp(t, rt - 0.25, rt));
+    el.style.transform = `translateY(${(1 - base) * 26}px) scale(${1 + 0.02 * flash(t, w + 0.1, 0.4)})`;
+    el.style.borderColor = lit > 0.5 ? (i === 0 ? "rgba(255,77,94,.7)" : i === 1 ? "rgba(255,176,32,.7)" : "rgba(63,210,255,.6)") : "";
+  });
+  const rip = W("brk", "fragile", 0.15);
+  kFd.forEach((c, i) => {
+    const hit = i === 0 ? t > rip : (i === 2 || i === 4) ? t > rip + 0.35 + i * 0.08 : false;
+    c.setAttribute("fill", i === 0 && t > rip ? "#3fd2ff" : hit ? "#ff4d5e" : "#1e2b40");
+    c.setAttribute("stroke", hit ? "#ff8a95" : "#2a3a55"); c.setAttribute("stroke-width", 3);
+  });
+  kFl.forEach(([x, y, p]) => p.setAttribute("stroke", t > rip + 0.2 && (x === 0 || y === 4 || y === 2) ? "#ff4d5e" : "#2a3a55"));
+  // slow tests on CI: a bar that crawls
+
+  $("#kCi").style.width = 100 * R.clamp((t - ts) / 30) * 0.9 + 4 + "%";
+  $("#kSpin").innerHTML = `<div style="width:40px;height:40px;color:var(--amber);transform:rotate(${t * 300}deg)">${ICON.spin}</div>`;
+  $("#kRun").textContent = "running" + ".".repeat(1 + (Math.floor(t * 3) % 3));
+  // onboarding
+
+  const cw = [W("brk2", "orders", -0.15), W("brk2", "payments", -0.15), W("brk2", "more", -0.15)];
+  ["#kC0", "#kC1", "#kC2"].forEach((s, i) => { pop($(s), t, cw[i], 0.3); $(s).className = "s68-chip" + (t > cw[i] ? " am" : ""); });
+  const sh = W("brk2", "ship", -0.1), ft = T("brk2", "end", 0.1);
+  draw(kPthOn, R.ramp(t, sh, ft, EIO));
+  $("#kFlag").style.color = t > ft ? "var(--green)" : "#4e5b70";
+  $("#kFlag").style.transform = `scale(${1 + 0.15 * flash(t, ft, 0.5)})`;
+  // the root cause
+  vis($("#kR"), t, rt, 1e9, 0.4, 0.2, 30);
+  kRPaths.forEach((p, i) => {
+    draw(p, 1);
+    const w = 0.5 + 0.5 * Math.sin(t * 5 - i * 0.7);
+    p.setAttribute("stroke", t > W("root", "lack", -0.1) ? `rgba(255,77,94,${0.35 + 0.5 * w})` : "#2a3a55");
+  });
+  Object.keys(TN).forEach((k) => { $("#kr-" + k).className = "s68-nd" + (t > W("root", "boundaries", -0.1) ? " bad" : ""); });
+  vis($("#kRq"), t, W("root", "lack", -0.15), 1e9, 0.35, 0.2, 16);
+  // older cards fade as the root cause takes over
+  void out;
+} });
+
+// =============== 5 · microservices ===============
+const MS = [["orders", 0, 250], ["shipping", 330, 250], ["inventory", 660, 250], ["billing", 0, 630], ["payments", 330, 630], ["tax", 660, 630]];
+{
+  let h = "";
+  MS.forEach(([k, x, y], i) => {
+    h += `<div class="s68-ms" id="ms${i}" style="left:${x}px;top:${y}px"><b style="color:${COMP[k]}">${CAP(k)}</b>` +
+      `<div class="s68-ops" id="mo${i}"><span><span class="s68-ic">${ICON.pipe}</span>own ci</span><span><span class="s68-ic">${ICON.server}</span>own infra</span></div></div>`;
+  });
+  $("#mSvcs").innerHTML = h;
+}
+const mPaths = [];
+MS.forEach(([k, x, y], i) => {
+  const top = y < 400;
+  mPaths.push(mkPath($("#mLinks"), top ? `M${x + 140} ${y + 140} L${x + 140} 430` : `M${x + 140} 590 L${x + 140} ${y}`, "#4a2a36", 4));
+});
+// calls: from a top service, across the band, to a bottom one
+const mCalls = [[0, 4], [1, 3], [2, 5], [0, 5], [1, 4], [2, 3]].map(([a, b]) => {
+  const xa = MS[a][1] + 140, xb = MS[b][1] + 140;
+  return mkPath($("#mLinks"), `M${xa} 390 L${xa} 470 C${xa} 540 ${xb} 480 ${xb} 550 L${xb} 630`, "rgba(0,0,0,0)", 2);
+});
+const mPk = mCalls.map(() => mkPk($("#mPk")));
+R.scene("#sMs", { from: T("ms", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const a = T("ms", "start");
+  vis($("#mA"), t, W("ms", "address", -0.2), 1e9, 0.3, 0.2, 20);
+  vis($("#mB"), t, W("ms", "whole", -0.2), 1e9, 0.3, 0.2, 20);
+  MS.forEach((m, i) => pop($("#ms" + i), t, a + 0.05 + i * 0.08, 0.3));
+  mPaths.forEach((p, i) => draw(p, R.ramp(t, a + 0.4 + i * 0.05, a + 0.9 + i * 0.05)));
+  vis($("#mBand"), t, a + 0.3, 1e9, 0.4, 0.2, 0);
+  vis($("#mBandL"), t, a + 0.4, 1e9, 0.4, 0.2, 0);
+  // each service carries its own pipeline and infrastructure
+  const su = W("ms", "suite", -0.2);
+  MS.forEach((m, i) => { $("#mo" + i).style.opacity = R.ramp(t, su + i * 0.1, su + 0.3 + i * 0.1); });
+  ["#mT0", "#mT1", "#mT2", "#mT3"].forEach((s, i) => pop($(s), t, su + 0.2 + i * 0.25, 0.3));
+  // every call crosses the network; it gets slower, and one fails
+  const cr = W("ms2", "crosses", -0.1), lt = W("ms2", "latency", -0.1), rl = W("ms2", "reliability", -0.1);
+  mPk.forEach((pk, k) => {
+    const slow = t > lt ? 2.2 : 1.1;
+    const t0 = a + 1.0 + k * 0.37;
+    const ph = (t - t0) / slow;
+    const f = ph - Math.floor(ph);
+    const n = Math.floor(ph);
+    const fail = k === 2 && t > rl;
+    const ff = fail ? Math.min(f, 0.5) : f;
+    const pt = R.along(mCalls[k], ff);
+    place(pk, pt.x, pt.y);
+    pk.className = "s68-pk" + (fail ? " r" : t > cr && ff > 0.25 && ff < 0.65 ? " r" : "");
+    pk.style.opacity = t > t0 && n >= 0 ? (fail ? 0.5 + 0.5 * Math.sin(t * 10) : 1) : 0;
+  });
+  $("#mBand").style.borderColor = t > cr ? `rgba(255,77,94,${0.5 + 0.3 * Math.sin(t * 5)})` : "";
+  pop($("#mLat"), t, lt, 0.3);
+  pop($("#mRel"), t, rl, 0.3);
+  vis($("#mQ"), t, T("ms2", "start", -0.1), 1e9, 0.35, 0.2, 16);
+} });
+
+// =============== 6 · this is called: a modular monolith ===============
+// three little shapes (our drawings)
+{
+  let s0 = "", s1 = "", s2 = "";
+  const pts = [[20, 22], [60, 14], [100, 26], [24, 66], [62, 74], [100, 64]];
+  for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) s0 += `<line x1="${pts[i][0]}" y1="${pts[i][1]}" x2="${pts[j][0]}" y2="${pts[j][1]}" stroke="#ff4d5e" stroke-width="1.6" opacity=".7"/>`;
+  pts.forEach(([x, y]) => (s0 += `<circle cx="${x}" cy="${y}" r="7" fill="#0d1626" stroke="#ff8a95" stroke-width="2"/>`));
+  s0 = `<rect x="2" y="2" width="116" height="86" rx="12" fill="none" stroke="#7d8aa0" stroke-width="2.5"/>` + s0;
+  s1 = `<rect x="2" y="2" width="116" height="86" rx="12" fill="none" stroke="#3ddc84" stroke-width="3"/>` +
+    `<path d="M41 4v82M79 4v82M4 45h112" stroke="#3ddc84" stroke-width="3"/>`;
+  [[22, 24], [60, 24], [98, 24], [22, 66], [60, 66], [98, 66]].forEach(([x, y]) => (s1 += `<rect x="${x - 9}" y="${y - 7}" width="18" height="14" rx="4" fill="#1b3a2c"/>`));
+  [[14, 14], [56, 8], [98, 16], [20, 70], [62, 76], [100, 66], [40, 42], [82, 44]].forEach(([x, y], i, A) => {
+    if (i) s2 += `<line x1="${A[i - 1][0] + 10}" y1="${A[i - 1][1] + 7}" x2="${x + 10}" y2="${y + 7}" stroke="#3fd2ff" stroke-width="1.6" stroke-dasharray="4 4" opacity=".7"/>`;
+  });
+  [[14, 14], [56, 8], [98, 16], [20, 70], [62, 76], [100, 66], [40, 42], [82, 44]].forEach(([x, y]) => (s2 += `<rect x="${x}" y="${y}" width="20" height="14" rx="4" fill="#0d1626" stroke="#3fd2ff" stroke-width="2"/>`));
+  $("#nI0").innerHTML = s0; $("#nI1").innerHTML = s1; $("#nI2").innerHTML = s2;
+}
+// the box: six components in a 3 x 2 grid, walls between them, a door (interface) on two walls
+const NC = [["orders", 0, 0], ["shipping", 1, 0], ["inventory", 2, 0], ["billing", 0, 1], ["payments", 1, 1], ["tax", 2, 1]];
+const CX = [30, 323, 617, 910], CY = [70, 305, 540];
+{
+  let h = "";
+  NC.forEach(([k, c, r]) => {
+    h += `<div class="s68-cell" id="nc-${k}" style="left:${CX[c]}px;top:${CY[r]}px;width:${CX[c + 1] - CX[c]}px;height:${CY[r + 1] - CY[r]}px">` +
+      `<b><i style="background:${COMP[k]}"></i>${CAP(k)}</b>` +
+      [0, 1, 2].map((j) => `<div class="s68-sk" style="left:26px;top:${100 + j * 32}px;width:${110 + Math.round(R.rand(j + c * 3 + r * 7) * 120)}px"></div>`).join("") + `</div>`;
+  });
+  $("#nCells").innerHTML = h;
+  $("#nDoors").innerHTML = `<div class="s68-door" id="nD0" style="left:${CX[1]}px;top:200px"></div>`;
+}
+const nW = [mkPath($("#nWalls"), `M${CX[1]} ${CY[0]} L${CX[1]} ${CY[2]}`, "#3ddc84", 6), mkPath($("#nWalls"), `M${CX[2]} ${CY[0]} L${CX[2]} ${CY[2]}`, "#3ddc84", 6),
+  mkPath($("#nWalls"), `M${CX[0]} ${CY[1]} L${CX[3]} ${CY[1]}`, "#3ddc84", 6)];
+const nGood = mkPath($("#nWalls"), `M170 190 C250 190 260 200 ${CX[1]} 200 C390 200 400 190 470 170`, "rgba(0,0,0,0)", 2);
+R.scene("#sName", { from: T("name", "start", -0.05), to: T("how1", "start", -0.05), update(t) {
+  const a = T("name", "start");
+  const mm = W("name", "modular", -0.15);
+  const p = R.ramp(t, mm, mm + 0.4, R.ease.back);
+  $("#nH").style.opacity = R.clamp(p * 1.5);
+  $("#nH").style.transform = `scale(${0.85 + 0.15 * p})`;
+  $("#nH").style.transformOrigin = "left center";
+  vis($("#nSl"), t, a + 0.05, 1e9, 0.3, 0.2, 8);
+  ["#nS0", "#nS1", "#nS2"].forEach((s, i) => vis($(s), t, a + 0.1 + [0, 0.24, 0.12][i], 1e9, 0.3, 0.2, 18));
+  $("#nS1").classList.toggle("on", t > mm + 0.1);
+  $("#nS1").style.transform += ` scale(${1 + 0.04 * Math.sin(t * 4)})`;
+  // the box: one codebase, walls drawn on "boundaries"
+  const cb = W("name", "one", -0.15), bd = W("name", "boundaries", -0.1), df = W("name", "defined", -0.1), rs = W("name", "respected", -0.1);
+  vis($("#nBox"), t, cb, 1e9, 0.35, 0.2, 30);
+  NC.forEach(([k], i) => pop($("#nc-" + k), t, cb + 0.1 + i * 0.06, 0.3));
+  nW.forEach((w, i) => draw(w, R.ramp(t, bd + i * 0.12, bd + 0.5 + i * 0.12, EIO)));
+  pop($("#nD0"), t, df, 0.3);
+  // respected: a call through the door passes; a call through the wall is stopped
+  const pg = $("#nPg"), pr = $("#nPr");
+  const gp = R.ramp(t, rs, rs + 0.9, EIO);
+  const gpt = R.along(nGood, gp);
+  place(pg, gpt.x, gpt.y);
+  pg.style.opacity = t > rs ? 1 : 0;
+  pop($("#nOk"), t, rs + 0.9, 0.3);
+  const rp = R.ramp(t, rs + 0.3, rs + 0.9, EIO);
+  place(pr, R.lerp(170, CX[1] - 12, rp) + jolt(t, rs + 0.9, 6), 440);
+  pr.style.opacity = t > rs + 0.3 ? 1 : 0;
+  pop($("#nNo"), t, rs + 0.95, 0.3);
+  $("#nNo").style.left = "200px"; $("#nNo").style.top = "470px";
+  vis($("#nQ"), t, W("name", "codebase", 0.1), 1e9, 0.35, 0.2, 16);
+} });
+
+// =============== 7 · how Shopify did it ===============
+{
+  let h = "";
+  for (let j = 0; j < 4; j++) h += `<div class="s68-a" id="wq${j}" style="left:18px;top:${20 + j * 34}px;width:22px;height:22px;border-radius:6px;border:2px solid #2a3a55"></div>` +
+    `<div class="s68-sk" style="left:54px;top:${24 + j * 34}px;width:${90 + j * 23 % 60}px"></div>`;
+  $("#wSheet").innerHTML = h;
+}
+// the files: each starts in a Rails-layer folder and lands in its concept folder
+const WF = [];
+{
+  const conc = ["orders", "shipping", "inventory", "billing"];
+  let h = "";
+  for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) {
+    const k = conc[(j + r) % 4], i = WF.length;
+    WF.push({ k, x0: 284 + j * 36, y0: 165 + r * 76, x1: 700 + r * 40, y1: 165 + conc.indexOf(k) * 66 });
+    h += `<div class="s68-fl" id="wf${i}" style="background:${COMP[k]}"></div>`;
+  }
+  $("#wFiles").innerHTML = h;
+}
+// the spreadsheet rows (class names left as blanks: our drawing)
+const WR = [];
+{
+  const conc = ["orders", "shipping", "billing", "inventory", "payments", "tax"];
+  let h = `<div class="s68-a s68-mk" style="left:20px;top:8px;font-size:17px">class</div><div class="s68-a s68-mk" style="left:470px;top:8px;font-size:17px">component</div>`;
+  for (let i = 0; i < 40; i++) {
+    const k = conc[Math.floor(R.rand(i * 3 + 1) * conc.length)];
+    WR.push(k);
+    h += `<div class="s68-srow" id="wr${i}"><div class="s68-sk" style="left:20px;top:18px;width:${150 + Math.round(R.rand(i) * 220)}px;background:#223049"></div>` +
+      `<div class="s68-cc" id="wc${i}" style="left:470px;background:${COMP[k]}">${k}</div></div>`;
+  }
+  $("#wTab").innerHTML = h;
+}
+R.scene("#sHow", { from: T("how1", "start", -0.05), to: T("mesh", "start", -0.05), update(t) {
+  const a = T("how1", "start");
+  // data first
+  vis($("#wS"), t, a - 0.05, 1e9, 0.35, 0.2, 26);
+  for (let j = 0; j < 4; j++) {
+    const on = t > W("how1", "surveyed", -0.1) + j * 0.22;
+    const q = $("#wq" + j);
+    q.style.background = on ? "var(--cyan)" : "";
+    q.style.borderColor = on ? "var(--cyan)" : "#2a3a55";
+  }
+  vis($("#wS0"), t, W("how1", "surveyed", -0.1), 1e9, 0.3, 0.2, 8);
+  vis($("#wS1"), t, W("how1", "developers", 0.1), 1e9, 0.3, 0.2, 8);
+  vis($("#wS2"), t, W("how1", "first", -0.05), 1e9, 0.3, 0.2, 8);
+  // componentization
+  const gr = W("how1", "grouped", -0.15);
+  // the next two cards wait, dim, below the survey and light on their words
+  const b = T("how2", "start", -0.1);
+  [["#wC", gr - 0.2], ["#wX", b - 0.1]].forEach(([s, w], i) => {
+    const el = $(s);
+    const base = R.ramp(t, a + 0.3 + i * 0.15, a + 0.8 + i * 0.15);
+    el.style.opacity = Math.max(0.28 * base, R.ramp(t, w, w + 0.35));
+    el.style.transform = `translateY(${(1 - base) * 30}px)`;
+  });
+  pop($("#wYr"), t, gr + 0.2, 0.3);
+  const fw = { orders: W("how1", "orders", -0.2), shipping: W("how1", "shipping", -0.2), inventory: W("how1", "shipping", 0.2), billing: W("how1", "billing", -0.2) };
+  const cnt = { orders: 0, shipping: 0, inventory: 0, billing: 0 };
+  WF.forEach((f, i) => {
+    const el = $("#wf" + i);
+    const s0 = fw[f.k] + (i % 3) * 0.08;
+    const n = cnt[f.k]++;
+    const p = R.ramp(t, s0, s0 + 0.5, EIO);
+    place(el, R.lerp(f.x0, 720 + n * 40, p), R.lerp(f.y0, f.y1, p) - 40 * Math.sin(Math.PI * p));
+    el.style.opacity = R.ramp(t, gr, gr + 0.3);
+  });
+  ["orders", "shipping", "inventory", "billing"].forEach((k, i) => {
+    const on = t > fw[k] + 0.4;
+    const el = $("#wF" + i);
+    el.style.borderColor = on ? COMP[k] : "";
+    el.style.boxShadow = on ? `0 0 ${16 + 14 * flash(t, fw[k] + 0.4, 0.6)}px ${COMP[k]}55` : "";
+    el.querySelector(".s68-ic").style.color = on ? COMP[k] : "";
+  });
+  vis($("#wMini"), t, W("how1", "billing", 0.3), 1e9, 0.3, 0.2, 8);
+  // six thousand classes, labelled by hand, in a spreadsheet
+
+  const six = W("how2", "six", -0.15);
+  pop($("#wNum"), t, six, 0.35);
+  vis($("#wCls"), t, W("how2", "classes", -0.15), 1e9, 0.3, 0.2, 10);
+  pop($("#wHand"), t, W("how2", "hand", -0.15), 0.3);
+  pop($("#wSs"), t, W("how2", "spreadsheet", -0.15), 0.3);
+  const scroll = Math.max(0, t - b) * 2.6;     // rows per second going past
+  WR.forEach((k, i) => {
+    const y = 36 + (i - scroll) * 50;
+    const r = $("#wr" + i);
+    r.style.top = y + "px";
+    r.style.display = y > -60 && y < 160 ? "" : "none";
+    r.style.opacity = R.clamp((y - 6) / 30);
+    const lab = $("#wc" + i);
+    const show = i - scroll < 1.2;   // labelled once it reaches the second row
+    lab.style.opacity = show ? 1 : 0;
+    lab.style.transform = `scale(${show ? 0.8 + 0.2 * R.clamp((1.2 - (i - scroll)) * 3) : 0.8})`;
+  });
+} });
+
+// =============== 8 · the mesh ===============
+const PODS = [[0, 90, "A", false], [500, 90, "B", true], [0, 470, "C", false], [500, 470, "D", true]];
+const PX = [];   // proxy centres
+{
+  let h = "";
+  PODS.forEach(([x, y, n, flip], i) => {
+    const ax = flip ? x + 220 : x, px = flip ? x : x + 260;
+    PX.push([px + 90, y + 75, ax + 110]);
+    h += `<div class="s68-box" id="ea${i}" style="left:${ax}px;top:${y}px"><b><span class="s68-ic" style="color:#8fa3c0">${ICON.server}</span>App</b><small>service ${n}</small></div>` +
+      `<div class="s68-box px" id="ep${i}" style="left:${px}px;top:${y}px"><b><span class="s68-ic">${ICON.proxy}</span>Proxy</b><small>sidecar</small></div>` +
+      `<div class="s68-lh" id="el${i}" style="left:${flip ? x + 152 : x + 192}px;top:${y + 160}px">localhost</div>`;
+  });
+  $("#ePods").innerHTML = h;
+}
+// before the sidecars: apps call each other directly (red, dashed)
+const eDirect = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3]].map(([a, b]) => {
+  const A = PODS[a], B = PODS[b];
+  const ax = (A[3] ? A[0] + 330 : A[0] + 110), ay = A[1] + 75, bx = (B[3] ? B[0] + 330 : B[0] + 110), by = B[1] + 75;
+  return mkPath($("#eLinks"), `M${ax} ${ay} Q${(ax + bx) / 2 + 30} ${(ay + by) / 2 - 60} ${bx} ${by}`, "#ff4d5e", 3, { "stroke-dasharray": "10 10" });
+});
+// the mesh between proxies, and each app's localhost link
+const eMesh = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]].map(([a, b]) => mkPath($("#eLinks"), `M${PX[a][0]} ${PX[a][1]} L${PX[b][0]} ${PX[b][1]}`, "#3fd2ff", 4));
+const eLocal = PODS.map(([x, y, n, flip], i) => mkPath($("#eLinks"), flip ? `M${x + 180} ${y + 75} L${x + 220} ${y + 75}` : `M${x + 220} ${y + 75} L${x + 260} ${y + 75}`, "#a98bff", 5));
+const ePk = eMesh.map(() => mkPk($("#ePk")));
+R.scene("#sMesh", { from: T("mesh", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("mesh", "start");
+  const sc = W("mesh", "sidecar", -0.15), ms = W("mesh2", "mesh", -0.2), lh = W("mesh2", "localhost", -0.15);
+  PODS.forEach(([x, y, n, flip], i) => {
+    pop($("#ea" + i), t, a + i * 0.08, 0.3);
+    const ep = $("#ep" + i);
+    const p = R.ramp(t, sc + i * 0.1, sc + 0.45 + i * 0.1, R.ease.back);
+    ep.style.opacity = R.clamp(p * 1.5);
+    ep.style.transform = `translateX(${(1 - p) * (flip ? 60 : -60)}px)`;
+    draw(eLocal[i], R.ramp(t, sc + 0.3 + i * 0.1, sc + 0.6 + i * 0.1));
+    const lab = $("#el" + i);
+    lab.style.opacity = R.ramp(t, sc + 0.4, sc + 0.7) * (t > lh ? 1 : 0.6);
+    lab.style.color = t > lh ? "#c9b8ff" : "";
+    lab.style.textShadow = t > lh ? "0 0 12px rgba(169,139,255,.8)" : "";
+    eLocal[i].setAttribute("stroke-width", t > lh ? 5 + 3 * Math.abs(Math.sin(t * 6 + i)) : 5);
+  });
+  // the network is your problem: direct calls, unknowns
+  const nw = W("mesh", "network", -0.2);
+  eDirect.forEach((p, i) => { p.style.opacity = R.ramp(t, nw + i * 0.08, nw + 0.4 + i * 0.08) * (1 - R.ramp(t, sc, sc + 0.4)); p.style.strokeDashoffset = -t * 40; });
+  ["#eQ0", "#eQ1", "#eQ2"].forEach((s, i) => {
+    pop($(s), t, nw + 0.3 + i * 0.2, 0.3);
+    $(s).style.opacity *= 1 - R.ramp(t, sc, sc + 0.3);
+  });
+  // proxies handle it
+  ["#eC0", "#eC1", "#eC2", "#eC3", "#eC4", "#eC5"].forEach((s, i) => pop($(s), t, W("mesh", "proxy", 0.1) + i * 0.14, 0.3));
+  vis($("#eHl"), t, W("mesh", "proxy", 0), 1e9, 0.3, 0.2, 8);
+  // the mesh forms; packets travel proxy to proxy
+  eMesh.forEach((p, i) => draw(p, R.ramp(t, ms + i * 0.08, ms + 0.45 + i * 0.08)));
+  ePk.forEach((pk, k) => {
+    const st = ms + 0.5 + k * 0.17, ph = (t - st) / 1.1, f = ph - Math.floor(ph);
+    const pt = R.along(eMesh[k], Math.floor(ph) % 2 ? 1 - f : f);
+    place(pk, pt.x, pt.y);
+    pk.style.opacity = t > st ? 1 : 0;
+  });
+  vis($("#eQ"), t, T("mesh2", "start", -0.1), 1e9, 0.35, 0.2, 16);
+} });
+
+// =============== 9 · the catch ===============
+{
+  let h = "";
+  NC.forEach(([k, c, r]) => {
+    h += `<div class="s68-a" style="left:${18 + c * 166}px;top:${22 + r * 126}px;font-size:24px;font-weight:760;display:flex;align-items:center;gap:8px;white-space:nowrap"><i style="width:12px;height:12px;border-radius:50%;background:${COMP[k]}"></i>${CAP(k)}</div>`;
+  });
+  h += `<svg class="s68-links" width="520" height="270"><path d="M172 0V270M338 0V270M0 133H520" stroke="#3ddc84" stroke-width="3"/></svg>`;
+  $("#cMini").innerHTML = h;
+}
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("intv", "start", -0.05), update(t) {
+  const a = T("cost", "start");
+  vis($("#cD"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  const dp = W("cost", "deploys", -0.15), on = W("cost", "one", -0.1);
+  $("#cDep").style.width = 100 * R.ramp(t, dp, on + 0.5, EIO) + "%";
+  const lift = R.ramp(t, on, on + 0.4, EIO);
+  $("#cMini").style.transform = `translateY(${-14 * lift + Math.sin(t * 6) * 2 * lift}px)`;
+  vis($("#cDepL"), t, on, 1e9, 0.3, 0.2, 8);
+  vis($("#cNo"), t, on + 0.15, 1e9, 0.35, 0.2, 12);
+  // walls: first a call slips through; once a tool checks, it's caught
+  const wl = W("cost", "walls", -0.15), tl = W("cost", "tools", -0.15), en = W("cost", "enforce", -0.1);
+  vis($("#cW"), t, a + 0.5, 1e9, 0.35, 0.2, 30);
+  const wall = $("#cWall");
+  const guarded = t > tl;
+  wall.style.background = guarded ? "var(--green)" : "repeating-linear-gradient(180deg,#3a4558 0 14px,transparent 14px 26px)";
+  wall.style.boxShadow = guarded ? "0 0 26px rgba(61,220,132,.55)" : "";
+  pop($("#cShield"), t, tl, 0.3);
+  vis($("#cTool"), t, tl + 0.1, 1e9, 0.3, 0.2, 8);
+  const pr = $("#cPr");
+  // dot 1 (before tools): straight through. dot 2 (after): stopped at the wall
+  const p1 = R.ramp(t, wl + 0.1, wl + 1.0, EIO), p2 = R.ramp(t, en - 0.1, en + 0.35, EIO);
+  if (t < tl) { place(pr, R.lerp(200, 760, p1), 240); pr.style.opacity = t > wl + 0.1 ? 1 : 0; }
+  else { place(pr, R.lerp(200, 446, p2) + jolt(t, en + 0.35, 6), 240); pr.style.opacity = t > en - 0.1 ? 1 : 0.0; }
+  const leak = $("#cLeak");
+  leak.style.opacity = t > wl + 0.6 && t < tl ? 1 : 0;
+  pop($("#cStop"), t, en + 0.35, 0.3);
+  vis($("#cMs"), t, en + 0.3, 1e9, 0.35, 0.2, 10);
+} });
+
+// =============== 10 · in your interview ===============
+$("#iSh").innerHTML = $("#nShapes").innerHTML.replace(/ id="[^"]*"/g, "");
+R.scene("#sIntv", { from: T("intv", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  vis($("#iSh"), t, T("intv", "start", 0.3), 1e9, 0.4, 0.2, 30);
+  pop($("#iHere"), t, W("intv", "start", -0.1), 0.3);
+  pop($("#iThen"), t, W("intv", "split", -0.1), 0.3);
+  $("#iHere").style.transform += ` translateY(${Math.sin(t * 5) * 4}px)`;
+  const ws = [W("intv", "ask", -0.1), W("intv", "start", -0.1), W("intv", "split", -0.1)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.12), T("intv", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    const latest = t > ws[i] && (i === 2 || t < ws[i + 1]);
+    el.querySelector(".s68-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) + (latest ? 0.05 * Math.sin(t * 6) : 0) : 1})`;
+  });
+} });
+
+// =============== 11 · your turn ===============
+const QS = [["orders", 60, 110], ["shipping", 500, 110], ["inventory", 60, 300], ["billing", 500, 300]];
+{
+  let h = "";
+  QS.forEach(([k, x, y], i) => {
+    h += `<div class="s68-a" id="qs${i}" style="left:${x}px;top:${y}px;width:380px;height:140px;border-radius:22px;background:#0d1626;border:2px solid #2b3d58">` +
+      `<div class="s68-a" style="left:24px;top:20px;font-size:32px;font-weight:780;color:${COMP[k]}">${CAP(k)}</div>` +
+      `<div class="s68-a s68-mk" style="left:24px;top:78px;font-size:17px">deploy</div>` +
+      `<div class="s68-bar" style="left:120px;right:24px;top:78px;height:22px"><i id="qd${i}" style="background:var(--red)"></i></div></div>`;
+  });
+  $("#qSvcs").innerHTML = h;
+}
+const qChain = [[0, 1], [2, 3], [0, 2], [1, 3]].map(([a, b]) => {
+  const A = QS[a], B = QS[b];
+  return mkPath($("#qLinks"), `M${A[1] + 190} ${A[2] + 70} L${B[1] + 190} ${B[2] + 70}`, "#ff4d5e", 5, { "stroke-dasharray": "18 10" });
+});
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const a = T("turn", "start");
+  vis($("#qC"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  QS.forEach((q, i) => pop($("#qs" + i), t, W("turn", "split", -0.15) + i * 0.1, 0.3));
+  const ch = W("turn", "change", -0.15), sh = W("turn", "ships", -0.1), tg = W("turn", "together", -0.1);
+  const cp = R.ramp(t, ch, ch + 0.4, EO);
+  $("#qChg").style.opacity = cp;
+  $("#qChg").style.transform = `translateY(${(1 - cp) * -30}px)`;
+  qChain.forEach((p, i) => { p.style.opacity = R.ramp(t, sh + i * 0.1, sh + 0.4 + i * 0.1); p.style.strokeDashoffset = -t * 30; });
+  // every service has to ship, all at once
+  QS.forEach((q, i) => {
+    $("#qd" + i).style.width = 100 * R.ramp(t, tg, tg + 1.2, EIO) + "%";
+    $("#qs" + i).style.borderColor = t > tg ? "rgba(255,77,94,.75)" : "";
+  });
+  pop($("#qAll"), t, tg + 0.2, 0.3);
+  const wh = W("turn", "what", -0.15);
+  const hp = R.ramp(t, wh, wh + 0.35, R.ease.back);
+  $("#qH").style.opacity = R.clamp(hp * 1.5);
+  $("#qH").style.transform = `scale(${0.8 + 0.2 * hp + 0.015 * Math.sin(t * 4)})`;
+  $("#qH").style.transformOrigin = "left center";
+  pop($("#qCm"), t, W("turn", "tell", -0.1));
+  vis($("#qNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S6E08",
+  asof: "Feb 2019",
+  source: "K. Westeinde, \u201cDeconstructing the Monolith\u201d, Shopify Engineering, 21 Feb 2019. Envoy docs, \u201cWhat is Envoy\u201d, read Dec 2026.",
+  poster: W("name", "respected", 1.3),
+  moods: [["hook", "neutral"], [["hook", "break", -0.1], "problem"], ["ask", "amber"], ["you", "neutral"], ["brk", "problem"],
+          ["name", "fix"], ["mesh", "neutral"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>
