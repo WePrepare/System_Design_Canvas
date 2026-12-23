@@ -1,0 +1,1004 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S6E06 · What if a whole region goes dark?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s66-a { position: absolute; }
+  .s66-ic { display: block; flex: none; }
+  .s66-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s66-red { color: var(--red); } .tag.s66-green { color: var(--green); } .tag.s66-amber { color: var(--amber); }
+  .tag.s66-dim { color: #7d8aa0; } .tag.s66-cyan { color: var(--cyan); } .tag.s66-violet { color: var(--violet); }
+  .tag.s66-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s66-bg { background: rgba(4,7,13,.92); }
+  .s66-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+  .s66-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s66-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s66-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s66-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s66-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s66-card.cold { border-style: dashed; border-color: #3a4558; background: rgba(11,18,32,.6); }
+  .s66-quote { font-size: 32px; font-weight: 650; line-height: 1.3; color: #dfe6f0; }
+  .s66-big { font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  svg.s66-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s66-links path, svg.s66-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+
+  .s66-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); opacity: 0; }
+  .s66-dot.sm { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+  .s66-dot.amber { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+  .s66-dot.green { background: var(--green); box-shadow: 0 0 14px var(--green); }
+  .s66-dot.red { background: var(--red); box-shadow: 0 0 14px var(--red); }
+  .s66-dot.violet { background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+  .s66-stamp { position: absolute; font-weight: 900; font-size: 56px; letter-spacing: .01em; color: var(--red); border: 6px solid var(--red);
+    border-radius: 18px; padding: 4px 26px 8px; text-transform: uppercase; background: rgba(40,6,12,.88); white-space: nowrap;
+    box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+
+  .s66-nd { position: absolute; display: flex; align-items: center; gap: 16px; padding: 0 22px; background: #0d1626; border: 2px solid #26354d; border-radius: 20px;
+    font-size: 32px; font-weight: 780; white-space: nowrap; }
+  .s66-nd .s66-ic { width: 46px; height: 46px; color: #8fa3c0; }
+  .s66-nd small { display: block; font-family: var(--mono); font-size: 17px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 4px; }
+  .s66-nd.hot { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.25); }
+  .s66-nd.good { border-color: var(--green); box-shadow: 0 0 24px rgba(61,220,132,.28); }
+  .s66-nd.bad { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.32); }
+  .s66-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.3); }
+  .s66-nd.vio { border-color: var(--violet); box-shadow: 0 0 24px rgba(169,139,255,.28); }
+  .s66-nd.off { border-color: #3a2a36; color: #6b778c; background: #0a0f19; }
+
+  .s66-trk { position: absolute; height: 34px; border-radius: 10px; background: #0b1424; border: 2px solid #1e2b40; overflow: hidden; }
+  .s66-trk i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 8px; }
+  .s66-chip { position: absolute; height: 56px; padding: 0 20px; border-radius: 28px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 26px; font-weight: 800; white-space: nowrap; color: var(--cyan); border: 2px solid var(--cyan);
+    background: rgba(4,7,13,.94); box-shadow: 0 0 18px rgba(63,210,255,.35); }
+  .s66-chip.amber { color: var(--amber); border-color: var(--amber); box-shadow: 0 0 18px rgba(255,176,32,.35); }
+  .s66-chip.green { color: var(--green); border-color: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.35); }
+  .s66-chip.red { color: var(--red); border-color: var(--red); box-shadow: 0 0 18px rgba(255,77,94,.35); }
+  .s66-chip.violet { color: var(--violet); border-color: var(--violet); box-shadow: 0 0 18px rgba(169,139,255,.35); }
+  .s66-chip.gone { color: #6b778c; border-color: var(--red); text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 4px; box-shadow: none; }
+
+  /* hook: data centres in a region */
+  .s66-dc { position: absolute; width: 250px; height: 280px; border-radius: 24px; background: #0d1626; border: 2px solid #26354d; }
+  .s66-dc .s66-ic { position: absolute; left: 24px; top: 22px; width: 58px; height: 58px; color: #8fa3c0; }
+  .s66-dc b { position: absolute; left: 96px; top: 26px; font-size: 30px; font-weight: 800; line-height: 1.05; }
+  .s66-dc em { position: absolute; left: 24px; right: 24px; height: 34px; border-radius: 8px; background: #131e31; border: 2px solid #22324a; }
+  .s66-dc em i { position: absolute; right: 12px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .s66-dc em u { position: absolute; left: 14px; top: 13px; width: 90px; height: 5px; border-radius: 3px; background: #2a3a55; }
+  .s66-dc.bad { border-color: var(--red); box-shadow: 0 0 28px rgba(255,77,94,.35); }
+  .s66-dc.off { border-color: #3a2a36; background: #080c14; }
+  .s66-dc.off b, .s66-dc.off .s66-ic { color: #4a5262; }
+  .s66-user { position: absolute; width: 56px; height: 56px; color: #8fa3c0; }
+  .s66-user svg { width: 100%; height: 100%; display: block; }
+
+  /* the map */
+  .s66-map { position: absolute; left: 0; top: 60px; width: 940px; height: 480px; }
+  .s66-map canvas { position: absolute; left: 0; top: 0; }
+  .s66-reg { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 4px solid var(--cyan); background: #061019; box-shadow: 0 0 24px rgba(63,210,255,.5); }
+  .s66-reg i { position: absolute; left: 9px; top: 9px; width: 20px; height: 20px; border-radius: 50%; background: var(--cyan); }
+  .s66-reg u { position: absolute; left: -12px; top: -12px; right: -12px; bottom: -12px; border-radius: 50%; border: 3px solid var(--cyan); opacity: .5; }
+  .s66-rl { position: absolute; white-space: nowrap; }
+  .s66-rl b { display: block; font-size: 32px; font-weight: 820; letter-spacing: -.01em; }
+  .s66-rl small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .12em; color: var(--dim); margin-top: 2px; text-transform: uppercase; }
+
+  /* rows (rules, interview) */
+  .s66-irow { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 24px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s66-irow .s66-rt b { display: block; font-size: 40px; font-weight: 780; letter-spacing: -.01em; }
+  .s66-irow .s66-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 20px; letter-spacing: .07em; color: var(--dim); margin-top: 8px; text-transform: uppercase; line-height: 1.4; }
+  .s66-irow.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s66-chk { width: 60px; height: 60px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s66-irow.ok .s66-chk { background: var(--green); border-color: var(--green); }
+  .s66-chk svg { width: 36px; height: 36px; }
+
+  /* switch */
+  .s66-sw { position: absolute; width: 150px; height: 76px; border-radius: 38px; background: #0b1424; border: 3px solid #2a3a55; }
+  .s66-sw i { position: absolute; top: 7px; left: 8px; width: 56px; height: 56px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 18px rgba(63,210,255,.6); }
+
+  /* services grid */
+  .s66-svc { position: absolute; width: 196px; height: 70px; border-radius: 14px; background: #0d1626; border: 2px solid #26354d; font-family: var(--mono); font-size: 18px;
+    letter-spacing: .1em; color: #6b778c; display: flex; align-items: center; justify-content: center; text-transform: uppercase; }
+  .s66-svc.new { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 16px rgba(63,210,255,.35); }
+  .s66-svc.bad { border-color: var(--red); color: #fff; background: rgba(255,77,94,.25); box-shadow: 0 0 18px rgba(255,77,94,.45); }
+
+  /* cassandra ring node */
+  .s66-cn { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #0d1626; border: 3px solid #3a4f70; }
+  .s66-cn.on { border-color: var(--violet); box-shadow: 0 0 16px rgba(169,139,255,.6); background: rgba(169,139,255,.25); }
+  .s66-cn.off { border-color: #3a2a36; background: #080c14; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: a region rarely fails all at once, but it can -->
+<section class="scene" id="sHook">
+  <div class="kicker s66-a" id="hK" style="left:0;top:0">A cloud region</div>
+  <div class="s66-a" id="hReg" style="left:0;top:60px;width:940px;height:480px;border:3px dashed #2a3a55;border-radius:30px;background:rgba(11,18,32,.45)"></div>
+  <div class="s66-a s66-mk" id="hRegL" style="left:30px;top:84px;font-size:20px;color:#8fa3c0">a group of data centres in one area</div>
+  <div id="hDcs"></div>
+  <div class="s66-stamp" id="hDown" style="left:250px;top:458px;font-size:48px">Region down</div>
+  <div class="s66-a" id="hRare" style="left:0;width:940px;top:568px;text-align:center"><span class="tag s66-cyan s66-bg">all at once? rarely</span></div>
+  <div id="hUsers"></div>
+  <div id="hDots"></div>
+  <div class="s66-a s66-mk" id="hUL" style="left:0;width:940px;top:930px;text-align:center;color:#8fa3c0">every user · one region</div>
+  <div class="s66-a" id="hWorst" style="left:0;width:940px;top:1000px;text-align:center"><span class="tag s66-red s66-bg">its worst day is yours</span></div>
+</section>
+
+<!-- 2 · the interview + the naive design + where it slips -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s66-a" id="bQ" style="left:0;top:0;width:820px;min-height:150px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s66-a" id="bY" style="right:0;top:176px;width:780px;min-height:196px;font-size:42px"><span class="who">YOU</span><span id="bYt"></span></div>
+  <div class="tag s66-green s66-a" id="bOk" style="right:0;top:390px">✓ sounds right</div>
+  <svg class="s66-links" width="940" height="1180">
+    <path id="aPA" d="M380 560 C 300 600, 210 600, 210 668"/>
+    <path id="aPB" d="M560 560 C 640 600, 730 600, 730 668"/>
+    <path id="aPX" d="M420 850 L 520 850" style="stroke-dasharray:12 12"/>
+  </svg>
+  <div class="s66-nd" id="aU" style="left:320px;top:452px;width:300px;height:108px"><span class="s66-ic" data-i="users"></span><span>Users<small>everyone</small></span></div>
+  <div class="s66-card good" id="aA" style="left:0;top:668px;width:420px;height:400px">
+    <div class="s66-a" style="left:30px;top:24px;font-size:42px;font-weight:820">Region A</div>
+    <div class="s66-a s66-mk" id="aAs" style="left:32px;top:80px;font-size:18px;color:var(--green)">active · serves everyone</div>
+    <div id="aAr"></div>
+  </div>
+  <div class="s66-card cold" id="aB" style="left:520px;top:668px;width:420px;height:400px">
+    <div class="s66-a" style="left:30px;top:24px;font-size:42px;font-weight:820">Region B</div>
+    <div class="s66-a s66-mk" id="aBs" style="left:32px;top:80px;font-size:18px">cold backup · waiting</div>
+    <div class="s66-a s66-mk" id="aBl1" style="left:32px;top:212px;font-size:18px;color:#c6cfdc">capacity</div>
+    <div class="s66-trk" style="left:32px;top:242px;width:352px"><i id="aBcap" style="background:var(--red)"></i></div>
+    <div class="s66-a" id="aBsm" style="left:190px;top:202px"><span class="tag s66-red s66-bg" style="font-size:18px;padding:4px 14px">undersized</span></div>
+    <div class="s66-a s66-mk" id="aBl2" style="left:32px;top:304px;font-size:18px;color:#c6cfdc">cache</div>
+    <div class="s66-a" id="aBch" style="left:150px;top:296px;display:flex;gap:8px"></div>
+    <div class="s66-a" id="aBem" style="left:32px;top:344px"><span class="tag s66-red s66-bg" style="font-size:18px;padding:4px 14px">empty</span></div>
+  </div>
+  <div class="s66-a s66-mk" id="aXl" style="left:420px;width:100px;top:808px;text-align:center;font-size:16px">backup</div>
+  <div class="s66-stamp" id="aUnt" style="left:566px;top:790px;font-size:40px">untested</div>
+  <div class="s66-a" id="aAx" style="left:160px;top:760px;width:100px;height:100px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(255,77,94,.6)"><span class="s66-ic" data-i="cross" style="width:60px;height:60px"></span></div>
+  <div id="aDots"></div>
+  <div class="s66-a" id="aAP" style="left:0;top:1094px"><span class="tag s66-cyan s66-bg">active-passive</span></div>
+  <div class="s66-a" id="aOurs" style="left:0;top:1094px"><span class="tag s66-solid">our explanation</span></div>
+  <div class="s66-a" id="aS5" style="right:0;top:1094px"><span class="tag s66-dim s66-bg" style="font-size:19px">a failover gone wrong · see S5E01</span></div>
+</section>
+
+<!-- 3 · Netflix: the goal, and why it breaks -->
+<section class="scene" id="sStat">
+  <div class="kicker s66-a" style="left:0;top:0">Netflix · 2013</div>
+  <div class="tag s66-dim s66-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s66-card hot" id="sG" style="left:0;right:0;top:66px;height:360px">
+    <div class="s66-a s66-mk" style="left:36px;top:32px">internal availability goal</div>
+    <div class="s66-a s66-big" id="sN" style="left:30px;top:110px;font-size:170px;color:var(--cyan)">99.99<span style="font-size:100px">%</span></div>
+    <div class="s66-a s66-mk" id="sNs" style="left:36px;top:296px;font-size:19px;color:#c6cfdc">availability</div>
+    <svg class="s66-a" id="sRing" style="left:690px;top:70px" width="220" height="220" viewBox="0 0 220 220">
+      <circle cx="110" cy="110" r="92" stroke="#1a2435" stroke-width="18" fill="none"/>
+      <circle id="sRingF" cx="110" cy="110" r="92" stroke="#3fd2ff" stroke-width="18" fill="none" stroke-linecap="round" transform="rotate(-90 110 110)" stroke-dasharray="578" stroke-dashoffset="578"/>
+    </svg>
+  </div>
+  <div class="s66-card" id="sB" style="left:0;right:0;top:466px;height:690px">
+    <div class="s66-a s66-mk" style="left:34px;top:34px;color:#c6cfdc">scale</div>
+    <div class="s66-trk" style="left:330px;top:28px;width:570px"><i id="sM1" style="background:var(--amber)"></i></div>
+    <div class="s66-a s66-mk" style="left:34px;top:92px;color:#c6cfdc">speed of change</div>
+    <div class="s66-trk" style="left:330px;top:86px;width:570px"><i id="sM2" style="background:var(--amber)"></i></div>
+    <div id="sSvc"></div>
+    <div class="s66-a" id="sQ" style="left:34px;right:34px;top:470px;border-top:2px solid #1e2b40;padding-top:22px">
+      <div class="s66-quote" style="font-size:31px">“if you're running at scale and still pursuing high velocity — <span id="sQh">things will break all the time</span>.”</div>
+      <div class="s66-mk" style="font-size:17px;margin-top:12px">— the post</div>
+    </div>
+  </div>
+  <div id="sChips"></div>
+</section>
+
+<!-- 4 · active-active on a map: the rules, a region goes dark, the edge sheds load -->
+<section class="scene" id="sMap">
+  <div class="kicker s66-a" id="mK" style="left:0;top:0">Netflix · two US regions</div>
+  <div class="tag s66-dim s66-a" id="mTag" style="right:0;top:-6px">as the post describes</div>
+  <div class="s66-map" id="m1"><canvas class="base" width="940" height="480"></canvas><canvas class="dyn" width="940" height="480"></canvas></div>
+  <div class="s66-reg" id="m1or"><u></u><i></i></div>
+  <div class="s66-reg" id="m1va"><u></u><i></i></div>
+  <div class="s66-rl" id="m1orL" style="left:16px;top:200px"><b>US-West-2</b><small id="m1orS">oregon</small></div>
+  <div class="s66-rl" id="m1vaL" style="right:0;top:312px;text-align:right"><b>US-East-1</b><small id="m1vaS">virginia</small></div>
+  <div class="s66-a" id="m1X" style="width:70px;height:70px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(255,77,94,.6)"><span class="s66-ic" data-i="cross" style="width:40px;height:40px"></span></div>
+  <div class="s66-a" id="m1Xl"><span class="tag s66-red s66-bg" style="font-size:19px">no cross-region calls</span></div>
+  <div class="s66-a" id="m1Rl"><span class="tag s66-violet s66-bg" style="font-size:19px">async replication</span></div>
+  <div class="s66-a" id="m1Split" style="left:0;width:940px;top:510px;text-align:center"><span class="tag s66-cyan s66-bg">≈ 50 / 50 · nearest region</span></div>
+
+  <!-- panel 1: the name -->
+  <div class="s66-a" id="p1" style="left:0;top:600px;width:940px;height:560px">
+    <div class="kicker fix s66-a" style="left:0;top:0">This is called</div>
+    <div class="s66-a" id="p1H" style="left:-4px;top:44px;font-size:136px;font-weight:850;letter-spacing:-.03em;line-height:1;color:var(--green);text-shadow:0 0 40px rgba(61,220,132,.35)">Active-active</div>
+    <div class="s66-a s66-mk" id="p1S" style="left:2px;top:200px;font-size:24px;color:#c6cfdc">both regions serve users · all the time</div>
+    <div class="s66-a" id="p1Bar" style="left:0;top:270px;width:940px;height:96px;border-radius:22px;overflow:hidden;border:2px solid #22324a;background:#0b1424">
+      <i id="p1L" style="position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(63,210,255,.28);border-right:3px solid var(--cyan)"></i>
+      <i id="p1R" style="position:absolute;right:0;top:0;bottom:0;width:0;background:rgba(169,139,255,.28);border-left:3px solid var(--violet)"></i>
+      <div class="s66-a s66-mk" id="p1Lt" style="left:26px;top:32px;color:var(--cyan);font-size:24px">→ oregon</div>
+      <div class="s66-a s66-mk" id="p1Rt" style="right:26px;top:32px;color:var(--violet);font-size:24px">virginia ←</div>
+    </div>
+    <div class="s66-a s66-mk" id="p1G" style="left:0;width:940px;top:392px;text-align:center;font-size:21px;color:#8fa3c0">geo-dns sends each user to the nearest region</div>
+  </div>
+
+  <!-- panel 2: the rules -->
+  <div class="s66-a" id="p2" style="left:0;top:590px;width:940px;height:570px">
+    <div class="s66-irow" id="r1" style="top:0"><span class="s66-chk" data-i="check"></span><span class="s66-rt"><b>Stateless services</b><i>state lives in the data tier</i></span></div>
+    <div class="s66-irow" id="r2" style="top:186px"><span class="s66-chk" data-i="check"></span><span class="s66-rt"><b>Calls stay in the region</b><i>no cross-region calls on the user's path</i></span></div>
+    <div class="s66-irow" id="r3" style="top:372px"><span class="s66-chk" data-i="check"></span><span class="s66-rt"><b>Asynchronous replication</b><i>data copies across in the background</i></span></div>
+  </div>
+
+  <!-- panel 3: DNS steering -->
+  <div class="s66-card" id="p3" style="left:0;top:590px;width:940px;height:560px">
+    <div class="s66-a" style="left:34px;top:28px;display:flex;align-items:center;gap:16px"><span class="s66-ic" data-i="sign" style="width:50px;height:50px;color:var(--cyan)"></span><span style="font-size:46px;font-weight:820">DNS steering</span></div>
+    <div class="tag s66-solid s66-a" style="right:28px;top:32px">our example</div>
+    <div class="s66-a" id="p3r1" style="left:34px;top:130px;width:560px">
+      <div style="font-size:34px;font-weight:780">Normally</div>
+      <div class="s66-mk" style="font-size:19px;margin-top:8px">each user → the nearest region</div>
+    </div>
+    <div class="s66-a" id="p3r2" style="left:34px;top:250px;width:560px">
+      <div style="font-size:34px;font-weight:780">In an outage</div>
+      <div class="s66-mk" style="font-size:19px;margin-top:8px">tools override dns → the healthy region</div>
+    </div>
+    <div class="s66-sw" id="p3Sw" style="left:700px;top:170px"><i></i></div>
+    <div class="s66-a s66-mk" id="p3SwL" style="left:610px;width:330px;top:262px;text-align:center;font-size:19px">nearest</div>
+    <div class="s66-a" id="p3All" style="left:34px;top:370px"><span class="tag s66-green s66-bg">everyone → us-west-2</span></div>
+    <div class="s66-a s66-mk" style="left:34px;top:470px;font-size:18px;color:#8fa3c0;white-space:normal;width:870px;line-height:1.45">ultradns + route53 · their open-source denominator drives both</div>
+  </div>
+
+  <!-- panel 4: Zuul sheds load at the edge -->
+  <div class="s66-card" id="p4" style="left:0;top:590px;width:940px;height:560px">
+    <div class="s66-a" style="left:34px;top:28px;font-size:46px;font-weight:820">Zuul · at the edge</div>
+    <div class="tag s66-dim s66-a" style="right:28px;top:32px;font-size:19px">see S3E06</div>
+    <div class="s66-a" id="p4Gate" style="left:400px;top:120px;width:30px;height:300px;border-radius:12px;background:var(--green);box-shadow:0 0 24px rgba(61,220,132,.5)"></div>
+    <div class="s66-a s66-mk" style="left:360px;top:430px;width:110px;text-align:center;font-size:17px;color:var(--green)">zuul</div>
+    <div class="s66-a" style="left:40px;top:236px;width:360px;border-top:3px dashed #ffb020"></div>
+    <div class="s66-a s66-mk" id="p4Cap" style="left:40px;top:200px;font-size:17px;color:var(--amber)">cap</div>
+    <div class="s66-a" id="p4Shed" style="left:40px;top:120px"><span class="tag s66-red s66-bg" style="font-size:19px">above the cap · shed</span></div>
+    <div class="s66-card" id="p4Svc" style="left:520px;top:120px;width:380px;height:300px">
+      <div class="s66-a" style="left:26px;top:20px;font-size:32px;font-weight:800">Oregon services</div>
+      <div class="s66-a s66-mk" style="left:26px;top:84px;font-size:17px;color:#c6cfdc">capacity · scaling up</div>
+      <div class="s66-trk" style="left:26px;top:112px;width:326px"><i id="p4M1" style="background:var(--green)"></i></div>
+      <div class="s66-a s66-mk" style="left:26px;top:172px;font-size:17px;color:#c6cfdc">caches · cold, warming</div>
+      <div class="s66-trk" style="left:26px;top:200px;width:326px"><i id="p4M2" style="background:var(--cyan)"></i></div>
+    </div>
+    <div class="s66-a" id="p4Prot" style="left:520px;top:440px"><span class="tag s66-green s66-bg" style="font-size:19px">protected while they scale</span></div>
+    <div id="p4Dots"></div>
+  </div>
+  <div id="m1Dots"></div>
+</section>
+
+<!-- 5 · data in Cassandra, caches invalidated through SQS -->
+<section class="scene" id="sData">
+  <div class="kicker s66-a" id="dK" style="left:0;top:0">Netflix · data and caches</div>
+  <div class="tag s66-dim s66-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s66-rl" style="left:0;top:60px"><b>US-West-2</b><small>oregon</small></div>
+  <div class="s66-rl" style="right:0;top:60px;text-align:right"><b>US-East-1</b><small>virginia</small></div>
+  <svg class="s66-links" width="940" height="1180">
+    <path id="dLApp" d="M180 254 L 180 330"/><path id="dRApp" d="M760 254 L 760 330"/>
+    <path id="dLMid" d="M180 450 L 180 586"/><path id="dRMid" d="M760 450 L 760 586"/>
+    <path id="dRep" d="M666 680 C 580 610, 360 610, 274 680" style="stroke-dasharray:10 12;stroke:#4a3f7a"/>
+    <path id="dRep2" d="M274 700 C 360 770, 580 770, 666 700" style="stroke-dasharray:10 12;stroke:#4a3f7a"/>
+    <path id="dQ1" d="M640 390 L 548 390"/><path id="dQ2" d="M392 390 L 300 390"/>
+  </svg>
+  <div class="s66-nd" id="dLA" style="left:40px;top:158px;width:280px;height:96px"><span class="s66-ic" data-i="app"></span><span>App<small>oregon</small></span></div>
+  <div class="s66-nd" id="dRA" style="left:620px;top:158px;width:280px;height:96px"><span class="s66-ic" data-i="app"></span><span>App<small>virginia</small></span></div>
+  <div class="s66-nd" id="dLC" style="left:40px;top:330px;width:260px;height:120px"><span class="s66-ic" data-i="bolt"></span><span>EvCache<small>cache</small></span></div>
+  <div class="s66-nd" id="dRC" style="left:640px;top:330px;width:260px;height:120px"><span class="s66-ic" data-i="bolt"></span><span>EvCache<small>cache</small></span></div>
+  <div class="s66-chip" id="dLk" style="left:96px;top:470px;height:48px;font-size:22px">k = v1</div>
+  <div class="s66-chip" id="dRk" style="left:676px;top:470px;height:48px;font-size:22px">k = v1</div>
+  <div class="s66-a" id="dLkX" style="left:60px;top:528px"><span class="tag s66-red s66-bg" style="font-size:17px;padding:3px 12px">dropped</span></div>
+  <div class="s66-nd" id="dQ" style="left:392px;top:342px;width:156px;height:96px;padding:0 0 0 26px"><span>SQS<small>queue</small></span></div>
+  <div id="dRings"></div>
+  <div class="s66-a s66-mk" style="left:80px;width:200px;top:796px;text-align:center;font-size:20px;color:#c6cfdc">cassandra</div>
+  <div class="s66-a s66-mk" style="left:660px;width:200px;top:796px;text-align:center;font-size:20px;color:#c6cfdc">cassandra</div>
+  <div class="s66-a s66-mk" id="dAsync" style="left:370px;width:200px;top:676px;text-align:center;font-size:18px;color:var(--violet)">async</div>
+  <div class="s66-chip amber" id="dMsg" style="height:44px;font-size:19px;padding:0 14px">invalidate k</div>
+  <div class="s66-chip green" id="dRead" style="height:44px;font-size:19px;padding:0 14px">k = v2 ✓</div>
+  <div class="s66-a" id="dMiss" style="left:300px;top:300px"><span class="tag s66-amber s66-bg" style="font-size:17px;padding:3px 12px">miss</span></div>
+  <div id="dDots"></div>
+  <!-- panel: their test -->
+  <div class="s66-card" id="dP1" style="left:0;top:830px;width:940px;height:330px">
+    <div class="s66-a s66-mk" style="left:34px;top:26px;font-size:19px;color:#c6cfdc">their test · under production load</div>
+    <div class="s66-a" id="dP1a" style="left:34px;top:70px;display:flex;align-items:baseline;gap:18px;white-space:nowrap"><span class="s66-big" style="font-size:96px;color:var(--violet)">1 million</span><span style="font-size:38px;font-weight:780">writes in one region</span></div>
+    <div class="s66-a" id="dP1b" style="left:34px;top:190px;display:flex;align-items:baseline;gap:18px;white-space:nowrap"><span style="font-size:38px;font-weight:780">all read in the other,</span><span class="s66-big" style="font-size:72px;color:var(--green)">500 ms</span><span style="font-size:38px;font-weight:780">later</span></div>
+    <div class="s66-a s66-mk" id="dP1c" style="left:34px;top:280px;font-size:18px;color:#8fa3c0">“gave us enough confidence” · the post</div>
+  </div>
+  <!-- panel: invalidation -->
+  <div class="s66-card good" id="dP2" style="left:0;top:830px;width:940px;height:330px">
+    <div class="s66-a" style="left:34px;top:30px;font-size:40px;font-weight:800;line-height:1.2;width:870px">On each write, EvCache sends the other region an <span class="c-amber">invalidation</span>, through SQS</div>
+    <div class="s66-a s66-mk" id="dP2b" style="left:34px;top:170px;font-size:20px;color:#c6cfdc">its cached copy is dropped</div>
+    <div class="s66-a s66-mk" id="dP2c" style="left:34px;top:214px;font-size:20px;color:var(--green)">the next read there → falls through to cassandra</div>
+    <div class="s66-a s66-mk" style="left:34px;top:270px;font-size:17px;color:#8fa3c0">instead of multi-master memcached</div>
+  </div>
+</section>
+
+<!-- 6 · Chaos Kong -->
+<section class="scene" id="sKong">
+  <div class="kicker fix s66-a" style="left:0;top:0">Practise failure</div>
+  <div class="tag s66-dim s66-a" style="right:0;top:-6px">as the post describes</div>
+  <div class="s66-map" id="m2"><canvas class="base" width="940" height="480"></canvas><canvas class="dyn" width="940" height="480"></canvas></div>
+  <div class="s66-reg" id="m2or"><u></u><i></i></div>
+  <div class="s66-reg" id="m2va"><u></u><i></i></div>
+  <div class="s66-rl" id="m2orL" style="left:16px;top:200px"><b>US-West-2</b><small id="m2orS">oregon</small></div>
+  <div class="s66-rl" id="m2vaL" style="right:0;top:312px;text-align:right"><b>US-East-1</b><small id="m2vaS">virginia</small></div>
+  <div class="s66-card good" id="kC" style="left:0;top:590px;width:940px;height:400px">
+    <div class="s66-a" style="left:34px;top:26px;font-size:60px;font-weight:850">Chaos Kong</div>
+    <div class="s66-a s66-mk" style="left:36px;top:104px;font-size:19px">an exercise · most us traffic to one region</div>
+    <div class="s66-a s66-big" id="kN" style="left:30px;top:170px;font-size:120px;color:var(--green)">24+<span style="font-size:60px;color:var(--ink);margin-left:14px">hours</span></div>
+    <div class="s66-a s66-mk" id="kNs" style="left:36px;top:306px;font-size:20px;color:#c6cfdc">us-west-2 alone · then shifted back gradually</div>
+    <div class="s66-a" id="kClock" style="left:700px;top:130px;width:200px;height:200px;border-radius:50%;border:5px solid #2a3a55">
+      <i id="kHand" style="position:absolute;left:94px;top:18px;width:8px;height:82px;border-radius:4px;background:var(--green);transform-origin:4px 82px"></i>
+      <i style="position:absolute;left:88px;top:88px;width:20px;height:20px;border-radius:50%;background:var(--green)"></i>
+    </div>
+  </div>
+  <div class="s66-a s66-mk" id="kAl" style="left:0;top:1016px;font-size:19px;color:#8fa3c0">also practised</div>
+  <div class="s66-a" id="kG" style="left:0;top:1052px"><span class="tag s66-cyan s66-bg" style="font-size:20px">chaos gorilla · a whole zone</span></div>
+  <div class="s66-a" id="kS" style="left:470px;top:1052px"><span class="tag s66-violet s66-bg" style="font-size:20px">split-brain · cut the link</span></div>
+</section>
+
+<!-- 7 · the cost -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s66-a" style="left:0;top:0">The cost</div>
+  <div class="tag s66-solid s66-a" style="right:0;top:-6px">our explanation</div>
+  <div class="s66-card warn" id="cC1" style="left:0;top:66px;width:940px;height:520px">
+    <div class="s66-a" style="left:34px;top:26px;font-size:46px;font-weight:820">Room for the worst day</div>
+    <div class="s66-a s66-mk" style="left:36px;top:92px;font-size:19px">each region must take almost everyone</div>
+    <div class="s66-a" style="left:34px;top:150px;font-size:32px;font-weight:780">US-West-2</div>
+    <div class="s66-trk" style="left:34px;top:198px;width:870px;height:60px;border-radius:14px"><i id="cB1" style="background:var(--cyan)"></i><b id="cH1" style="position:absolute;top:0;bottom:0;left:50%;width:0;background:repeating-linear-gradient(135deg,rgba(255,176,32,.55) 0 12px,rgba(255,176,32,.15) 12px 24px)"></b></div>
+    <div class="s66-a" style="left:34px;top:286px;font-size:32px;font-weight:780">US-East-1</div>
+    <div class="s66-trk" style="left:34px;top:334px;width:870px;height:60px;border-radius:14px"><i id="cB2" style="background:var(--violet)"></i><b id="cH2" style="position:absolute;top:0;bottom:0;left:50%;width:0;background:repeating-linear-gradient(135deg,rgba(255,176,32,.55) 0 12px,rgba(255,176,32,.15) 12px 24px)"></b></div>
+    <div class="s66-a s66-mk" id="cNorm" style="left:34px;top:414px;font-size:18px;color:#c6cfdc">■ a normal day · about half</div>
+    <div class="s66-a" id="cSpare" style="left:430px;top:412px"><span class="tag s66-amber s66-bg" style="font-size:20px">spare · paid for every day</span></div>
+    <div class="s66-a" id="cWorst" style="left:800px;top:176px;width:4px;height:226px;background:var(--amber);box-shadow:0 0 12px rgba(255,176,32,.6)"></div>
+    <div class="s66-a s66-mk" id="cWorstL" style="right:150px;top:150px;font-size:16px;color:var(--amber);text-align:right">worst day</div>
+  </div>
+  <div class="s66-card" id="cC2" style="left:0;top:620px;width:940px;height:330px">
+    <div class="s66-a" style="left:34px;top:26px;font-size:42px;font-weight:820">Regions can briefly disagree</div>
+    <div class="s66-a s66-mk" style="left:36px;top:88px;font-size:18px">async replication · a short window</div>
+    <div class="s66-chip violet" id="cVa" style="left:560px;top:150px;width:300px">virginia: k = v2</div>
+    <div class="s66-chip" id="cOr" style="left:60px;top:150px;width:300px">oregon: k = v1</div>
+    <div class="s66-a" id="cEq" style="left:420px;top:136px;width:100px;text-align:center;font-size:72px;font-weight:900;color:var(--red)">≠</div>
+    <div class="s66-a s66-mk" style="left:36px;top:252px;font-size:17px;color:#8fa3c0">their timeliness test “wasn't exhaustive” · the post</div>
+    <div id="cDots"></div>
+  </div>
+  <div class="s66-a s66-mk" id="cAl" style="left:0;top:978px;font-size:19px;color:#8fa3c0">also</div>
+  <div class="s66-a" id="cE" style="left:0;top:1014px"><span class="tag s66-amber s66-bg" style="font-size:20px">more environments · 4 → 6</span></div>
+  <div class="s66-a" id="cN" style="left:0;top:1074px"><span class="tag s66-dim s66-bg" style="font-size:20px">left for later: partial failures · automating failover</span></div>
+</section>
+
+<!-- 8 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s66-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s66-a" style="left:0;right:0;top:60px;color:#c6cfdc;font-size:46px">“What if a region fails?”</div>
+  <div class="s66-irow" id="iR1" style="top:170px"><span class="s66-chk" data-i="check"></span><span class="s66-rt"><b>Active-passive or active-active?</b><i>cheaper, slower to recover · costlier, faster</i></span></div>
+  <div class="s66-irow" id="iR2" style="top:380px"><span class="s66-chk" data-i="check"></span><span class="s66-rt"><b>Name the rules</b><i>stateless · local calls · async replication<br>dns steering · shed load at the edge</i></span></div>
+  <div class="s66-irow" id="iR3" style="top:620px"><span class="s66-chk" data-i="check"></span><span class="s66-rt"><b>Prove it works</b><i>caches invalidated on write<br>regular failover exercises</i></span></div>
+</section>
+
+<!-- 9 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s66-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s66-solid s66-a" style="right:0;top:-6px">practice question</div>
+  <div class="s66-card" id="qC" style="left:0;top:60px;width:940px;height:540px"></div>
+  <svg class="s66-links" width="940" height="1180"><path id="qArc" d="M720 300 C 620 150, 320 150, 220 300" style="stroke-dasharray:10 12;stroke:#4a3f7a"/><path id="qUp" d="M790 470 L 790 360"/></svg>
+  <div class="s66-a s66-mk" id="qAs" style="left:370px;width:200px;top:222px;text-align:center;font-size:18px;color:var(--violet)">async</div>
+  <div class="s66-nd" id="qOr" style="left:40px;top:250px;width:250px;height:110px"><span>US-West-2<small>oregon</small></span></div>
+  <div class="s66-nd vio" id="qVa" style="left:650px;top:250px;width:250px;height:110px"><span>US-East-1<small id="qVaS">virginia</small></span></div>
+  <div class="s66-user" id="qU" style="left:762px;top:470px"></div>
+  <div class="s66-a s66-mk" id="qUl" style="left:640px;width:300px;top:536px;text-align:center;font-size:17px">a user saves</div>
+  <div class="s66-dot violet" id="qW"></div>
+  <div class="s66-dot violet" id="qR"></div>
+  <div class="s66-a" id="qQ" style="width:84px;height:84px;border-radius:50%;background:var(--amber);color:#1a1205;font-size:58px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(255,176,32,.5)">?</div>
+  <div class="s66-a" id="qH" style="left:0;top:640px;width:940px;font-size:84px;font-weight:850;letter-spacing:-.02em;line-height:1.05;color:var(--amber)">What happened to that write?</div>
+  <div class="tag s66-solid s66-a" id="qCm" style="left:0;top:860px">tell me in the comments</div>
+  <div class="s66-a" id="qNext" style="left:0;right:0;top:950px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S6E07</div><div style="font-size:44px;font-weight:750;margin-top:10px">Consistent across the planet</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  users: SV('<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 13.8c2.6.2 4.5 2.4 4.5 5.2"/>'),
+  user: SV('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.9 3.1-6.6 7-6.6s7 2.7 7 6.6"/>'),
+  dc: SV('<rect x="4" y="3.5" width="16" height="17" rx="1.5"/><path d="M4 9h16M4 14.5h16M7.5 6.3h.01M7.5 11.8h.01M7.5 17.3h.01"/>'),
+  app: SV('<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/>'),
+  bolt: SV('<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'),
+  sign: SV('<path d="M12 3v18M12 5h7l2 2.5L19 10h-7M12 12H5l-2 2.5L5 17h7"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  cross: SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 'stroke-width="3.2"'),
+};
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function jolt(t, a, amt = 8, dur = 0.5) { return t > a && t < a + dur ? Math.sin(t * 50) * amt * (1 - (t - a) / dur) : 0; }
+function dotAt(el, x, y, on, cls = "", op = 1) { el.className = "s66-dot " + cls; if (!on) { el.style.opacity = 0; return; } place(el, x, y); el.style.opacity = op; }
+function mkPool(sel, n, cls = "") { let h = ""; for (let i = 0; i < n; i++) h += `<div class="s66-dot ${cls}"></div>`; $(sel).innerHTML = h; return [...$(sel).children]; }
+function user(P) { let k = 0; return { put(x, y, cls, op = 1) { if (k < P.length) dotAt(P[k++], x, y, true, cls, op); }, done() { for (; k < P.length; k++) P[k].style.opacity = 0; } }; }
+function bez(p0, c, p1, p) { const q = 1 - p; return [q * q * p0[0] + 2 * q * p * c[0] + p * p * p1[0], q * q * p0[1] + 2 * q * p * c[1] + p * p * p1[1]]; }
+
+// =============== the map (our own dot drawing of the contiguous US) ===============
+const US = [[-124.7,48.4],[-122.8,49],[-95.2,49],[-95.2,49.4],[-89.6,48],[-84.8,46.5],[-82.4,45.3],[-82.4,43],[-83.1,42],[-78.9,42.9],[-79.2,43.4],[-76.2,44.2],[-74.7,45],[-71.5,45],[-70,46.7],[-69.2,47.4],[-67.8,47.1],[-67,44.8],[-70.2,43.7],[-70.6,42.6],[-70,41.8],[-71.9,41.3],[-74,40.6],[-74,39.7],[-74.9,38.9],[-75.5,38.5],[-75.9,37.1],[-76,36.9],[-75.5,35.2],[-77,34.6],[-78.5,33.9],[-79.9,32.7],[-81.1,32],[-81.4,30.4],[-80.6,28.4],[-80.1,26.7],[-80.4,25.2],[-81.1,25.1],[-81.8,26.1],[-82.7,27.7],[-82.8,29],[-84,30],[-85.4,29.7],[-86.5,30.4],[-88,30.4],[-89.4,30.2],[-89.2,29.2],[-90.5,29.1],[-92,29.6],[-93.8,29.7],[-94.8,29.3],[-96.5,28.3],[-97.4,27],[-97.2,25.9],[-99.1,26.5],[-99.5,27.5],[-101.4,29.8],[-103,29],[-104.5,29.6],[-106.5,31.8],[-108.2,31.8],[-111.1,31.3],[-114.8,32.5],[-117.1,32.5],[-118.5,34],[-120.6,34.6],[-121.9,36.6],[-122.5,37.8],[-123.8,39.5],[-124.4,40.4],[-124.2,42],[-124,44],[-124,46.3]];
+const proj = ([lon, lat]) => [14 + (lon + 125) * 15.4, (49.6 - lat) * 18.8];
+const USP = US.map(proj);
+function inside(x, y) { let c = false; for (let i = 0, j = USP.length - 1; i < USP.length; j = i++) { const [xi, yi] = USP[i], [xj, yj] = USP[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+const OR = proj([-120.5, 44.6]), VA = proj([-77.5, 38.8]);
+const GRID = [];
+for (let gy = 8; gy < 480; gy += 19) for (let gx = 8; gx < 940; gx += 19) if (inside(gx, gy)) GRID.push([gx, gy]);
+const USERS = [];
+GRID.forEach(([x, y], i) => {
+  if (R.rand(i * 3.17 + 1) < 0.075 && Math.hypot(x - OR[0], y - OR[1]) > 40 && Math.hypot(x - VA[0], y - VA[1]) > 40) {
+    const n = USERS.length;
+    USERS.push({ x, y, east: x > 470, P: 1.7 + R.rand(n + 50) * 0.9, ph: R.rand(n + 90) * 2.6 });
+  }
+});
+function drawBase(cv) {
+  const c = cv.getContext("2d");
+  c.clearRect(0, 0, 940, 480);
+  c.fillStyle = "#22324a";
+  for (const [x, y] of GRID) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
+}
+// sweep the base map in from the left (a clip on the base canvas)
+function mapReveal(root, p) { root.querySelector(".base").style.clipPath = `inset(0 ${100 - 100 * p}% 0 0)`; }
+const COL = { or: "#3fd2ff", va: "#a98bff", red: "#ff4d5e", amber: "#ffb020", green: "#3ddc84" };
+/** draw users and their packets. opt: from (users appear), target(u, emitT) -> "or"|"va", failAt (Virginia dark time), drained */
+function drawUsers(ctx, t, opt) {
+  if (t < opt.from) return;
+  const fade = R.ramp(t, opt.from, opt.from + 0.5);
+  USERS.forEach((u, i) => {
+    const on = R.ramp(t, opt.from + (u.x / 940) * 0.6, opt.from + (u.x / 940) * 0.6 + 0.3);
+    if (on <= 0) return;
+    const tgtNow = opt.target(u, t);
+    let col = tgtNow === "or" ? COL.or : COL.va;
+    if (tgtNow === "va" && opt.failAt !== undefined && t > opt.failAt) col = COL.red;
+    ctx.globalAlpha = on;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(u.x, u.y, 5, 0, 7); ctx.fill();
+    // packets: one per period, the target fixed when it leaves
+    const start = opt.from + 0.4;
+    for (let j = Math.max(0, Math.floor((t - start - u.ph - 3) / u.P)); ; j++) {
+      const e = start + u.ph + j * u.P;
+      if (e > t) break;
+      const tg = opt.target(u, e);
+      const dst = tg === "or" ? OR : VA;
+      const dist = Math.hypot(dst[0] - u.x, dst[1] - u.y);
+      const dur = 0.45 + dist / 900;
+      const p = (t - e) / dur;
+      if (p < 0 || p >= 1) continue;
+      const c = [(u.x + dst[0]) / 2, (u.y + dst[1]) / 2 - dist * 0.22];
+      const [x, y] = bez([u.x, u.y], c, dst, EIO(p));
+      let pc = tg === "or" ? COL.or : COL.va, a = 1;
+      if (tg === "va" && opt.failAt !== undefined && e + dur * 0.5 > opt.failAt) { pc = COL.red; a = 1 - R.ramp(p, 0.45, 0.7); }
+      if (a <= 0) continue;
+      ctx.globalAlpha = on * a;
+      ctx.fillStyle = pc; ctx.shadowColor = pc; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+function regionLook(el, state, t) {
+  const c = { or: COL.or, va: COL.va, green: COL.green, red: COL.red, off: "#3a4558", amber: COL.amber }[state];
+  el.style.borderColor = c;
+  el.querySelector("i").style.background = state === "off" ? "#1a2435" : c;
+  el.style.boxShadow = state === "off" ? "none" : `0 0 24px ${c}88`;
+  const u = el.querySelector("u");
+  const ph = (t * 0.9) % 1;
+  u.style.borderColor = c;
+  u.style.opacity = state === "off" ? 0 : 0.6 * (1 - ph);
+  u.style.transform = `scale(${1 + ph * 0.9})`;
+}
+function placeRegions(pre) {
+  place($(`#${pre}or`), OR[0], OR[1] + 60);
+  place($(`#${pre}va`), VA[0], VA[1] + 60);
+}
+const M1 = $("#m1"), M2 = $("#m2");
+drawBase(M1.querySelector(".base"));
+drawBase(M2.querySelector(".base"));
+placeRegions("m1"); placeRegions("m2");
+
+// =============== 1 · hook ===============
+{
+  let h = "";
+  for (let k = 0; k < 3; k++) {
+    h += `<div class="s66-dc" id="hDc${k}" style="left:${30 + k * 310}px;top:170px"><span class="s66-ic">${ICON.dc}</span><b>Data<br>centre</b>`;
+    for (let r = 0; r < 4; r++) h += `<em style="top:${110 + r * 40}px"><u></u><i></i></em>`;
+    h += `</div>`;
+  }
+  $("#hDcs").innerHTML = h;
+  let u = "";
+  for (let k = 0; k < 10; k++) u += `<div class="s66-user" id="hU${k}" style="left:${42 + k * 90}px;top:850px">${ICON.user}</div>`;
+  $("#hUsers").innerHTML = u;
+}
+const HP = mkPool("#hDots", 24, "sm");
+R.scene("#sHook", { from: 0, to: T("ask", "start", 0.3), fadeIn: 0.25, update(t) {
+  const a = T("hook"), ra = W("hook", "rarely", -0.1), nv = W("hook2", "never", -0.1);
+  vis($("#hK"), t, 0.05, 1e9, 0.4);
+  vis($("#hReg"), t, 0.1, 1e9, 0.4, 0.2, 20);
+  vis($("#hRegL"), t, 0.3, 1e9, 0.4, 0.2, 10);
+  const down = (k) => nv + k * 0.1;
+  for (let k = 0; k < 3; k++) {
+    const el = $("#hDc" + k);
+    pop(el, t, a + 0.25 + k * 0.15, 0.35);
+    el.style.transform += ` translateX(${jolt(t, down(k), 7, 0.45)}px)`;
+    el.className = "s66-dc" + (t > down(k) + 0.5 ? " off" : t > down(k) ? " bad" : "");
+    el.querySelectorAll("em i").forEach((L, r) => {
+      const blink = 0.55 + 0.45 * Math.sin(t * 5 + k * 2 + r * 1.3);
+      const dead = t > down(k);
+      L.style.background = dead ? (t > down(k) + 0.5 ? "#2a1a22" : "var(--red)") : "var(--green)";
+      L.style.boxShadow = dead ? "none" : "0 0 10px var(--green)";
+      L.style.opacity = dead ? 1 : blink;
+    });
+  }
+  $("#hReg").style.borderColor = t > nv ? "var(--red)" : "#2a3a55";
+  stamp($("#hDown"), t, down(2) + 0.05);
+  vis($("#hRare"), t, ra, 1e9, 0.3, 0.2, 10);
+  for (let k = 0; k < 10; k++) {
+    const el = $("#hU" + k);
+    vis(el, t, a + 0.4 + k * 0.05, 1e9, 0.3, 0.2, 16);
+    el.style.color = t > down(1) ? "var(--red)" : "#8fa3c0";
+  }
+  vis($("#hUL"), t, a + 0.9, 1e9, 0.3, 0.2, 10);
+  vis($("#hWorst"), t, nv + 0.3, 1e9, 0.3, 0.2, 10);
+  // packets: each user to a data centre, every 1.3 s
+  const pk = user(HP);
+  for (let k = 0; k < 10; k++) {
+    const st = a + 0.8 + k * 0.13, P = 1.3, TR = 0.9;
+    const ux = 70 + k * 90, uy = 846, dc = k % 3, dx = 155 + dc * 310, dy = 452;
+    for (let j = Math.max(0, Math.floor((t - st - TR) / P)); st + j * P <= t; j++) {
+      const e = st + j * P, p = (t - e) / TR;
+      if (p < 0 || p >= 1) continue;
+      const dead = e + TR * 0.6 > down(dc);
+      if (dead && e > down(dc) + 0.6) continue;
+      pk.put(R.lerp(ux, dx, EIO(p)), R.lerp(uy, dy, EIO(p)), dead ? "sm red" : "sm", dead ? 1 - R.ramp(p, 0.4, 0.7) : 1);
+    }
+  }
+  pk.done();
+} });
+
+// =============== 2 · the interview, the naive design, where it slips ===============
+{
+  let h = "";
+  for (let r = 0; r < 3; r++) h += `<div class="s66-a" style="left:30px;top:${150 + r * 66}px;width:356px;height:48px;border-radius:10px;background:#131e31;border:2px solid #22324a"><i class="aLt" style="position:absolute;right:14px;top:16px;width:14px;height:14px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)"></i><i style="position:absolute;left:16px;top:20px;width:130px;height:6px;border-radius:3px;background:#2a3a55"></i></div>`;
+  $("#aAr").innerHTML = h;
+  let c = "";
+  for (let i = 0; i < 6; i++) c += `<i class="aCc" style="display:block;width:30px;height:30px;border-radius:7px;border:2px dashed #3a4558"></i>`;
+  $("#aBch").innerHTML = c;
+}
+const AP = mkPool("#aDots", 16, "sm");
+const qText = "What if a whole region goes dark?";
+const yText = "One region serves everyone, and a backup takes over.";
+const PA = $("#aPA"), PB = $("#aPB"), PX = $("#aPX");
+R.scene("#sAsk", { from: T("ask", "start", 0.25), to: T("stat", "start", -0.05), update(t) {
+  vis($("#bQ"), t, T("ask", "start", 0.25), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", 0.45), T("ask", "end", -0.15), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "one", -0.2), T("you", "end", -0.1), LIN));
+  const d0 = W("you", "one", -0.1), bk = W("you", "backup", -0.1);
+  const so = W("slip", "sounds", -0.05), bt = W("slip", "but", -0.1), un = W("slip", "untested", -0.1), sm = W("slip", "undersized", -0.1), ca = W("slip", "caches", -0.1);
+  vis($("#aU"), t, d0, 1e9, 0.3, 0.2, 20);
+  vis($("#aA"), t, d0 + 0.15, 1e9, 0.35, 0.2, 24);
+  vis($("#aB"), t, bk, 1e9, 0.35, 0.2, 24);
+  vis($("#aXl"), t, bk + 0.2, 1e9, 0.3, 0.2, 8);
+  PA.style.opacity = R.ramp(t, d0 + 0.2, d0 + 0.5);
+  PX.style.opacity = R.ramp(t, bk + 0.1, bk + 0.4);
+  const sw = bt + 0.3; // region A fails, users switch to B
+  PB.style.opacity = R.ramp(t, sw, sw + 0.3);
+  PA.style.stroke = t > bt ? "#ff4d5e" : "#2a3a55"; PA.style.strokeDasharray = t > bt ? "10 10" : "none";
+  PB.style.stroke = t > sw ? "#ff4d5e" : "#2a3a55";
+  vis($("#aAP"), t, bk + 0.3, bt, 0.3, 0.2, 10);
+  vis($("#aOurs"), t, bt + 0.2, 1e9, 0.3, 0.2, 10);
+  vis($("#aS5"), t, bt + 0.5, 1e9, 0.3, 0.2, 10);
+  // A goes down
+  $("#aA").className = "s66-card " + (t > bt ? "bad" : "good");
+  $("#aAs").textContent = t > bt ? "down" : "active · serves everyone";
+  $("#aAs").style.color = t > bt ? "var(--red)" : "var(--green)";
+  $("#aA").querySelectorAll(".aLt").forEach((L, r) => { L.style.background = t > bt ? "var(--red)" : "var(--green)"; L.style.opacity = t > bt ? 1 : 0.55 + 0.45 * Math.sin(t * 5 + r); });
+  pop($("#aAx"), t, bt, 0.3);
+  // B takes over: untested, too small, empty caches
+  $("#aB").className = "s66-card " + (t > sw ? "bad" : "cold");
+  $("#aBs").textContent = t > sw ? "now serving everyone" : "cold backup · waiting";
+  $("#aBs").style.color = t > sw ? "var(--red)" : "";
+  stamp($("#aUnt"), t, un, -5);
+  for (const s of ["#aBl1", "#aBl2"]) vis($(s), t, sw, 1e9, 0.3, 0.2, 8);
+  $("#aBcap").parentElement.style.opacity = R.ramp(t, sw, sw + 0.3);
+  const fill = R.ramp(t, sw + 0.1, sm + 0.2, EO);
+  $("#aBcap").style.width = (100 * fill) + "%";
+  $("#aBcap").style.opacity = t > sm ? 0.7 + 0.3 * Math.sin(t * 12) : 1;
+  vis($("#aBsm"), t, sm, 1e9, 0.3, 0.2, 8);
+  $("#aBch").style.opacity = R.ramp(t, sw, sw + 0.3);
+  $("#aBch").querySelectorAll(".aCc").forEach((c) => { c.style.borderColor = t > ca ? "var(--red)" : "#3a4558"; });
+  vis($("#aBem"), t, ca, 1e9, 0.3, 0.2, 8);
+  vis($("#bOk"), t, so, bt + 0.4, 0.25, 0.2, 14);
+  $("#bYt").style.textDecoration = t > bt ? "line-through" : "none";
+  $("#bYt").style.textDecorationColor = "var(--red)";
+  $("#bYt").style.textDecorationThickness = "4px";
+  $("#bY").style.borderColor = t > bt ? "rgba(255,77,94,.8)" : "";
+  // packets: users → A, after the switch users → B (red, struggling)
+  const pk = user(AP), P = 0.42, TR = 0.75;
+  for (let j = Math.max(0, Math.floor((t - d0 - 0.3 - TR) / P)); d0 + 0.3 + j * P <= t; j++) {
+    const e = d0 + 0.3 + j * P, p = (t - e) / TR;
+    if (p < 0 || p >= 1) continue;
+    const toB = e > sw, path = toB ? PB : PA;
+    if (!toB && e + TR * 0.5 > bt) { const pt = R.along(path, p); pk.put(pt.x, pt.y, "sm red", 1 - R.ramp(p, 0.4, 0.6)); continue; }
+    const pt = R.along(path, EIO(p));
+    pk.put(pt.x, pt.y, toB ? "sm amber" : "sm");
+  }
+  // the backup link: a faint dot now and then
+  if (t > bk + 0.3 && t < bt) { const p = ((t - bk) % 1.4) / 1.4; const pt = R.along(PX, p); pk.put(pt.x, pt.y, "sm violet", 0.6); }
+  pk.done();
+} });
+
+// =============== 3 · the goal, and why things break ===============
+{
+  let h = "";
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) h += `<div class="s66-svc" id="sv${r * 4 + c}" style="left:${34 + c * 220}px;top:${170 + r * 92}px">service</div>`;
+  $("#sSvc").innerHTML = h;
+}
+R.scene("#sStat", { from: T("stat", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const n = W("stat", "99.99%", -0.05), y0 = W("why", "yet", -0.1), sc = W("why", "scale", -0.1), mv = W("why", "moving", -0.1), br = W("why", "break", -0.1);
+  vis($("#sG"), t, T("stat", "start", -0.05), 1e9, 0.35, 0.2, 30);
+  $("#sN").style.visibility = t > n ? "visible" : "hidden";
+  pop($("#sN"), t, n, 0.35); $("#sN").style.transformOrigin = "0 50%";
+  vis($("#sNs"), t, n + 0.3, 1e9, 0.3, 0.2, 8);
+  const rp = R.ramp(t, n, n + 0.9, EO);
+  const F = $("#sRingF");
+  $("#sRing").style.opacity = R.ramp(t, T("stat", "start"), T("stat", "start", 0.3));
+  if (t < n) { F.setAttribute("stroke-dasharray", "110 468"); F.setAttribute("stroke-dashoffset", String(-((t * 420) % 578))); }
+  else { F.setAttribute("stroke-dasharray", "578"); F.setAttribute("stroke-dashoffset", 578 * (1 - 0.9999 * rp)); }
+  $("#sRingF").style.filter = `drop-shadow(0 0 ${8 + 6 * Math.sin(t * 3)}px rgba(63,210,255,.7))`;
+  vis($("#sB"), t, y0, 1e9, 0.35, 0.2, 30);
+  $("#sM1").style.width = (92 * R.ramp(t, sc, sc + 0.8, EO)) + "%";
+  $("#sM2").style.width = (92 * R.ramp(t, mv, mv + 0.8, EO)) + "%";
+  // deploys land on services; some break, more as the line goes on
+  for (let k = 0; k < 12; k++) {
+    const el = $("#sv" + k);
+    vis(el, t, y0 + 0.1 + k * 0.03, 1e9, 0.3, 0.2, 10);
+    let cls = "s66-svc";
+    const P = 0.32, j = Math.floor((t - mv) / P);
+    for (let m = Math.max(0, j - 3); m <= j; m++) {
+      if (m < 0) continue;
+      const tgt = Math.floor(R.rand(m * 1.7 + 3) * 12);
+      if (tgt !== k) continue;
+      const e = mv + m * P, age = t - e;
+      const breaks = R.rand(m * 2.3 + 9) < (e > br ? 0.75 : 0.35);
+      if (age >= 0 && age < 0.9) cls = breaks && age > 0.2 ? "s66-svc bad" : "s66-svc new";
+    }
+    el.className = cls;
+    el.textContent = cls.includes("bad") ? "breaks" : cls.includes("new") ? "deploy" : "service";
+  }
+  vis($("#sQ"), t, sc, 1e9, 0.35, 0.2, 16);
+  $("#sQh").style.color = t > br ? "var(--red)" : "";
+} });
+
+// =============== 4 · the map: active-active, the rules, a region goes dark, Zuul ===============
+const M1P = mkPool("#m1Dots", 1, "sm");
+const P4 = mkPool("#p4Dots", 30, "sm");
+function m1T() {
+  return { nm: T("name", "start", -0.05), both: W("name", "both", -0.1), serve: W("name", "serve", -0.1), half: W("name", "half", -0.1),
+    ru: T("rules", "start", -0.05), st: W("rules", "stateless", -0.15), ca: W("rules", "calls", -0.15), da: W("rules", "data", -0.15),
+    dk: T("dark", "start", -0.05), dd: W("dark", "dark", -0.1), ov: W("dark", "override", -0.1), og: W("dark", "oregon", -0.1),
+    zu: T("zuul", "start", -0.05), sh: W("zuul", "sheds", -0.1), cp: W("zuul", "cap", -0.1), pr: W("zuul", "protect", -0.1), end: T("data", "start", -0.05) };
+}
+R.scene("#sMap", { from: T("name", "start", -0.05), to: T("data", "start", -0.05), update(t) {
+  const m = m1T();
+  // kicker + tag
+  $("#mK").textContent = t < m.ru ? "Netflix · two US regions" : t < m.dk ? "The rules · active-active" : t < m.zu ? "A region goes dark" : "Failover · at the edge";
+  $("#mK").className = "kicker s66-a" + (t > m.dd && t < m.ov ? " problem" : t >= m.ru ? " fix" : "");
+  vis($("#mK"), t, m.nm, 1e9, 0.3);
+  // base map sweeps in
+  mapReveal(M1, R.ramp(t, m.nm, m.nm + 0.9, EIO));
+  // regions
+  const orSt = t > m.ov ? "green" : "or";
+  const vaSt = t > m.dd + 0.5 ? "off" : t > m.dd ? "red" : "va";
+  for (const [id, st] of [["#m1or", orSt], ["#m1va", vaSt]]) { pop($(id), t, m.both, 0.35, "translate(0,0)"); regionLook($(id), st, t); }
+  $("#m1va").style.transform += ` translateX(${jolt(t, m.dd, 6, 0.5)}px)`;
+  vis($("#m1orL"), t, m.both + 0.1, 1e9, 0.3, 0.2, 10);
+  vis($("#m1vaL"), t, m.both + 0.2, 1e9, 0.3, 0.2, 10);
+  $("#m1orS").textContent = t > m.ov ? "oregon · serving everyone" : "oregon";
+  $("#m1orS").style.color = t > m.ov ? "var(--green)" : "";
+  $("#m1vaS").textContent = t > m.dd ? "virginia · dark" : "virginia";
+  $("#m1vaS").style.color = t > m.dd ? "var(--red)" : "";
+  vis($("#m1Split"), t, m.half, m.ru, 0.3, 0.25, 10);
+  // dynamic layer
+  const ctx = M1.querySelector(".dyn").getContext("2d");
+  ctx.clearRect(0, 0, 940, 480);
+  // the cross-region call (forbidden) during "calls", then async replication from "data" until the dark
+  const X = $("#m1X"), XL = $("#m1Xl"), RL = $("#m1Rl");
+  const mid = [(OR[0] + VA[0]) / 2, (OR[1] + VA[1]) / 2];
+  if (t > m.ca && t < m.da + 0.2) {
+    const p = R.ramp(t, m.ca, m.ca + 0.5, EO);
+    ctx.globalAlpha = 1 - R.ramp(t, m.da - 0.1, m.da + 0.2);
+    ctx.strokeStyle = COL.red; ctx.lineWidth = 4; ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.moveTo(OR[0], OR[1]); ctx.lineTo(R.lerp(OR[0], VA[0], p), R.lerp(OR[1], VA[1], p)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+  X.style.opacity = 0; XL.style.opacity = 0;
+  if (t > m.ca + 0.3 && t < m.da + 0.2) {
+    pop(X, t, m.ca + 0.3, 0.3); X.style.opacity *= 1 - R.ramp(t, m.da - 0.1, m.da + 0.2);
+    place(X, mid[0] - 35, mid[1] + 60 - 35);
+    place(XL, mid[0] - 150, mid[1] + 60 + 46); XL.style.opacity = R.ramp(t, m.ca + 0.4, m.ca + 0.7) * (1 - R.ramp(t, m.da - 0.1, m.da + 0.2));
+  }
+  const repOn = R.ramp(t, m.da, m.da + 0.4) * (1 - R.ramp(t, m.dd, m.dd + 0.4));
+  RL.style.opacity = 0;
+  if (repOn > 0) {
+    const c1 = [mid[0], mid[1] - 170];
+    ctx.globalAlpha = repOn; ctx.strokeStyle = "#6a58b8"; ctx.lineWidth = 4; ctx.setLineDash([10, 12]);
+    ctx.beginPath(); ctx.moveTo(VA[0], VA[1]); ctx.quadraticCurveTo(c1[0], c1[1], OR[0], OR[1]); ctx.stroke(); ctx.setLineDash([]);
+    for (let k = 0; k < 4; k++) {
+      const p = ((t - m.da) / 1.6 + k / 4) % 1, dir = k % 2;
+      const [x, y] = dir ? bez(VA, c1, OR, p) : bez(OR, c1, VA, p);
+      ctx.fillStyle = COL.va; ctx.shadowColor = COL.va; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+    place(RL, mid[0] - 120, mid[1] - 120 + 60); RL.style.opacity = repOn;
+  }
+  drawUsers(ctx, t, { from: m.serve, failAt: m.dd, target: (u, e) => (u.east && e < m.ov ? "va" : "or") });
+  // panels
+  vis($("#p1"), t, m.nm, m.ru, 0.3, 0.25, 20);
+  vis($("#p1H"), t, W("name", "active-active", -0.1), 1e9, 0.35, 0.2, 30);
+  vis($("#p1S"), t, m.both, 1e9, 0.3, 0.2, 10);
+  const half = R.ramp(t, m.half, m.half + 0.6, EO);
+  vis($("#p1Bar"), t, m.serve, 1e9, 0.3, 0.2, 10);
+  $("#p1L").style.width = (50 * half) + "%"; $("#p1R").style.width = (50 * half) + "%";
+  $("#p1Lt").style.opacity = half; $("#p1Rt").style.opacity = half;
+  vis($("#p1G"), t, m.half + 0.3, 1e9, 0.3, 0.2, 10);
+  vis($("#p2"), t, m.ru, m.dk, 0.3, 0.25, 20);
+  [["#r1", m.st], ["#r2", m.ca], ["#r3", m.da]].forEach(([s, w], i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, w - 0.1, w + 0.2);
+    el.classList.toggle("ok", t > w);
+    el.querySelector(".s66-chk").style.transform = `scale(${t > w ? 0.7 + 0.3 * R.ramp(t, w, w + 0.3, R.ease.back) : 1})`;
+  });
+  vis($("#p3"), t, m.dk, m.zu, 0.3, 0.25, 20);
+  $("#p3").className = "s66-card " + (t > m.ov ? "good" : t > m.dd ? "bad" : "");
+  $("#p3r1").style.opacity = t > m.ov ? 0.4 : 1;
+  $("#p3r2").style.opacity = t > m.ov ? 1 : 0.45;
+  const sp = R.ramp(t, m.ov, m.ov + 0.35, R.ease.back);
+  const knob = $("#p3Sw").querySelector("i");
+  knob.style.left = R.lerp(8, 80, sp) + "px";
+  knob.style.background = t > m.ov ? "var(--green)" : "var(--cyan)";
+  $("#p3Sw").style.borderColor = t > m.ov ? "var(--green)" : "#2a3a55";
+  $("#p3SwL").textContent = t > m.ov ? "override" : "nearest";
+  $("#p3SwL").style.color = t > m.ov ? "var(--green)" : "";
+  vis($("#p3All"), t, m.og, 1e9, 0.3, 0.2, 10);
+  // panel 4: Zuul sheds above the cap while Oregon scales up
+  vis($("#p4"), t, m.zu, 1e9, 0.3, 0.25, 20);
+  const pk = user(P4);
+  if (t > m.zu) {
+    const P = 0.11, TR = 0.9;
+    for (let j = Math.max(0, Math.floor((t - m.zu - TR - 0.5) / P)); m.zu + j * P <= t; j++) {
+      const e = m.zu + j * P, p = (t - e) / TR;
+      if (p < 0 || p >= 1.4) continue;
+      const lane = R.rand(j * 1.3 + 7), y0 = 130 + lane * 280;
+      const over = y0 < 236 && e > m.sh - 0.3; // above the cap line
+      if (!over) {
+        if (p >= 1) continue;
+        const x = R.lerp(40, 880, p), y = x < 400 ? y0 : R.lerp(y0, 270, R.clamp((x - 400) / 140));
+        pk.put(x, y, "sm green");
+      } else {
+        const x = R.lerp(40, 400, R.clamp(p / 0.43));
+        const yb = p < 0.43 ? y0 : y0 + (p - 0.43) * 260;
+        pk.put(p < 0.43 ? x : 400 - (p - 0.43) * 120, Math.min(yb, 520), "sm red", 1 - R.ramp(p, 0.8, 1.4));
+      }
+    }
+  }
+  pk.done();
+  vis($("#p4Shed"), t, m.sh, 1e9, 0.3, 0.2, 8);
+  $("#p4M1").style.width = (25 + 60 * R.ramp(t, m.zu + 0.3, m.end, LIN)) + "%";
+  $("#p4M2").style.width = (8 + 60 * R.ramp(t, m.zu + 0.3, m.end, LIN)) + "%";
+  vis($("#p4Prot"), t, m.pr, 1e9, 0.3, 0.2, 8);
+  $("#p4Gate").style.opacity = 0.75 + 0.25 * Math.sin(t * 6);
+  M1P.forEach((d) => (d.style.opacity = 0));
+} });
+
+// =============== 5 · data and caches ===============
+const RINGS = { L: [180, 680], R: [760, 680] };
+{
+  let h = "";
+  for (const s of ["L", "R"]) for (let k = 0; k < 6; k++) {
+    const a = k / 6 * Math.PI * 2 - Math.PI / 2, [cx, cy] = RINGS[s];
+    h += `<div class="s66-cn" id="dc${s}${k}" style="left:${cx + Math.cos(a) * 80}px;top:${cy + Math.sin(a) * 80}px"></div>`;
+  }
+  $("#dRings").innerHTML = h;
+}
+const DP = mkPool("#dDots", 40, "sm");
+R.scene("#sData", { from: T("data", "start", -0.05), to: T("kong", "start", -0.05), update(t) {
+  const a = T("data", "start", -0.05), cs = W("data", "cassandra", -0.1), ts = W("data", "test", -0.1), mi = W("data", "million", -0.1);
+  const rd = W("data", "read", -0.1), ms = W("data", "500", -0.1), c0 = T("cache", "start", -0.05);
+  const cw = W("cache", "write", -0.1), ce = W("cache", "evcache", -0.1), cq = W("cache", "sqs", -0.1), cd = W("cache", "drop", -0.1), end = T("kong", "start", -0.05);
+  for (const [s, d] of [["#dLA", 0.05], ["#dRA", 0.1], ["#dLC", 0.15], ["#dRC", 0.2]]) vis($(s), t, a + d, 1e9, 0.3, 0.2, 16);
+  ["#dLApp", "#dRApp", "#dLMid", "#dRMid"].forEach((s) => ($(s).style.opacity = R.ramp(t, a + 0.2, a + 0.5)));
+  for (const s of ["L", "R"]) for (let k = 0; k < 6; k++) {
+    const el = $(`#dc${s}${k}`);
+    pop(el, t, a + 0.2 + k * 0.04, 0.3);
+    const lit = t > cs && Math.sin(t * 4 + k * 1.7 + (s === "L" ? 1 : 0)) > (t > ts && t < c0 && s === "R" ? -0.6 : 0.3);
+    el.className = "s66-cn" + (lit ? " on" : "");
+  }
+  // replication arcs: async, both ways
+  const rep = R.ramp(t, cs, cs + 0.4);
+  $("#dRep").style.opacity = rep; $("#dRep2").style.opacity = rep; $("#dAsync").style.opacity = rep;
+  const pk = user(DP);
+  if (t > cs) {
+    for (let k = 0; k < 5; k++) { const p = ((t - cs) / 1.5 + k / 5) % 1; const pt = R.along($("#dRep"), p); pk.put(pt.x, pt.y, "sm violet"); }
+    for (let k = 0; k < 3; k++) { const p = ((t - cs) / 1.8 + k / 3) % 1; const pt = R.along($("#dRep2"), p); pk.put(pt.x, pt.y, "sm violet", 0.7); }
+  }
+  // the test: a burst of writes into Virginia, then reads in Oregon
+  if (t > ts && t < c0) {
+    for (let k = 0; k < 8; k++) { const p = ((t - ts) / 0.7 + k / 8) % 1; pk.put(760 + (R.rand(k) - 0.5) * 40, R.lerp(254, 600, p), "sm violet"); }
+  }
+  if (t > rd && t < c0) {
+    for (let k = 0; k < 6; k++) { const p = ((t - rd) / 0.8 + k / 6) % 1; pk.put(180 + (R.rand(k + 9) - 0.5) * 40, R.lerp(600, 254, p), "sm green"); }
+  }
+  // the cache story
+  const w = R.ramp(t, cw, cw + 0.5, EIO);
+  if (t > cw && w < 1) pk.put(760, R.lerp(254, 340, w), "amber");
+  $("#dRk").textContent = t > cw + 0.5 ? "k = v2" : "k = v1";
+  $("#dRk").className = "s66-chip" + (t > cw + 0.5 ? " green" : "");
+  vis($("#dLk"), t, a + 0.5, 1e9, 0.3, 0.2, 8); vis($("#dRk"), t, a + 0.5, 1e9, 0.3, 0.2, 8);
+  const dropped = t > cd;
+  $("#dLk").className = "s66-chip" + (dropped ? " gone" : "");
+  $("#dLk").style.opacity *= 1 - R.ramp(t, cd + 0.6, cd + 1.0);
+  vis($("#dLkX"), t, cd, 1e9, 0.3, 0.2, 8);
+  vis($("#dQ"), t, cq - 0.4, 1e9, 0.3, 0.2, 10);
+  $("#dQ").className = "s66-nd" + (t > cq - 0.1 ? " warn" : "");
+  $("#dQ1").style.opacity = R.ramp(t, cq - 0.4, cq - 0.1); $("#dQ2").style.opacity = R.ramp(t, cq - 0.4, cq - 0.1);
+  const msg = $("#dMsg");
+  if (t > ce && t < cd + 0.3) {
+    const pts = [[700, 390, ce], [470, 390, cq + 0.1], [470, 390, cq + 0.35], [240, 390, cd]];
+    let [x, y] = [pts[0][0], pts[0][1]];
+    for (let i = 1; i < pts.length; i++) if (t >= pts[i - 1][2]) { const p = EIO(R.clamp((t - pts[i - 1][2]) / Math.max(pts[i][2] - pts[i - 1][2], 0.01))); x = R.lerp(pts[i - 1][0], pts[i][0], p); y = R.lerp(pts[i - 1][1], pts[i][1], p); }
+    msg.style.opacity = R.ramp(t, ce, ce + 0.2) * (1 - R.ramp(t, cd + 0.1, cd + 0.3));
+    place(msg, x - 85, y - 22 - 70); msg.style.transform = "";
+  } else msg.style.opacity = 0;
+  // next read in Oregon: App → cache (miss) → Cassandra → back
+  const r0 = cd + 0.45;
+  const rp = (t - r0) / 1.1;
+  if (rp > 0 && rp < 1) {
+    const y = rp < 0.25 ? R.lerp(254, 360, rp / 0.25) : rp < 0.6 ? R.lerp(360, 600, (rp - 0.25) / 0.35) : R.lerp(600, 254, (rp - 0.6) / 0.4);
+    pk.put(rp < 0.6 ? 180 : 214, y, rp < 0.6 ? "sm" : "sm green");
+  }
+  vis($("#dMiss"), t, r0 + 0.25, 1e9, 0.25, 0.2, 6);
+  $("#dLC").className = "s66-nd" + (t > r0 + 0.2 ? " warn" : t > cd ? " bad" : "");
+  pop($("#dRead"), t, r0 + 1.0, 0.3); place($("#dRead"), 336, 182);
+  pk.done();
+  // panels
+  vis($("#dP1"), t, ts, c0, 0.3, 0.25, 20);
+  $("#dP1a").style.visibility = t > mi ? "visible" : "hidden"; pop($("#dP1a"), t, mi, 0.3); $("#dP1a").style.transformOrigin = "0 50%";
+  $("#dP1b").style.visibility = t > rd ? "visible" : "hidden"; vis($("#dP1b"), t, rd, 1e9, 0.3, 0.2, 10);
+  const big = $("#dP1b").children[1];
+  big.style.visibility = t > ms ? "visible" : "hidden"; big.style.opacity = R.ramp(t, ms, ms + 0.25);
+  $("#dP1b").children[2].style.opacity = R.ramp(t, ms + 0.2, ms + 0.4);
+  vis($("#dP1c"), t, ms + 0.5, 1e9, 0.3, 0.2, 8);
+  vis($("#dP2"), t, c0, 1e9, 0.3, 0.25, 20);
+  vis($("#dP2b"), t, cd, 1e9, 0.3, 0.2, 8);
+  vis($("#dP2c"), t, r0 + 0.3, 1e9, 0.3, 0.2, 8);
+  $("#dK").textContent = t < c0 ? "Netflix · data" : "Netflix · caches";
+} });
+
+// =============== 6 · Chaos Kong ===============
+R.scene("#sKong", { from: T("kong", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("kong", "start", -0.05), kg = W("kong", "kong", -0.1), og = W("kong", "oregon", -0.1), n24 = W("kong", "24", -0.1);
+  mapReveal(M2, 1);
+  regionLook($("#m2or"), t > kg ? "green" : "or", t);
+  regionLook($("#m2va"), t > kg ? "amber" : "va", t);
+  $("#m2va").style.opacity = t > kg ? 0.55 : 1;
+  $("#m2orS").textContent = t > og ? "oregon · most us traffic" : "oregon";
+  $("#m2orS").style.color = t > og ? "var(--green)" : "";
+  $("#m2vaS").textContent = t > kg ? "virginia · drained on purpose" : "virginia";
+  $("#m2vaS").style.color = t > kg ? "var(--amber)" : "";
+  const ctx = M2.querySelector(".dyn").getContext("2d");
+  ctx.clearRect(0, 0, 940, 480);
+  drawUsers(ctx, t, { from: a - 1.2, target: (u, e) => (u.east && e < kg ? "va" : "or") });
+  vis($("#kC"), t, a + 0.1, 1e9, 0.35, 0.2, 24);
+  $("#kN").style.visibility = t > n24 ? "visible" : "hidden"; pop($("#kN"), t, n24, 0.35); $("#kN").style.transformOrigin = "0 50%";
+  vis($("#kNs"), t, n24 + 0.3, 1e9, 0.3, 0.2, 8);
+  $("#kHand").style.transform = `rotate(${(t - a) * 150}deg)`;
+  $("#kClock").style.borderColor = t > n24 ? "var(--green)" : "#2a3a55";
+  vis($("#kAl"), t, og, 1e9, 0.3, 0.2, 8);
+  vis($("#kG"), t, og + 0.15, 1e9, 0.3, 0.2, 8);
+  vis($("#kS"), t, og + 0.3, 1e9, 0.3, 0.2, 8);
+} });
+
+// =============== 7 · the cost ===============
+const CP = mkPool("#cDots", 2, "violet");
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("intv", "start", -0.05), update(t) {
+  const a = T("cost", "start", -0.05), rm = W("cost", "room", -0.1), al = W("cost", "almost", -0.1), spr = W("cost", "spare", -0.1), an = W("cost", "and", -0.1), dg = W("cost", "disagree", -0.1);
+  vis($("#cC1"), t, a, 1e9, 0.35, 0.2, 24);
+  const wob = (k) => 46 + 3 * Math.sin(t * 2.3 + k * 2);
+  $("#cB1").style.width = (wob(0) * R.ramp(t, a + 0.2, a + 0.8, EO)) + "%";
+  $("#cB2").style.width = (wob(1) * R.ramp(t, a + 0.3, a + 0.9, EO)) + "%";
+  const sp = R.ramp(t, al, al + 0.7, EO);
+  for (const s of ["#cH1", "#cH2"]) { $(s).style.left = "50%"; $(s).style.width = (38 * sp) + "%"; }
+  vis($("#cNorm"), t, rm, 1e9, 0.3, 0.2, 8);
+  vis($("#cWorst"), t, al, 1e9, 0.3, 0.2, 0); vis($("#cWorstL"), t, al + 0.1, 1e9, 0.3, 0.2, 6);
+  vis($("#cSpare"), t, spr, 1e9, 0.3, 0.2, 8);
+  $("#cSpare").style.transform += ` scale(${1 + 0.04 * Math.sin(t * 5) * (t > spr ? 1 : 0)})`;
+  vis($("#cC2"), t, an, 1e9, 0.35, 0.2, 24);
+  // the window: Virginia has v2, Oregon v1 until the copy lands, then both v2; repeats
+  const P = 2.2, lt = t > dg ? (t - dg) % P : -1;
+  const landed = lt > 1.1 || (t > dg && lt < 0 ? false : false);
+  const pk = user(CP);
+  if (lt >= 0 && lt < 1.1) { const p = EIO(lt / 1.1); pk.put(R.lerp(560, 360, p), 178, "violet"); }
+  pk.done();
+  $("#cOr").textContent = landed ? "oregon: k = v2" : "oregon: k = v1";
+  $("#cOr").className = "s66-chip" + (landed ? " violet" : "");
+  $("#cEq").textContent = landed ? "=" : "≠";
+  $("#cEq").style.color = landed ? "var(--green)" : "var(--red)";
+  vis($("#cAl"), t, an + 0.3, 1e9, 0.3, 0.2, 8);
+  vis($("#cE"), t, an + 0.45, 1e9, 0.3, 0.2, 8);
+  vis($("#cN"), t, an + 0.6, 1e9, 0.3, 0.2, 8);
+} });
+
+// =============== 8 · in your interview ===============
+R.scene("#sIntv", { from: T("intv", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  const ws = [W("intv", "weigh", -0.15), W("intv", "name", -0.15), W("intv", "prove", -0.15)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.12), T("intv", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s66-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+    const latest = t > ws[i] && (i === 2 || t < ws[i + 1]);
+    el.style.boxShadow = latest ? `0 0 ${22 + 16 * Math.sin(t * 4)}px rgba(61,220,132,${0.22 + 0.12 * Math.sin(t * 4)})` : "";
+  });
+} });
+
+// =============== 9 · your turn ===============
+$("#qU").innerHTML = ICON.user;
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const a = T("turn", "start"), sv = W("turn", "saves", -0.1), mo = W("turn", "moment", -0.1), dk = W("turn", "dark", -0.1);
+  const wh = W("turn", "what", -0.15), tl = W("turn", "tell", -0.1);
+  vis($("#qC"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  vis($("#qOr"), t, a + 0.1, 1e9, 0.3, 0.2, 12);
+  vis($("#qVa"), t, a + 0.2, 1e9, 0.3, 0.2, 12);
+  vis($("#qU"), t, a + 0.3, 1e9, 0.3, 0.2, 12);
+  vis($("#qUl"), t, sv, 1e9, 0.3, 0.2, 8);
+  $("#qUp").style.opacity = R.ramp(t, sv - 0.1, sv + 0.2);
+  // the write goes up into Virginia
+  const wp = R.ramp(t, sv, sv + 0.6, EIO);
+  dotAt($("#qW"), 790, R.lerp(470, 362, wp), t > sv && wp < 1, "violet");
+  const saved = wp >= 1;
+  $("#qVa").className = "s66-nd " + (t > dk ? "off" : saved ? "good" : "vio");
+  $("#qVaS").textContent = t > dk ? "virginia · dark" : saved ? "virginia · saved ✓" : "virginia";
+  $("#qVaS").style.color = t > dk ? "var(--red)" : saved ? "var(--green)" : "";
+  // the copy to Oregon sets off, async, and is caught mid-way when Virginia goes dark
+  const arc = $("#qArc");
+  arc.style.opacity = R.ramp(t, sv + 0.3, sv + 0.6);
+  vis($("#qAs"), t, sv + 0.4, 1e9, 0.3, 0.2, 6);
+  const rs = sv + 0.65, frozen = dk + 0.05;
+  const rp = R.clamp((Math.min(t, frozen) - rs) / Math.max(frozen - rs, 0.5)) * 0.5;
+  const pt = R.along(arc, rp);
+  const blink = t > frozen ? 0.5 + 0.5 * Math.sin(t * 7) : 1;
+  dotAt($("#qR"), pt.x, pt.y, t > rs, t > frozen ? "amber" : "violet", blink);
+  const qq = $("#qQ");
+  const qp = R.ramp(t, frozen + 0.1, frozen + 0.45, R.ease.back);
+  qq.style.opacity = R.clamp(qp * 1.5);
+  place(qq, pt.x - 42, pt.y - 120);
+  qq.style.transform = `translateY(${Math.sin(t * 3) * 8}px) scale(${0.6 + 0.4 * qp})`;
+  vis($("#qH"), t, wh, 1e9, 0.35, 0.2, 30);
+  pop($("#qCm"), t, tl);
+  vis($("#qNext"), t, tl + 0.25, 1e9, 0.4);
+} });
+
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+window.EPISODE = {
+  code: "S6E06",
+  asof: "late 2013",
+  source: "R. Meshenberg, N. Gopalani, L. Kosewski, \u201cActive-Active for Multi-Regional Resiliency\u201d, Netflix Technology Blog, 2013.",
+  poster: W("dark", "oregon", 0.3),
+  moods: [["hook", "neutral"], [["hook2", "never", -0.1], "problem"], ["ask", "amber"], ["you", "neutral"], [["slip", "but", -0.1], "problem"],
+          ["stat", "neutral"], ["why", "amber"], ["name", "fix"], ["dark", "problem"], [["dark", "override", -0.1], "fix"],
+          ["data", "neutral"], ["cache", "fix"], ["kong", "fix"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>
