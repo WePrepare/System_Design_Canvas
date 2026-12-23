@@ -414,11 +414,11 @@ R.scene("#sStats", { from: "peak", to: "ratio", update(t) {
   const a = W("peak", "8,400", -0.4);
   vis($("#cA"), t, T("peak", "start", 0.1), 1e9, 0.4);
   const a0 = T("peak", "start", 0.3);
-  R.count($("#cAn"), 0, 8400, R.ramp(t, a0, a + 0.6));
+  R.count($("#cAn"), 0, 8400, R.ramp(t, a + 0.25, a + 0.6));
   $("#cAc").setAttribute("stroke-dasharray", `${390 * R.ramp(t, a, a + 1.1)} 400`);
   const b = W("req", "80.92", -0.3);
   vis($("#cB"), t, b - 0.2, 1e9, 0.4);
-  R.count($("#cBn"), 0, 80.92, R.ramp(t, b - 0.2, b + 1.1), (x) => x.toFixed(2));
+  R.count($("#cBn"), 0, 80.92, R.ramp(t, b + 0.15, b + 1.1), (x) => x.toFixed(2)); $("#cBn").parentElement.style.visibility = $("#cBn").textContent ? "" : "hidden";
   $("#cBc").setAttribute("stroke-dasharray", `${390 * R.ramp(t, b, b + 1.1)} 400`);
   vis($("#cC"), t, T("req", "end", -0.2), 1e9, 0.4);
   // a hand keeps sweeping the minute
@@ -438,7 +438,7 @@ const D = { cols: 128, rows: 75, order: [] };
 R.scene("#sRatio", { from: "ratio", to: "one", update(t) {
   const n1 = W("ratio", "9,600", -0.35);
   $("#dL1").style.opacity = R.ramp(t, T("ratio"), T("ratio", "start", 0.3));
-  R.count($("#dN1"), 0, 9600, R.ramp(t, n1, n1 + 1.0));
+  R.count($("#dN1"), 0, 9600, R.ramp(t, n1 + 0.2, n1 + 1.0));
   const s0 = T("sec", "start", -0.1);
   const r2 = $("#dRow2"); r2.style.opacity = R.ramp(t, s0, s0 + 0.35);
   R.count($("#dN2"), 0, 1350000, R.ramp(t, W("sec", "1.35", -0.2), W("sec", "1.35", 0.9)));

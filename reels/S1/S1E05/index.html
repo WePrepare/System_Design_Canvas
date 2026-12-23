@@ -310,9 +310,9 @@ function dot(c, x, y, r, col, blur = 0) {
   if (blur) { c.shadowColor = col; c.shadowBlur = blur; }
   c.fill(); c.shadowBlur = 0;
 }
-/** a number rolling from v0 to v1 on a log scale (for divisions: the big number visibly shrinks) */
+/** v0 until p leaves 0, then v1 whole (for divisions: the big number becomes the small one) */
 function roll(el, v0, v1, p, fmt = (x) => R.fmt(Math.round(x))) {
-  el.textContent = fmt(p >= 1 ? v1 : Math.exp(R.lerp(Math.log(v0), Math.log(v1), p)));
+  el.textContent = fmt(p > 0 ? v1 : v0);
 }
 const fmtM = (x) => R.fmt(Math.round(x));
 
@@ -440,7 +440,7 @@ R.scene("#sStats", { from: "wa", to: "div", update(t) {
   const b0 = W("wa", "147", -0.35);
   vis($("#sB"), t, b0, 1e9, 0.4);
   const pB = R.ramp(t, b0 - 0.05, b0 + 1.1);
-  R.count($("#sBn"), 0, 147, pB);
+  R.count($("#sBn"), 0, 147, R.ramp(t, b0 + 0.15, b0 + 1.1));
   // 465 dots, one per million monthly users; 147 of them light up (connected at once)
   const g = ctx("#sGcv"); g.clearRect(0, 0, 940, 1180);
   const gOff = 1 - R.ramp(t, T("msgs", "start", -0.3), T("msgs", "start", 0.05));
@@ -459,9 +459,9 @@ R.scene("#sStats", { from: "wa", to: "div", update(t) {
   // in / out per day
   const c0 = W("msgs", "19", -0.35), d0 = W("msgs", "40", -0.35);
   vis($("#sC"), t, c0, 1e9, 0.35);
-  R.count($("#sCn"), 0, 19, R.ramp(t, c0 - 0.1, c0 + 0.8));
+  R.count($("#sCn"), 0, 19, R.ramp(t, c0 + 0.1, c0 + 0.8));
   vis($("#sD"), t, d0, 1e9, 0.35);
-  R.count($("#sDn"), 0, 40, R.ramp(t, d0 - 0.1, d0 + 0.8));
+  R.count($("#sDn"), 0, 40, R.ramp(t, d0 + 0.1, d0 + 0.8));
   const s0 = T("msgs", "start", 0.0);
   vis($("#sSrv"), t, s0, 1e9, 0.35);
   vis($("#sDay"), t, s0 + 0.2, 1e9, 0.35);
@@ -541,7 +541,7 @@ R.scene("#sDiv", { from: "div", to: T("persec", "end", 0.15), update(t) {
   if (t < sH) { bn.textContent = "1"; bl.textContent = "day"; }
   else if (t < sM) { roll(bn, 1, 24, R.ramp(t, sH, sH + 0.3)); bl.textContent = "hours"; }
   else if (t < sS) { roll(bn, 24, 1440, R.ramp(t, sM, sM + 0.35)); bl.textContent = "minutes"; }
-  else { const q = R.ramp(t, sS, sS + 0.6); roll(bn, 1440, 86400, q); bl.textContent = q >= 1 ? "seconds in a day" : "seconds"; }
+  else { const q = R.ramp(t, sS, sS + 0.6); roll(bn, 1440, 86400, q); bl.textContent = q > 0 ? "seconds in a day" : "minutes"; }
   vis($("#dCard"), t, dv - 0.25, 1e9, 0.35);
   R.type($("#dX1"), "19,000,000,000 ÷ 86,400", R.ramp(t, dv, dv + 0.6, LIN));
   R.type($("#dX2"), "40,000,000,000 ÷ 86,400", R.ramp(t, dv + 0.25, dv + 0.85, LIN));

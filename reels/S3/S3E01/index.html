@@ -596,7 +596,7 @@ R.scene("#sD", { from: "stat", to: "name", update: (t) => {
   let shown = 0;
   dRows.forEach((r, i) => { const a = W("stat", 10) + i * 0.14; const p = rp(t, a, a + 0.3); r.style.opacity = L(0.22, 1, p);
     r.style.transform = `translateX(${(1 - p) * 14}px)`; if (t >= a) shown++; });
-  $("dN").textContent = shown ? String(shown) : "";
+  $("dN").textContent = shown ? "5" : "";
   // while the settings wait, a sweep runs down the empty rows
   const sw0 = T("stat") + 0.8, sw1 = W("stat", 10) - 0.1;
   const swp = ((t - sw0) / 1.3) % 1;

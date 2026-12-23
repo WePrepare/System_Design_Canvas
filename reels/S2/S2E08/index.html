@@ -466,7 +466,7 @@ R.scene("#s5", { from: "stat", to: "embed", update: (t) => {
   const a = W("stat", 7);
   R.enter($("pt5a"), t, W("stat", 5), 0.35, 16); R.enter($("pt5b"), t, W("stat", 5) + 0.3, 0.35, 16);
   R.enter($("c5a"), t, a - 0.15, 0.4);
-  R.count($("n5a"), 0, 1000, rp(t, a - 0.1, W("stat", 9) + 0.25, E.out));
+  R.count($("n5a"), 0, 1000, rp(t, W("stat", 9) - 0.25, W("stat", 9) + 0.25, E.out));
   R.enter($("c5b"), t, W("stat", 11), 0.4);
   [...rain.children].forEach((d, i) => {
     const sp = 300 + 380 * R.rand(i + 3), y = 20 + 120 * R.rand(i + 50);
