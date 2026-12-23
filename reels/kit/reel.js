@@ -52,8 +52,8 @@
     return p;
   };
   R.fmt = (n, dp = 0) => n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
-  /** Count a number up from v0 to v1 as p goes 0..1. */
-  R.count = (el, v0, v1, p, fmt = (x) => R.fmt(Math.round(x))) => { el.textContent = fmt(R.lerp(v0, v1, p)); };
+  /** Show v1 whole once p leaves 0, nothing before: a half-counted number on a paused frame is a false figure. */
+  R.count = (el, v0, v1, p, fmt = (x) => R.fmt(Math.round(x))) => { el.textContent = p > 0 ? fmt(v1) : ""; };
   /** Typewriter: show the first p of text, with a caret while typing. */
   R.type = (el, text, p, caret = true) => {
     const n = Math.round(text.length * R.clamp(p));

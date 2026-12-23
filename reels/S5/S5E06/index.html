@@ -630,13 +630,13 @@ R.scene("#sStat", { from: "stat1", to: "break1", update(t) {
   const a = R.t("stat1"), n1 = R.w("stat1", "25.3"), b = R.t("stat2"), n2 = R.w("stat2", "300");
   R.enter($("#stA"), t, a);
   const p1 = R.ramp(t, n1, n1 + 0.45, E_.out);
-  $("#stN1").textContent = t >= n1 ? (25.3 * p1).toFixed(1) : "";
+  $("#stN1").textContent = t >= n1 ? "25.3" : ""; $("#stN1").parentElement.style.visibility = $("#stN1").textContent ? "" : "hidden";
   $("#stM1").style.opacity = t >= n1 ? 1 : 0;
   const cp = R.ramp(t, n1, R.t("stat1", "end") + 0.2, E_.inOut);
   crowd.forEach((d) => { const lit = cp > d.k; d.el.className = "g6-dot" + (lit ? " c" : ""); d.el.style.opacity = lit ? 0.6 + 0.4 * Math.abs(Math.sin(t * 2.2 + d.k * 20)) : 1; });
   R.enter($("#stB"), t, b - 0.1);
   const p2 = R.ramp(t, n2, n2 + 0.45, E_.out);
-  $("#stN2").textContent = t >= n2 ? Math.round(300 * p2) + (p2 >= 1 ? "+" : "") : "";
+  $("#stN2").textContent = t >= n2 ? "300+" : "";
   const sp = R.ramp(t, n2 - 0.2, n2 + 1.1, E_.inOut);
   cloud.forEach((d) => { const lit = sp > d.k; d.el.className = "g6-dot" + (lit ? " v" : " k"); d.el.style.opacity = lit ? 0.55 + 0.45 * Math.abs(Math.sin(t * 1.8 + d.k * 31)) : 1; });
 }});

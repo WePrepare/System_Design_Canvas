@@ -451,7 +451,7 @@ R.scene("#sAsk", { from: "ask", to: "cmd", update(t) {
   const N = $("#bN");
   if (t < n9) {
     const v = 90 + R.rand(Math.floor(t * 12)) * 9.9;
-    N.textContent = t > W("ask", "available", -0.1) ? v.toFixed(1) + "%" : "??.?%";
+    N.textContent = "??.?%";
     N.style.color = "var(--amber)"; N.style.opacity = 0.75;
   } else {
     N.textContent = "99.9%"; N.style.opacity = 1;
@@ -680,7 +680,7 @@ R.scene("#sBack", { from: "back", to: "plaza", update(t) {
   }
   vis($("#fCard"), t, W("back", "about", -0.3), 1e9, 0.3);
   const a = W("back", "about", -0.05), b = W("back", "minutes", 0.2);
-  const m = Math.round(257 * R.ramp(t, a, b, EO));
+  const m = 257;
   $("#fDur").textContent = t < a ? "" : `≈ ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 } });
 

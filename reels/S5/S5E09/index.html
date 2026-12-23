@@ -814,10 +814,10 @@ R.scene("#sZom", { from: "zom1", to: "cost", update(t) {
   // the benchmarking numbers
   R.enter($("#zmS"), t, b - 0.05);
   const p1 = R.ramp(t, n1, n1 + 0.45, E_.out);
-  $("#zsN1").textContent = t >= n1 ? R.fmt(Math.round(14000 * p1 / 100) * 100) : "";
+  $("#zsN1").textContent = t >= n1 ? "14,000" : "";
   $("#zsU1").style.opacity = t >= n1 ? 1 : 0;
   const p2 = R.ramp(t, n2, n2 + 0.4, E_.out);
-  $("#zsN2").textContent = t >= n2 ? Math.round(100 * p2) + (p2 >= 1 ? "+" : "") : "";
+  $("#zsN2").textContent = t >= n2 ? "100+" : "";
   $("#zsL2").style.opacity = t >= n2 ? 1 : 0;
   $("#zsN3").textContent = t >= sg ? "0" : "";
   $("#zsN3").style.transform = `scale(${0.6 + 0.4 * R.ramp(t, sg, sg + 0.35, E_.back)})`;

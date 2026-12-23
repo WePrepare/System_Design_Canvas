@@ -444,8 +444,8 @@ R.scene("#s3", { from: "stat", to: "part", update: (t) => {
   $("n3w").style.opacity = cl((t - a + 0.05) / 0.12);
   const p = rp(t, a + 0.35, b + 0.35, E.inOut);
   const n = t < a ? 0 : Math.round(L(12, 177, p));
-  $("n3").textContent = n;
-  $("y3").textContent = t < a ? "" : p < 1 ? "2017" : "2017 → start of 2022";
+  $("n3").textContent = t < a ? 0 : t < b - 0.1 ? 12 : 177;
+  $("y3").textContent = t < a ? "" : t < b - 0.1 ? "2017" : "2017 → start of 2022";
   sq3.forEach((s, i) => { s.classList.toggle("on", i < n); s.style.opacity = rp(t, W("stat", 5) + i * 0.004, W("stat", 5) + 0.3 + i * 0.004); });
 }});
 
@@ -672,7 +672,7 @@ R.scene("#s7", { from: "scylla", to: "cost", update: (t) => {
   const a = W("scylla", 5), b = W("scylla", 7), c = W("scylla", 8);
   $("n7w").style.opacity = cl((t - a + 0.05) / 0.12);
   const p = rp(t, b, c + 0.4, E.inOut);
-  $("n7").textContent = Math.round(L(177, 72, p));
+  $("n7").textContent = p > 0 ? 72 : 177;
   sq7.forEach((s, i) => {
     const base = rp(t, R.t("scylla") + i * 0.003, R.t("scylla") + 0.3 + i * 0.003);
     let op = base;

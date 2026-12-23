@@ -335,7 +335,7 @@ const rain = $("rain3");
 for (let i = 0; i < 34; i++) { const d = document.createElement("div"); d.className = "pkt"; d.style.opacity = 1; rain.appendChild(d); }
 R.scene("#s3", { from: "stat", to: "break", update: (t) => {
   R.enter($("c3a"), t, R.t("stat"), 0.4);
-  R.count($("n3"), 0, 1e9, rp(t, R.t("stat") + 0.1, W("stat", 11), E.out));
+  R.count($("n3"), 0, 1e9, rp(t, W("stat", 8) - 0.25, W("stat", 11), E.out)); $("n3").parentElement.style.visibility = $("n3").textContent ? "" : "hidden";
   R.enter($("c3b"), t, W("stat", 14) - 0.15, 0.4);
   R.enter($("q3"), t, W("stat", 16) + 0.2, 0.5);
   const dens = rp(t, W("stat", 6), W("stat", 11));

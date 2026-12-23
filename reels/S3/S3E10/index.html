@@ -599,7 +599,7 @@ R.scene("#sReno", { from: "reno", to: "both", update(t) {
     dimIn($(tl), t, t0 + 0.2, a, 0, 0.3);
     $(tl).classList.toggle("on", t > a);
     const p = R.ramp(t, a, a + 0.55, EO);
-    $(vl).textContent = t > a ? f(v * p) : "";
+    $(vl).textContent = t > a ? f(v) : "";
   });
   // events stream across the RENO card
   const c = ctx("#rCv"); c.clearRect(0, 0, 940, 196);
