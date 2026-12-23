@@ -1,0 +1,595 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S2E08 only: every episode class starts with e8- */
+  .e8-a { position: absolute; }
+  .e8-c { position: absolute; transform: translate(-50%, -50%); }
+  .node.e8-sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.e8-sm .ico { width: 42px; height: 42px; }
+  .node .ico { color: var(--cyan); }
+  .node.e8-org .ico { color: var(--violet); }
+  .node.e8-edge .ico { color: var(--teal); }
+  .node.bad .ico { color: var(--red); }
+  .node.good .ico { color: var(--green); }
+  .e8-tag { position: absolute; font-family: var(--mono); font-size: 24px; letter-spacing: .06em; padding: 6px 14px; border-radius: 12px;
+    background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; }
+  .e8-tag.red { border-color: var(--red); color: #ff8f99; }
+  .e8-tag.green { border-color: var(--green); color: var(--green); }
+  .e8-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .e8-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .e8-tag.violet { border-color: var(--violet); color: var(--violet); }
+  .e8-tag.teal { border-color: var(--teal); color: var(--teal); }
+  .e8-row { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
+  .e8-row .tag { font-size: 26px; padding: 9px 22px; background: rgba(8,14,26,.9); }
+  .pkt { opacity: 0; }
+  .pkt.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .pkt.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .pkt.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .pkt.violet { background: var(--violet); box-shadow: 0 0 16px var(--violet); }
+  .pkt.e8-big { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+  .e8-strike { position: absolute; left: -8px; right: -8px; top: 52%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .e8-home { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; color: #3a4a64; }
+  .e8-home svg { width: 100%; height: 100%; display: block; }
+  .e8-home.on { color: var(--cyan); filter: drop-shadow(0 0 10px rgba(63,210,255,.65)); }
+  .e8-home.ok { color: var(--green); filter: drop-shadow(0 0 10px rgba(61,220,132,.6)); }
+  .e8-home.wait { color: var(--amber); }
+  .e8-lbl { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .e8-hood { position: absolute; border: 2px dashed #2a3a55; border-radius: 28px; background: rgba(120,150,200,.02); }
+  .e8-isp { position: absolute; border: 3px dashed rgba(63,210,255,.42); border-radius: 40px; background: rgba(63,210,255,.035); }
+  .e8-bar { position: relative; height: 16px; border-radius: 8px; background: #1a2435; overflow: hidden; }
+  .e8-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  svg.links .e8-dash { stroke-dasharray: 10 12; }
+  .e8-stamp { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; font-size: 140px; line-height: .95;
+    letter-spacing: -.03em; text-transform: uppercase; }
+  .e8-spin { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; opacity: 0; }
+  .e8-shelf { display: flex; gap: 12px; padding: 14px 18px; border-radius: 18px; background: #0a1322; border: 2px solid #2a3a55; }
+  .e8-shelf i { width: 46px; height: 46px; border-radius: 10px; border: 2px dashed #33435c; display: block; }
+  .e8-chk { display: flex; align-items: center; gap: 26px; }
+  .e8-chk .box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .e8-chk .box svg { width: 32px; height: 32px; opacity: 0; }
+  .e8-chk.done .box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .e8-chk.done .box svg { opacity: 1; }
+  .e8-chk .tx { font-size: 48px; font-weight: 700; line-height: 1.2; }
+  .e8-chk .tx small { display: block; font-family: var(--mono); font-size: 24px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 10px; }
+  .e8-tile { position: absolute; width: 58px; height: 40px; border-radius: 8px; border: 2px solid #33435c; background: #0f1828; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: Friday night, half the city presses Play -->
+<section class="scene" id="s1">
+  <div class="kicker e8-a" style="top:0">Friday night</div>
+  <div class="card e8-a" id="pl1" style="top:70px;left:0;right:0;height:330px;padding:34px 40px">
+    <div class="e8-lbl">The same new show</div>
+    <div style="display:flex;align-items:center;gap:40px;margin-top:28px">
+      <div id="pb1" style="width:140px;height:140px;border-radius:50%;background:var(--cyan);display:flex;align-items:center;justify-content:center;flex:none">
+        <svg viewBox="0 0 24 24" width="64" height="64"><path id="pbp1" d="M8 5l11 7-11 7z" fill="#061019"/></svg>
+      </div>
+      <div style="flex:1">
+        <div id="st1" class="h2" style="font-size:52px">Press Play</div>
+        <div class="e8-bar" style="margin-top:24px"><i id="bar1"></i></div>
+        <div style="margin-top:20px;display:flex;gap:16px"><span class="tag c-green" id="sh1" style="opacity:0">Sharp</span><span class="tag c-green" id="sm1" style="opacity:0">Smooth</span></div>
+      </div>
+    </div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln1"></svg>
+  <div id="city1"></div>
+  <div id="pk1"></div>
+  <div class="e8-c" id="q1" style="left:470px;top:250px;font-size:230px;font-weight:900;color:var(--amber);opacity:0;text-shadow:0 0 50px rgba(255,176,32,.6)">?</div>
+  <div class="e8-row" id="t1" style="top:1060px"><span class="tag c-cyan">Half the city · the same show</span></div>
+</section>
+
+<!-- 2. the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber e8-a" style="top:0">The interview</div>
+  <div class="bubble them e8-a" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you e8-a" id="you2" style="top:330px;right:0;width:820px;max-width:820px;opacity:0">
+    <span class="who">YOU</span><span style="position:relative;display:inline-block"><span id="a2a"></span><i class="e8-strike" id="a2s1"></i></span><br><span style="position:relative;display:inline-block"><span id="a2b"></span><i class="e8-strike" id="a2s2"></i></span>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln2"></svg>
+  <div id="h2"></div>
+  <div id="pk2"></div>
+  <div class="node e8-org e8-c" id="dc2" style="left:470px;top:690px;opacity:0"><span data-ico="dc"></span><span>Data centre<span class="sub">ONE · BIG</span></span></div>
+  <div class="e8-row" id="t2" style="top:1090px"><span class="tag c-amber">Follow-up: how far does each stream travel?</span></div>
+</section>
+
+<!-- 3. where it breaks: the long trip, then the jam -->
+<section class="scene" id="s3">
+  <div class="kicker problem e8-a" style="top:0">Where it breaks</div>
+  <div class="e8-a" style="top:-4px;right:0"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln3">
+    <path id="sn3" d="M470 150 C 880 190, 880 330, 470 350 S 60 530, 470 560 S 880 740, 470 760"/>
+  </svg>
+  <div id="hop3"></div>
+  <div id="h3"></div>
+  <div id="pk3"></div>
+  <div class="node e8-org e8-c" id="dc3" style="left:470px;top:105px"><span data-ico="dc"></span><span>Data centre<span class="sub">FAR AWAY</span></span></div>
+  <div class="node e8-c" id="isp3" style="left:470px;top:800px"><span data-ico="isp"></span><span>Your provider<span class="sub">ISP</span></span></div>
+  <div class="e8-tag cyan" id="wi3" style="left:10px;top:228px">THE WHOLE INTERNET</div>
+  <div class="e8-tag amber" id="tr3" style="left:560px;top:418px">LONG TRANSIT LINKS</div>
+  <div class="e8-tag amber" id="py3" style="left:560px;top:476px">PROVIDERS PAY FOR THEM</div>
+  <div class="e8-tag amber" id="ag3" style="left:0;top:632px">SAME SHOW · AGAIN AND AGAIN</div>
+  <div class="e8-row" id="dl3" style="top:1100px"><span class="tag c-amber">Distance adds delay</span></div>
+  <div class="e8-stamp c-red" id="jm3" style="top:360px;opacity:0;text-shadow:0 0 40px rgba(255,77,94,.5)">Jammed<div class="mono" style="font-size:30px;letter-spacing:.16em;font-weight:600;margin-top:12px">AT PEAK HOURS</div></div>
+</section>
+
+<!-- 4. the concept named: a shop in every neighbourhood = a CDN; then what it does -->
+<section class="scene" id="s4">
+  <div class="kicker fix e8-a" id="k4a" style="top:0">The fix</div>
+  <div class="kicker fix e8-a" id="k4b" style="top:0;opacity:0">What a CDN does</div>
+  <div class="e8-a" id="oe4" style="top:-4px;right:0;opacity:0"><span class="tag c-amber" style="font-size:20px">Our explanation</span></div>
+  <div class="e8-a h2" id="an4" style="top:110px;left:0;right:0;text-align:center;font-size:50px"><span id="an4t"></span></div>
+  <div class="card good e8-a" id="rv4" style="top:60px;left:0;right:0;text-align:center;padding:30px;opacity:0">
+    <div class="kicker fix" style="font-size:25px">This is called</div>
+    <div class="h1" style="font-size:128px;margin-top:6px">CDN</div>
+    <div class="mono" style="font-size:32px;color:#c6cfdc;margin-top:6px">content delivery network</div>
+  </div>
+  <div class="e8-hood" style="left:0;top:630px;width:290px;height:455px"></div>
+  <div class="e8-hood" style="left:325px;top:630px;width:290px;height:455px"></div>
+  <div class="e8-hood" style="left:650px;top:630px;width:290px;height:455px"></div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln4"></svg>
+  <div id="h4"></div>
+  <div id="pk4"></div>
+  <div class="node e8-org e8-c" id="or4" style="left:470px;top:450px"><span data-ico="dc"></span><span>Origin<span class="sub">FAR AWAY</span></span></div>
+  <div class="node e8-edge e8-sm e8-c" id="sp4a" style="left:145px;top:690px;opacity:0"><span data-ico="shop"></span><span><span class="e8-nm">Shop</span><span class="sub e8-cp" style="opacity:0">A COPY</span></span></div>
+  <div class="node e8-edge e8-sm e8-c" id="sp4b" style="left:470px;top:690px;opacity:0"><span data-ico="shop"></span><span><span class="e8-nm">Shop</span><span class="sub e8-cp" style="opacity:0">A COPY</span></span></div>
+  <div class="node e8-edge e8-sm e8-c" id="sp4c" style="left:795px;top:690px;opacity:0"><span data-ico="shop"></span><span><span class="e8-nm">Shop</span><span class="sub e8-cp" style="opacity:0">A COPY</span></span></div>
+  <div class="e8-tag teal" id="cp4" style="left:0;top:505px">COPIES NEAR YOU</div>
+  <div class="e8-tag violet" id="fl4" style="right:0;top:505px">FILLED AHEAD OF TIME</div>
+  <div class="e8-tag red e8-c" id="dn4" style="left:795px;top:630px">DOWN</div>
+  <div class="e8-row" id="fc4" style="top:1108px"><span class="tag c-amber">Farther copy as backup</span></div>
+</section>
+
+<!-- 5. the stat: Netflix Open Connect -->
+<section class="scene" id="s5">
+  <div class="kicker e8-a" style="top:0">Netflix · Open Connect</div>
+  <div class="e8-a e8-lbl" style="top:48px;font-size:21px">The programme page · as of Dec 2026</div>
+  <div class="card hot e8-a" id="oc5" style="top:110px;left:0;right:0;text-align:center;padding:30px">
+    <div class="h1" style="font-size:88px">Open Connect</div>
+    <div class="e8-lbl" style="margin-top:12px">Netflix's own CDN</div>
+  </div>
+  <div class="e8-a" id="pt5" style="top:318px;left:0;right:0;display:flex;justify-content:center;gap:16px"><span class="tag c-cyan" id="pt5a" style="font-size:22px">Boxes inside providers</span><span class="tag c-teal" id="pt5b" style="font-size:22px">Direct peering at exchanges</span></div>
+  <div class="card stat e8-a" id="c5a" style="top:400px;left:0;right:0">
+    <div class="num c-cyan"><span style="font-size:.5em;margin-right:18px">Over</span><span id="n5a">1,000</span></div>
+    <div class="lbl">internet service providers (ISPs) partner with Netflix</div>
+  </div>
+  <div class="card stat e8-a" id="c5b" style="top:715px;left:0;right:0">
+    <div class="num c-violet">60+</div>
+    <div class="lbl">Netflix data centres around the world with Open Connect Appliances</div>
+  </div>
+  <div class="e8-a" id="rain5" style="top:1010px;left:-70px;width:1080px;height:160px"></div>
+</section>
+
+<!-- 6. how Netflix does it: inside the provider, filled ahead, two sites -->
+<section class="scene" id="s6">
+  <div class="kicker fix e8-a" id="k6a" style="top:0">Inside your provider</div>
+  <div class="kicker fix e8-a" id="k6b" style="top:0;opacity:0">Filled ahead of time</div>
+  <div class="kicker fix e8-a" id="k6c" style="top:0;opacity:0">Two sites</div>
+  <div class="e8-isp" style="left:0;top:250px;width:940px;height:760px"></div>
+  <div class="e8-a" id="nt6" style="left:3px;top:253px;width:934px;height:754px;border-radius:38px;background:rgba(2,4,12,.55);opacity:0"></div>
+  <div class="e8-a e8-lbl" style="left:34px;top:276px;font-size:21px">Your internet provider's own network</div>
+  <div class="e8-a" id="mn6" style="left:800px;top:268px;opacity:0;color:#c9d4ff"><svg viewBox="0 0 24 24" width="58" height="58" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><div class="e8-lbl" style="font-size:18px;color:#c9d4ff;margin-top:4px">Night</div></div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln6">
+    <line x1="395" y1="120" x2="623" y2="120"/>
+    <path id="pr6" class="e8-dash" d="M200 167 L200 430 L300 430"/>
+    <path id="fp6" d="M740 120 L200 120 L200 430 L470 430" style="stroke:none"/>
+  </svg>
+  <div id="fd6"></div>
+  <div id="h6"></div>
+  <div id="pk6"></div>
+  <div class="node e8-sm e8-c" id="b6a" style="left:740px;top:120px;opacity:0"><span data-ico="srv"></span><span>Netflix box<span class="sub" id="b6as">OPEN CONNECT APPLIANCE</span></span></div>
+  <div class="node e8-sm e8-c" id="ix6" style="left:200px;top:120px"><span data-ico="ix"></span><span>Internet exchange<span class="sub">DIRECT PEERING</span></span></div>
+  <div class="node e8-org e8-sm e8-c" id="nf6" style="left:740px;top:120px"><span data-ico="dc"></span><span>Netflix<span class="sub">DATA CENTRES</span></span></div>
+  <div class="node e8-sm e8-c" id="b6b" style="left:690px;top:430px;opacity:0"><span data-ico="srv"></span><span>Netflix box<span class="sub">SITE 2</span></span></div>
+  <div class="e8-shelf e8-c" id="sh6" style="left:470px;top:548px;opacity:0"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="e8-tag red e8-c" id="dn6" style="left:250px;top:530px">DOWN</div>
+  <div class="e8-row" id="e6a" style="top:1034px"><span class="tag c-cyan">Inside the provider's own network</span></div>
+  <div class="e8-row" id="e6b" style="top:1104px"><span class="tag c-green">No charge · if the provider qualifies</span></div>
+  <div class="e8-row" id="f6a" style="top:1034px"><span class="tag c-violet">Pre-filled before it ships</span></div>
+  <div class="e8-row" id="f6b" style="top:1104px"><span class="tag c-violet">Shows for that area</span></div>
+  <div class="e8-row" id="g6a" style="top:1034px"><span class="tag c-violet">Nightly fills and updates</span></div>
+  <div class="e8-row" id="g6b" style="top:1104px"><span class="tag c-violet">Over direct peering</span></div>
+  <div class="e8-row" id="x6a" style="top:1034px"><span class="tag c-red">Site 1 down</span></div>
+  <div class="e8-row" id="x6b" style="top:1104px"><span class="tag c-green">Site 2 serves you</span></div>
+</section>
+
+<!-- 7. the cost -->
+<section class="scene" id="s7">
+  <div class="kicker amber e8-a" style="top:0">What it costs</div>
+  <div class="card e8-a" id="c7a" style="top:190px;left:0;right:0;display:flex;gap:40px;align-items:center;padding:50px 44px">
+    <svg viewBox="0 0 120 120" style="width:150px;height:150px;flex:none" fill="none" stroke="#7d8aa0" stroke-width="4">
+      <path d="M14 108V40l46-26 46 26v68z"/><rect x="38" y="52" width="44" height="50" rx="4" stroke="#3fd2ff"/>
+      <line x1="44" y1="66" x2="76" y2="66" stroke="#3fd2ff"/><line x1="44" y1="80" x2="76" y2="80" stroke="#3fd2ff"/><line x1="44" y1="94" x2="76" y2="94" stroke="#3fd2ff"/>
+      <circle id="ld7a" cx="48" cy="59" r="3" fill="#3ddc84" stroke="none"/><circle id="ld7b" cx="48" cy="73" r="3" fill="#3ddc84" stroke="none"/><circle id="ld7c" cx="48" cy="87" r="3" fill="#3ddc84" stroke="none"/>
+    </svg>
+    <div><div class="h2" style="font-size:54px">Hardware in other people's buildings</div><div class="body" style="font-size:32px;margin-top:14px">Netflix's side: the appliances, network design, monitoring and support</div></div>
+  </div>
+  <div class="card e8-a" id="c7b" style="top:610px;left:0;right:0;display:flex;gap:40px;align-items:center;padding:50px 44px">
+    <div style="position:relative;width:150px;height:150px;flex:none" id="tl7"></div>
+    <div><div class="mono c-amber" style="font-size:20px;letter-spacing:.12em">OUR EXPLANATION</div><div class="h2" style="font-size:54px;margin-top:8px">Guessing what each area will watch</div><div class="body" style="font-size:32px;margin-top:14px">a copy that isn't near you means a longer trip</div></div>
+  </div>
+</section>
+
+<!-- 8. in your interview -->
+<section class="scene" id="s8">
+  <div class="kicker e8-a" style="top:0">In your interview</div>
+  <div class="e8-a" style="top:90px;left:0;right:0">
+    <div class="card e8-chk" id="k8a" style="padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">CDN in front of storage<small>CLIENTS → CDN → ORIGIN STORAGE</small></div></div>
+    <div class="card e8-chk" id="k8b" style="margin-top:40px;padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">How it fills<small>AHEAD OF TIME (PUSH) · FIRST REQUEST (PULL)</small></div></div>
+    <div class="card e8-chk" id="k8c" style="margin-top:40px;padding:46px 40px"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div><div class="tx">What happens on a miss<small>GO TO A FARTHER COPY, OR THE ORIGIN</small></div></div>
+  </div>
+</section>
+
+<!-- 9. your turn -->
+<section class="scene" id="s9">
+  <div class="kicker amber e8-a" style="top:0">Your turn</div>
+  <div class="e8-isp" style="left:40px;top:60px;width:860px;height:440px"></div>
+  <div class="e8-a e8-lbl" style="left:74px;top:82px;font-size:21px">Your provider</div>
+  <svg class="links" viewBox="0 0 940 1180" id="ln9"></svg>
+  <div id="h9"></div>
+  <div id="pk9"></div>
+  <div class="node e8-sm e8-c" id="b9a" style="left:250px;top:220px"><span data-ico="srv"></span><span>Netflix box<span class="sub">SITE 1</span></span></div>
+  <div class="node e8-sm e8-c" id="b9b" style="left:690px;top:220px"><span data-ico="srv"></span><span>Netflix box<span class="sub">SITE 2</span></span></div>
+  <div class="e8-tag red e8-c" id="d9a" style="left:250px;top:150px">DOWN</div>
+  <div class="e8-tag red e8-c" id="d9b" style="left:690px;top:150px">DOWN</div>
+  <div class="e8-c" id="x9" style="left:470px;top:330px;font-size:110px;font-weight:900;color:var(--amber);opacity:0;text-shadow:0 0 30px rgba(255,176,32,.6)">?</div>
+  <div class="e8-a" id="q9" style="top:560px;left:0;right:0;text-align:center;opacity:0"><div class="h1 c-amber" style="font-size:86px">Where does the show<br>come from now?</div></div>
+  <div class="e8-a" id="cm9" style="top:800px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Comment your answer</span></div>
+  <div class="e8-a" id="nx9" style="top:930px;left:0;right:0;text-align:center;opacity:0">
+    <div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S2E09 · Capstone</div>
+    <div style="font-size:46px;font-weight:750;margin-top:10px">Scale the v0</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const T = (id) => R.t(id), TE = (id) => R.t(id, "end"), W = (id, i) => R.w(id, i);
+const SVGNS = "http://www.w3.org/2000/svg";
+
+const ICO = {
+  dc: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/><circle cx="8" cy="6" r=".9"/><circle cx="8" cy="12" r=".9"/><circle cx="8" cy="18" r=".9"/></svg>',
+  srv: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  shop: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16l1.5 5h-19z"/><path d="M2.5 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3.5 3s3.5-1.3 3.5-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M4.5 12v8h15v-8"/><path d="M10 20v-5h4v5"/></svg>',
+  isp: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+  ix: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M7.5 12h2M14 10.5l3-4M14 13.5l3 4"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>',
+};
+document.querySelectorAll("[data-ico]").forEach((el) => { el.outerHTML = ICO[el.dataset.ico]; });
+
+const PLAY = "M8 5l11 7-11 7z", PAUSE = "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z";
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function mk(parent, cls, html = "") { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; parent.appendChild(d); return d; }
+function home(parent, x, y) { const d = mk(parent, "e8-home", ICO.home); at(d, x, y); return d; }
+function sv(svg, tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; }
+function setLine(l, A, B) { l.setAttribute("x1", A[0]); l.setAttribute("y1", A[1]); l.setAttribute("x2", B[0]); l.setAttribute("y2", B[1]); }
+/** pop a centred element (.e8-c) in at time a */
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+/** shown from a until b, with quick fades */
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.15) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+const cyc = (t, t0, per, off = 0) => ((((t - t0) / per + off) % 1) + 1) % 1;
+const mix = (A, B, p) => [L(A[0], B[0], p), L(A[1], B[1], p)];
+function put(el, P, op = 1) { at(el, P[0], P[1]); el.style.opacity = op; }
+
+window.EPISODE = {
+  code: "S2E08",
+  asof: "17 Dec 2026",
+  source: "Netflix, “Open Connect” programme page, openconnect.netflix.com.",
+  moods: [["hook1", "neutral"], ["ask", "amber"], ["you", "neutral"], ["slip", "problem"], ["name", "fix"], ["stat", "neutral"],
+          ["embed", "fix"], [["fail", "goes"], "problem"], [["fail", "other"], "fix"], ["cost", "amber"], ["tips", "neutral"], ["twist", "amber"]],
+  poster: W("name", 13) + 0.6,
+};
+
+// ---------- 1. hook ----------
+const H1 = [];
+for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) H1.push(home($("city1"), 60 + c * 117, 540 + r * 122));
+const lit1 = H1.map((h, i) => [R.rand(i * 7 + 3), i]).sort((a, b) => a[0] - b[0]).slice(0, 16).map((x) => x[1]);
+const L1 = [], D1 = [];
+lit1.forEach((i) => {
+  const x = parseFloat(H1[i].style.left), y = parseFloat(H1[i].style.top) - 36;
+  L1.push({ el: sv($("ln1"), "line", { x1: 470, y1: 370, x2: x, y2: y, class: "e8-dash" }), B: [x, y] });
+  D1.push(mk($("pk1"), "pkt"));
+});
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  const play = W("hook1", 6), wh = W("hook2", 7);
+  const press = Math.sin(Math.PI * cl((t - play) / 0.3));
+  $("pb1").style.transform = `scale(${1 - 0.12 * press})`;
+  $("pb1").style.boxShadow = `0 0 ${34 + 22 * Math.sin(t * 4)}px rgba(63,210,255,.55)`;
+  $("pbp1").setAttribute("d", t >= play ? PAUSE : PLAY);
+  $("st1").textContent = t >= play ? "Playing" : "Press Play";
+  $("bar1").style.width = 100 * cl((t - play) / 9) + "%";
+  flash($("sh1"), t, W("hook2", 4)); flash($("sm1"), t, W("hook2", 6));
+  const gone = rp(t, wh - 0.1, wh + 0.3);
+  $("pl1").style.opacity = 1 - gone; $("pl1").style.transform = `translateY(${-30 * gone}px)`;
+  lit1.forEach((i, k) => {
+    const a = L(W("hook1", 2), TE("hook1") - 0.15, k / 15);
+    H1[i].classList.toggle("on", t >= a);
+    H1[i].style.transform = `scale(${t >= a ? 1 + 0.35 * (1 - rp(t, a, a + 0.35)) : 1})`;
+  });
+  $("t1").style.opacity = rp(t, W("hook1", 3), W("hook1", 3) + 0.3) * (1 - rp(t, wh - 0.2, wh + 0.1));
+  const qp = popc($("q1"), t, wh);
+  if (t > wh + 0.4) $("q1").style.transform = `translate(-50%,-50%) scale(${1 + 0.04 * Math.sin((t - wh) * 5)})`;
+  void qp;
+  L1.forEach((l, k) => { l.el.style.opacity = 0.9 * rp(t, wh + 0.05 * k, wh + 0.05 * k + 0.3); });
+  D1.forEach((d, k) => {
+    const on = t > wh + 0.2 + 0.05 * k;
+    put(d, mix([470, 370], L1[k].B, cyc(t, wh + 0.2, 1.1, k * 0.37)), on ? 1 : 0);
+  });
+}});
+
+// ---------- 2. interview ----------
+const H2 = [], L2 = [], D2 = [];
+for (let i = 0; i < 7; i++) {
+  const x = 80 + i * 130;
+  H2.push(home($("h2"), x, 1000));
+  L2.push(sv($("ln2"), "line", { x1: 470, y1: 740, x2: x, y2: 966 }));
+  D2.push(mk($("pk2"), "pkt"));
+}
+R.scene("#s2", { from: "ask", to: "far", update: (t) => {
+  R.type($("q2"), "How do you stream one show to a whole city?", rp(t, T("ask"), TE("ask"), E.lin));
+  R.enter($("you2"), t, T("you") - 0.1, 0.35);
+  R.type($("a2a"), "One big data centre.", rp(t, W("you", 2), W("you", 5) + 0.35, E.lin));
+  R.type($("a2b"), "Stream from there to everyone.", rp(t, W("you", 6), TE("you"), E.lin));
+  const sk = W("slip", 4);
+  strike($("a2s1"), t, sk, 0.3); strike($("a2s2"), t, sk + 0.15, 0.3);
+  $("you2").style.borderColor = t >= sk ? "var(--red)" : "";
+  H2.forEach((h, i) => { const a = W("ask", 11) + i * 0.06; h.style.opacity = rp(t, a, a + 0.3); h.classList.toggle("on", t >= W("you", 6) + 0.6 + i * 0.05); });
+  popc($("dc2"), t, W("you", 3));
+  const st = W("you", 6);
+  L2.forEach((l, i) => { l.style.opacity = rp(t, st + i * 0.04, st + i * 0.04 + 0.3); l.style.stroke = t >= sk ? "#7a5a2a" : ""; l.classList.toggle("e8-dash", t >= sk); });
+  D2.forEach((d, i) => {
+    const on = t > st + 0.2 + i * 0.05;
+    put(d, mix([470, 740], [80 + i * 130, 966], cyc(t, st + 0.2, 1.3, i * 0.29)), on ? 1 : 0);
+    d.className = "pkt" + (t >= sk ? " amber" : "");
+  });
+  R.enter($("t2"), t, W("slip", 2), 0.4);
+}});
+
+// ---------- 3. where it breaks ----------
+const sn3 = $("sn3");
+const hops3 = [0.1, 0.27, 0.42, 0.58, 0.74, 0.9].map((p) => { const P = R.along(sn3, p);
+  const d = mk($("hop3"), "e8-a", ""); d.style.cssText = `left:${P.x - 9}px;top:${P.y - 9}px;width:18px;height:18px;border-radius:50%;background:#0d1626;border:3px solid #3a4a64`; return d; });
+const H3 = [150, 310, 470, 630, 790].map((x) => home($("h3"), x, 1010));
+const L3 = [150, 310, 470, 630, 790].map((x) => sv($("ln3"), "line", { x1: 470, y1: 848, x2: x, y2: 976 }));
+const SP3 = H3.map((h) => { const s = document.createElementNS(SVGNS, "svg"); s.setAttribute("viewBox", "0 0 40 40"); s.setAttribute("class", "e8-spin");
+  s.innerHTML = '<circle cx="20" cy="20" r="15" stroke="#1a2435" stroke-width="5" fill="none"/><circle cx="20" cy="20" r="15" stroke="#ffb020" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="26 70"/>';
+  $("h3").appendChild(s); return s; });
+const one3 = mk($("pk3"), "pkt e8-big");
+const oneTag3 = mk($("pk3"), "e8-tag cyan", "ONE STREAM");
+const D3 = []; for (let i = 0; i < 28; i++) D3.push(mk($("pk3"), "pkt"));
+const S3 = []; for (let i = 0; i < 5; i++) S3.push(mk($("pk3"), "pkt"));
+R.scene("#s3", { from: "far", to: "name", update: (t) => {
+  const t0 = T("far"), arrive = W("far", 7), same = W("jam", 1), peak = W("jam", 12), jam = W("jam", 15);
+  // one stream crosses the whole route
+  const p1 = rp(t, t0 + 0.2, arrive, E.inOut);
+  const P = R.along(sn3, p1);
+  const leg2 = rp(t, arrive, arrive + 0.45, E.inOut);
+  const pos = leg2 > 0 ? mix([470, 848], [470, 976], leg2) : [P.x, P.y];
+  put(one3, pos, t > t0 + 0.2 && t < arrive + 0.5 ? 1 : 0);
+  put(oneTag3, [pos[0] + 26, pos[1]], t > t0 + 0.3 && p1 > 0.08 && p1 < 0.84 ? 1 : 0);
+  oneTag3.style.transform = "translate(0,-50%)";
+  flash($("wi3"), t, W("far", 1));
+  flash($("tr3"), t, W("far", 5), jam - 0.05); flash($("py3"), t, W("far", 9), jam - 0.05);
+  flash($("ag3"), t, W("jam", 5));
+  // many copies of the same show: a phase that slows down at peak hours (continuous)
+  const g = (x) => (x < peak ? (x - t0) / 3.2 : (peak - t0) / 3.2 + (x - peak) / 9);
+  const n = t < W("far", 9) ? 0 : t < same ? 6 : Math.round(L(6, 28, rp(t, same, W("jam", 7))));
+  D3.forEach((d, i) => {
+    const ph = (((g(t) + i / 28 + 0.5 * R.rand(i + 4) / 28) % 1) + 1) % 1;
+    const Q = R.along(sn3, ph);
+    put(d, [Q.x, Q.y], i < n ? 1 : 0);
+    d.className = "pkt" + (t >= peak ? " red" : t >= same ? " amber" : "");
+  });
+  S3.forEach((d, i) => { put(d, mix([470, 848], [150 + i * 160, 976], cyc(t, arrive + 0.5, t >= peak ? 2.6 : 1.3, i * 0.31)), t > arrive + 0.5 ? 1 : 0);
+    d.className = "pkt" + (t >= peak ? " red" : t >= same ? " amber" : ""); });
+  sn3.style.stroke = t >= peak ? "var(--red)" : t >= same ? "#8a6a30" : "";
+  sn3.style.strokeWidth = String(L(4, 9, rp(t, peak, peak + 0.4)));
+  H3.forEach((h, i) => { h.classList.toggle("on", t > arrive + 0.4); h.classList.toggle("wait", t >= W("jam", 8) + i * 0.06); });
+  SP3.forEach((s, i) => { const a = W("jam", 8) + i * 0.06; s.style.opacity = rp(t, a, a + 0.2);
+    s.style.left = (150 + i * 160 + 40) + "px"; s.style.top = "968px"; s.style.transform = `rotate(${(t * 320) % 360}deg)`; });
+  R.enter($("dl3"), t, W("jam", 8), 0.35);
+  $("isp3").classList.toggle("bad", t >= peak + 0.3);
+  const shake = t >= jam ? Math.sin(t * 58) * 5 : 0;
+  $("isp3").style.transform = `translate(calc(-50% + ${shake}px), -50%)`;
+  const sp = rp(t, jam - 0.05, jam + 0.35, E.back);
+  $("jm3").style.opacity = cl((t - jam + 0.05) / 0.15);
+  $("jm3").style.transform = `rotate(-4deg) scale(${L(1.4, 1, sp)})`;
+}});
+
+// ---------- 4. the fix: shops -> CDN ----------
+const HOOD = [145, 470, 795];
+const SHOP = ["sp4a", "sp4b", "sp4c"].map((id) => $(id));
+const H4 = [], D4 = [], LS4 = [];
+HOOD.forEach((cx, h) => {
+  LS4.push(sv($("ln4"), "line", { x1: 470, y1: 497, x2: cx, y2: 652 }));
+  [[-62, 850], [62, 850], [-62, 990], [62, 990]].forEach(([dx, y], k) => {
+    H4.push({ el: home($("h4"), cx + dx, y), x: cx + dx, y, hood: h, k });
+    D4.push(mk($("pk4"), "pkt"));
+  });
+});
+const LB4 = [0, 1, 2, 3].map((k) => sv($("ln4"), "line", { x1: 470, y1: 728, x2: 0, y2: 0, class: "e8-dash" }));
+const F4 = []; for (let i = 0; i < 9; i++) F4.push(mk($("pk4"), "pkt violet"));
+R.scene("#s4", { from: "name", to: "stat", update: (t) => {
+  const popT = [W("name", 3), W("name", 5), W("name", 6)], rev = W("name", 9);
+  const copies = T("cdn"), fillT = W("cdn", 4), down = W("cdn", 10);
+  const kk = rp(t, copies - 0.1, copies + 0.3);
+  $("k4a").style.opacity = 1 - kk; $("k4b").style.opacity = kk; $("oe4").style.opacity = kk;
+  R.type($("an4t"), "Stock a shop in every neighbourhood", rp(t, W("name", 1), W("name", 6) + 0.3, E.lin));
+  const rp4 = rp(t, rev - 0.05, rev + 0.35, E.back);
+  $("rv4").style.opacity = cl((t - rev + 0.05) / 0.15);
+  $("rv4").style.transform = `scale(${L(0.85, 1, rp4)})`;
+  $("an4").style.opacity = 1 - cl((t - rev + 0.05) / 0.15);
+  SHOP.forEach((s, h) => {
+    popc(s, t, popT[h]);
+    s.querySelector(".e8-nm").textContent = t >= rev ? "Edge" : "Shop";
+    s.querySelector(".e8-cp").style.opacity = rp(t, copies + h * 0.12, copies + h * 0.12 + 0.3);
+    s.classList.toggle("good", t >= copies && !(h === 2 && t >= down));
+    s.classList.toggle("bad", h === 2 && t >= down);
+    LS4[h].style.opacity = rp(t, popT[h], popT[h] + 0.3);
+    LS4[h].style.stroke = t >= fillT && t < down + 0.5 ? "#5a4a90" : "";
+  });
+  const sDown = (h) => h === 2 && t >= down;
+  H4.forEach((o, i) => {
+    const h = o.hood, served = t >= popT[h] + 0.2;
+    let src, per, cls;
+    if (sDown(h)) { src = [470, 728]; per = 1.5; cls = "amber"; }
+    else if (served) { src = [HOOD[h], 728]; per = 0.9; cls = "green"; }
+    else { src = [470, 497]; per = 2.4; cls = ""; }
+    const ph = cyc(t, T("name"), per, R.rand(i + 21));
+    put(D4[i], mix(src, [o.x, o.y - 34], ph), ph > 0.04 && ph < 0.96 ? 1 : 0);
+    D4[i].className = "pkt " + cls;
+    o.el.classList.toggle("on", !served || sDown(h));
+    o.el.classList.toggle("ok", served && !sDown(h));
+  });
+  // the right hood's homes reach the farther copy when theirs is down
+  LB4.forEach((l, k) => { const o = H4[8 + k]; setLine(l, [470, 728], [o.x, o.y - 34]); l.style.opacity = rp(t, down, down + 0.3) * 0.9; l.style.stroke = "#8a6a30"; });
+  // fill: violet dots from the origin to each shop, ahead of time
+  F4.forEach((d, i) => { const h = i % 3, on = t >= fillT + (i / 9) * 0.6 && t < TE("cdn") + 1;
+    const ph = cyc(t, fillT, 1.2, Math.floor(i / 3) / 3);
+    put(d, mix([470, 497], [HOOD[h], 652], ph), on && !(h === 2 && t >= down) ? 1 : 0); });
+  flash($("cp4"), t, copies + 0.1); flash($("fl4"), t, fillT);
+  $("dn4").style.opacity = cl((t - down) / 0.15);
+  R.enter($("fc4"), t, down + 0.2, 0.35);
+}});
+
+// ---------- 5. stat ----------
+const rain = $("rain5");
+for (let i = 0; i < 30; i++) { const d = mk(rain, "pkt"); d.style.opacity = 1; }
+R.scene("#s5", { from: "stat", to: "embed", update: (t) => {
+  R.enter($("oc5"), t, T("stat"), 0.4);
+  const a = W("stat", 7);
+  R.enter($("pt5a"), t, W("stat", 5), 0.35, 16); R.enter($("pt5b"), t, W("stat", 5) + 0.3, 0.35, 16);
+  R.enter($("c5a"), t, a - 0.15, 0.4);
+  R.count($("n5a"), 0, 1000, rp(t, a - 0.1, W("stat", 9) + 0.25, E.out));
+  R.enter($("c5b"), t, W("stat", 11), 0.4);
+  [...rain.children].forEach((d, i) => {
+    const sp = 300 + 380 * R.rand(i + 3), y = 20 + 120 * R.rand(i + 50);
+    const x = ((t * sp + 1200 * R.rand(i + 9)) % 1200) - 60;
+    at(d, x, y); d.style.opacity = i < 8 + 22 * rp(t, a, W("stat", 12)) ? 0.85 : 0;
+  });
+}});
+
+// ---------- 6. Netflix: inside the provider, filled ahead, two sites ----------
+const HX6 = [120, 260, 400, 540, 680, 820];
+const H6 = HX6.map((x) => home($("h6"), x, 860));
+const LA6 = HX6.map(() => sv($("ln6"), "line", { x1: 0, y1: 0, x2: 0, y2: 0 }));
+const LB6 = HX6.map(() => sv($("ln6"), "line", { x1: 0, y1: 0, x2: 0, y2: 0 }));
+const D6 = HX6.map(() => mk($("pk6"), "pkt"));
+const FD6 = []; for (let i = 0; i < 7; i++) FD6.push(mk($("fd6"), "pkt violet"));
+const fp6 = $("fp6");
+const shelf = [...$("sh6").children];
+const TILE = ["#3fd2ff", "#a98bff", "#2fe0c0", "#ffb020", "#ff7aa8", "#3ddc84"];
+R.scene("#s6", { from: "embed", to: "cost", update: (t) => {
+  const go = W("embed", 2), inside = W("embed", 3) + 0.35;
+  const f0 = T("fill"), ships = W("fill", 6), area = W("fill", 8), night = W("fill", 13);
+  const two = T("fail"), dn = W("fail", 7), other = W("fail", 10);
+  // kickers
+  const kb = rp(t, f0 - 0.1, f0 + 0.3), kc = rp(t, two - 0.1, two + 0.3);
+  $("k6a").style.opacity = 1 - kb; $("k6b").style.opacity = kb * (1 - kc); $("k6c").style.opacity = kc;
+  // box A: out of Netflix, into the provider; then to site 1
+  const mv = rp(t, go, inside, E.inOut), sp = rp(t, two + 0.1, W("fail", 4), E.inOut);
+  let A = mix([740, 120], [470, 430], mv); A = mix(A, [250, 430], sp);
+  const b6a = $("b6a");
+  at(b6a, A[0], A[1]);
+  b6a.style.opacity = cl((mv - 0.1) / 0.15);  // fades in as it slides out from under the Netflix node
+  b6a.style.transform = "translate(-50%,-50%)";
+  b6a.classList.toggle("hot", t >= inside && t < two);
+  b6a.classList.toggle("bad", t >= dn);
+  $("b6as").textContent = t >= two + 0.2 ? "SITE 1" : "OPEN CONNECT APPLIANCE";
+  popc($("b6b"), t, W("fail", 3));
+  $("b6b").classList.toggle("good", t >= other);
+  $("dn6").style.opacity = cl((t - dn) / 0.15);
+  // homes, served by the box once it is inside; by site 2 after site 1 goes down
+  const served = t >= inside;
+  const useB = t >= other;
+  H6.forEach((h, i) => {
+    const hp = [HX6[i], 826];
+    setLine(LA6[i], [A[0], A[1] + 46], hp); setLine(LB6[i], [690, 476], hp);
+    LA6[i].style.opacity = served ? (t >= dn ? 0.25 : 1) * rp(t, inside, inside + 0.3) : 0;
+    LA6[i].style.stroke = t >= dn ? "var(--red)" : "";
+    LB6[i].style.opacity = rp(t, other - 0.1, other + 0.3);
+    LB6[i].style.stroke = "#2f7a52";
+    const src = useB ? [690, 476] : [A[0], A[1] + 46];
+    const ph = cyc(t, inside, 1.0, i * 0.17);
+    const on = served && !(t >= dn && !useB);
+    put(D6[i], mix(src, hp, ph), on && ph > 0.05 ? 1 : 0);
+    D6[i].className = "pkt" + (useB ? " green" : "");
+    h.classList.toggle("on", served && !(t >= dn && !useB) && !useB);
+    h.classList.toggle("ok", useB);
+    h.classList.toggle("wait", t >= dn && !useB);
+  });
+  // the shelf: pre-filled before it ships, shows for that area; one swapped at night
+  $("sh6").style.opacity = rp(t, f0 - 0.1, f0 + 0.25) * (1 - rp(t, two - 0.2, two + 0.1));
+  shelf.forEach((s, i) => {
+    const a = L(W("fill", 2), ships, i / 5);
+    const filled = t >= a;
+    const col = t >= area ? TILE[i] : "#a98bff";
+    const swap = i === 4 && t >= night + 0.8;
+    s.style.background = filled ? (swap ? "#eef3fa" : col) : "transparent";
+    s.style.borderStyle = filled ? "solid" : "dashed";
+    s.style.borderColor = filled ? (swap ? "#eef3fa" : col) : "#33435c";
+    s.style.boxShadow = swap ? `0 0 ${18 * (1 - rp(t, night + 0.8, night + 1.6))}px #eef3fa` : "none";
+    s.style.transform = `scale(${filled ? 1 + 0.25 * (1 - rp(t, a, a + 0.25)) : 1})`;
+  });
+  // night: the provider dims, a thin fill stream arrives over peering
+  const nOn = rp(t, night - 0.2, night + 0.3) * (1 - rp(t, two - 0.2, two + 0.2));
+  $("nt6").style.opacity = nOn; $("mn6").style.opacity = nOn;
+  $("pr6").style.stroke = nOn > 0.5 ? "var(--violet)" : "";
+  FD6.forEach((d, i) => { const ph = cyc(t, night, 2.2, i / 7); const Q = R.along(fp6, ph); put(d, [Q.x, Q.y], nOn > 0.3 ? 1 : 0); });
+  // tag rows
+  flash($("e6a"), t, W("embed", 3), f0); flash($("e6b"), t, W("embed", 8), f0);
+  flash($("f6a"), t, W("fill", 3), night); flash($("f6b"), t, area, night);
+  flash($("g6a"), t, night, two); flash($("g6b"), t, W("fill", 15), two);
+  flash($("x6a"), t, dn); flash($("x6b"), t, other);
+}});
+
+// ---------- 7. cost ----------
+const tl7 = $("tl7"), T7 = [];
+for (let i = 0; i < 6; i++) { const d = mk(tl7, "e8-tile"); at(d, (i % 2) * 78 + 6, Math.floor(i / 2) * 52 + 2); T7.push(d); }
+const qm7 = mk(tl7, "e8-a", "?"); qm7.style.cssText += ";font-size:44px;font-weight:900;color:var(--amber);width:58px;text-align:center;line-height:40px";
+R.scene("#s7", { from: "cost", to: "tips", update: (t) => {
+  R.enter($("c7a"), t, W("cost", 2) - 0.2, 0.4);
+  R.enter($("c7b"), t, W("cost", 8) - 0.2, 0.4);
+  ["ld7a", "ld7b", "ld7c"].forEach((id, i) => { $(id).setAttribute("fill", Math.sin(t * 7 + i * 2.1) > 0 ? "#3ddc84" : "#1d4a33"); });
+  const g = Math.floor((t - T("cost")) / 0.45), pick = Math.floor(R.rand(g + 5) * 6);
+  T7.forEach((d, i) => { d.style.borderColor = i === pick ? "var(--amber)" : "#33435c"; d.style.background = i === pick ? "rgba(255,176,32,.18)" : "#0f1828"; });
+  at(qm7, (pick % 2) * 78 + 6, Math.floor(pick / 2) * 52 + 2);
+}});
+
+// ---------- 8. in your interview ----------
+R.scene("#s8", { from: "tips", to: "twist", update: (t) => {
+  const marks = [["k8a", W("tips", 9)], ["k8b", W("tips", 12)], ["k8c", W("tips", 18)]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, T("tips") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.15);
+    $(id).classList.toggle("good", t >= a + 0.15);
+  });
+}});
+
+// ---------- 9. your turn ----------
+const H9 = home($("h9"), 470, 430);
+H9.style.width = H9.style.height = "80px"; H9.style.margin = "-40px 0 0 -40px";
+const L9 = [[250, 266], [690, 266]].map((A) => sv($("ln9"), "line", { x1: A[0], y1: A[1], x2: 470, y2: 392 }));
+const D9 = [0, 1, 2].map(() => mk($("pk9"), "pkt"));
+R.scene("#s9", { from: "twist", update: (t) => {
+  const fail = W("twist", 5), where = W("twist", 6), tell = W("twist", 13);
+  [$("b9a"), $("b9b")].forEach((b, i) => b.classList.toggle("bad", t >= fail + i * 0.12));
+  $("d9a").style.opacity = cl((t - fail) / 0.15); $("d9b").style.opacity = cl((t - fail - 0.12) / 0.15);
+  L9.forEach((l) => { l.style.stroke = t >= fail ? "#6a2a35" : ""; l.classList.toggle("e8-dash", t >= fail); });
+  D9.forEach((d, i) => { const ph = cyc(t, T("twist"), 1.0, i / 3); put(d, mix([250, 266], [470, 392], ph), t < fail ? 1 : 0); });
+  H9.classList.toggle("on", t < fail); H9.classList.toggle("wait", t >= fail);
+  popc($("x9"), t, where);
+  if (t > where + 0.4) $("x9").style.transform = `translate(-50%,-50%) scale(${1 + 0.06 * Math.sin((t - where) * 5)})`;
+  const p = rp(t, where - 0.05, where + 0.35, E.back);
+  $("q9").style.opacity = cl((t - where + 0.05) / 0.15);
+  $("q9").style.transform = `scale(${L(0.85, 1, p)})`;
+  R.enter($("cm9"), t, tell, 0.4);
+  R.enter($("nx9"), t, tell + 0.5, 0.4);
+}});
+</script></body></html>

@@ -1,0 +1,90 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.2,
+ "lines": [
+  {
+   "id": "hook1",
+   "text": "Friday night. Half the city presses Play on the same new show.",
+   "pause": 0.3
+  },
+  {
+   "id": "hook2",
+   "text": "It starts right away, sharp and smooth. Where is it really coming from?",
+   "pause": 0.4
+  },
+  {
+   "id": "ask",
+   "text": "Your interviewer asks: how do you stream one show to a whole city?",
+   "pause": 0.3
+  },
+  {
+   "id": "you",
+   "text": "You say: one big data centre. Stream from there to everyone.",
+   "pause": 0.3,
+   "say": "You say: one big data center. Stream from there to everyone."
+  },
+  {
+   "id": "slip",
+   "text": "Then the follow-up: how far does each stream travel?",
+   "pause": 0.4
+  },
+  {
+   "id": "far",
+   "text": "Across the whole internet, over long transit links that providers pay for.",
+   "pause": 0.3
+  },
+  {
+   "id": "jam",
+   "text": "The same show crosses them again and again. Distance adds delay. At peak hours, they jam.",
+   "pause": 0.4
+  },
+  {
+   "id": "name",
+   "text": "So stock a shop in every neighbourhood. That's a content delivery network, a CDN.",
+   "pause": 0.35,
+   "say": "So stock a shop in every neighborhood. That's a content delivery network, a C D N."
+  },
+  {
+   "id": "cdn",
+   "text": "Copies sit near you, filled ahead of time, with a farther copy as backup.",
+   "pause": 0.4
+  },
+  {
+   "id": "stat",
+   "text": "Netflix runs its own, called Open Connect. Over a thousand internet providers partner with it.",
+   "pause": 0.3
+  },
+  {
+   "id": "embed",
+   "text": "Netflix's boxes go inside providers' own networks, at no charge, if they qualify.",
+   "pause": 0.3
+  },
+  {
+   "id": "fill",
+   "text": "Each box is filled before it ships, with shows for that area. Then topped up every night.",
+   "pause": 0.35
+  },
+  {
+   "id": "fail",
+   "text": "With boxes at two sites, if one goes down, the other serves you.",
+   "pause": 0.4
+  },
+  {
+   "id": "cost",
+   "text": "The cost? Hardware inside other people's buildings, and guessing what each area will watch.",
+   "pause": 0.4
+  },
+  {
+   "id": "tips",
+   "text": "In your interview: put a CDN in front of storage, how it fills, and what happens on a miss.",
+   "pause": 0.4,
+   "say": "In your interview: put a C D N in front of storage, how it fills, and what happens on a miss."
+  },
+  {
+   "id": "twist",
+   "text": "Both boxes at your provider fail. Where does the show come from now? Tell me in the comments."
+  }
+ ]
+}
