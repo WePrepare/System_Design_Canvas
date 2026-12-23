@@ -1,0 +1,862 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+  /* S6E02 only: every episode class starts with s62- */
+  .s62-abs { position: absolute; }
+  .s62-ctr { position: absolute; transform: translate(-50%, -50%); }
+  .s62-lbl { font-family: var(--mono); font-size: 24px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+  .node.s62-sm { font-size: 30px; padding: 14px 22px; gap: 14px; border-radius: 18px; }
+  .node.s62-sm .ico { width: 40px; height: 40px; }
+  .node .ico { color: var(--teal); }
+  .s62-ringc { fill: none; stroke: #1f2c42 !important; stroke-width: 4; stroke-dasharray: 10 12; }
+
+  /* ring node: one machine, all equal */
+  .s62-rn { position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; background: #0d1626;
+    border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; font-family: var(--mono);
+    font-size: 38px; font-weight: 700; color: #c8d3e3; }
+  .s62-rn.sm { width: 92px; height: 92px; margin: -46px 0 0 -46px; font-size: 34px; }
+  .s62-rn.lg { width: 136px; height: 136px; margin: -68px 0 0 -68px; font-size: 50px; }
+  .s62-rn.xs { width: 72px; height: 72px; margin: -36px 0 0 -36px; font-size: 28px; }
+  .s62-rn svg { width: 46%; height: 46%; color: var(--cyan); }
+  .s62-rn.key { border-color: var(--cyan); color: var(--ink); box-shadow: 0 0 26px rgba(63,210,255,.35); }
+  .s62-rn.w { border-color: var(--green); color: var(--ink); box-shadow: 0 0 26px rgba(61,220,132,.4); }
+  .s62-rn.w svg { color: var(--green); }
+  .s62-rn.hint { border-color: var(--amber); color: var(--ink); box-shadow: 0 0 26px rgba(255,176,32,.38); }
+  .s62-rn.boss { border-color: var(--amber); box-shadow: 0 0 30px rgba(255,176,32,.4); }
+  .s62-rn.boss svg { color: var(--amber); }
+  .s62-rn.off { border-style: dashed; border-color: #3a4558; color: #46536a; background: #0a101b; box-shadow: none; }
+  .s62-rn.off svg { color: #3a4558; }
+  .s62-rn.bad { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.4); }
+  .s62-rn.lap { border-color: #ffd36b; color: #fff3cf; box-shadow: 0 0 0 8px rgba(255,211,107,.16), 0 0 44px rgba(255,211,107,.55); }
+
+  .s62-d { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 12px rgba(63,210,255,.6); opacity: 0; }
+  .s62-tag { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; letter-spacing: .08em;
+    padding: 7px 16px; border-radius: 12px; background: #0a1322; border: 2px solid #2a3a55; color: #c8d3e3; white-space: nowrap; opacity: 0; text-transform: uppercase; }
+  .s62-tag.red { border-color: var(--red); color: #ff8f99; }
+  .s62-tag.green { border-color: var(--green); color: var(--green); }
+  .s62-tag.amber { border-color: var(--amber); color: var(--amber); }
+  .s62-tag.cyan { border-color: var(--cyan); color: var(--cyan); }
+  .s62-tag.gold { border-color: #ffd36b; color: #ffd36b; }
+  .s62-pill { position: absolute; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 26px; font-weight: 700; padding: 4px 16px;
+    border-radius: 10px; opacity: 0; white-space: nowrap; }
+  .s62-pill.w { background: rgba(61,220,132,.16); color: var(--green); border: 2px solid var(--green); }
+  .s62-pill.r { background: rgba(63,210,255,.14); color: var(--cyan); border: 2px solid var(--cyan); }
+  .s62-pill.v { background: #16233a; color: #c8d3e3; border: 2px solid #2a3a55; font-size: 22px; padding: 2px 12px; }
+  .s62-pill.v.new { background: rgba(61,220,132,.16); color: var(--green); border-color: var(--green); }
+  .s62-pill.v.old { background: rgba(255,77,94,.16); color: #ff8f99; border-color: var(--red); }
+  .s62-x { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #1a0b12; border: 3px solid var(--red);
+    color: var(--red); display: flex; align-items: center; justify-content: center; opacity: 0; box-shadow: 0 0 18px rgba(255,77,94,.5); }
+  .s62-x svg { width: 24px; height: 24px; }
+  .s62-tick { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #0b1f16; border: 3px solid var(--green);
+    display: flex; align-items: center; justify-content: center; opacity: 0; box-shadow: 0 0 14px rgba(61,220,132,.45); }
+  .s62-tick svg { width: 24px; height: 24px; }
+  .s62-strike { position: absolute; left: -8px; right: -8px; top: 54%; height: 6px; background: var(--red); border-radius: 3px;
+    transform-origin: left center; transform: scaleX(0); box-shadow: 0 0 12px rgba(255,77,94,.6); }
+  .s62-sl { position: relative; display: block; width: fit-content; }
+  .s62-stamp { position: absolute; left: 40px; right: 40px; text-align: center; font-weight: 900; font-size: 84px; line-height: 1;
+    letter-spacing: -.03em; text-transform: uppercase; color: var(--red); text-shadow: 0 0 34px rgba(255,77,94,.55); opacity: 0;
+    padding: 24px 0 20px; background: rgba(22,6,12,.93); border: 4px solid var(--red); border-radius: 22px; box-shadow: 0 0 50px rgba(255,77,94,.35); }
+  .s62-spin { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 5px solid rgba(255,176,32,.25);
+    border-top-color: var(--amber); opacity: 0; }
+  .s62-crown { position: absolute; width: 74px; height: 60px; margin: -30px 0 0 -37px; color: var(--amber); filter: drop-shadow(0 0 12px rgba(255,176,32,.6)); }
+  .s62-crown svg { width: 100%; height: 100%; display: block; }
+  .s62-q { font-size: 36px; font-weight: 700; line-height: 1.3; }
+  .s62-q small { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); font-weight: 500; margin-top: 12px; }
+  .s62-note { position: absolute; width: 132px; height: 86px; margin: -43px 0 0 -66px; background: #ffcf5a; color: #3a2600; border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 26px rgba(255,176,32,.35); font-family: var(--mono); font-weight: 800; font-size: 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; opacity: 0; }
+  .s62-note small { font-size: 16px; letter-spacing: .1em; font-weight: 700; opacity: .75; }
+
+  /* 4. knobs */
+  .s62-knob { position: absolute; top: 1000px; width: 293px; height: 150px; padding: 20px 22px; display: flex; align-items: center; gap: 18px; opacity: 0; }
+  .s62-knob b { font-family: var(--mono); font-size: 64px; font-weight: 800; line-height: 1; flex: none; width: 56px; text-align: center; }
+  .s62-knob span { font-size: 25px; font-weight: 650; line-height: 1.22; color: #c6cfdc; }
+
+  /* 5. (3, 2, 2) */
+  .s62-tup { position: absolute; left: 0; right: 0; top: 120px; display: flex; justify-content: center; align-items: flex-start; gap: 6px; }
+  .s62-tup .p { font-size: 150px; font-weight: 300; line-height: 1; color: #3a4a66; }
+  .s62-tup .col { display: flex; flex-direction: column; align-items: center; width: 190px; }
+  .s62-tup .dg { font-size: 150px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .s62-tup .ph { position: absolute; font-size: 150px; font-weight: 800; line-height: 1; color: #1f2c42; }
+  .s62-tup .lb { font-family: var(--mono); font-size: 23px; letter-spacing: .1em; color: #9aa6ba; margin-top: 18px; white-space: nowrap; text-transform: uppercase; }
+  .s62-fd { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--cyan); }
+
+  /* 7. latency lanes */
+  .s62-lane { position: absolute; left: 160px; height: 14px; margin-top: -7px; width: 720px; border-radius: 7px; background: #141f31; }
+  .s62-bar { position: absolute; left: 160px; height: 30px; margin-top: -15px; border-radius: 15px; background: var(--cyan); box-shadow: 0 0 16px rgba(63,210,255,.45); width: 0; }
+  .s62-vl { position: absolute; width: 4px; margin-left: -2px; border-radius: 2px; opacity: 0; }
+
+  /* 11. checklist */
+  .s62-chk { display: flex; align-items: center; gap: 30px; padding: 46px 44px; }
+  .s62-chk .s62-box { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 3px solid #33435c; display: flex; align-items: center; justify-content: center; }
+  .s62-chk .s62-box svg { width: 32px; height: 32px; opacity: 0; }
+  .s62-chk.done .s62-box { border-color: var(--green); background: rgba(61,220,132,.12); }
+  .s62-chk.done .s62-box svg { opacity: 1; }
+  .s62-chk .s62-tx { font-size: 48px; font-weight: 700; line-height: 1.2; }
+  .s62-chk .s62-tx small { display: block; font-family: var(--mono); font-size: 23px; letter-spacing: .06em; color: var(--dim); font-weight: 500; margin-top: 10px; }
+
+  /* 12. sliders */
+  .s62-sld { position: absolute; left: 140px; right: 40px; height: 10px; margin-top: -5px; border-radius: 5px; background: #1a2435; }
+  .s62-sld i { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #33435c; }
+  .s62-kn { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 28px; font-weight: 800; color: #061019; }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1. hook: last episode a boss; this episode nobody in charge -->
+<section class="scene" id="s1">
+  <div class="kicker s62-abs" id="k1a" style="top:0">Last episode · S6E01</div>
+  <div class="kicker fix s62-abs" id="k1b" style="top:0;opacity:0">This episode · S6E02</div>
+  <div class="h2 s62-abs" id="h1a" style="top:52px">Machines elected a boss</div>
+  <div class="h2 s62-abs" id="h1b" style="top:52px;opacity:0">Nobody in charge?</div>
+  <svg class="links" viewBox="0 0 940 1180">
+    <circle id="ring1" class="s62-ringc" cx="470" cy="620" r="320"/>
+    <g id="sp1"></g>
+    <circle id="tmr1" cx="470" cy="620" r="104" style="fill:none;stroke:var(--amber);stroke-width:8;stroke-linecap:round;transform:rotate(-90deg);transform-origin:470px 620px"/>
+  </svg>
+  <div id="pk1"></div>
+  <div id="rn1"></div>
+  <div class="s62-crown" id="cr1" data-ico2="crown"></div>
+  <div class="s62-ctr mono c-amber" id="el1" style="left:470px;top:620px;font-size:24px;letter-spacing:.12em;opacity:0">ELECTING…</div>
+  <div class="s62-ctr" id="nb1" style="left:470px;top:620px;font-size:58px;font-weight:800;color:var(--green);white-space:nowrap;opacity:0">No boss</div>
+  <div class="s62-tag amber" id="tt1" style="left:470px;top:1050px">Elections take time</div>
+  <div class="s62-tag green" id="ev1" style="left:470px;top:1050px">Every node takes reads and writes</div>
+</section>
+
+<!-- 2. the interview + the naive answer -->
+<section class="scene" id="s2">
+  <div class="kicker amber s62-abs" style="top:0">The interview</div>
+  <div class="bubble them s62-abs" style="top:60px;left:0;width:880px;max-width:880px"><span class="who">INTERVIEWER</span><span id="q2"></span></div>
+  <div class="bubble you s62-abs" id="you2" style="top:290px;right:0;width:780px;max-width:780px;opacity:0">
+    <span class="who">YOU</span>
+    <span class="s62-sl"><span id="a2a"></span><i class="s62-strike" id="a2sa"></i></span>
+    <span class="s62-sl"><span id="a2b"></span><i class="s62-strike" id="a2sb"></i></span>
+  </div>
+  <div class="s62-tag green" id="ok2" style="left:0;top:530px;transform:translate(0,-50%)">Looks fine</div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk2"><path id="l2a" d="M470 676 L190 860"/><path id="l2b" d="M470 676 V860"/><path id="l2c" d="M470 676 L750 860"/></svg>
+  <div class="node s62-sm s62-ctr" id="cl2" style="left:470px;top:640px;opacity:0" data-ico="user">Client</div>
+  <div class="s62-rn" id="c2a" style="left:190px;top:900px;opacity:0">A</div>
+  <div class="s62-rn" id="c2b" style="left:470px;top:900px;opacity:0">B</div>
+  <div class="s62-rn" id="c2c" style="left:750px;top:900px;opacity:0">C</div>
+  <div id="pk2"></div>
+  <div class="s62-tag green" id="wa2" style="left:470px;top:1030px">Write → every copy</div>
+  <div class="s62-tag cyan" id="ra2" style="left:470px;top:1100px">Read → any one</div>
+  <div class="s62-tag red" id="un2" style="left:470px;top:1100px">Until a copy goes down</div>
+</section>
+
+<!-- 3. where it breaks -->
+<section class="scene" id="s3">
+  <div class="kicker problem s62-abs" style="top:0">Where it breaks</div>
+  <div class="s62-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Our example</span></div>
+  <div id="g3a">
+    <div class="card s62-abs" style="top:60px;left:0;right:0;height:470px;padding:22px 34px"><div class="s62-lbl">Write to all · read from one</div></div>
+    <svg class="links" viewBox="0 0 940 1180"><path id="l3a" d="M300 310 L610 175"/><path id="l3b" d="M300 310 H610"/><path id="l3c" d="M300 310 L610 445"/></svg>
+    <div class="node s62-sm s62-ctr" id="cl3" style="left:200px;top:310px" data-ico="user">Client</div>
+    <div class="s62-rn sm" id="c3a" style="left:660px;top:175px">A</div>
+    <div class="s62-rn sm" id="c3b" style="left:660px;top:310px">B</div>
+    <div class="s62-rn sm" id="c3c" style="left:660px;top:445px">C</div>
+    <div id="pk3"></div>
+    <div class="s62-x" id="x3" style="left:455px;top:378px" data-ico2="x"></div>
+    <div class="s62-tag" id="dn3" style="left:800px;top:445px;color:#8f9bb0">Down</div>
+    <div class="s62-spin" id="sp3" style="left:120px;top:420px"></div>
+    <div class="s62-tag amber" id="wt3" style="left:160px;top:420px;transform:translate(0,-50%)">Waiting for C</div>
+    <div class="s62-stamp" id="st3" style="top:220px">No writes at all</div>
+  </div>
+  <div id="g3b" style="opacity:0">
+    <div class="card bad s62-abs" style="top:590px;left:0;right:0;height:500px;padding:22px 34px"><div class="s62-lbl">Write to one · read from one</div></div>
+    <svg class="links" viewBox="0 0 940 1180"><path id="m3a" d="M300 840 L610 705"/><path id="m3b" d="M300 840 H610"/><path id="m3c" d="M300 840 L610 975"/></svg>
+    <div class="node s62-sm s62-ctr" id="cm3" style="left:200px;top:840px" data-ico="user">Client</div>
+    <div class="s62-rn sm" id="d3a" style="left:660px;top:705px">A</div>
+    <div class="s62-rn sm" id="d3b" style="left:660px;top:840px">B</div>
+    <div class="s62-rn sm" id="d3c" style="left:660px;top:975px">C</div>
+    <div class="s62-pill v" id="v3a" style="left:780px;top:705px;opacity:1">v1</div>
+    <div class="s62-pill v" style="left:780px;top:840px;opacity:1">v1</div>
+    <div class="s62-pill v" id="v3c" style="left:780px;top:975px;opacity:1">v1</div>
+    <div id="pm3"></div>
+    <div class="s62-pill v old" id="rv3" style="left:200px;top:930px">got v1 · old</div>
+    <div class="s62-tag red" id="ng3" style="left:770px;top:1045px">Never got the write</div>
+  </div>
+</section>
+
+<!-- 4. the concept named: quorum -->
+<section class="scene" id="s4">
+  <div class="kicker fix s62-abs" style="top:0">The concept</div>
+  <div class="card good s62-abs" id="rv4" style="top:60px;left:0;right:0;text-align:center;padding:24px 30px;opacity:0">
+    <div class="kicker fix" style="font-size:25px">This is called</div>
+    <div class="h1" style="margin-top:8px;font-size:96px">A quorum</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk4"><circle class="s62-ringc" cx="470" cy="680" r="245"/><path id="l4a"/><path id="l4b"/><path id="l4c"/></svg>
+  <div id="rn4"></div>
+  <div class="node s62-sm s62-ctr" id="cl4" style="left:470px;top:680px;opacity:0" data-ico="user">Client</div>
+  <div class="s62-tag cyan" id="ky4" style="left:470px;top:332px">Key k → copies on A, B, C</div>
+  <div id="pk4"></div>
+  <div class="s62-tag green" id="wk4" style="left:470px;top:770px">Write OK</div>
+  <div class="s62-tag cyan" id="rk4" style="left:470px;top:770px">Read OK</div>
+  <div class="card s62-knob" id="kn4a" style="left:0"><b class="c-cyan">N</b><span>copies of<br>each key</span></div>
+  <div class="card s62-knob" id="kn4b" style="left:323px"><b class="c-green">W</b><span>replies a write<br>waits for</span></div>
+  <div class="card s62-knob" id="kn4c" style="left:646px"><b class="c-cyan">R</b><span>replies a read<br>waits for</span></div>
+</section>
+
+<!-- 5. Dynamo's setting: (3, 2, 2), a couple hundred nodes -->
+<section class="scene" id="s5">
+  <div class="kicker s62-abs" style="top:0">Amazon · Dynamo · 2007</div>
+  <div class="s62-abs" style="top:-6px;right:0"><span class="tag c-cyan" style="font-size:22px">As the paper describes</span></div>
+  <div class="card hot s62-abs" id="c5" style="top:60px;left:0;right:0;height:440px;padding:26px 36px;opacity:0">
+    <div class="s62-lbl">The common setting · (N, R, W)</div>
+    <div class="s62-tup">
+      <span class="p">(</span>
+      <div class="col"><span class="ph">–</span><span class="dg c-cyan" id="d5a">3</span><span class="lb" id="b5a">N · copies</span></div>
+      <span class="p">,</span>
+      <div class="col"><span class="ph">–</span><span class="dg c-cyan" id="d5b">2</span><span class="lb" id="b5b">R · to read</span></div>
+      <span class="p">,</span>
+      <div class="col"><span class="ph">–</span><span class="dg c-green" id="d5c">2</span><span class="lb" id="b5c">W · to write</span></div>
+      <span class="p">)</span>
+    </div>
+  </div>
+  <div class="card s62-abs" id="f5" style="top:540px;left:0;right:0;height:500px;padding:34px 36px;opacity:0">
+    <div class="h2" style="font-size:60px;width:390px">A couple hundred nodes</div>
+    <div class="s62-lbl" style="margin-top:24px;width:380px;line-height:1.5;font-size:22px">In the live (3, 2, 2) system the paper measured</div>
+    <div id="fd5"></div>
+  </div>
+</section>
+
+<!-- 6. why it works: 2 + 2 > 3 -->
+<section class="scene" id="s6">
+  <div class="kicker fix s62-abs" style="top:0">Why it works</div>
+  <div class="s62-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Our explanation</span></div>
+  <div class="card good s62-abs" id="c6" style="top:60px;left:0;right:0;height:320px;padding:26px 36px;text-align:center;opacity:0">
+    <div style="font-size:140px;font-weight:800;letter-spacing:-.02em;line-height:1;margin-top:6px;white-space:nowrap">
+      <span id="e6a">2</span> <span id="e6b">+ 2</span> <span id="e6c" class="c-green">&gt; 3</span></div>
+    <div id="e6d" style="margin-top:22px;opacity:0"><span class="mono" style="font-size:40px;font-weight:700;color:var(--ink)">R + W &gt; N</span>
+      <span class="mono" style="font-size:21px;letter-spacing:.08em;color:#9aa6ba;margin-left:18px">“YIELDS A QUORUM-LIKE SYSTEM” · THE PAPER</span></div>
+  </div>
+  <div class="s62-lbl s62-abs" id="lb6" style="top:470px;left:0;right:0;text-align:center;opacity:0">The key's 3 copies</div>
+  <div class="s62-rn lg" id="n6a" style="left:200px;top:660px;opacity:0">A</div>
+  <div class="s62-rn lg" id="n6b" style="left:470px;top:660px;opacity:0">B</div>
+  <div class="s62-rn lg" id="n6c" style="left:740px;top:660px;opacity:0">C</div>
+  <div class="s62-pill w" id="w6a" style="left:200px;top:555px">W</div>
+  <div class="s62-pill w" id="w6b" style="left:470px;top:555px">W</div>
+  <div class="s62-pill w" id="w6c" style="left:740px;top:555px">W</div>
+  <div class="s62-pill r" id="r6a" style="left:200px;top:765px">R</div>
+  <div class="s62-pill r" id="r6b" style="left:470px;top:765px">R</div>
+  <div class="s62-pill r" id="r6c" style="left:740px;top:765px">R</div>
+  <div class="s62-tag gold" id="lt6" style="left:470px;top:850px">Has the latest</div>
+  <div class="s62-abs" id="lg6" style="top:930px;left:0;right:0;display:flex;justify-content:center;gap:26px;opacity:0">
+    <span class="s62-pill w" style="position:relative;transform:none;opacity:1">W · WROTE IT</span>
+    <span class="s62-pill r" style="position:relative;transform:none;opacity:1">R · READ IT</span>
+  </div>
+  <div class="s62-tag" id="ss6" style="left:470px;top:1060px;color:#c8d3e3">Any 2 read and any 2 written share one</div>
+</section>
+
+<!-- 7. why not all three: latency of the slowest -->
+<section class="scene" id="s7">
+  <div class="kicker amber s62-abs" style="top:0">Why not all three?</div>
+  <div class="s62-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Our example</span></div>
+  <div class="card s62-abs" id="c7" style="top:60px;left:0;right:0;height:660px;padding:24px 34px;opacity:0">
+    <div class="s62-lbl">Three replies · time →</div>
+  </div>
+  <div class="s62-rn xs" style="left:80px;top:230px">A</div>
+  <div class="s62-rn xs" style="left:80px;top:380px">B</div>
+  <div class="s62-rn xs" style="left:80px;top:530px">C</div>
+  <i class="s62-lane" style="top:230px"></i><i class="s62-lane" style="top:380px"></i><i class="s62-lane" style="top:530px"></i>
+  <i class="s62-bar" id="b7a" style="top:230px"></i><i class="s62-bar" id="b7b" style="top:380px"></i><i class="s62-bar" id="b7c" style="top:530px"></i>
+  <div class="s62-tick" id="k7a" style="top:230px" data-ico2="ok"></div>
+  <div class="s62-tick" id="k7b" style="top:380px" data-ico2="ok"></div>
+  <div class="s62-tick" id="k7c" style="top:530px;border-color:var(--amber);background:#221705" data-ico2="oka"></div>
+  <div class="s62-tag amber" id="sl7" style="left:640px;top:470px">Slowest</div>
+  <i class="s62-vl" id="v7b" style="top:180px;height:450px;background:var(--green);box-shadow:0 0 14px rgba(61,220,132,.6)"></i>
+  <i class="s62-vl" id="v7c" style="top:180px;height:450px;background:var(--amber);box-shadow:0 0 14px rgba(255,176,32,.6)"></i>
+  <div class="s62-tag green" id="t7b" style="top:665px">Wait for 2 · done</div>
+  <div class="s62-tag amber" id="t7c" style="top:665px;transform:translate(-100%,-50%)">Wait for all 3</div>
+  <div class="card s62-abs" id="q7" style="top:770px;left:0;right:0;padding:30px 36px;opacity:0;border-color:rgba(255,176,32,.55)">
+    <div class="s62-lbl c-amber" style="margin-bottom:12px">Every request waits for its slowest reply</div>
+    <div class="s62-q">So R and W are “usually configured to be less than N.”<small>THE PAPER</small></div>
+  </div>
+</section>
+
+<!-- 8. a node is down: sloppy quorum + hinted handoff -->
+<section class="scene" id="s8">
+  <div class="kicker problem s62-abs" id="k8a" style="top:0">A node is down</div>
+  <div class="kicker fix s62-abs" id="k8b" style="top:0;opacity:0">How Dynamo copes</div>
+  <div class="card bad s62-abs" id="q8a" style="top:60px;left:0;right:0;height:200px;padding:26px 34px;opacity:0">
+    <div class="s62-q" style="font-size:34px">A traditional quorum: “unavailable during server failures and network partitions.”<small>THE PAPER</small></div>
+  </div>
+  <div class="card good s62-abs" id="q8b" style="top:60px;left:0;right:0;height:200px;padding:26px 34px;opacity:0">
+    <div class="h2" style="font-size:52px">Sloppy quorum</div>
+    <div class="s62-lbl" style="margin-top:12px;font-size:22px;color:#9aa6ba">The first N healthy nodes · skip the ones that are down</div>
+  </div>
+  <div class="card good s62-abs" id="q8c" style="top:60px;left:0;right:0;height:200px;padding:26px 34px;opacity:0">
+    <div class="h2" style="font-size:52px">Hinted handoff</div>
+    <div class="s62-lbl" style="margin-top:12px;font-size:22px;color:#9aa6ba">The hinted copy goes back when the owner recovers</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk8"><circle class="s62-ringc" cx="470" cy="740" r="265"/><g id="ln8"></g></svg>
+  <div id="rn8"></div>
+  <div class="node s62-sm s62-ctr" id="cl8" style="left:470px;top:740px" data-ico="user">Client</div>
+  <div class="s62-tag cyan" id="ky8" style="left:470px;top:345px">Key k → A, B, C</div>
+  <div id="pk8"></div>
+  <div class="s62-x" id="x8" style="left:313px;top:513px" data-ico2="x"></div>
+  <div class="s62-tag" id="dn8" style="left:200px;top:470px;color:#8f9bb0">Down</div>
+  <div class="s62-tag green" id="up8" style="left:200px;top:470px">Back up</div>
+  <div class="s62-spin" id="sp8" style="left:470px;top:820px"></div>
+  <div class="s62-tag red" id="sl8" style="left:470px;top:870px">Would stall</div>
+  <div class="s62-tag amber" id="nh8" style="left:850px;top:830px">Next healthy</div>
+  <div class="s62-note" id="nt8"><small>HINT</small>for A</div>
+  <div class="s62-tag amber" id="db8" style="left:470px;top:1090px">D keeps it in a separate local store</div>
+</section>
+
+<!-- 9. gossip: who knows who's up -->
+<section class="scene" id="s9">
+  <div class="kicker s62-abs" style="top:0">Who knows who's up?</div>
+  <div class="node s62-sm s62-ctr" id="rg9" style="left:470px;top:110px;opacity:0" data-ico="srv">Central registry<i class="s62-strike" id="rs9" style="left:10px;right:10px"></i></div>
+  <div class="s62-tag red" id="nr9" style="left:470px;top:195px">None · no single point of failure</div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk9"><circle class="s62-ringc" cx="470" cy="690" r="265"/><g id="ln9"></g></svg>
+  <div id="pk9"></div>
+  <div id="rn9"></div>
+  <div id="bd9"></div>
+  <div class="s62-ctr" id="nw9" style="left:470px;top:690px;text-align:center;opacity:0">
+    <div class="s62-lbl" style="font-size:20px">The news</div><div style="font-size:40px;font-weight:800;color:var(--green);margin-top:6px;white-space:nowrap">A is up</div></div>
+  <div class="s62-tag green" id="sv9" style="left:470px;top:690px">Same view · eventually</div>
+  <div class="s62-abs" id="ck9" style="left:0;right:0;top:1085px;display:flex;justify-content:center;align-items:center;gap:16px;opacity:0">
+    <svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" style="fill:none;stroke:#22324a;stroke-width:5"/>
+      <circle id="cc9" cx="23" cy="23" r="18" style="fill:none;stroke:var(--cyan);stroke-width:5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:23px 23px"/></svg>
+    <span class="mono" style="font-size:25px;letter-spacing:.08em;color:var(--cyan)">EVERY SECOND · EACH NODE · A RANDOM PEER</span>
+  </div>
+</section>
+
+<!-- 10. the cost -->
+<section class="scene" id="s10">
+  <div class="kicker amber s62-abs" style="top:0">What it costs</div>
+  <div class="s62-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Our example</span></div>
+  <div class="card s62-abs" id="c10" style="top:60px;left:0;right:0;height:200px;padding:28px 36px;opacity:0;border-color:rgba(255,176,32,.55)">
+    <div class="h2" style="font-size:56px">“Quorum-like”, not strict</div>
+    <div class="s62-lbl" style="margin-top:12px;font-size:22px">The paper's word · with sloppy quorums</div>
+  </div>
+  <svg class="links" viewBox="0 0 940 1180" id="lk10">
+    <path id="bw10" d="M520 440 V420 H860 V440" style="stroke:var(--green);stroke-width:4"/>
+    <path id="br10" d="M80 640 V660 H420 V640" style="stroke:var(--cyan);stroke-width:4"/>
+    <path id="dv10" d="M470 400 V700" style="stroke:var(--red);stroke-width:4;stroke-dasharray:10 10"/>
+  </svg>
+  <div class="s62-pill w" id="lw10" style="left:690px;top:380px">The write · acked by C, D</div>
+  <div class="s62-pill r" id="lr10" style="left:250px;top:700px">The read · reached A, B</div>
+  <div class="s62-rn" id="n10a" style="left:140px;top:540px;opacity:0">A</div>
+  <div class="s62-rn" id="n10b" style="left:360px;top:540px;opacity:0">B</div>
+  <div class="s62-rn" id="n10c" style="left:580px;top:540px;opacity:0">C</div>
+  <div class="s62-rn" id="n10d" style="left:800px;top:540px;opacity:0">D</div>
+  <div class="s62-pill v" id="v10a" style="left:140px;top:465px">v1</div>
+  <div class="s62-pill v" id="v10b" style="left:360px;top:465px">v1</div>
+  <div class="s62-pill v new" id="v10c" style="left:580px;top:615px">v2</div>
+  <div class="s62-pill v new" id="v10d" style="left:800px;top:615px">v2</div>
+  <div id="pk10"></div>
+  <div class="s62-tag red" id="no10" style="left:470px;top:780px">No overlap</div>
+  <div class="s62-tag red" id="ov10" style="left:470px;top:850px">The read sees v1 · an old version</div>
+  <div class="card s62-abs" id="bg10" style="top:920px;left:0;right:0;height:180px;padding:24px 34px;opacity:0">
+    <div class="s62-lbl">Also · always running in the background</div>
+    <div style="display:flex;gap:16px;margin-top:22px" id="bc10">
+      <span class="tag c-amber" style="font-size:22px">↻ Hinted handoff</span>
+      <span class="tag c-violet" style="font-size:22px">↻ Merkle-tree repair</span>
+      <span class="tag c-cyan" style="font-size:22px">↻ Gossip</span>
+    </div>
+  </div>
+</section>
+
+<!-- 11. in your interview -->
+<section class="scene" id="s11">
+  <div class="kicker s62-abs" style="top:0">In your interview</div>
+  <div class="s62-abs" style="top:90px;left:0;right:0">
+    <div class="card s62-chk" id="k11a"><div class="s62-box" data-ico2="okg"></div><div class="s62-tx">State N, R and W<small>AND WHETHER R + W &gt; N</small></div></div>
+    <div class="card s62-chk" id="k11b" style="margin-top:40px"><div class="s62-box" data-ico2="okg"></div><div class="s62-tx">A copy is down?<small>SLOPPY QUORUM · HINTED HANDOFF</small></div></div>
+    <div class="card s62-chk" id="k11c" style="margin-top:40px"><div class="s62-box" data-ico2="okg"></div><div class="s62-tx">Who knows who's up?<small>GOSSIP · MERKLE-TREE REPAIR</small></div></div>
+  </div>
+</section>
+
+<!-- 12. your turn -->
+<section class="scene" id="s12">
+  <div class="kicker amber s62-abs" style="top:0">Your turn</div>
+  <div class="s62-abs" style="top:-6px;right:0"><span class="tag c-amber" style="font-size:22px">Practice question</span></div>
+  <div class="card s62-abs" id="c12" style="top:60px;left:0;right:0;height:560px;padding:24px 34px;opacity:0">
+    <div class="s62-lbl" id="h12" style="opacity:0">N = 5 copies</div>
+  </div>
+  <div id="rn12"></div>
+  <div class="s62-abs mono c-green" style="left:70px;top:478px;font-size:34px;font-weight:800" id="lw12">W</div>
+  <div class="s62-abs mono c-cyan" style="left:70px;top:548px;font-size:34px;font-weight:800" id="lr12">R</div>
+  <div class="s62-sld" id="sw12" style="top:498px"></div>
+  <div class="s62-sld" id="sr12" style="top:568px"></div>
+  <div class="s62-kn" id="kw12" style="top:498px;background:var(--green)">?</div>
+  <div class="s62-kn" id="kr12" style="top:568px;background:var(--cyan)">?</div>
+  <div class="s62-abs" id="qq12" style="top:660px;left:0;right:0;text-align:center;opacity:0">
+    <div class="h1 c-amber" style="font-size:66px;line-height:1.1">Reads always overlap writes.<br>The smallest W?</div>
+    <div class="mono" style="font-size:30px;margin-top:18px;color:#c8d3e3">R + W &gt; N ?</div>
+  </div>
+  <div class="s62-abs" id="cm12" style="top:930px;left:0;right:0;text-align:center;opacity:0"><span class="tag c-amber" style="font-size:30px;padding:14px 30px">Tell me in the comments</span></div>
+  <div class="s62-abs" id="nx12" style="top:1030px;left:0;right:0;text-align:center;opacity:0">
+    <div class="s62-lbl" style="font-size:22px">Next episode · S6E03</div>
+    <div style="font-size:44px;font-weight:750;margin-top:10px">Two people edit at once</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const L = R.lerp, cl = R.clamp, rp = R.ramp, E = R.ease;
+const T = (id) => R.t(id), TE = (id) => R.t(id, "end"), W = (id, i) => R.w(id, i);
+const ICO = {
+  srv: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  user: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+};
+const ICO2 = {
+  srvbig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  crown: '<svg viewBox="0 0 24 20" fill="currentColor"><path d="M2 6l5 4 5-8 5 8 5-4-2 11H4z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  oka: '<svg viewBox="0 0 24 24" fill="none" stroke="#ffb020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  okg: '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+};
+document.querySelectorAll("[data-ico]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO[el.dataset.ico]));
+document.querySelectorAll("[data-ico2]").forEach((el) => el.insertAdjacentHTML("afterbegin", ICO2[el.dataset.ico2]));
+
+function at(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function popc(el, t, a, d = 0.4, base = "translate(-50%,-50%)") {
+  const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12);
+  el.style.transform = `${base} scale(${L(0.7, 1, p)})`; return p;
+}
+function popn(el, t, a, d = 0.4) { const p = rp(t, a, a + d, E.back); el.style.opacity = cl((t - a) / 0.12); el.style.transform = `scale(${L(0.6, 1, p)})`; }
+function flash(el, t, a, b = 1e9) { el.style.opacity = t >= a && t < b ? cl((t - a) / 0.15) * (1 - cl((t - (b - 0.2)) / 0.2)) : 0; }
+function strike(el, t, a, d = 0.35) { el.style.transform = `scaleX(${rp(t, a, a + d)})`; }
+function mk(box, cls, n) { const out = []; for (let i = 0; i < n; i++) { const d = document.createElement("div"); d.className = cls; box.appendChild(d); out.push(d); } return out; }
+function dotc(el, c) { el.style.background = c; el.style.boxShadow = `0 0 12px ${c}`; }
+function spin(el, t) { el.style.transform = `rotate(${(t * 360) % 360}deg)`; }
+const COL = { cyan: "var(--cyan)", red: "var(--red)", green: "var(--green)", amber: "var(--amber)", violet: "var(--violet)", gold: "#ffd36b" };
+/** Move a dot from a to b while t runs t0..t0+d (eased); hidden outside. Returns the raw progress. */
+function trip(el, a, b, t, t0, d, col, hold = 0) {
+  const p = (t - t0) / d;
+  if (p < 0 || p > 1 + hold / d) { el.style.opacity = 0; return p; }
+  const q = E.inOut(cl(p)); at(el, L(a[0], b[0], q), L(a[1], b[1], q)); el.style.opacity = 1; dotc(el, col); return p;
+}
+function st(el, s) { el.className = el.dataset.base + (s ? " " + s : ""); }
+function ringXY(cx, cy, r, deg) { const a = deg * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+const ANG8 = [-135, -90, -45, 0, 45, 90, 135, 180];
+const LET = "ABCDEFGH";
+function buildRing(box, prefix, cx, cy, r, size, angs = ANG8, letters = LET) {
+  return angs.map((a, i) => {
+    const [x, y] = ringXY(cx, cy, r, a);
+    const d = document.createElement("div"); d.className = "s62-rn " + size; d.dataset.base = d.className; d.id = prefix + i;
+    d.textContent = letters[i] || ""; at(d, x, y); box.appendChild(d); return { el: d, x, y, a };
+  });
+}
+function edge(a, b, r) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [b[0] - dx / l * r, b[1] - dy / l * r]; }
+function cyc(t, t0, per) { return t < t0 ? -1 : ((t - t0) / per) % 1; }
+
+window.EPISODE = {
+  code: "S6E02",
+  asof: "2007",
+  source: "G. DeCandia et al., “Dynamo: Amazon’s Highly Available Key-value Store”, SOSP 2007.",
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], [["slip", "Here's"], "problem"], ["name", "fix"], ["nums", "neutral"],
+          ["lap", "fix"], ["slow", "amber"], ["down", "problem"], [["down", "Dynamo"], "fix"], ["gossip", "neutral"], ["cost", "amber"],
+          ["intv", "neutral"], ["turn", "amber"]],
+  poster: 0,
+};
+
+// ---------- 1. hook ----------
+const P5 = [0, 1, 2, 3, 4].map((k) => ringXY(470, 620, 300, -90 + 72 * k));
+const A1 = [-90, -45, 0, 45, 90, 135, 180, 225];
+const P8 = A1.map((a) => ringXY(470, 620, 320, a));
+const MAP1 = [0, 2, 3, 5, 6], NEW1 = [1, 4, 7];
+const rn1 = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+  const d = document.createElement("div"); d.className = "s62-rn"; d.dataset.base = "s62-rn"; d.innerHTML = ICO2.srvbig; $("rn1").appendChild(d); return d;
+});
+$("sp1").innerHTML = [1, 2, 3, 4].map((k) => `<path d="M${P5[0][0]} ${P5[0][1]} L${P5[k][0]} ${P5[k][1]}"/>`).join("");
+const pk1 = mk($("pk1"), "s62-d", 10);
+const tmr = $("tmr1"), tmrL = 2 * Math.PI * 104; tmr.style.strokeDasharray = tmrL;
+R.scene("#s1", { from: 0, to: "ask", update: (t) => {
+  const eA = W("hook", "Elections"), nb = W("hook", "nobody") - 0.2;
+  const m = rp(t, nb, nb + 0.7, E.inOut);
+  rn1.forEach((el, i) => {
+    let x, y, op, sc = 1;
+    if (i < 5) { x = L(P5[i][0], P8[MAP1[i]][0], m); y = L(P5[i][1], P8[MAP1[i]][1], m); op = rp(t, 0.05 + i * 0.06, 0.35 + i * 0.06); }
+    else { [x, y] = P8[NEW1[i - 5]]; op = m; sc = L(0.6, 1, m); }
+    at(el, x, y); el.style.opacity = op; el.style.transform = `scale(${sc})`;
+    let s = "";
+    if (t >= nb + 0.4) s = "key";
+    else if (i === 0) s = t < eA ? "boss" : "off";
+    st(el, s);
+  });
+  at($("cr1"), P5[0][0], P5[0][1] - 88 + 40 * rp(t, eA, eA + 0.4, E.in));
+  $("cr1").style.opacity = rp(t, 0.3, 0.6) * (1 - rp(t, eA, eA + 0.4));
+  $("sp1").style.opacity = rp(t, 0.3, 0.6) * (t < eA ? 1 : 0.35) * (1 - m);
+  pk1.forEach((d, j) => {
+    if (t < eA) { // heartbeats from the boss
+      if (j > 3) { d.style.opacity = 0; return; }
+      const ph = cyc(t, 0.5, 1.0); if (ph < 0) { d.style.opacity = 0; return; }
+      at(d, L(P5[0][0], P5[j + 1][0], ph), L(P5[0][1], P5[j + 1][1], ph)); d.style.opacity = Math.sin(Math.PI * ph); dotc(d, COL.amber);
+    } else if (t < nb) { // ballots between the others
+      if (j > 3) { d.style.opacity = 0; return; }
+      const pr = [[1, 3], [2, 4], [3, 2], [4, 1]][j], ph = cyc(t, eA + j * 0.17, 0.8);
+      at(d, L(P5[pr[0]][0], P5[pr[1]][0], ph), L(P5[pr[0]][1], P5[pr[1]][1], ph)); d.style.opacity = Math.sin(Math.PI * ph) * 0.9; dotc(d, COL.amber);
+    } else { // no boss: packets every way round the ring
+      const k = j % 8, dir = j % 2 ? -1 : 1, ph = cyc(t, nb + 0.6 + j * 0.11, 1.1);
+      if (ph < 0) { d.style.opacity = 0; return; }
+      const [x, y] = j < 8 ? ringXY(470, 620, 320, A1[k] + 45 * dir * ph) : [L(P8[j - 8][0], P8[j - 4][0], ph), L(P8[j - 8][1], P8[j - 4][1], ph)];
+      at(d, x, y); d.style.opacity = Math.sin(Math.PI * ph); dotc(d, COL.cyan);
+    }
+  });
+  const tv = rp(t, eA, eA + 0.2) * (1 - rp(t, nb - 0.1, nb + 0.2));
+  tmr.style.opacity = tv; tmr.style.strokeDashoffset = tmrL * (1 - rp(t, eA, nb, E.lin));
+  $("el1").style.opacity = tv;
+  $("ring1").style.opacity = m;
+  popc($("nb1"), t, nb + 0.45);
+  flash($("tt1"), t, eA + 0.15, nb);
+  popc($("ev1"), t, nb + 0.7);
+  $("k1a").style.opacity = 1 - m; $("k1b").style.opacity = m;
+  $("h1a").style.opacity = 1 - m; $("h1b").style.opacity = m;
+}});
+
+// ---------- 2. interview ----------
+const C2 = [[190, 900], [470, 900], [750, 900]], O2 = [470, 676];
+const pk2 = mk($("pk2"), "s62-d", 4);
+const tk2 = mk($("pk2"), "s62-tick", 3); tk2.forEach((el, i) => { el.innerHTML = ICO2.ok; at(el, C2[i][0] + 62, C2[i][1] - 40); });
+["c2a", "c2b", "c2c"].forEach((id) => { $(id).dataset.base = "s62-rn"; });
+R.scene("#s2", { from: "ask", to: "brk", update: (t) => {
+  R.type($("q2"), "Every copy takes writes. How many must agree?", rp(t, W("ask", "every") - 0.1, TE("ask"), E.lin));
+  R.enter($("you2"), t, T("you") - 0.1, 0.35);
+  R.type($("a2a"), "Write to every copy,", rp(t, W("you", "write") - 0.05, W("you", "read") - 0.1, E.lin));
+  R.type($("a2b"), "read from any one.", rp(t, W("you", "read") - 0.05, TE("you"), E.lin));
+  const sl = W("slip", "slips");
+  strike($("a2sa"), t, sl, 0.3); strike($("a2sb"), t, sl + 0.2, 0.3);
+  $("you2").style.borderColor = t >= sl ? "var(--red)" : "";
+  flash($("ok2"), t, W("slip", 0), sl);
+  const c0 = W("ask", "copy");
+  ["c2a", "c2b", "c2c"].forEach((id, i) => popc($(id), t, c0 + i * 0.1, 0.4, "translate(0,0)"));
+  popc($("cl2"), t, W("ask", "How") - 0.1);
+  $("lk2").style.opacity = rp(t, W("ask", "How"), W("ask", "How") + 0.4);
+  const ws = W("you", "write"), ph = cyc(t, ws, 2.4);
+  [0, 1, 2].forEach((i) => {
+    if (ph >= 0 && ph < 0.21) { const e = E.inOut(ph / 0.21); at(pk2[i], L(O2[0], C2[i][0], e), L(O2[1], C2[i][1] - 50, e)); pk2[i].style.opacity = 1; dotc(pk2[i], COL.green); }
+    else pk2[i].style.opacity = 0;
+    tk2[i].style.opacity = ph >= 0.21 && ph < 0.92 ? 1 : 0;
+    st($(["c2a", "c2b", "c2c"][i]), ph >= 0.21 && ph < 0.92 ? "w" : "");
+  });
+  const rs = W("you", "read"), q = cyc(t, rs, 2.4);
+  if (q >= 0 && q < 0.4) { const g = q < 0.2 ? q / 0.2 : 1 - (q - 0.2) / 0.2; const e = E.inOut(g); at(pk2[3], L(O2[0], C2[1][0], e), L(O2[1], C2[1][1] - 50, e)); pk2[3].style.opacity = 1; dotc(pk2[3], COL.cyan); }
+  else pk2[3].style.opacity = 0;
+  popc($("wa2"), t, W("you", "every"));
+  flash($("ra2"), t, W("you", "any"), sl + 0.2);
+  popc($("un2"), t, sl + 0.3);
+}});
+
+// ---------- 3. where it breaks ----------
+const O3 = [300, 310], C3 = [[614, 175], [614, 310], [614, 445]];
+const O3b = [300, 840], D3 = [[614, 705], [614, 840], [614, 975]];
+const pk3 = mk($("pk3"), "s62-d", 3), tk3 = mk($("pk3"), "s62-tick", 2);
+tk3.forEach((el, i) => { el.innerHTML = ICO2.ok; at(el, 660 + 56, C3[i][1] - 36); });
+const pm3 = mk($("pm3"), "s62-d", 2);
+["c3a", "c3b", "c3c", "d3a", "d3b", "d3c"].forEach((id) => { $(id).dataset.base = $(id).className; });
+R.scene("#s3", { from: "brk", to: "name", update: (t) => {
+  const A = T("brk"), dn = W("brk", "down"), fin = W("brk", "finish"), b2 = T("brk2");
+  const ph = cyc(t, A + 0.05, 1.6);
+  pk3.forEach((d, i) => {
+    const down = i === 2 && t >= dn;
+    const lim = down ? 0.5 : 1;
+    if (ph < 0 || ph > 0.4) { d.style.opacity = 0; return; }
+    const p = Math.min(E.inOut(ph / 0.4), lim);
+    at(d, L(O3[0], C3[i][0], p), L(O3[1], C3[i][1], p)); d.style.opacity = 1; dotc(d, down ? COL.red : COL.green);
+  });
+  tk3.forEach((el, i) => { el.style.opacity = (ph >= 0.4 || t >= dn + 0.4) && t >= A + 0.7 ? 1 : 0; });
+  st($("c3a"), t >= A + 0.7 ? "w" : ""); st($("c3b"), t >= A + 0.7 ? "w" : "");
+  st($("c3c"), t >= dn ? "off" : (ph >= 0.4 ? "w" : ""));
+  $("l3c").style.stroke = t >= dn ? "var(--red)" : ""; $("l3c").style.strokeDasharray = t >= dn ? "10 10" : "";
+  popc($("x3"), t, dn + 0.05, 0.35, "translate(0,0)"); if (t < dn) $("x3").style.opacity = 0;
+  flash($("dn3"), t, dn + 0.1);
+  const waiting = t >= dn + 0.4;
+  $("sp3").style.opacity = waiting && t < b2 ? 1 : 0; spin($("sp3"), t);
+  flash($("wt3"), t, dn + 0.4, fin);
+  const sp = rp(t, fin - 0.05, fin + 0.3, E.back);
+  $("st3").style.opacity = cl((t - fin + 0.05) / 0.12);
+  $("st3").style.transform = `scale(${L(1.3, 1, sp)}) rotate(-3deg)`;
+  $("g3a").style.opacity = 1 - 0.6 * rp(t, b2, b2 + 0.4);
+  // write to one, read from one
+  R.enter($("g3b"), t, b2 - 0.1, 0.4);
+  const wr = W("brk2", "Write") + 0.15, rd = W("brk2", "read"), nv = W("brk2", "never");
+  const p1 = trip(pm3[0], O3b, D3[0], t, wr, 0.5, COL.green);
+  st($("d3a"), p1 >= 1 ? "w" : "");
+  $("v3a").textContent = p1 >= 1 ? "v2" : "v1"; $("v3a").className = "s62-pill v" + (p1 >= 1 ? " new" : "");
+  if (t < nv) trip(pm3[1], O3b, D3[2], t, rd, 0.45, COL.cyan, 9);
+  else trip(pm3[1], D3[2], O3b, t, nv, 0.45, COL.red, 0.2);
+  st($("d3c"), t >= rd + 0.45 ? "bad" : "");
+  popc($("rv3"), t, nv + 0.45, 0.35);
+  popc($("ng3"), t, nv);
+}});
+
+// ---------- 4. quorum ----------
+const R4 = buildRing($("rn4"), "r4_", 470, 680, 245, "sm");
+const O4 = [470, 680];
+["l4a", "l4b", "l4c"].forEach((id, i) => { const e = edge([R4[i].x, R4[i].y], O4, 70); $(id).setAttribute("d", `M${e[0]} ${e[1]} L${R4[i].x} ${R4[i].y}`); });
+const pk4 = mk($("pk4"), "s62-d", 6);
+R.scene("#s4", { from: "name", to: "nums", update: (t) => {
+  const A = T("name"), q = W("name", "quorum"), nN = W("name", 5), ws = W("name", "write"), rs = W("name", "read");
+  popc($("rv4"), t, q - 0.15, 0.45, "translate(0,0)");
+  R4.forEach((n, i) => { n.el.style.opacity = rp(t, A + 0.1 + i * 0.04, A + 0.4 + i * 0.04); });
+  popc($("cl4"), t, A + 0.3);
+  $("lk4").style.opacity = rp(t, A, A + 0.4);
+  ["l4a", "l4b", "l4c"].forEach((id) => { $(id).style.opacity = rp(t, nN, nN + 0.3); });
+  popc($("ky4"), t, nN);
+  popn($("kn4a"), t, nN, 0.4); popn($("kn4b"), t, W("name", 11) - 0.1, 0.4); popn($("kn4c"), t, W("name", 16) - 0.1, 0.4);
+  $("kn4a").classList.toggle("hot", t >= nN);
+  $("kn4b").classList.toggle("good", t >= W("name", 11) - 0.1 && t < rs);
+  $("kn4c").classList.toggle("hot", t >= W("name", 16) - 0.1);
+  const reading = t >= rs, s0 = reading ? rs : ws, col = reading ? COL.cyan : COL.green;
+  const back = reading ? [1.5, 0.75, 0.95] : [0.75, 0.95, 1.6]; // reply arrival after s0 (one slow copy)
+  let got = 0;
+  R4.slice(0, 3).forEach((n, i) => {
+    const pos = [n.x, n.y];
+    let s = t >= nN ? "key" : "";
+    if (t >= s0) {
+      if (t < s0 + 0.45) trip(pk4[i], O4, pos, t, s0, 0.45, col);
+      else pk4[i].style.opacity = 0;
+      const rt = s0 + back[i] - 0.4;
+      trip(pk4[i + 3], pos, O4, t, rt, 0.4, col);
+      if (t >= s0 + 0.45) s = reading ? "key" : "w";
+      if (t >= s0 + back[i]) got++;
+    } else { pk4[i].style.opacity = 0; pk4[i + 3].style.opacity = 0; }
+    st(n.el, s);
+  });
+  $("wk4").style.opacity = !reading && got >= 2 ? 1 : 0;
+  $("rk4").style.opacity = reading && got >= 2 ? 1 : 0;
+}});
+
+// ---------- 5. (3, 2, 2) and a couple hundred nodes ----------
+const FD = []; [[72, 24], [118, 42], [164, 60], [210, 78]].forEach(([r, n], ri) => { for (let k = 0; k < n; k++) FD.push({ r, a: k / n * 360 + ri * 7, s: FD.length }); });
+$("fd5").innerHTML = FD.map((d, i) => `<i class="s62-fd" id="fd${i}"></i>`).join("");
+const FDel = FD.map((d, i) => { const el = $("fd" + i); const [x, y] = ringXY(640, 250, d.r, d.a); at(el, x, y); return el; });
+R.scene("#s5", { from: "nums", to: "lap", update: (t) => {
+  const A = T("nums");
+  R.enter($("c5"), t, A, 0.4);
+  const a = W("nums", "three"), b = W("nums", 6), c = W("nums", 9);
+  [["d5a", "b5a", a], ["d5b", "b5b", b], ["d5c", "b5c", c]].forEach(([d, l, w]) => { popn($(d), t, w - 0.05, 0.4); R.enter($(l), t, w + 0.05, 0.3, 10); });
+  const cp = W("nums", "couple") - 0.2;
+  R.enter($("f5"), t, cp, 0.4);
+  FDel.forEach((el, i) => {
+    const d = FD[i], on = rp(t, cp + 0.2 + (d.a % 360) / 360 * 0.9 + d.r / 400, cp + 0.5 + (d.a % 360) / 360 * 0.9 + d.r / 400);
+    el.style.opacity = on * (0.55 + 0.45 * Math.sin(t * 3 + i * 1.7));
+    el.style.background = R.rand(i + 5) < 0.12 ? "var(--green)" : "var(--cyan)";
+  });
+}});
+
+// ---------- 6. 2 + 2 > 3 ----------
+const N6 = ["n6a", "n6b", "n6c"]; N6.forEach((id) => { $(id).dataset.base = $(id).className; });
+const COMBO = [[[0, 1], [1, 2]], [[1, 2], [0, 1]], [[0, 2], [1, 2]], [[0, 1], [0, 2]]];
+R.scene("#s6", { from: "lap", to: "slow", update: (t) => {
+  const A = T("lap"), so = W("lap", "so"), bt = W("lap", "beats");
+  R.enter($("c6"), t, A - 0.1, 0.35);
+  popn($("e6a"), t, W("lap", 0) - 0.05); popn($("e6b"), t, W("lap", 1) - 0.05); popn($("e6c"), t, bt - 0.05);
+  R.enter($("e6d"), t, so - 0.1, 0.35, 10);
+  N6.forEach((id, i) => popc($(id), t, A + 0.1 + i * 0.08, 0.4, "translate(0,0)"));
+  R.enter($("lb6"), t, bt, 0.3, 8);
+  const k = t < so ? 0 : Math.floor((t - so) / 1.3) % 4;
+  const [ws, rs] = COMBO[k];
+  const lap = ws.find((x) => rs.includes(x));
+  const kt = t < so ? 0 : (t - so) % 1.3;
+  [0, 1, 2].forEach((i) => {
+    const wOn = ws.includes(i) && t >= W("lap", 0), rOn = rs.includes(i) && t >= W("lap", 2);
+    const wEl = $("w6" + "abc"[i]), rEl = $("r6" + "abc"[i]);
+    wEl.style.opacity = wOn ? 1 : 0; rEl.style.opacity = rOn ? 1 : 0;
+    const pop = t >= so && kt < 0.25 ? L(0.8, 1, E.back(kt / 0.25)) : 1;
+    wEl.style.transform = rEl.style.transform = `translate(-50%,-50%) scale(${pop})`;
+    st($(N6[i]), t >= so && i === lap ? "lap" : (wOn ? "w" : (rOn ? "key" : "")));
+  });
+  $("lt6").style.opacity = t >= so ? 1 : 0;
+  at($("lt6"), [200, 470, 740][lap], 850);
+  R.enter($("lg6"), t, so + 0.2, 0.35, 10);
+  popc($("ss6"), t, W("lap", "include"));
+}});
+
+// ---------- 7. why not all three ----------
+const ARR = [0.3, 0.46, 0.93], LANE = [230, 380, 530], X0 = 160, XW = 720;
+R.scene("#s7", { from: "slow", to: "down", update: (t) => {
+  const A = T("slow");
+  R.enter($("c7"), t, A - 0.1, 0.35);
+  const go = A + 0.25, cur = rp(t, go, go + 2.1, E.lin);
+  const pulse = cur >= 1 ? 0.5 + 0.5 * Math.sin((t - go) * 6) : 1;
+  ["b7a", "b7b", "b7c"].forEach((id, i) => {
+    const w = Math.min(cur, ARR[i]) * XW; $(id).style.width = w + "px";
+    $(id).style.background = i === 2 ? "var(--amber)" : "var(--cyan)";
+    $(id).style.boxShadow = i === 2 ? `0 0 ${10 + 18 * pulse}px rgba(255,176,32,${0.3 + 0.4 * pulse})` : "";
+    const k = $("k7" + "abc"[i]); at(k, X0 + ARR[i] * XW + 30, LANE[i]); k.style.opacity = cur >= ARR[i] ? 1 : 0;
+  });
+  at($("v7b"), X0 + ARR[1] * XW, 180); $("v7b").style.opacity = cur >= ARR[1] ? 1 : 0;
+  at($("v7c"), X0 + ARR[2] * XW, 180); $("v7c").style.opacity = cur >= ARR[2] ? 1 : 0;
+  at($("t7b"), X0 + ARR[1] * XW, 158); $("t7b").style.opacity = cur >= ARR[1] ? 1 : 0;
+  at($("t7c"), X0 + ARR[2] * XW + 20, 665); $("t7c").style.opacity = cur >= ARR[2] ? 1 : 0;
+  $("sl7").style.opacity = cur > 0.5 ? 1 : 0;
+  R.enter($("q7"), t, W("slow", "slowest") - 0.3, 0.4);
+}});
+
+// ---------- 8. sloppy quorum + hinted handoff ----------
+const R8 = buildRing($("rn8"), "r8_", 470, 740, 265, "sm");
+const O8 = [470, 740];
+$("ln8").innerHTML = [0, 1, 2, 3].map((i) => { const e = edge([R8[i].x, R8[i].y], O8, 70); return `<path id="p8_${i}" d="M${e[0]} ${e[1]} L${R8[i].x} ${R8[i].y}"/>`; }).join("");
+const pk8 = mk($("pk8"), "s62-d", 5);
+const tk8 = mk($("pk8"), "s62-tick", 3); tk8.forEach((el, i) => { el.innerHTML = ICO2.ok; const n = R8[i + 1]; at(el, n.x + 40, n.y - 40); });
+const NOTE0 = [R8[3].x + 20, R8[3].y - 110], NOTE1 = [R8[0].x - 10, R8[0].y - 105];
+R.scene("#s8", { from: "down", to: "gossip", update: (t) => {
+  const A = T("down"), dn = W("down", "down"), stl = W("down", "stall"), dy = W("down", "Dynamo"), hn = W("down", "hint");
+  const rt = W("back", "returns"), hd = W("back", "handed"), hh = W("back", "hinted");
+  const fix = rp(t, dy - 0.1, dy + 0.3);
+  $("k8a").style.opacity = 1 - fix; $("k8b").style.opacity = fix;
+  R.enter($("q8a"), t, W("down", "strict") - 0.2, 0.35); if (t >= dy - 0.1) $("q8a").style.opacity = 1 - fix;
+  R.enter($("q8b"), t, dy, 0.35); if (t >= hh - 0.2) $("q8b").style.opacity = 1 - rp(t, hh - 0.2, hh + 0.1);
+  R.enter($("q8c"), t, hh - 0.1, 0.35);
+  R8.forEach((n, i) => {
+    n.el.style.opacity = rp(t, A - 0.1 + i * 0.03, A + 0.2 + i * 0.03);
+    let s = i < 3 ? "key" : "";
+    if (i === 0 && t >= dn && t < rt) s = "off";
+    if (i === 0 && t >= hd + 0.6) s = "w";
+    if (i === 3 && t >= dy + 0.5) s = t >= hd + 0.6 ? "" : "hint";
+    if ((i === 1 || i === 2) && t >= dy + 0.5) s = "w";
+    st(n.el, s);
+  });
+  popc($("ky8"), t, A + 0.2);
+  // the down node
+  popc($("x8"), t, dn, 0.35, "translate(0,0)"); if (t < dn || t >= rt) $("x8").style.opacity = 0;
+  at($("x8"), R8[0].x + 30, R8[0].y + 30);
+  flash($("dn8"), t, dn + 0.1, rt); popc($("up8"), t, rt + 0.05); if (t >= hh) $("up8").style.opacity = 1 - rp(t, hh, hh + 0.3);
+  $("p8_0").style.stroke = t >= dn && t < rt ? "var(--red)" : ""; $("p8_0").style.strokeDasharray = t >= dn && t < rt ? "10 10" : "";
+  ["p8_0", "p8_1", "p8_2", "p8_3"].forEach((id, i) => { $(id).style.opacity = i < 3 ? 1 : rp(t, dy, dy + 0.3); });
+  // strict: the write to A stalls
+  const sw = stl - 0.6;
+  if (t >= sw && t < dy) { const p = Math.min(E.inOut(cl((t - sw) / 0.5)), 0.55); const e = edge([R8[0].x, R8[0].y], O8, 70);
+    at(pk8[0], L(e[0], R8[0].x, p), L(e[1], R8[0].y, p)); pk8[0].style.opacity = 1; dotc(pk8[0], COL.red); } else pk8[0].style.opacity = 0;
+  $("sp8").style.opacity = t >= stl - 0.1 && t < dy ? 1 : 0; spin($("sp8"), t);
+  flash($("sl8"), t, stl - 0.1, dy);
+  // sloppy: B, C and the next healthy node D
+  [1, 2, 3].forEach((i, j) => {
+    const e = edge([R8[i].x, R8[i].y], O8, 70);
+    trip(pk8[j + 1], e, [R8[i].x, R8[i].y], t, dy + 0.05 + j * 0.08, 0.45, i === 3 ? COL.amber : COL.green);
+    tk8[j].style.opacity = t >= dy + 0.55 + j * 0.08 && i < 3 ? 1 : 0;
+  });
+  popc($("nh8"), t, W("down", "next")); if (t >= hd) $("nh8").style.opacity = 1 - rp(t, hd, hd + 0.3);
+  // the hint note, then the hand-back
+  const hp = rp(t, hd, hd + 0.8, E.inOut);
+  at($("nt8"), L(NOTE0[0], NOTE1[0], hp), L(NOTE0[1], NOTE1[1], hp) - 60 * Math.sin(Math.PI * hp));
+  popc($("nt8"), t, hn - 0.05, 0.4, "translate(0,0) rotate(" + L(4, -4, hp) + "deg)");
+  if (t >= hh + 0.6) $("nt8").style.opacity = 1 - rp(t, hh + 0.6, hh + 1.0);
+  flash($("db8"), t, hn + 0.3, hd);
+  trip(pk8[4], [R8[3].x, R8[3].y], [R8[0].x, R8[0].y], t, hd + 0.05, 0.75, COL.amber);
+}});
+
+// ---------- 9. gossip ----------
+const R9 = buildRing($("rn9"), "r9_", 470, 690, 265, "sm");
+const BD9 = R9.map((n, i) => { const d = document.createElement("div"); d.className = "s62-pill w"; d.style.fontSize = "18px"; d.style.padding = "2px 10px";
+  d.textContent = "A ✓"; const [x, y] = ringXY(470, 690, 265 + 78, n.a); at(d, x, y); $("bd9").appendChild(d); return d; });
+// rounds: [from, to, informs?] (our illustration of a random-peer schedule)
+const RND = [
+  [[0, 4, 1], [1, 5], [2, 7], [3, 6]],
+  [[0, 2, 1], [4, 6, 1], [1, 3], [5, 7]],
+  [[0, 7, 1], [2, 1, 1], [6, 5, 1], [4, 3, 1]],
+  [[0, 3], [1, 6], [2, 5], [4, 7]],
+  [[0, 5], [1, 4], [2, 6], [3, 7]],
+  [[0, 6], [1, 7], [2, 4], [3, 5]],
+];
+const KNOW = [-1, 2, 1, 2, 0, 2, 1, 2]; // round in which each node learns (A knows already)
+$("ln9").innerHTML = [0, 1, 2, 3].map((i) => `<line id="g9_${i}" x1="0" y1="0" x2="0" y2="0"/>`).join("");
+const pk9 = mk($("pk9"), "s62-d", 4);
+const cc9 = $("cc9"), ccL = 2 * Math.PI * 18; cc9.style.strokeDasharray = ccL;
+R.scene("#s9", { from: "gossip", to: "cost", update: (t) => {
+  const A = T("gossip"), rg = W("gossip", "registry"), g0 = W("gossip", "Every");
+  popc($("rg9"), t, A + 0.1); strike($("rs9"), t, rg, 0.3); popc($("nr9"), t, rg + 0.15);
+  R9.forEach((n, i) => { n.el.style.opacity = rp(t, A + 0.1 + i * 0.03, A + 0.4 + i * 0.03); });
+  const r = t < g0 ? -1 : Math.floor(t - g0), f = t < g0 ? 0 : (t - g0) % 1;
+  R9.forEach((n, i) => {
+    const known = i === 0 || (r > KNOW[i]) || (r === KNOW[i] && f >= 0.62);
+    st(n.el, known ? "w" : "");
+    BD9[i].style.opacity = known ? rp(t, A + 0.2, A + 0.5) : 0;
+  });
+  [0, 1, 2, 3].forEach((j) => {
+    const ln = $("g9_" + j), d = pk9[j];
+    if (r < 0) { ln.style.opacity = 0; d.style.opacity = 0; return; }
+    const pr = RND[Math.min(r, 3 + (r - 3) % 3)][j], a = R9[pr[0]], b = R9[pr[1]];
+    const ea = edge([b.x, b.y], [a.x, a.y], 48), eb = edge([a.x, a.y], [b.x, b.y], 48);
+    ln.setAttribute("x1", ea[0]); ln.setAttribute("y1", ea[1]); ln.setAttribute("x2", eb[0]); ln.setAttribute("y2", eb[1]);
+    const vis = f < 0.8 ? rp(f, 0, 0.1) * (1 - rp(f, 0.65, 0.8)) : 0;
+    ln.style.opacity = vis; ln.style.stroke = pr[2] ? "rgba(61,220,132,.75)" : "rgba(63,210,255,.35)";
+    if (pr[2]) { const q = E.inOut(rp(f, 0.12, 0.62, E.lin)); at(d, L(ea[0], eb[0], q), L(ea[1], eb[1], q)); d.style.opacity = f < 0.66 ? 1 : 0; dotc(d, COL.green); }
+    else { const q = Math.sin(Math.PI * rp(f, 0.12, 0.62, E.lin)); at(d, L(ea[0], eb[0], q * 0.5), L(ea[1], eb[1], q * 0.5)); d.style.opacity = f < 0.66 ? 0.7 : 0; dotc(d, COL.cyan); }
+  });
+  cc9.style.strokeDashoffset = ccL * (1 - (r < 0 ? 0 : f));
+  R.enter($("ck9"), t, g0 - 0.2, 0.35, 10);
+  const done = g0 + 2.65;
+  $("nw9").style.opacity = rp(t, A + 0.3, A + 0.6) * (1 - rp(t, done, done + 0.2));
+  popc($("sv9"), t, done + 0.1);
+}});
+
+// ---------- 10. the cost ----------
+const N10 = ["n10a", "n10b", "n10c", "n10d"], X10 = [140, 360, 580, 800];
+N10.forEach((id) => { $(id).dataset.base = $(id).className; });
+const pk10 = mk($("pk10"), "s62-d", 4);
+const len10 = {}; ["bw10", "br10", "dv10"].forEach((id) => { const p = $(id); len10[id] = p.getTotalLength(); p.style.strokeDasharray = len10[id]; });
+R.scene("#s10", { from: "cost", to: "intv", update: (t) => {
+  const A = T("cost"), rd = W("cost", "read"), ms = W("cost", "miss"), od = W("cost", "old");
+  R.enter($("c10"), t, A, 0.4);
+  N10.forEach((id, i) => popc($(id), t, A + 0.2 + i * 0.07, 0.4, "translate(0,0)"));
+  const wr = A + 0.8;
+  [2, 3].forEach((i, j) => { trip(pk10[j], [X10[i], 330], [X10[i], 488], t, wr + j * 0.1, 0.45, COL.green); });
+  $("bw10").style.strokeDashoffset = len10.bw10 * (1 - rp(t, wr + 0.4, wr + 0.8));
+  popc($("lw10"), t, wr + 0.5); popc($("v10c"), t, wr + 0.5); popc($("v10d"), t, wr + 0.6);
+  st($("n10c"), t >= wr + 0.5 ? "w" : ""); st($("n10d"), t >= wr + 0.6 ? "w" : "");
+  popc($("v10a"), t, A + 0.5); popc($("v10b"), t, A + 0.55);
+  [0, 1].forEach((i) => { trip(pk10[2 + i], [X10[i], 760], [X10[i], 592], t, rd + i * 0.1, 0.45, COL.cyan); });
+  $("br10").style.strokeDashoffset = len10.br10 * (1 - rp(t, rd + 0.4, rd + 0.8));
+  popc($("lr10"), t, rd + 0.5);
+  st($("n10a"), t >= rd + 0.45 ? (t >= od ? "bad" : "key") : ""); st($("n10b"), t >= rd + 0.55 ? (t >= od ? "bad" : "key") : "");
+  $("v10a").className = "s62-pill v" + (t >= od ? " old" : ""); $("v10b").className = "s62-pill v" + (t >= od ? " old" : "");
+  $("dv10").style.strokeDashoffset = len10.dv10 * (1 - rp(t, ms, ms + 0.4));
+  popc($("no10"), t, ms + 0.1);
+  popc($("ov10"), t, od);
+  R.enter($("bg10"), t, W("cost", "strict"), 0.4);
+  [...$("bc10").children].forEach((el, i) => { el.style.opacity = 0.55 + 0.45 * Math.sin(t * 3 + i * 2); });
+}});
+
+// ---------- 11. in your interview ----------
+R.scene("#s11", { from: "intv", to: "turn", update: (t) => {
+  const marks = [["k11a", W("intv", "state")], ["k11b", W("intv", "down")], ["k11c", W("intv", "learn")]];
+  marks.forEach(([id, a], i) => {
+    R.enter($(id), t, T("intv") + 0.1 + i * 0.15, 0.4);
+    $(id).classList.toggle("done", t >= a + 0.1);
+    $(id).classList.toggle("good", t >= a + 0.1);
+  });
+}});
+
+// ---------- 12. your turn ----------
+const X12 = [150, 310, 470, 630, 790];
+const R12 = X12.map((x, i) => { const d = document.createElement("div"); d.className = "s62-rn"; d.dataset.base = "s62-rn"; d.textContent = LET[i]; at(d, x, 250); $("rn12").appendChild(d); return d; });
+const PW12 = X12.map((x) => { const d = document.createElement("div"); d.className = "s62-pill w"; d.textContent = "W"; d.style.fontSize = "20px"; at(d, x, 155); $("rn12").appendChild(d); return d; });
+const PR12 = X12.map((x) => { const d = document.createElement("div"); d.className = "s62-pill r"; d.textContent = "R"; d.style.fontSize = "20px"; at(d, x, 345); $("rn12").appendChild(d); return d; });
+const SX = (v) => 140 + 70 / 2 + (v - 1) / 4 * (940 - 40 - 140 - 70);
+["sw12", "sr12"].forEach((id) => { $(id).innerHTML = [1, 2, 3, 4, 5].map((v) => `<i style="left:${SX(v) - 140}px"></i>`).join(""); });
+const SEQ = [[1, 3], [4, 2], [2, 5], [5, 1], [3, 3], [1, 4], [2, 2], [4, 5]]; // knobs wander; no answer is chosen
+R.scene("#s12", { from: "turn", update: (t) => {
+  const A = T("turn"), fv = W("turn", "five"), pk = W("turn", "Pick");
+  R.enter($("c12"), t, A, 0.4);
+  R.enter($("h12"), t, fv - 0.05, 0.3, 8);
+  R12.forEach((el, i) => popc(el, t, fv + i * 0.06, 0.4, "translate(0,0)"));
+  const live = t >= pk;
+  const k = live ? Math.floor((t - pk) / 0.75) % SEQ.length : 0;
+  const [wv, rv] = SEQ[k];
+  ["lw12", "lr12", "sw12", "sr12"].forEach((id) => { $(id).style.opacity = rp(t, pk - 0.2, pk + 0.2); });
+  const kp = live ? (t - pk) % 0.75 : 0, prev = SEQ[(k + SEQ.length - 1) % SEQ.length], m = live && k + Math.floor((t - pk) / 0.75 / SEQ.length) > 0 ? rp(kp, 0, 0.25, E.inOut) : 1;
+  at($("kw12"), L(SX(prev[0]), SX(wv), m), 498); at($("kr12"), L(SX(prev[1]), SX(rv), m), 568);
+  $("kw12").style.opacity = $("kr12").style.opacity = rp(t, pk - 0.2, pk + 0.2);
+  $("kw12").textContent = live ? wv : "?"; $("kr12").textContent = live ? rv : "?";
+  X12.forEach((_, i) => {
+    const wOn = live && i < wv, rOn = live && i >= 5 - rv;
+    PW12[i].style.opacity = wOn ? 1 : 0; PR12[i].style.opacity = rOn ? 1 : 0;
+    st(R12[i], wOn && rOn ? "lap" : wOn ? "w" : rOn ? "key" : "");
+  });
+  R.enter($("qq12"), t, W("turn", "reads") - 0.1, 0.4);
+  R.enter($("cm12"), t, W("turn", "Tell"), 0.4);
+  R.enter($("nx12"), t, W("turn", "comments") - 0.2, 0.4);
+}});
+
+window.EPISODE.poster = W("lap", "latest");
+</script></body></html>
