@@ -1,0 +1,23 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.4,
+  "lines": [
+    {"id": "hook", "text": "Every like, view and message is a tiny write. Billions of them.", "pause": 0.25},
+    {"id": "ask", "text": "The interviewer asks: how do you store them fast?", "pause": 0.2},
+    {"id": "you", "text": "You say: a sorted tree on disk. Update each key in place.", "pause": 0.25},
+    {"id": "stat", "text": "Sounds right. But Facebook had 1.2 billion people and hundreds of petabytes.", "say": "Sounds right. But Facebook had one point two billion people and hundreds of petabytes.", "pause": 0.3},
+    {"id": "brk", "text": "Each tiny update rewrites a whole page, at a scattered spot, every time.", "pause": 0.25},
+    {"id": "brk2", "text": "That's write amplification. On flash, extra writes also wear the device out.", "pause": 0.25},
+    {"id": "name", "text": "This is called a log-structured merge tree. Write now, tidy up later.", "pause": 0.25},
+    {"id": "how1", "text": "A write lands in a memory table, kept sorted, plus a log on disk.", "pause": 0.25},
+    {"id": "how2", "text": "When memory fills, it's flushed to disk: a sorted file that never changes.", "pause": 0.25},
+    {"id": "how3", "text": "In the background, compaction merges files: newest values stay, deleted keys go.", "pause": 0.3},
+    {"id": "read", "text": "Reads check memory, then the files. Bloom filters skip files that can't hold the key.", "pause": 0.3},
+    {"id": "fb1", "text": "Facebook built RocksDB this way, on Google's LevelDB.", "say": "Facebook built Rocks D B this way, on Google's Level D B.", "pause": 0.2},
+    {"id": "fb2", "text": "Next to updating in place, that can mean less write amplification, so flash lasts longer.", "pause": 0.3},
+    {"id": "fb3", "text": "LevelDB compacted on one thread, and Facebook saw write stalls. RocksDB compacts on many threads.", "say": "Level D B compacted on one thread, and Facebook saw write stalls. Rocks D B compacts on many threads.", "pause": 0.2},
+    {"id": "fb4", "text": "In Facebook's tests, random writes ran ten times faster.", "pause": 0.3},
+    {"id": "cost", "text": "The catch: compaction never stops, and if it falls behind, reads slow down.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview: write-heavy? Prefer an LSM store, and name compaction's cost. Read-heavy range queries? Maybe a B-tree.", "say": "In your interview: write-heavy? Prefer an L S M store, and name compaction's cost. Read-heavy range queries? Maybe a B tree.", "pause": 0.3},
+    {"id": "turn", "text": "Your turn: you delete a key, but an older file still holds it. When is it really gone? Tell me in the comments."}
+  ]
+}
