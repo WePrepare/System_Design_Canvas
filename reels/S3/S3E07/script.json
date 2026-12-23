@@ -1,0 +1,25 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 1.6,
+  "lines": [
+    {"id": "hook1", "text": "A big story breaks. Within seconds, people search for it.", "pause": 0.3},
+    {"id": "hook2", "text": "They want posts from a moment ago, not an hour ago.", "pause": 0.4},
+    {"id": "ask", "text": "Your interviewer asks: design search for a site like Twitter.", "pause": 0.3},
+    {"id": "you", "text": "You say: put tweets in a database, and scan for the word.", "pause": 0.4},
+    {"id": "stat", "text": "Twitter, fall 2011: over 250 million tweets a day. Over 2 billion searches a day.",
+     "say": "Twitter, fall twenty eleven: over two hundred and fifty million tweets a day. Over two billion searches a day.", "pause": 0.4},
+    {"id": "brk", "text": "Scan every row, for every search? Hopeless. And a normal database index can't find a word inside the text.", "pause": 0.45},
+    {"id": "name", "text": "You need an inverted index, like the index at the back of a book.", "pause": 0.3},
+    {"id": "inv", "text": "Each word points to the tweets that contain it. A search looks up each word's list, and combines them.", "pause": 0.45},
+    {"id": "early", "text": "Twitter's Earlybird is built on Lucene. New tweets are split across servers by a hash, and indexed as they arrive.", "pause": 0.3},
+    {"id": "blend", "text": "A front end, the Blender, sends each query to multiple servers, then merges and re-ranks the results.", "pause": 0.4},
+    {"id": "seg", "text": "Each server fills one small segment at a time, about 8.4 million tweets, while searches keep reading.",
+     "say": "Each server fills one small segment at a time, about eight point four million tweets, while searches keep reading.", "pause": 0.4},
+    {"id": "new", "text": "Each word's list is read newest first. An average query takes 50 milliseconds.",
+     "say": "Each word's list is read newest first. An average query takes fifty milliseconds.", "pause": 0.3},
+    {"id": "fresh", "text": "And a new tweet is usually searchable within 10 seconds.",
+     "say": "And a new tweet is usually searchable within ten seconds.", "pause": 0.45},
+    {"id": "cost", "text": "The cost? An engine built only for tweets. And every search hits every partition, then waits to merge.", "pause": 0.45},
+    {"id": "tips", "text": "In your interview: use an inverted index. Say how fast posts reach it, and how each search fans out.", "pause": 0.4},
+    {"id": "turn", "text": "Your turn: what if you split tweets by time, not by hash? Tell me in the comments."}
+  ]
+}
