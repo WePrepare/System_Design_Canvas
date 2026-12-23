@@ -1,0 +1,1029 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S6E09 · Process it tonight, or process it now?</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s69-a { position: absolute; }
+  .s69-ic { display: block; flex: none; }
+  .s69-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s69-red { color: var(--red); } .tag.s69-green { color: var(--green); } .tag.s69-amber { color: var(--amber); }
+  .tag.s69-dim { color: #7d8aa0; } .tag.s69-cyan { color: var(--cyan); } .tag.s69-violet { color: var(--violet); }
+  .tag.s69-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s69-bg { background: rgba(4,7,13,.92); }
+  .s69-mk { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+
+  .s69-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s69-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s69-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s69-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s69-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s69-card.off { border-color: #1b2638; box-shadow: none; }
+  .s69-quote { font-size: 34px; font-weight: 650; line-height: 1.3; color: #dfe6f0; }
+  .s69-t { font-size: 44px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+
+  /* hook: a generic news app (our drawing) */
+  .s69-phone { position: absolute; border-radius: 52px; background: #08101d; border: 3px solid #2a3a55; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .s69-notch { position: absolute; left: 50%; top: 16px; width: 110px; height: 26px; margin-left: -55px; border-radius: 14px; background: #04070d; }
+  .s69-story { position: absolute; left: 22px; right: 22px; height: 128px; border-radius: 22px; background: #0b1424; border: 2px solid #1e2b40; }
+  .s69-story .th { position: absolute; left: 18px; top: 20px; width: 84px; height: 84px; border-radius: 16px; background: #16233a; }
+  .s69-story b { position: absolute; left: 122px; top: 34px; height: 20px; border-radius: 10px; background: #1b2638; }
+  .s69-story.brk { border-color: rgba(255,77,94,.9); box-shadow: 0 0 26px rgba(255,77,94,.3); background: #160c14; }
+  .s69-story.brk .th { background: linear-gradient(160deg, #5a1f2b, #2a1020); }
+  .s69-rrow { position: absolute; left: 30px; right: 30px; height: 50px; display: flex; align-items: center; gap: 16px; }
+  .s69-rrow .th { width: 50px; height: 50px; border-radius: 12px; background: #16233a; flex: none; }
+  .s69-rrow .bar { height: 22px; border-radius: 11px; background: rgba(63,210,255,.55); }
+  .s69-rrow.brk .th { background: linear-gradient(160deg, #5a1f2b, #2a1020); border: 2px solid var(--red); }
+  .s69-rrow.brk .bar { background: var(--red); box-shadow: 0 0 14px rgba(255,77,94,.5); }
+  .s69-cell { position: absolute; width: 48px; height: 48px; border-radius: 10px; background: rgba(63,210,255,.35); border: 2px solid rgba(63,210,255,.5); }
+  .s69-ver { position: absolute; height: 50px; padding: 0 18px; border-radius: 14px; border: 2px solid var(--cyan); display: flex; align-items: center;
+    font-family: var(--mono); font-size: 26px; font-weight: 700; color: var(--cyan); }
+  .s69-code { position: absolute; font-family: var(--mono); font-size: 30px; line-height: 1.6; white-space: pre; color: #c8d3e3; }
+
+  /* the day: events pile up */
+  .s69-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 10px rgba(169,139,255,.5); }
+  .s69-dot.am { background: var(--amber); box-shadow: 0 0 10px rgba(255,176,32,.5); }
+  .s69-dot.cy { background: var(--cyan); box-shadow: 0 0 10px rgba(63,210,255,.6); }
+  .s69-bin { position: absolute; border: 3px dashed #2a3a55; border-top: none; border-radius: 0 0 26px 26px; }
+  .s69-nd { position: absolute; display: flex; align-items: center; gap: 18px; padding: 0 24px; background: #0d1626; border: 2px solid #26354d; border-radius: 22px;
+    font-size: 32px; font-weight: 760; line-height: 1.1; white-space: nowrap; }
+  .s69-nd small { display: block; font-family: var(--mono); font-size: 19px; letter-spacing: .08em; color: var(--dim); font-weight: 500; margin-top: 6px; text-transform: uppercase; }
+  .s69-nd .s69-ic { width: 52px; height: 52px; color: #8fa3c0; }
+  .s69-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.3); }
+  .s69-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.3); }
+  .s69-nd.bad { border-color: var(--red); box-shadow: 0 0 26px rgba(255,77,94,.3); }
+  .s69-nd.off { opacity: .45; }
+  .s69-res { position: absolute; height: 18px; border-radius: 9px; background: #1b2638; }
+  .s69-strike { background-image: linear-gradient(var(--red), var(--red)); background-repeat: no-repeat; background-position: 0 58%;
+    background-size: 0% 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+  /* the side-by-side */
+  .s69-tc { position: absolute; height: 80px; border-radius: 18px; display: flex; align-items: center; gap: 14px; padding: 0 22px;
+    font-size: 32px; font-weight: 760; white-space: nowrap; border: 2px solid #26354d; background: #0b1424; }
+  .s69-tc.ok { border-color: rgba(61,220,132,.8); color: #bff5d6; background: #0c1f1a; }
+  .s69-tc.no { border-color: rgba(255,77,94,.8); color: #ffc2c8; background: #1a0d14; }
+  .s69-tc .s69-ic { width: 34px; height: 34px; }
+
+  /* lambda */
+  svg.s69-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s69-links path, svg.s69-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+  .s69-rec { position: absolute; width: 40px; height: 56px; border-radius: 10px; background: rgba(169,139,255,.28); border: 2px solid rgba(169,139,255,.65); }
+  .s69-pk { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+  .s69-cbox { position: absolute; left: 26px; right: 26px; border-radius: 18px; background: #070d18; border: 2px solid #1a2638; padding: 14px 20px;
+    font-family: var(--mono); font-size: 26px; line-height: 1.5; color: #c8d3e3; white-space: pre; }
+  .s69-cbox .k { color: var(--violet); } .s69-cbox .n { color: var(--teal); } .s69-cbox .g { color: var(--green); } .s69-cbox .r { color: #ff6b78; }
+  .s69-stat { position: absolute; display: flex; align-items: baseline; gap: 22px; }
+  .s69-stat b { font-size: 120px; font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .s69-stat span { font-size: 36px; font-weight: 700; color: #c6cfdc; line-height: 1.15; }
+  .s69-ne { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: #1a0d14; border: 3px solid var(--red);
+    display: flex; align-items: center; justify-content: center; font-size: 50px; font-weight: 800; color: var(--red); }
+  .s69-stamp { position: absolute; padding: 10px 30px; border: 6px solid var(--red); border-radius: 16px; color: var(--red); font-family: var(--mono);
+    font-size: 58px; font-weight: 800; letter-spacing: .1em; background: rgba(26,8,14,.9); white-space: nowrap; }
+  .s69-av { position: absolute; width: 130px; height: 130px; border-radius: 50%; background: #0f1a2c; border: 3px solid #2a3a55; color: #8fa3c0; padding: 26px; }
+
+  /* kappa */
+  .s69-lc { position: absolute; top: 0; width: 40px; height: 66px; border-radius: 10px; }
+  .s69-mkr { position: absolute; width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent; border-bottom: 24px solid var(--cyan);
+    margin-left: -16px; filter: drop-shadow(0 0 8px var(--cyan)); }
+  .s69-mkr.v2 { border-bottom-color: var(--green); filter: drop-shadow(0 0 8px var(--green)); }
+  .s69-mkr.gh { border-bottom-color: transparent; }
+  .s69-step { position: absolute; top: 0; width: 220px; height: 70px; border-radius: 16px; border: 2px solid #26354d; background: #0b1424; display: flex;
+    align-items: center; justify-content: center; font-family: var(--mono); font-size: 20px; letter-spacing: .06em; color: #4e5b70; white-space: nowrap; }
+  .s69-step.on { border-color: var(--green); color: var(--green); background: #0c1f1a; box-shadow: 0 0 22px rgba(61,220,132,.25); }
+  .s69-step.done { border-color: rgba(61,220,132,.45); color: #8fdcb2; }
+  .s69-badge { position: absolute; width: 56px; height: 56px; border-radius: 50%; color: #061019; display: flex; align-items: center; justify-content: center; opacity: 0;
+    background: var(--green); box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s69-badge.x { background: var(--red); box-shadow: 0 0 18px rgba(255,77,94,.6); }
+  .s69-badge svg { width: 34px; height: 34px; }
+
+  /* cost */
+  .s69-disk { position: absolute; width: 74px; height: 86px; color: #2a3a55; }
+  .s69-lane { position: absolute; left: 36px; height: 12px; border-radius: 6px; background: #1b2638; overflow: hidden; }
+  .s69-lane i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: var(--amber); box-shadow: 0 0 10px rgba(255,176,32,.6); }
+
+  /* checklist */
+  .s69-cr { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 28px; padding: 26px 30px; border-radius: 26px;
+    background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); }
+  .s69-cr .s69-rt b { display: block; font-size: 44px; font-weight: 780; letter-spacing: -.01em; }
+  .s69-cr .s69-rt i { display: block; font-style: normal; font-family: var(--mono); font-size: 21px; letter-spacing: .07em; color: var(--dim); margin-top: 8px; text-transform: uppercase; }
+  .s69-cr.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 30px rgba(61,220,132,.2); }
+  .s69-chk { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px solid #2a3a55; display: flex; align-items: center; justify-content: center; color: #061019; }
+  .s69-cr.ok .s69-chk { background: var(--green); border-color: var(--green); }
+  .s69-chk svg { width: 38px; height: 38px; }
+  .s69-trk { position: absolute; left: 60px; right: 60px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--green), #2a3a55 50%, var(--amber)); opacity: .7; }
+  .s69-knob { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: #eef3fa; box-shadow: 0 0 20px rgba(238,243,250,.5); }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · hook: a story breaks, rank it in seconds; the code changes, recompute everything -->
+<section class="scene" id="sHook">
+  <div class="kicker s69-a" id="hK" style="left:0;top:0">A story breaks</div>
+  <div class="s69-phone" id="hP" style="left:0;top:70px;width:400px;height:780px">
+    <div class="s69-notch"></div>
+    <div class="s69-a s69-mk" style="left:30px;top:60px;font-size:20px">news · top stories</div>
+    <div id="hFeed"></div>
+  </div>
+  <div class="s69-card" id="hRank" style="left:440px;top:70px;width:500px;height:420px">
+    <div class="s69-a s69-mk" style="left:30px;top:28px">ranking</div>
+    <svg class="s69-a" id="hClk" width="56" height="56" viewBox="0 0 60 60" style="right:26px;top:14px">
+      <circle cx="30" cy="30" r="24" fill="none" stroke="#1e2b40" stroke-width="6"/>
+      <circle id="hClkR" cx="30" cy="30" r="24" fill="none" stroke="#3ddc84" stroke-width="6" stroke-linecap="round" transform="rotate(-90 30 30)"/></svg>
+    <div class="tag s69-green s69-bg s69-a" id="hSec" style="right:96px;top:16px;font-size:20px">in seconds</div>
+    <div id="hRows"></div>
+  </div>
+  <div class="s69-card" id="hCode" style="left:440px;top:520px;width:500px;height:330px">
+    <div class="s69-a s69-mk" style="left:30px;top:28px">ranking code</div>
+    <div class="s69-ver" id="hVer" style="right:26px;top:16px">v1</div>
+    <div class="s69-code" style="left:30px;top:96px"><span style="color:var(--violet)">rank</span>(story):</div>
+    <div class="s69-code" id="hOld" style="left:30px;top:150px;color:#ff6b78">-   old rule</div>
+    <div class="s69-code" id="hNew" style="left:30px;top:200px;color:var(--green)">+   new rule</div>
+    <div class="s69-a s69-mk" id="hChg" style="left:30px;top:270px;font-size:20px;color:var(--amber)">the code changes</div>
+  </div>
+  <div class="s69-card" id="hHist" style="left:0;right:0;top:890px;height:260px">
+    <div class="s69-a s69-mk" style="left:30px;top:24px">every past result</div>
+    <div class="tag s69-amber s69-bg s69-a" id="hAll" style="right:24px;top:14px;font-size:20px">recompute everything</div>
+    <div id="hGrid"></div>
+    <div class="s69-a" id="hSweep" style="top:64px;width:6px;height:176px;border-radius:3px;background:var(--amber);box-shadow:0 0 20px var(--amber)"></div>
+  </div>
+</section>
+
+<!-- 2 · the interview: tonight or now? the naive answer: a nightly batch job -->
+<section class="scene" id="sAsk">
+  <div class="bubble them s69-a" id="bQ" style="left:0;top:0;width:820px;min-height:170px"><span class="who">INTERVIEWER</span><span id="bQt"></span></div>
+  <div class="bubble you s69-a" id="bY" style="right:0;top:190px;width:800px;min-height:240px"><span class="who">YOU</span><span id="bYt" class="s69-strike"></span></div>
+  <div class="tag s69-green s69-a" id="bOk" style="right:0;top:450px">✓ sounds right</div>
+  <div class="s69-card" id="dC" style="left:0;right:0;top:520px;height:630px">
+    <div class="s69-a s69-mk" style="left:30px;top:24px">one day of events</div>
+    <svg class="s69-links" width="940" height="630"><path id="dSky" d="M 70 250 Q 470 30 870 250" style="stroke:#1e2b40;stroke-dasharray:6 12"/></svg>
+    <div class="s69-a" id="dSun" style="width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--amber);box-shadow:0 0 34px rgba(255,176,32,.7)"></div>
+    <div class="s69-a s69-ic" id="dMoon" data-i="moon" style="width:64px;height:64px;margin:-32px 0 0 -32px;color:var(--violet)"></div>
+    <div class="s69-bin" style="left:56px;top:300px;width:360px;height:290px"></div>
+    <div id="dPile"></div>
+    <svg class="s69-links" width="940" height="630"><path id="dA1" d="M 424 445 L 458 445"/><path id="dA2" d="M 664 445 L 694 445"/></svg>
+    <div class="s69-nd" id="dJob" style="left:462px;top:360px;width:198px;height:170px;flex-direction:column;justify-content:center;gap:10px;padding:0">
+      <span class="s69-ic" id="dGear" data-i="cog" style="width:70px;height:70px;color:var(--amber)"></span><small style="margin:0;text-align:center;line-height:1.3">nightly<br>batch job</small></div>
+    <div class="s69-card" id="dRes" style="left:698px;top:330px;width:214px;height:230px">
+      <div class="s69-a s69-mk" style="left:22px;top:18px;font-size:19px">results</div>
+      <div id="dRows"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · where it breaks: batch vs stream, side by side -->
+<section class="scene" id="sBrk">
+  <div class="kicker problem s69-a" style="left:0;top:0">Where it breaks</div>
+  <div class="s69-card" id="kB" style="left:0;top:60px;width:455px;height:640px">
+    <div class="s69-a s69-t" style="left:30px;top:24px">Batch</div>
+    <div class="s69-a s69-mk" style="left:32px;top:88px;font-size:19px">the whole pile, once a night</div>
+    <div id="kBPile"></div>
+    <div class="s69-a" style="left:30px;top:300px;display:flex;align-items:center;gap:14px"><span class="s69-ic" data-i="moon" style="width:40px;height:40px;color:var(--violet)"></span><span class="s69-mk" style="font-size:19px">next run: tonight</span></div>
+    <div class="s69-card" id="kBRes" style="left:26px;top:380px;width:399px;height:230px">
+      <div class="s69-a s69-mk" style="left:22px;top:18px;font-size:19px">results</div>
+      <div id="kBRows"></div>
+      <div class="tag s69-red s69-bg s69-a" id="kOld" style="left:22px;top:160px;font-size:22px">hours old</div>
+    </div>
+  </div>
+  <div class="s69-card" id="kS" style="left:485px;top:60px;width:455px;height:640px">
+    <div class="s69-a s69-t" style="left:30px;top:24px">Stream</div>
+    <div class="s69-a s69-mk" style="left:32px;top:88px;font-size:19px">each event as it arrives</div>
+    <svg class="s69-links" width="455" height="640"><path d="M 140 140 L 140 372" style="stroke-dasharray:8 10" id="kSLine"/></svg>
+    <div id="kSDots"></div>
+    <div class="s69-nd" id="kSJob" style="left:30px;top:226px;width:220px;height:100px;justify-content:center"><span class="s69-ic" id="kSGear" data-i="cog" style="width:56px;height:56px;color:var(--cyan)"></span><span id="kSBug"></span></div>
+    <div class="s69-a s69-mk" id="kGone" style="left:262px;top:306px;font-size:18px;color:#ff8a95;line-height:1.35;white-space:normal;width:170px">✕ not kept</div>
+    <div class="tag s69-green s69-bg s69-a" id="kFix" style="left:270px;top:160px;font-size:20px">fix v2</div>
+    <div class="s69-card" id="kSRes" style="left:26px;top:380px;width:399px;height:230px">
+      <div class="s69-a s69-mk" style="left:22px;top:18px;font-size:19px">results · live</div>
+      <div id="kSRows"></div>
+      <div class="tag s69-red s69-bg s69-a" id="kPast" style="left:22px;top:160px;font-size:20px">past results stay wrong</div>
+    </div>
+  </div>
+  <div class="s69-card" id="kT" style="left:0;right:0;top:730px;height:420px">
+    <div class="s69-a s69-mk" style="left:330px;top:26px;width:280px;text-align:center">batch</div>
+    <div class="s69-a s69-mk" style="left:630px;top:26px;width:280px;text-align:center">stream</div>
+    <div class="tag s69-dim s69-a" style="left:26px;top:16px;font-size:18px">our summary</div>
+    <div class="s69-a" style="left:30px;top:110px;font-size:36px;font-weight:780">Fresh results</div>
+    <div class="s69-a" style="left:30px;top:270px;font-size:36px;font-weight:780">Fix the past</div>
+    <div class="s69-tc no" id="kT0" style="left:330px;top:90px;width:280px"><span class="s69-ic" data-i="close"></span>hours old</div>
+    <div class="s69-tc ok" id="kT1" style="left:630px;top:90px;width:280px"><span class="s69-ic" data-i="check"></span>seconds</div>
+    <div class="s69-tc ok" id="kT2" style="left:330px;top:250px;width:280px"><span class="s69-ic" data-i="check"></span>just rerun</div>
+    <div class="s69-tc no" id="kT3" style="left:630px;top:250px;width:280px"><span class="s69-ic" data-i="close"></span>can't rerun</div>
+  </div>
+</section>
+
+<!-- 4 · the Lambda architecture: both, logic twice, merged at query time -->
+<section class="scene" id="sLam">
+  <div class="kicker s69-a" id="lK" style="left:0;top:0">The Lambda architecture</div>
+  <div class="tag s69-dim s69-a" style="right:0;top:-6px">as Kreps describes it</div>
+  <svg class="s69-links" width="940" height="1180">
+    <path id="lPA" d="M 470 160 C 470 240, 220 220, 220 300"/><path id="lPB" d="M 470 160 C 470 240, 720 220, 720 300"/>
+    <path id="lPC" d="M 220 610 C 220 680, 470 640, 470 700"/><path id="lPD" d="M 720 610 C 720 680, 470 640, 470 700"/>
+    <path id="lPE" d="M 470 800 L 470 850"/>
+  </svg>
+  <div id="lLog"></div>
+  <div class="s69-a s69-mk" id="lLogL" style="left:0;top:58px;width:940px;text-align:center;font-size:20px;color:var(--violet)">the same records · never changed</div>
+  <div class="s69-card" id="lB" style="left:0;top:300px;width:440px;height:310px">
+    <div class="s69-a" style="left:28px;top:24px;font-size:40px;font-weight:800">Batch system</div>
+    <div class="s69-a s69-mk" style="left:30px;top:80px;font-size:19px">high throughput · hours</div>
+    <div class="s69-cbox" id="lC1" style="top:130px"><span class="k">def</span> logic(r):
+  ...</div>
+    <div class="s69-a s69-mk" id="lC1L" style="left:30px;top:262px;font-size:19px;color:var(--cyan)">copy 1</div>
+  </div>
+  <div class="s69-card" id="lS" style="left:500px;top:300px;width:440px;height:310px">
+    <div class="s69-a" style="left:28px;top:24px;font-size:40px;font-weight:800">Stream system</div>
+    <div class="s69-a s69-mk" style="left:30px;top:80px;font-size:19px">low latency · seconds</div>
+    <div class="s69-cbox" id="lC2" style="top:130px"></div>
+    <div class="s69-a s69-mk" id="lC2L" style="left:30px;top:262px;font-size:19px;color:var(--red)">copy 2 · the same logic</div>
+  </div>
+  <div id="lPk"></div>
+  <div class="s69-nd" id="lM" style="left:200px;top:700px;width:540px;height:100px;justify-content:center"><span class="s69-ic" data-i="merge"></span><span>Merge at query time</span></div>
+  <div class="s69-nd" id="lApp" style="left:330px;top:850px;width:280px;height:80px;justify-content:center;font-size:28px"><span class="s69-ic" data-i="phone" style="width:40px;height:40px"></span>App</div>
+  <div class="s69-stat" id="lS1" style="left:0;top:990px"><b class="c-cyan">2</b><span>systems</span></div>
+  <div class="s69-stat" id="lS2" style="left:440px;top:990px"><b class="c-red">2</b><span>copies of<br>the logic</span></div>
+</section>
+
+<!-- 5 · Jay Kreps: keeping both in step is painful, and not fixable -->
+<section class="scene" id="sKreps">
+  <div class="kicker problem s69-a" style="left:0;top:0">Jay Kreps · LinkedIn</div>
+  <div class="tag s69-dim s69-a" style="right:0;top:-6px">his argument · 2014</div>
+  <div class="s69-card" id="jA" style="left:0;right:0;top:60px;height:250px">
+    <div class="s69-av" style="left:30px;top:58px" data-i="user"></div>
+    <div class="s69-a" style="left:190px;top:46px;width:720px;font-size:40px;font-weight:780;line-height:1.2">Helped build LinkedIn's real-time data processing</div>
+    <div class="s69-a s69-mk" id="jKS" style="left:192px;top:170px;font-size:20px">using Kafka and Samza</div>
+  </div>
+  <div class="s69-card" id="jB" style="left:0;top:350px;width:440px;height:330px">
+    <div class="s69-a s69-mk" style="left:28px;top:24px;font-size:20px">batch copy</div>
+    <div class="s69-ver" id="jVB" style="right:22px;top:14px;height:44px;font-size:22px">v1</div>
+    <div class="s69-cbox" id="jCB" style="top:80px"></div>
+    <div class="s69-a s69-mk" style="left:28px;top:240px;font-size:18px">output</div>
+    <div class="s69-res" id="jOB" style="left:28px;top:276px;background:rgba(63,210,255,.6)"></div>
+  </div>
+  <div class="s69-card" id="jS" style="left:500px;top:350px;width:440px;height:330px">
+    <div class="s69-a s69-mk" style="left:28px;top:24px;font-size:20px">stream copy</div>
+    <div class="s69-ver" id="jVS" style="right:22px;top:14px;height:44px;font-size:22px">v1</div>
+    <div class="s69-cbox" id="jCS" style="top:80px"></div>
+    <div class="s69-a s69-mk" style="left:28px;top:240px;font-size:18px">output</div>
+    <div class="s69-res" id="jOS" style="left:28px;top:276px;background:rgba(63,210,255,.6)"></div>
+  </div>
+  <div class="s69-ne" id="jNe" style="left:470px;top:515px">≠</div>
+  <div class="s69-card bad" id="jQ" style="left:0;right:0;top:720px;height:214px">
+    <div class="s69-a s69-quote" style="left:36px;right:36px;top:34px">“…exactly as painful as it seems like it would be. <span id="jHi">I don't think this problem is fixable.</span>”</div>
+    <div class="s69-a s69-mk" style="left:36px;top:150px">— Jay Kreps, on two codebases in step</div>
+  </div>
+  <div class="s69-stamp" id="jSt" style="left:250px;top:470px">NOT FIXABLE</div>
+  <div class="tag s69-red s69-bg s69-a" id="jOps" style="left:0;top:966px;font-size:21px">+ running and debugging two systems</div>
+</section>
+
+<!-- 6 · the alternative: stream only, the Kappa architecture -->
+<section class="scene" id="sName">
+  <div class="kicker fix s69-a" style="left:0;top:0">His alternative</div>
+  <div class="tag s69-dim s69-a" style="right:0;top:-6px">as Kreps proposed</div>
+  <div class="s69-card" id="nD" style="left:0;right:0;top:60px;height:470px">
+    <div id="nLog"></div>
+    <div class="s69-a s69-mk" style="left:40px;top:150px;font-size:19px;color:var(--violet)">the log · kept</div>
+    <svg class="s69-links" width="940" height="470"><path d="M 260 140 L 260 220" id="nL1" style="stroke-dasharray:8 10"/><path d="M 260 330 L 260 370" id="nL2" style="stroke-dasharray:8 10"/>
+      <path d="M 480 270 L 600 270" id="nL3" style="stroke-dasharray:8 10"/></svg>
+    <div class="s69-nd good" id="nJob" style="left:60px;top:220px;width:400px;height:110px"><span class="s69-ic" data-i="cog" style="color:var(--green)"></span><span>Stream system<small>one copy of the logic</small></span></div>
+    <div class="s69-nd" id="nOut" style="left:110px;top:370px;width:300px;height:76px;font-size:28px"><span class="s69-ic" data-i="table" style="width:40px;height:40px"></span>Output table</div>
+    <div class="s69-nd off" id="nBat" style="left:610px;top:220px;width:290px;height:110px;border-style:dashed"><span class="s69-ic" data-i="cog"></span><span>Batch<small>second copy</small></span></div>
+    <div class="s69-badge x" id="nX" style="left:870px;top:196px" data-i="close"></div>
+    <div class="s69-a s69-mk" id="nNo" style="left:610px;top:350px;font-size:19px;color:#ff8a95">✕ not needed</div>
+  </div>
+  <div class="s69-stat" id="nS1" style="left:0;top:560px"><b class="c-green">1</b><span>system, one copy<br>of the logic</span></div>
+  <div class="s69-card good" id="nC" style="left:0;right:0;top:720px;height:220px">
+    <div class="s69-a kicker fix" style="left:36px;top:30px;font-size:25px">This is called</div>
+    <div class="s69-a" id="nH" style="left:34px;top:80px;font-size:96px;font-weight:850;letter-spacing:-.03em;line-height:1.05;color:var(--green);text-shadow:0 0 40px rgba(61,220,132,.35);white-space:nowrap">Kappa architecture</div>
+  </div>
+  <div class="s69-a" id="nQ" style="left:0;top:970px;width:940px;font-size:28px;line-height:1.4;color:#9aa7bb"><span style="color:#dfe6f0">“Maybe we could call this the Kappa Architecture, though it may be too simple of an idea to merit a Greek letter.”</span> — Kreps</div>
+</section>
+
+<!-- 7 · how it works: keep the log, replay into a new table, switch, stop the old -->
+<section class="scene" id="sKappa">
+  <div class="kicker fix s69-a" style="left:0;top:0">How it works</div>
+  <div class="tag s69-dim s69-a" style="right:0;top:-6px">Kreps's steps</div>
+  <div class="s69-a s69-mk" style="left:0;top:62px;font-size:20px;color:var(--violet)">kafka log</div>
+  <div class="s69-a s69-mk" style="right:0;top:62px;font-size:20px">new events →</div>
+  <div class="s69-a" id="xBr" style="left:0;top:96px;width:940px;height:14px;border:3px solid var(--green);border-bottom:none;border-radius:8px 8px 0 0"></div>
+  <div class="tag s69-green s69-bg s69-a" id="xBrL" style="left:320px;top:72px;font-size:20px">kept · say 30 days</div>
+  <div class="s69-a" id="xLog" style="left:0;top:116px;width:940px;height:66px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 70px)"></div>
+  <div class="s69-mkr" id="xM1" style="top:188px"></div>
+  <div class="s69-mkr v2" id="xM2" style="top:188px"></div>
+  <div class="s69-a s69-mk" id="xM1L" style="top:218px;font-size:18px;color:var(--cyan)">v1 · live</div>
+  <div class="s69-a s69-mk" id="xM2L" style="top:218px;font-size:18px;color:var(--green)">v2</div>
+  <svg class="s69-links" width="940" height="1180" id="xSvg">
+    <path id="xArc" d="" style="stroke:var(--cyan);stroke-dasharray:8 8"/>
+    <line id="xL1" x1="900" y1="246" x2="730" y2="300" style="stroke-dasharray:8 10"/>
+    <line id="xL2" x1="200" y1="246" x2="210" y2="300" style="stroke:#2a5a45;stroke-dasharray:8 10"/>
+    <path id="xJ1" d="M 730 410 L 730 470"/><path id="xJ2" d="M 210 410 L 210 470"/>
+    <path id="xApp" d="M 470 790 L 730 690" style="stroke:var(--cyan);stroke-width:5"/>
+  </svg>
+  <div class="s69-nd hot" id="xJob1" style="left:520px;top:300px;width:420px;height:110px"><span class="s69-ic" id="xG1" data-i="cog" style="color:var(--cyan)"></span><span>Stream job · v1<small id="xJ1s">live</small></span></div>
+  <div class="s69-nd good" id="xJob2" style="left:0;top:300px;width:420px;height:110px"><span class="s69-ic" id="xG2" data-i="cog" style="color:var(--green)"></span><span>Stream job · v2<small id="xJ2s">replaying from the start</small></span></div>
+  <div class="s69-card" id="xT1" style="left:520px;top:470px;width:420px;height:220px">
+    <div class="s69-a s69-mk" style="left:26px;top:20px;font-size:20px">output table · v1</div>
+    <div id="xT1r"></div>
+  </div>
+  <div class="s69-card good" id="xT2" style="left:0;top:470px;width:420px;height:220px">
+    <div class="s69-a s69-mk" style="left:26px;top:20px;font-size:20px;color:var(--green)">new table · v2</div>
+    <div id="xT2r"></div>
+  </div>
+  <div class="s69-badge x" id="xX1" style="left:900px;top:282px" data-i="close"></div>
+  <div class="s69-badge x" id="xX2" style="left:900px;top:452px" data-i="close"></div>
+  <div class="tag s69-red s69-bg s69-a" id="xDel" style="left:560px;top:620px;font-size:20px">stopped · deleted</div>
+  <div class="tag s69-green s69-bg s69-a" id="xCU" style="left:26px;top:252px;font-size:20px">✓ caught up</div>
+  <div id="xPk"></div>
+  <div class="s69-nd" id="xApp" style="left:300px;top:790px;width:340px;height:90px;justify-content:center;font-size:30px"><span class="s69-ic" data-i="phone" style="width:42px;height:42px"></span>App readers</div>
+  <div class="s69-card" id="xS3" style="left:0;right:0;top:920px;height:120px">
+    <div class="s69-a kicker" style="left:30px;top:22px;font-size:20px;color:#8f9bb0">Seen in S3E04</div>
+    <div class="s69-a" style="left:30px;top:58px;font-size:32px;font-weight:700">Each Kafka reader keeps its own offset.</div>
+  </div>
+  <div class="s69-a" id="xSteps" style="left:0;top:1080px;width:940px;height:70px">
+    <div class="s69-step" id="xs0" style="left:0">1 · KEEP THE LOG</div>
+    <div class="s69-step" id="xs1" style="left:240px">2 · REPLAY</div>
+    <div class="s69-step" id="xs2" style="left:480px">3 · SWITCH</div>
+    <div class="s69-step" id="xs3" style="left:720px">4 · STOP OLD JOB</div>
+  </div>
+</section>
+
+<!-- 8 · what it costs -->
+<section class="scene" id="sCost">
+  <div class="kicker amber s69-a" style="left:0;top:0">What it costs</div>
+  <div class="s69-card warn" id="cA" style="left:0;right:0;top:60px;height:460px">
+    <div class="s69-a s69-t" style="left:36px;top:30px">Storage for history</div>
+    <div class="s69-a s69-mk" style="left:38px;top:100px;font-size:20px">reprocess N days → keep N days of log</div>
+    <div class="s69-a" id="cPB" style="left:36px;top:150px;font-size:80px;font-weight:850;letter-spacing:-.03em;color:var(--amber);white-space:nowrap;text-shadow:0 0 30px rgba(255,176,32,.35)">more than a <span id="cPBw">petabyte</span></div>
+    <div class="s69-a s69-mk" id="cPBl" style="left:38px;top:254px;font-size:20px">of Kafka storage LinkedIn kept online · as the essay states</div>
+    <div id="cDisks"></div>
+  </div>
+  <div class="s69-card" id="cB" style="left:0;right:0;top:550px;height:260px">
+    <div class="s69-a" style="left:36px;top:28px;font-size:40px;font-weight:800">Replays need extra capacity</div>
+    <div class="tag s69-solid s69-a" style="right:24px;top:24px;font-size:18px">our reading</div>
+    <div class="s69-a s69-mk" style="left:38px;top:88px;font-size:19px">more parallel workers, to catch up fast</div>
+    <div id="cLanes"></div>
+  </div>
+  <div class="s69-card" id="cC" style="left:0;right:0;top:840px;height:240px">
+    <div class="s69-a s69-ic" id="cGear" data-i="cog" style="left:36px;top:40px;width:84px;height:84px;color:var(--amber)"></div>
+    <div class="s69-a" style="left:150px;top:36px;width:760px;font-size:38px;font-weight:800;line-height:1.2">Huge recomputations<br>may still suit batch</div>
+    <div class="tag s69-solid s69-a" id="cArg" style="left:150px;top:160px;font-size:18px">our reading · an argument, not a proof</div>
+  </div>
+</section>
+
+<!-- 9 · in your interview -->
+<section class="scene" id="sIntv">
+  <div class="kicker s69-a" style="left:0;top:0">In your interview</div>
+  <div class="h2 s69-a" style="left:0;right:0;top:56px;color:#c6cfdc;font-size:44px">Analytics or derived data in the design?</div>
+  <div class="s69-cr" id="iR1" style="top:160px"><span class="s69-chk" data-i="check"></span><span class="s69-rt"><b>Ask how fresh it must be</b><i>seconds? or hours?</i></span></div>
+  <div class="s69-cr" id="iR2" style="top:370px"><span class="s69-chk" data-i="check"></span><span class="s69-rt"><b>Seconds: stream + replay</b><i>retained log · replay into a new output</i></span></div>
+  <div class="s69-cr" id="iR3" style="top:580px"><span class="s69-chk" data-i="check"></span><span class="s69-rt"><b>Hours: batch may be simpler</b><i>don't write the logic twice without a reason</i></span></div>
+  <div class="s69-a s69-mk" style="left:60px;top:850px;font-size:22px;color:var(--green)">seconds</div>
+  <div class="s69-a s69-mk" style="right:60px;top:850px;font-size:22px;color:var(--amber)">hours</div>
+  <div class="s69-a s69-mk" style="left:0;top:850px;width:940px;text-align:center;font-size:20px">how fresh?</div>
+  <div class="s69-trk" style="top:915px"></div>
+  <div class="s69-knob" id="iKn" style="top:920px"></div>
+  <div class="tag s69-green s69-bg s69-a" id="iSt" style="left:60px;top:970px;font-size:22px">stream on a retained log</div>
+  <div class="tag s69-amber s69-bg s69-a" id="iBt" style="right:60px;top:970px;font-size:22px">batch</div>
+</section>
+
+<!-- 10 · your turn -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber s69-a" style="left:0;top:0">Your turn</div>
+  <div class="tag s69-solid s69-a" style="right:0;top:-6px">practice question</div>
+  <div class="s69-card" id="qC" style="left:0;right:0;top:60px;height:400px">
+    <div class="s69-a s69-mk" style="left:30px;top:24px;font-size:20px;color:#4e5b70">no longer kept</div>
+    <div class="s69-a s69-mk" style="left:470px;top:24px;font-size:20px;color:var(--green)">your log keeps this</div>
+    <div class="s69-a" style="left:466px;top:62px;width:446px;height:12px;border:3px solid var(--green);border-bottom:none;border-radius:6px 6px 0 0"></div>
+    <div id="qLog"></div>
+    <div class="s69-a s69-mk" style="left:30px;top:200px;font-size:20px">results</div>
+    <div id="qRes"></div>
+    <div class="s69-a" id="qBug" style="width:64px;height:64px;margin-left:-32px;border-radius:50%;background:#1a0d14;border:3px solid var(--red);color:var(--red);padding:10px"><span class="s69-ic" data-i="bug"></span></div>
+    <div class="tag s69-red s69-bg s69-a" id="qBugL" style="left:30px;top:330px;font-size:20px">the bug started here</div>
+  </div>
+  <div class="h2 s69-a" id="qH" style="left:0;right:0;top:510px;font-size:60px">The bug is older than your log. <span class="c-amber">How do you fix those results?</span></div>
+  <div class="tag s69-solid s69-a" id="qCm" style="left:0;top:800px">tell me in the comments</div>
+  <div class="s69-a" id="qNext" style="left:0;right:0;top:900px"><div class="kicker" style="font-size:22px;color:#8f9bb0">Next episode · S7E01</div><div style="font-size:44px;font-weight:750;margin-top:10px">Forty-five minutes, five phases</div></div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  cog: SV('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.6"/>'),
+  moon: SV('<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  close: SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 'stroke-width="3"'),
+  merge: SV('<path d="M6 4v5a6 6 0 006 6h0a6 6 0 006-6V4M12 15v6"/>'),
+  phone: SV('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>'),
+  user: SV('<circle cx="12" cy="8.5" r="4"/><path d="M4.5 21c.8-4 3.8-6.5 7.5-6.5s6.7 2.5 7.5 6.5"/>'),
+  table: SV('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/>'),
+  bug: SV('<rect x="7.5" y="8" width="9" height="12" rx="4.5"/><path d="M12 8v12M9 8a3 3 0 016 0M7.5 12H4M20 12h-3.5M7.5 16.5L4.5 18.5M16.5 16.5l3 2M8 9.5L5 7M16 9.5L19 7"/>'),
+  disk: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>'),
+};
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function flash(t, a, dur = 0.6) { return t > a && t < a + dur ? 1 - (t - a) / dur : 0; }
+function jolt(t, a, amt = 8, dur = 0.5) { return t > a && t < a + dur ? Math.sin(t * 50) * amt * (1 - (t - a) / dur) : 0; }
+function glowText(el, on, rgb) { el.style.color = on ? `rgb(${rgb})` : ""; el.style.textShadow = on ? `0 0 16px rgba(${rgb},.6)` : ""; }
+function spin(el, t, speed) { el.style.transform = `rotate(${t * speed}deg)`; }
+
+// =============== 1 · hook ===============
+const HS_Y = (i) => 100 + i * 150;
+{
+  let h = "";
+  for (let i = 0; i < 4; i++) h += `<div class="s69-story" id="hs${i}"><i class="th"></i><b style="width:${150 + Math.round(R.rand(i + 3) * 70)}px"></b><b style="top:70px;width:${100 + Math.round(R.rand(i + 9) * 70)}px;opacity:.6"></b></div>`;
+  h += `<div class="s69-story brk" id="hsB"><i class="th"></i><span class="s69-a s69-mk" style="left:122px;top:26px;font-size:20px;color:var(--red)">● breaking</span><b style="top:70px;width:180px;background:#3a1a26"></b></div>`;
+  $("#hFeed").innerHTML = h;
+  let r = "";
+  const SC = [0.78, 0.64, 0.5, 0.36];
+  for (let i = 0; i < 4; i++) r += `<div class="s69-rrow" id="hr${i}"><i class="th"></i><i class="bar" style="width:${Math.round(300 * SC[i])}px"></i></div>`;
+  r += `<div class="s69-rrow brk" id="hrB"><i class="th"></i><i class="bar" id="hrBb"></i></div>`;
+  $("#hRows").innerHTML = r;
+  let g = "";
+  for (let rr = 0; rr < 3; rr++) for (let c = 0; c < 16; c++) g += `<div class="s69-cell" id="hg${rr}_${c}" style="left:${24 + c * 56}px;top:${70 + rr * 58}px"></div>`;
+  $("#hGrid").innerHTML = g;
+}
+const RING_L = 2 * Math.PI * 24;
+R.scene("#sHook", { from: 0, to: T("ask", "start", -0.05), fadeIn: 0.25, update(t) {
+  vis($("#hK"), t, 0.05, 1e9, 0.4);
+  vis($("#hP"), t, 0.05, 1e9, 0.45, 0.2, 40);
+  // the story breaks: it drops in on top, the others move down
+  const br = W("hook", "breaks", -0.15);
+  const d = R.ramp(t, br, br + 0.5, R.ease.back);
+  for (let i = 0; i < 4; i++) $("#hs" + i).style.top = `${HS_Y(i) + 150 * R.ramp(t, br, br + 0.45, EIO)}px`;
+  const B = $("#hsB");
+  B.style.top = `${R.lerp(-140, HS_Y(0), d)}px`;
+  B.style.opacity = R.ramp(t, br, br + 0.2);
+  B.style.boxShadow = `0 0 ${20 + 16 * (0.5 + 0.5 * Math.sin(t * 6))}px rgba(255,77,94,.35)`;
+  // rank it in seconds: its bar grows and it climbs to the top
+  const rk = W("hook", "rank", -0.2), sc = W("hook", "seconds", -0.1);
+  vis($("#hRank"), t, Math.min(rk, br + 0.9), 1e9, 0.35, 0.2, 30);
+  const up = R.ramp(t, sc - 0.1, sc + 0.4, EIO);
+  for (let i = 0; i < 4; i++) $("#hr" + i).style.top = `${86 + (i + up) * 64}px`;
+  $("#hrB").style.top = `${R.lerp(86 + 4 * 64, 86, up)}px`;
+  $("#hrBb").style.width = `${300 * 0.95 * R.ramp(t, rk + 0.1, sc + 0.2, EIO)}px`;
+  $("#hClkR").style.strokeDasharray = `${RING_L}`;
+  $("#hClkR").style.strokeDashoffset = `${RING_L * (1 - R.ramp(t, rk + 0.1, sc + 0.2, LIN))}`;
+  pop($("#hSec"), t, sc, 0.3);
+  $("#hRank").className = "s69-card" + (t > sc + 0.3 ? " good" : "");
+  // the ranking code changes
+  const rc = W("hook", "ranking", -0.25), ch = W("hook", "changes", -0.15);
+  vis($("#hCode"), t, rc, 1e9, 0.35, 0.2, 30);
+  $("#hOld").style.opacity = R.ramp(t, rc + 0.2, rc + 0.4);
+  const nw = R.ramp(t, ch, ch + 0.3);
+  $("#hOld").style.textDecoration = nw > 0.5 ? "line-through" : "";
+  $("#hNew").style.opacity = nw;
+  $("#hNew").style.transform = `translateX(${(1 - nw) * 30}px)`;
+  const V = $("#hVer");
+  V.textContent = nw > 0.5 ? "v2" : "v1";
+  V.style.color = nw > 0.5 ? "var(--amber)" : ""; V.style.borderColor = nw > 0.5 ? "var(--amber)" : "";
+  V.style.transform = `scale(${1 + 0.3 * flash(t, ch + 0.15, 0.5)})`;
+  vis($("#hChg"), t, ch + 0.1, 1e9, 0.3, 0.2, 8);
+  $("#hCode").className = "s69-card" + (nw > 0.5 ? " warn" : "");
+  // recompute everything: a sweep over every past result
+  const re = W("hook", "recompute", -0.3);
+  vis($("#hHist"), t, Math.min(re, ch + 0.5), 1e9, 0.35, 0.2, 30);
+  const sw0 = W("hook", "recompute", 0), sw1 = T("hook", "end", 0.25);
+  const sx = R.lerp(10, 930, R.ramp(t, sw0, sw1, LIN));
+  const Sw = $("#hSweep");
+  Sw.style.left = `${sx}px`;
+  Sw.style.opacity = t > sw0 && t < sw1 + 0.2 ? 1 : 0;
+  for (let rr = 0; rr < 3; rr++) for (let c = 0; c < 16; c++) {
+    const el = $(`#hg${rr}_${c}`);
+    const cx = 24 + c * 56 + 24;
+    const passed = t > sw0 && sx > cx;
+    const tp = sw0 + (sw1 - sw0) * ((cx - 10) / 920);
+    const done = passed && t > tp + 0.35;
+    el.style.background = done ? "rgba(61,220,132,.4)" : passed ? "rgba(255,176,32,.6)" : "rgba(63,210,255,.22)";
+    el.style.borderColor = done ? "rgba(61,220,132,.7)" : passed ? "var(--amber)" : "rgba(63,210,255,.4)";
+    el.style.transform = `scale(${1 + 0.18 * flash(t, tp, 0.35)})`;
+  }
+  pop($("#hAll"), t, sw0 + 0.1, 0.3);
+} });
+
+// =============== 2 · the interview + the naive answer ===============
+const qText = "Process it tonight, or now?";
+const yText = "Let the events pile up all day. A nightly batch job crunches the pile.";
+const PILE = [];
+for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) PILE.push([92 + c * 42, 566 - r * 42]);
+{
+  let h = "";
+  PILE.forEach((_, k) => (h += `<div class="s69-dot" id="dp${k}"></div>`));
+  $("#dPile").innerHTML = h;
+  let r = "";
+  for (let i = 0; i < 5; i++) r += `<div class="s69-res" id="dr${i}" style="left:22px;top:${62 + i * 32}px;width:0"></div>`;
+  $("#dRows").innerHTML = r;
+}
+R.scene("#sAsk", { from: T("ask", "start", -0.05), to: T("brk", "start", -0.05), update(t) {
+  vis($("#bQ"), t, T("ask", "start", -0.05), 1e9, 0.3);
+  R.type($("#bQt"), qText, R.ramp(t, T("ask", "start", 0.05), T("ask", "end", -0.1), LIN));
+  vis($("#bY"), t, T("you", "start", -0.1), 1e9, 0.3);
+  R.type($("#bYt"), yText, R.ramp(t, W("you", "let", -0.1), T("you", "end", -0.1), LIN), true);
+  // a day of events: the sun crosses the sky, events drop into the pile
+  vis($("#dC"), t, T("ask", "start", 0.35), 1e9, 0.35, 0.2, 30);
+  const sky = $("#dSky");
+  const ev = W("you", "events", -0.1), day = W("you", "day", 0.2), ni = W("you", "nightly", -0.1), cr = W("you", "crunches", -0.1);
+  const sp = R.ramp(t, T("ask", "start", 0.5), ni, LIN);
+  const P = R.along(sky, sp);
+  const night = R.ramp(t, ni - 0.1, ni + 0.3);
+  place($("#dSun"), P.x, P.y);
+  $("#dSun").style.opacity = 1 - night;
+  const M = R.along(sky, 1);
+  place($("#dMoon"), M.x - 10, M.y - 10);
+  $("#dMoon").style.opacity = night;
+  $("#dMoon").style.transform = `rotate(${-20 + 20 * night}deg) scale(${0.6 + 0.4 * night})`;
+  $("#dC").style.background = night > 0.5 ? "linear-gradient(180deg, rgba(20,18,44,.96), rgba(10,14,30,.96))" : "";
+  // the pile: dot k lands at ev + k*dt; during the crunch the pile is eaten from the top
+  const dt = (day - ev) / PILE.length;
+  const crunchEnd = T("you", "end", 0.3);
+  PILE.forEach(([x, y], k) => {
+    const el = $("#dp" + k);
+    const tk = ev + k * dt;
+    const f = R.ramp(t, tk, tk + 0.35, R.ease.in);
+    const ke = PILE.length - 1 - k;
+    const tc = cr + (crunchEnd - cr) * (ke / PILE.length);
+    const g = R.ramp(t, tc, tc + 0.3, EIO);
+    const gx = 560, gy = 445;
+    const X = R.lerp(x, gx, g), Y = R.lerp(R.lerp(270, y, f), gy, g);
+    place(el, X, Y);
+    el.style.opacity = t < tk ? 0 : g >= 1 ? 0 : 1;
+    el.className = "s69-dot" + (g > 0 ? " am" : "");
+  });
+  // the nightly batch job crunches the pile into results
+  vis($("#dJob"), t, W("you", "nightly", -0.25), 1e9, 0.3, 0.2, 20);
+  vis($("#dRes"), t, W("you", "batch", -0.1), 1e9, 0.3, 0.2, 20);
+  $("#dA1").style.opacity = R.ramp(t, W("you", "nightly", -0.1), W("you", "nightly", 0.2));
+  $("#dA2").style.opacity = R.ramp(t, W("you", "batch", 0), W("you", "batch", 0.3));
+  const crunching = t > cr && t < crunchEnd + 0.3;
+  spin($("#dGear"), t, crunching ? 420 : 40);
+  $("#dJob").className = "s69-nd" + (crunching ? " hot" : "");
+  for (let i = 0; i < 5; i++) {
+    const p = R.ramp(t, cr + 0.15 + i * 0.18, cr + 0.45 + i * 0.18, EO);
+    const el = $("#dr" + i);
+    el.style.width = `${(120 + R.rand(i + 21) * 50) * p}px`;
+    el.style.background = p > 0 ? "rgba(61,220,132,.7)" : "";
+  }
+  // sounds right ... slips
+  vis($("#bOk"), t, W("slip", "sounds", -0.05), 1e9, 0.25, 0.2, 14);
+  const sl = W("slip", "slips", -0.1);
+  if (t > sl) $("#bOk").style.opacity = 0.3;
+  const st = R.ramp(t, sl, sl + 0.45, EIO);
+  $("#bYt").style.backgroundSize = `${100 * st}% 6px`;
+  $("#bY").style.borderColor = st > 0.5 ? "var(--red)" : "";
+  $("#dRes").className = "s69-card" + (st > 0.5 ? " bad" : "");
+} });
+
+// =============== 3 · where it breaks: batch vs stream ===============
+{
+  let h = "";
+  for (let k = 0; k < 24; k++) h += `<div class="s69-dot am" id="kbp${k}" style="left:${70 + (k % 8) * 42}px;top:${170 + Math.floor(k / 8) * 42}px"></div>`;
+  $("#kBPile").innerHTML = h;
+  let r = "";
+  for (let i = 0; i < 4; i++) r += `<div class="s69-res" style="left:22px;top:${58 + i * 24}px;height:14px;width:${130 + Math.round(R.rand(i + 41) * 170)}px;background:#2a3446"></div>`;
+  $("#kBRows").innerHTML = r;
+  let s = "";
+  for (let k = 0; k < 6; k++) s += `<div class="s69-dot cy" id="ksd${k}"></div>`;
+  for (let k = 0; k < 4; k++) s += `<div class="s69-dot cy" id="ksg${k}" style="width:18px;height:18px;margin:-9px 0 0 -9px"></div>`;
+  $("#kSDots").innerHTML = s;
+  let q = `<div class="s69-res" id="ksLive" style="left:22px;top:58px;height:22px;background:rgba(61,220,132,.8);box-shadow:0 0 12px rgba(61,220,132,.5)"></div>`;
+  for (let i = 0; i < 3; i++) q += `<div class="s69-res" id="ksP${i}" style="left:22px;top:${96 + i * 22}px;height:12px;width:${150 + Math.round(R.rand(i + 51) * 150)}px;background:#2a3446"></div>`;
+  $("#kSRows").innerHTML = q;
+}
+R.scene("#sBrk", { from: T("brk", "start", -0.05), to: T("lambda", "start", -0.05), update(t) {
+  const a = T("brk", "start");
+  const hr = W("brk", "hours", -0.1), stm = W("brk", "stream", -0.15), bk = W("brk", "back", -0.1);
+  const bug = W("brk", "bug", -0.1), fx = W("brk", "fix", -0.1), pst = W("brk", "past", -0.1);
+  vis($("#kB"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  vis($("#kS"), t, Math.min(stm - 0.2, a + 1.6), 1e9, 0.35, 0.2, 30);
+  vis($("#kT"), t, hr, 1e9, 0.35, 0.2, 30);
+  // batch: the pile keeps waiting; the results are hours old
+  for (let k = 0; k < 24; k++) {
+    const el = $("#kbp" + k);
+    el.style.transform = `scale(${0.85 + 0.12 * Math.sin(t * 3 + k)})`;
+    el.style.opacity = k < 14 + Math.floor(R.clamp((t - a) / 5) * 10) ? 1 : 0;
+  }
+  pop($("#kOld"), t, hr, 0.3);
+  $("#kBRes").className = "s69-card" + (t > hr ? " bad" : "");
+  // stream: events flow through one at a time; past the job they're gone
+  const flowOn = t > stm - 0.2;
+  for (let k = 0; k < 6; k++) {
+    const el = $("#ksd" + k);
+    const ph = ((t - a) * 0.9 + k / 6) % 1;
+    place(el, 140, 140 + ph * 232);
+    el.style.opacity = flowOn ? (ph < 0.08 ? ph / 0.08 : ph > 0.92 ? (1 - ph) / 0.08 : 1) : 0;
+  }
+  const goneOn = t > bk - 0.1;
+  for (let k = 0; k < 4; k++) {
+    const el = $("#ksg" + k);
+    const ph = ((t - a) * 0.7 + k / 4) % 1;
+    place(el, 252 + ph * 150, 276 + Math.sin(ph * 6 + k) * 8);
+    el.style.opacity = goneOn ? (1 - ph) * 0.8 : 0;
+  }
+  vis($("#kGone"), t, bk, 1e9, 0.3, 0.2, 8);
+  spin($("#kSGear"), t, 160);
+  $("#ksLive").style.width = `${flowOn ? 200 + 70 * Math.sin(t * 2.3) + 30 * Math.sin(t * 5.1) : 0}px`;
+  // the bug fix arrives, but past results stay wrong
+  $("#kSJob").className = "s69-nd" + (t > fx + 0.4 ? " good" : t > bug ? " bad" : " hot");
+  $("#kSBug").innerHTML = t > bug && t < fx + 0.4 ? `<span class="s69-ic" style="width:44px;height:44px;color:var(--red)">${ICON.bug}</span>` : "";
+  const F = $("#kFix");
+  const fp = R.ramp(t, fx, fx + 0.4, EIO);
+  F.style.opacity = t > fx - 0.05 ? 1 - R.ramp(t, fx + 0.35, fx + 0.5) : 0;
+  F.style.transform = `translate(${-fp * 140}px, ${fp * 90}px) scale(${1 - 0.3 * fp})`;
+  for (let i = 0; i < 3; i++) {
+    const el = $("#ksP" + i);
+    const on = t > pst + i * 0.1;
+    el.style.background = on ? "rgba(255,77,94,.75)" : "";
+    el.style.boxShadow = on ? `0 0 ${8 + 6 * Math.sin(t * 5 + i)}px rgba(255,77,94,.5)` : "";
+  }
+  pop($("#kPast"), t, pst + 0.2, 0.3);
+  $("#kSRes").className = "s69-card" + (t > pst + 0.2 ? " bad" : flowOn ? " good" : "");
+  // the side-by-side
+  pop($("#kT0"), t, hr + 0.2, 0.3);
+  pop($("#kT1"), t, stm + 0.1, 0.3);
+  pop($("#kT2"), t, fx, 0.3);
+  pop($("#kT3"), t, pst, 0.3);
+} });
+
+// =============== 4 · Lambda ===============
+{
+  let h = "";
+  for (let i = 0; i < 12; i++) h += `<div class="s69-rec" id="lr${i}" style="left:${170 + i * 50}px;top:96px"></div>`;
+  $("#lLog").innerHTML = h;
+  let p = "";
+  for (let k = 0; k < 12; k++) p += `<div class="s69-pk" id="lpk${k}"></div>`;
+  $("#lPk").innerHTML = p;
+}
+const LOGIC = '<span class="k">def</span> logic(r):\n  ...';
+R.scene("#sLam", { from: T("lambda", "start", -0.05), to: T("kreps", "start", -0.05), update(t) {
+  const a = T("lambda", "start");
+  for (let i = 0; i < 12; i++) {
+    const el = $("#lr" + i);
+    const p = R.ramp(t, a + i * 0.04, a + 0.3 + i * 0.04, R.ease.back);
+    el.style.opacity = R.clamp(p * 1.5);
+    el.style.transform = `translateY(${(1 - p) * 30 + Math.sin(t * 3 + i * 0.8) * 3}px)`;
+  }
+  vis($("#lLogL"), t, W("lambda", "records", -0.2), 1e9, 0.3, 0.2, 10);
+  const bo = W("lambda", "both", -0.15), rec = W("lambda", "records", -0.1);
+  const bt = W("lambda", "batch", -0.1), sm = W("lambda", "stream", -0.1);
+  pop($("#lB"), t, Math.min(bo, a + 0.6), 0.35);
+  pop($("#lS"), t, Math.min(bo, a + 0.6) + 0.12, 0.35);
+  $("#lB").className = "s69-card" + (t > bt && t < bt + 0.8 ? " hot" : "");
+  $("#lS").className = "s69-card" + (t > sm && t < sm + 0.8 ? " hot" : "");
+  ["#lPA", "#lPB"].forEach((s) => ($(s).style.opacity = R.ramp(t, bo, bo + 0.4)));
+  // the logic, written twice
+  const lg = W("twice", "logic", -0.15), tw = W("twice", "twice", -0.1);
+  $("#lC1").style.opacity = R.ramp(t, lg, lg + 0.3);
+  $("#lC1L").style.opacity = R.ramp(t, lg, lg + 0.3);
+  R.type($("#lC2"), "def logic(r):\n  ...", R.ramp(t, tw - 0.05, tw + 0.5, LIN), false);
+  if (t > tw + 0.5) $("#lC2").innerHTML = LOGIC;
+  $("#lC2").style.opacity = t > tw - 0.1 ? 1 : 0;
+  $("#lC2").style.borderColor = t > tw + 0.5 ? "rgba(255,77,94,.7)" : "";
+  $("#lC1").style.borderColor = t > tw + 0.5 ? "rgba(255,77,94,.7)" : "";
+  vis($("#lC2L"), t, tw + 0.3, 1e9, 0.3, 0.2, 8);
+  // stitched at query time
+  const sti = W("twice", "stitched", -0.15), qr = W("twice", "query", -0.1);
+  ["#lPC", "#lPD"].forEach((s) => ($(s).style.opacity = R.ramp(t, sti, sti + 0.3)));
+  pop($("#lM"), t, sti, 0.35);
+  $("#lM").className = "s69-nd" + (t > qr ? " hot" : "");
+  $("#lPE").style.opacity = R.ramp(t, qr, qr + 0.3);
+  pop($("#lApp"), t, qr + 0.1, 0.3);
+  // records travel down both paths; after the stitch, both results travel to the merge
+  const paths = [$("#lPA"), $("#lPB"), $("#lPC"), $("#lPD")];
+  for (let k = 0; k < 12; k++) {
+    const el = $("#lpk" + k);
+    const which = k % 4;
+    const st0 = which < 2 ? rec : sti + 0.1;
+    const ph = ((t - a) * 0.8 + Math.floor(k / 4) / 3) % 1;
+    const P = R.along(paths[which], ph);
+    place(el, P.x, P.y);
+    el.style.opacity = t > st0 ? Math.min(1, Math.sin(ph * Math.PI) * 2.5) : 0;
+    el.style.background = which < 2 ? "var(--violet)" : "var(--cyan)";
+    el.style.boxShadow = which < 2 ? "0 0 14px var(--violet)" : "0 0 14px var(--cyan)";
+  }
+  // the stats: 2 systems on "both", 2 copies on "twice"
+  pop($("#lS1"), t, bo + 0.1, 0.35);
+  pop($("#lS2"), t, tw + 0.1, 0.35);
+} });
+
+// =============== 5 · Kreps ===============
+const CODE_A = '<span class="k">def</span> logic(r):\n  rule_a(r)\n';
+R.scene("#sKreps", { from: T("kreps", "start", -0.05), to: T("name", "start", -0.05), update(t) {
+  const a = T("kreps", "start");
+  vis($("#jA"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  vis($("#jKS"), t, W("kreps", "real-time", -0.1), 1e9, 0.3, 0.2, 8);
+  const kp = W("kreps", "keeping", -0.2), stp = W("kreps", "step", -0.1), pn = W("kreps", "painful", -0.1), fx = W("kreps", "fixable", -0.15);
+  const cp = Math.min(kp, W("kreps", "linkedin's", -0.1));
+  vis($("#jB"), t, cp, 1e9, 0.35, 0.2, 30);
+  vis($("#jS"), t, cp + 0.12, 1e9, 0.35, 0.2, 30);
+  const av = document.querySelector("#jA .s69-av");
+  av.style.boxShadow = `0 0 ${10 + 14 * (0.5 + 0.5 * Math.sin(t * 3))}px rgba(255,77,94,.35)`;
+  av.style.borderColor = "rgba(255,77,94,.55)";
+  // one copy changes; the other lags; the outputs disagree
+  const ch = R.ramp(t, kp + 0.2, kp + 0.5);
+  $("#jCB").innerHTML = CODE_A + (ch > 0.5 ? '  <span class="g">rule_b(r)  + new</span>' : "  rule_b(r)");
+  $("#jCS").innerHTML = CODE_A + (t > stp + 0.3 ? '  <span class="r">rule_b(r)  old</span>' : "  rule_b(r)");
+  $("#jVB").textContent = ch > 0.5 ? "v2" : "v1";
+  $("#jVB").style.transform = `scale(${1 + 0.3 * flash(t, kp + 0.35, 0.5)})`;
+  const off = t > stp ? 1 : 0;
+  $("#jOB").style.width = `${R.lerp(260, 340, R.ramp(t, kp + 0.4, kp + 0.8, EIO))}px`;
+  $("#jOS").style.width = `${260 + 6 * Math.sin(t * 4)}px`;
+  $("#jOS").style.background = off ? "rgba(255,77,94,.7)" : "rgba(63,210,255,.6)";
+  $("#jS").className = "s69-card" + (off ? " bad" : "");
+  const ne = $("#jNe");
+  pop(ne, t, stp, 0.3);
+  ne.style.transform += ` scale(${1 + 0.08 * Math.sin(t * 7)})`;
+  vis($("#jQ"), t, pn - 0.2, 1e9, 0.35, 0.2, 30);
+  glowText($("#jHi"), t > fx - 0.3, "255,77,94");
+  const S = $("#jSt");
+  const sp = R.ramp(t, fx, fx + 0.25, R.ease.in);
+  S.style.opacity = sp > 0 ? 1 : 0;
+  S.style.transform = `rotate(-8deg) scale(${R.lerp(1.8, 1, sp) + 0.06 * flash(t, fx + 0.25, 0.4)})`;
+  vis($("#jOps"), t, fx + 0.5, 1e9, 0.3, 0.2, 10);
+} });
+
+// =============== 6 · Kappa named ===============
+{
+  let h = "";
+  for (let i = 0; i < 16; i++) h += `<div class="s69-rec" id="nr${i}" style="left:${40 + i * 54}px;top:50px;width:44px"></div>`;
+  $("#nLog").innerHTML = h;
+}
+R.scene("#sName", { from: T("name", "start", -0.05), to: T("keep", "start", -0.05), update(t) {
+  const a = T("name", "start");
+  vis($("#nD"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  for (let i = 0; i < 16; i++) {
+    const el = $("#nr" + i);
+    const ph = (t * 1.2 - i * 0.18) % 3;
+    el.style.background = ph > 0 && ph < 0.4 ? "rgba(61,220,132,.5)" : "";
+  }
+  ["#nL1", "#nL2", "#nL3"].forEach((s) => ($(s).style.strokeDashoffset = -t * 40));
+  const on = W("name", "only", -0.1), cl = W("name", "calling", -0.1), kp = W("name", "kappa", -0.15);
+  spin($("#nJob").querySelector(".s69-ic"), t, 90);
+  // the batch copy is not needed
+  pop($("#nX"), t, on, 0.3);
+  vis($("#nNo"), t, on + 0.1, 1e9, 0.3, 0.2, 8);
+  $("#nBat").style.opacity = t > on ? 0.3 : 0.6;
+  $("#nL3").style.opacity = t > on ? 0.2 : 1;
+  $("#nL3").style.stroke = t > on ? "#ff4d5e" : "";
+  pop($("#nS1"), t, on + 0.15, 0.35);
+  // this is called...
+  vis($("#nC"), t, cl, 1e9, 0.35, 0.2, 30);
+  const H = $("#nH");
+  H.style.opacity = R.ramp(t, kp, kp + 0.25);
+  H.style.transformOrigin = "0 50%";
+  H.style.transform = `scale(${0.92 + 0.08 * R.ramp(t, kp, kp + 0.5, R.ease.back)})`;
+  vis($("#nQ"), t, kp + 0.4, 1e9, 0.35, 0.2, 14);
+} });
+
+// =============== 7 · how it works ===============
+const LR = 1.1, CW = 46, NPOOL = 24;
+const xOf = (i, t) => 920 - (LR * t - i) * CW;
+{
+  let h = "";
+  for (let j = 0; j < NPOOL; j++) h += `<div class="s69-lc" id="xc${j}"></div>`;
+  $("#xLog").innerHTML = h;
+  let r1 = "", r2 = "";
+  for (let i = 0; i < 5; i++) {
+    r1 += `<div class="s69-res" id="x1r${i}" style="left:26px;top:${66 + i * 28}px;height:16px;width:${200 + Math.round(R.rand(i + 61) * 150)}px;background:rgba(63,210,255,.55)"></div>`;
+    r2 += `<div class="s69-res" id="x2r${i}" style="left:26px;top:${66 + i * 28}px;height:16px;width:0;background:rgba(61,220,132,.75)"></div>`;
+  }
+  $("#xT1r").innerHTML = r1; $("#xT2r").innerHTML = r2;
+  let p = "";
+  for (let k = 0; k < 6; k++) p += `<div class="s69-pk" id="xpk${k}"></div>`;
+  $("#xPk").innerHTML = p;
+}
+function kappaIdx2(t) {
+  // v2's offset: a ghost "earlier offset" on "rewinds", then the second job from the start of the log, until it catches up
+  const tr = W("keep", "rewinds", -0.1), t0 = W("replay", "second", -0.05), tc = W("switch", "catches", 0.15);
+  const g = LR * tr - 9, s0 = LR * t0 - 19;
+  if (t < t0 + 0.35) return { idx: R.lerp(g, s0, R.ramp(t, t0, t0 + 0.35, EIO)), p: 0, g, s0 };
+  const p = R.ramp(t, t0 + 0.35, tc, EIO);
+  return { idx: R.lerp(s0, LR * t, p), p, g, s0 };
+}
+R.scene("#sKappa", { from: T("keep", "start", -0.05), to: T("cost", "start", -0.05), update(t) {
+  const a = T("keep", "start");
+  const th = W("keep", "thirty", -0.1), rw = W("keep", "rewinds", -0.1), off = W("keep", "offset", -0.1);
+  const t0 = W("replay", "second", -0.05), tbl = W("replay", "table", -0.2), rp = W("replay", "reprocess", -0.1);
+  const cu = W("switch", "catches", 0.15), sw = W("switch", "switch", -0.1), stp = W("switch", "stop", -0.1);
+  const V2 = kappaIdx2(t);
+  const v2on = t > t0 - 0.05;
+  // the log scrolls: new events arrive at the right, the oldest fall off the left
+  const head = LR * t;
+  for (let j = 0; j < NPOOL; j++) {
+    const el = $("#xc" + j);
+    let i = Math.floor(head) - (((Math.floor(head) - j) % NPOOL) + NPOOL) % NPOOL;
+    const x = xOf(i, t) - 20;
+    el.style.left = `${x}px`;
+    const age = head - i;
+    const fresh = R.clamp(age / 0.35);
+    el.style.transform = `scale(${0.5 + 0.5 * fresh})`;
+    el.style.opacity = fresh;
+    const re = v2on && i < V2.idx && i > V2.s0 - 1;
+    el.style.background = re ? "rgba(61,220,132,.45)" : "rgba(169,139,255,.3)";
+    el.style.border = `2px solid ${re ? "rgba(61,220,132,.8)" : "rgba(169,139,255,.65)"}`;
+  }
+  $("#xBr").style.opacity = R.ramp(t, th, th + 0.3);
+  pop($("#xBrL"), t, th, 0.3);
+  // v1 reads at the head, live
+  const M1 = $("#xM1"), M1L = $("#xM1L");
+  place(M1, 900, 188); place(M1L, 940 - 150, 218);
+  M1L.style.width = "150px"; M1L.style.textAlign = "right";
+  const stopped = t > stp;
+  M1.style.opacity = stopped ? 0.25 : 1;
+  M1L.style.opacity = stopped ? 0.25 : 1;
+  M1L.textContent = stopped ? "v1 · stopped" : "v1 · live";
+  // the rewind: a ghost marker at an earlier offset, then the second job (v2) replaying from the start
+  const M2 = $("#xM2"), M2L = $("#xM2L");
+  const x2 = xOf(V2.idx, t);
+  place(M2, x2, 188);
+  const ghost = t > rw && !v2on;
+  M2.className = "s69-mkr v2" + (ghost ? " gh" : "");
+  M2.style.borderBottomColor = ghost ? "var(--cyan)" : "";
+  M2.style.opacity = t > rw ? (ghost ? 0.5 + 0.5 * Math.sin(t * 6) ** 2 : 1) : 0;
+  M2L.textContent = v2on ? (V2.p >= 1 ? "v2 · caught up" : "v2 · replaying") : "earlier offset";
+  M2L.style.color = v2on ? "var(--green)" : "var(--cyan)";
+  place(M2L, R.clamp(x2 - 100, 0, 570), 218);
+  M2L.style.width = "200px"; M2L.style.textAlign = "center";
+  M2L.style.opacity = t > rw ? 1 : 0;
+  // the dashed restart arc, from v1's position back to the earlier offset
+  const arcOn = t > rw && t < t0 + 0.2;
+  $("#xArc").setAttribute("d", arcOn ? `M 900 248 Q ${(900 + x2) / 2} ${300} ${x2} 248` : "");
+  $("#xArc").style.opacity = arcOn ? R.ramp(t, rw, rw + 0.3) : 0;
+  $("#xArc").style.strokeDashoffset = t * 30;
+  // jobs and tables
+  vis($("#xJob1"), t, a + 0.2, 1e9, 0.35, 0.2, 24);
+  vis($("#xT1"), t, a + 0.4, 1e9, 0.35, 0.2, 24);
+  vis($("#xApp"), t, a + 0.6, 1e9, 0.35, 0.2, 24);
+  $("#xL1").style.opacity = R.ramp(t, a + 0.3, a + 0.6) * (stopped ? 0.3 : 1);
+  $("#xJ1").style.opacity = R.ramp(t, a + 0.4, a + 0.7);
+  $("#xJob1").className = "s69-nd" + (stopped ? " off" : " hot");
+  $("#xJ1s").textContent = stopped ? "stopped" : "live";
+  spin($("#xG1"), t, stopped ? 0 : 120);
+  $("#xT1").className = "s69-card" + (stopped ? " off" : "");
+  $("#xT1").style.opacity = parseFloat($("#xT1").style.opacity) * (stopped ? 1 - 0.6 * R.ramp(t, stp + 0.2, stp + 0.6) : 1);
+  for (let i = 0; i < 5; i++) $("#x1r" + i).style.opacity = stopped ? 0.4 : 0.75 + 0.25 * Math.sin(t * 3 + i);
+  pop($("#xX1"), t, stp + 0.1, 0.3);
+  pop($("#xX2"), t, stp + 0.3, 0.3);
+  pop($("#xDel"), t, stp + 0.4, 0.3);
+  // the second job, writing a new table
+  vis($("#xJob2"), t, t0, 1e9, 0.35, 0.2, 24);
+  $("#xL2").setAttribute("x1", x2); $("#xL2").setAttribute("y1", 246);
+  $("#xL2").style.opacity = R.ramp(t, t0, t0 + 0.3);
+  $("#xJ2").style.opacity = R.ramp(t, tbl, tbl + 0.3);
+  vis($("#xT2"), t, tbl, 1e9, 0.35, 0.2, 24);
+  spin($("#xG2"), t, V2.p > 0 && V2.p < 1 ? 520 : 120);
+  $("#xJ2s").textContent = V2.p >= 1 ? "caught up" : "replaying from the start";
+  for (let i = 0; i < 5; i++) {
+    const p = R.clamp(V2.p * 5 - i);
+    $("#x2r" + i).style.width = `${(200 + R.rand(i + 61) * 150) * EO(p)}px`;
+  }
+  pop($("#xCU"), t, cu, 0.3);
+  // dots: job -> table (v1 while live, v2 while replaying)
+  for (let k = 0; k < 6; k++) {
+    const el = $("#xpk" + k);
+    const v = k < 3 ? 1 : 2;
+    const ph = ((t - a) * 1.4 + (k % 3) / 3) % 1;
+    const x = v === 1 ? 730 : 210;
+    place(el, x, 410 + ph * 60);
+    const live = v === 1 ? t > a + 0.6 && !stopped : t > tbl + 0.2;
+    el.style.opacity = live ? Math.sin(ph * Math.PI) : 0;
+    el.style.background = v === 1 ? "var(--cyan)" : "var(--green)";
+    el.style.boxShadow = `0 0 14px ${v === 1 ? "var(--cyan)" : "var(--green)"}`;
+  }
+  // the app's readers switch from v1 to v2
+  const swp = R.ramp(t, sw, sw + 0.5, EIO);
+  const tx = R.lerp(730, 210, swp);
+  $("#xApp").setAttribute && 0;
+  const AP = document.querySelector("#xSvg #xApp");
+  AP.setAttribute("d", `M 470 790 L ${tx} 692`);
+  AP.style.opacity = R.ramp(t, a + 0.6, a + 0.9);
+  AP.style.stroke = swp > 0.5 ? "var(--green)" : "var(--cyan)";
+  // S3E04 callback, then the four steps
+  vis($("#xS3"), t, rw, 1e9, 0.35, 0.2, 20);
+  const steps = [a, rp, cu - 0.15, stp];
+  for (let i = 0; i < 4; i++) {
+    const el = $("#xs" + i);
+    const on = t > steps[i] && (i === 3 || t < steps[i + 1]);
+    el.className = "s69-step" + (on ? " on" : t > steps[i] ? " done" : "");
+    el.style.transform = `scale(${1 + 0.08 * flash(t, steps[i], 0.45)})`;
+  }
+} });
+
+// =============== 8 · the cost ===============
+{
+  let h = "";
+  for (let i = 0; i < 10; i++) h += `<div class="s69-disk" id="cd${i}" style="left:${36 + i * 88}px;top:330px">${ICON.disk}</div>`;
+  $("#cDisks").innerHTML = h;
+  let l = "";
+  for (let i = 0; i < 6; i++) l += `<div class="s69-lane" style="top:${140 + i * 18}px;width:868px"><i id="cl${i}"></i></div>`;
+  $("#cLanes").innerHTML = l;
+}
+R.scene("#sCost", { from: T("cost", "start", -0.05), to: T("intv", "start", -0.05), update(t) {
+  const a = T("cost", "start");
+  vis($("#cA"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  // storage keeps growing
+  for (let i = 0; i < 10; i++) {
+    const el = $("#cd" + i);
+    const ti = a + 0.3 + i * 0.28;
+    const on = t > ti;
+    el.style.color = on ? "var(--amber)" : "#2a3a55";
+    el.style.filter = on ? "drop-shadow(0 0 8px rgba(255,176,32,.5))" : "";
+    el.style.transform = `scale(${1 + 0.2 * flash(t, ti, 0.4)})`;
+  }
+  const mo = W("cost", "more", -0.1), pb = W("cost", "petabyte", -0.1);
+  vis($("#cPB"), t, mo, 1e9, 0.35, 0.2, 20);
+  glowText($("#cPBw"), t > pb, "255,214,120");
+  $("#cPBw").style.color = t > pb ? "#ffd678" : "";
+  vis($("#cPBl"), t, pb + 0.2, 1e9, 0.3, 0.2, 8);
+  // replays need extra capacity: many lanes fill at once
+  const rp = W("cost2", "replays", -0.15), cap = W("cost2", "capacity", -0.1);
+  vis($("#cB"), t, rp, 1e9, 0.35, 0.2, 30);
+  for (let i = 0; i < 6; i++) {
+    const p = R.ramp(t, cap + i * 0.05, cap + 1.1 + R.rand(i + 71) * 0.4, EIO);
+    $("#cl" + i).style.width = `${100 * p}%`;
+  }
+  $("#cB").className = "s69-card" + (t > cap ? " warn" : "");
+  // huge recomputations may still suit batch
+  const hg = W("cost2", "huge", -0.2);
+  vis($("#cC"), t, hg, 1e9, 0.35, 0.2, 30);
+  spin($("#cGear"), t, 60);
+  pop($("#cArg"), t, W("cost2", "batch", 0), 0.3);
+} });
+
+// =============== 9 · in your interview ===============
+R.scene("#sIntv", { from: T("intv", "start", -0.05), to: T("turn", "start", -0.05), update(t) {
+  const ws = [W("intv", "ask", -0.1), W("intv", "seconds", -0.1), W("intv", "hours", -0.1)];
+  ["#iR1", "#iR2", "#iR3"].forEach((s, i) => {
+    const el = $(s);
+    el.style.opacity = 0.35 + 0.65 * R.ramp(t, ws[i] - 0.15, ws[i] + 0.15);
+    el.style.transform = `translateY(${(1 - R.ramp(t, T("intv", "start", i * 0.12), T("intv", "start", 0.4 + i * 0.12))) * 40}px)`;
+    el.classList.toggle("ok", t > ws[i]);
+    el.querySelector(".s69-chk").style.transform = `scale(${t > ws[i] ? 0.7 + 0.3 * R.ramp(t, ws[i], ws[i] + 0.3, R.ease.back) : 1})`;
+  });
+  // the freshness slider: undecided, then seconds, then hours
+  let x;
+  if (t < ws[1]) x = 470 + 120 * Math.sin(t * 2.2);
+  else if (t < ws[2]) x = R.lerp(470 + 120 * Math.sin(ws[1] * 2.2), 110, R.ramp(t, ws[1], ws[1] + 0.4, EIO));
+  else x = R.lerp(110, 830, R.ramp(t, ws[2], ws[2] + 0.5, EIO));
+  place($("#iKn"), 70 + (x - 70), 920);
+  pop($("#iSt"), t, ws[1] + 0.3, 0.3);
+  pop($("#iBt"), t, ws[2] + 0.4, 0.3);
+} });
+
+// =============== 10 · your turn ===============
+{
+  let h = "", r = "";
+  for (let i = 0; i < 18; i++) {
+    const kept = i >= 9;
+    h += `<div class="s69-rec" id="ql${i}" style="left:${30 + i * 49}px;top:90px;width:40px;${kept ? "" : "background:transparent;border:2px dashed #2a3a55"}"></div>`;
+    r += `<div class="s69-cell" id="qr${i}" style="left:${30 + i * 49}px;top:240px;width:40px;height:40px;border-radius:8px"></div>`;
+  }
+  $("#qLog").innerHTML = h; $("#qRes").innerHTML = r;
+}
+R.scene("#sTurn", { from: T("turn", "start", -0.05), update(t) {
+  const a = T("turn", "start");
+  vis($("#qC"), t, a - 0.05, 1e9, 0.35, 0.2, 30);
+  for (let i = 0; i < 18; i++) {
+    const el = $("#ql" + i);
+    el.style.transform = `translateY(${Math.sin(t * 2.5 + i * 0.5) * 3}px)`;
+  }
+  const ol = W("turn", "older", -0.1), th = W("turn", "those", -0.1);
+  const B = $("#qBug");
+  const bp = R.ramp(t, ol, ol + 0.4, R.ease.back);
+  place(B, 30 + 3 * 49 + 20, R.lerp(40, 170, bp) - 20);
+  B.style.opacity = R.ramp(t, ol, ol + 0.15);
+  B.style.boxShadow = `0 0 ${14 + 10 * Math.sin(t * 6)}px rgba(255,77,94,.5)`;
+  pop($("#qBugL"), t, ol + 0.3, 0.3);
+  for (let i = 0; i < 18; i++) {
+    const el = $("#qr" + i);
+    const wrong = i >= 3 && t > th + (i - 3) * 0.04;
+    el.style.background = wrong ? "rgba(255,77,94,.45)" : "rgba(63,210,255,.22)";
+    el.style.borderColor = wrong ? "var(--red)" : "rgba(63,210,255,.4)";
+  }
+  vis($("#qH"), t, W("turn", "bug", -0.1), 1e9, 0.35);
+  pop($("#qCm"), t, W("turn", "tell", -0.1));
+  vis($("#qNext"), t, W("turn", "comments", 0.2), 1e9, 0.4);
+} });
+
+window.EPISODE = {
+  code: "S6E09",
+  asof: "Jul 2014",
+  source: "Jay Kreps, \u201cQuestioning the Lambda Architecture\u201d, O\u2019Reilly Radar, 2 Jul 2014.",
+  poster: T("brk", "end", -0.05),
+  moods: [["hook", "neutral"], ["ask", "amber"], ["you", "neutral"], [["slip", "slips"], "problem"], ["lambda", "neutral"], ["twice", "problem"],
+          ["name", "fix"], ["cost", "amber"], ["intv", "neutral"], ["turn", "amber"]],
+};
+</script></body></html>
