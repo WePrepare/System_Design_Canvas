@@ -1,0 +1,21 @@
+{
+  "voice": "af_heart", "speed": 1.05, "lead_in": 0.4, "tail": 2.4,
+  "lines": [
+    {"id": "hook", "text": "The interviewer asks: design checkout for a marketplace. Charge the buyer, pay the seller.", "pause": 0.3},
+    {"id": "why", "text": "Every failure is expensive. Strong answers spend more time there than on the happy path.", "pause": 0.3},
+    {"id": "clar", "text": "Clarify: buyer charged at booking, seller paid later. Card processor, bank transfers, refunds.", "pause": 0.25},
+    {"id": "rule", "text": "The rule: never charge twice, never pay out twice, never lose a record.", "pause": 0.3},
+    {"id": "est", "text": "Estimate: a million bookings a day is about twelve a second. The hard part is correctness, not throughput.", "pause": 0.3},
+    {"id": "d1", "text": "Design: checkout calls payments, with an idempotency table in a relational database.", "pause": 0.25},
+    {"id": "d2", "text": "An adapter calls the card processor, passing the key on.", "pause": 0.25},
+    {"id": "d3", "text": "Every money movement lands in an append-only ledger. Payouts run later, also idempotent.", "pause": 0.25},
+    {"id": "d4", "text": "An event stream tells booking, email and analytics.", "pause": 0.3},
+    {"id": "scale", "text": "Scale is isolation, not size: split charges from payouts, shard by account or payment ID.",
+     "say": "Scale is isolation, not size: split charges from payouts, shard by account or payment I D.", "pause": 0.3},
+    {"id": "fail", "text": "Failures: a timeout? Retry with the same key. A double click? A lease makes it wait.", "pause": 0.25},
+    {"id": "saga", "text": "Charge, then payout, is a saga: booking fails, refund. The cost, per Uber: inconsistent states, often fixed by hand.", "pause": 0.3},
+    {"id": "trade", "text": "Trade-offs: strong consistency for the ledger, eventual for notifications, and reconciliation as a backstop.", "pause": 0.3},
+    {"id": "intv", "text": "In your interview, lead with the requirement: at-most-once money movement.", "pause": 0.35},
+    {"id": "turn", "text": "Your turn: the payout worker crashes after paying, before recording it. What stops a second payout? Tell me in the comments."}
+  ]
+}

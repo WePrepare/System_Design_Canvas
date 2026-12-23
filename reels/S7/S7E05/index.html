@@ -1,0 +1,819 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S7E05 · Design a payments flow</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+<style>
+  .s75-a { position: absolute; }
+  .s75-ic { display: block; flex: none; }
+  .s75-ic svg { width: 100%; height: 100%; display: block; }
+  .tag.s75-red { color: var(--red); } .tag.s75-green { color: var(--green); } .tag.s75-amber { color: var(--amber); }
+  .tag.s75-dim { color: #7d8aa0; } .tag.s75-cyan { color: var(--cyan); } .tag.s75-violet { color: var(--violet); }
+  .tag.s75-solid { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .tag.s75-gsolid { color: #04140b; background: var(--green); border-color: var(--green); }
+  .tag.s75-sm { font-size: 20px; padding: 6px 14px; }
+  .tag.s75-xs { font-size: 16px; padding: 4px 11px; letter-spacing: .08em; }
+  .tag.s75-bg { background: rgba(4,7,13,.94); }
+  .s75-mk { font-family: var(--mono); font-size: 21px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+
+  /* the interview clock (S7E01's five phases, as in S7E02 and S7E03) */
+  .s75-clk { position: absolute; left: 0; top: 16px; width: 52px; height: 52px; color: var(--cyan); filter: drop-shadow(0 0 8px rgba(63,210,255,.5)); }
+  .s75-seg { position: absolute; top: 0; width: 170px; height: 84px; border-radius: 16px; border: 2px solid #22324a; background: #0b1424; overflow: hidden; }
+  .s75-seg b { position: absolute; left: 14px; top: 12px; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: #6f7d94; font-weight: 600; white-space: nowrap; }
+  .s75-seg span { position: absolute; left: 14px; top: 44px; font-family: var(--mono); font-size: 17px; letter-spacing: .08em; color: #4e5b70; }
+  .s75-seg i { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .s75-seg.on { border-color: var(--cyan); background: rgba(63,210,255,.08); box-shadow: 0 0 24px rgba(63,210,255,.22); }
+  .s75-seg.on b { color: var(--ink); } .s75-seg.on span { color: var(--cyan); }
+  .s75-seg.done { border-color: rgba(61,220,132,.5); }
+  .s75-seg.done b { color: #b9e8cc; } .s75-seg.done span { color: var(--green); }
+  .s75-seg.done i { background: var(--green); box-shadow: none; }
+
+  /* hook: buyer -> marketplace -> seller */
+  .s75-who { position: absolute; width: 260px; height: 160px; border-radius: 26px; background: #0d1626; border: 2px solid #26354d;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 34px; font-weight: 780; opacity: 0; }
+  .s75-who .s75-ic { width: 56px; height: 56px; color: #8fa3c0; }
+  .s75-who.hot { border-color: var(--cyan); box-shadow: 0 0 28px rgba(63,210,255,.25); }
+  .s75-who.hot .s75-ic { color: var(--cyan); }
+  .s75-who.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s75-who.bad .s75-ic { color: var(--red); }
+  .s75-coin { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 18px var(--cyan);
+    opacity: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 16px; font-weight: 800; color: #061019; }
+  .s75-coin.green { background: var(--green); box-shadow: 0 0 18px var(--green); }
+  .s75-coin.red { background: var(--red); box-shadow: 0 0 18px var(--red); color: #fff; }
+  .s75-bar { position: absolute; height: 54px; border-radius: 14px; width: 0; }
+
+  /* rows: clarify, panels */
+  .s75-req { position: absolute; left: 0; right: 0; height: 150px; border-radius: 22px; background: #0d1626; border: 2px solid #22324a; opacity: 0; }
+  .s75-req > .s75-ic { position: absolute; left: 26px; top: 46px; width: 50px; height: 50px; color: #7f91ad; }
+  .s75-req .s75-q { position: absolute; left: 100px; top: 20px; font-family: var(--mono); font-size: 19px; letter-spacing: .1em; color: var(--amber); text-transform: uppercase; white-space: nowrap; }
+  .s75-req .s75-ans { position: absolute; left: 100px; top: 54px; font-size: 36px; font-weight: 780; white-space: nowrap; opacity: 0; }
+  .s75-req .s75-det { position: absolute; left: 100px; top: 104px; font-family: var(--mono); font-size: 19px; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; white-space: nowrap; opacity: 0; }
+  .s75-req.on { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.22); }
+  .s75-req.on > .s75-ic { color: var(--cyan); }
+  .s75-pdot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #233149; }
+
+  .s75-card { position: absolute; background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 28px; }
+  .s75-card.hot { border-color: rgba(63,210,255,.75); box-shadow: 0 0 36px rgba(63,210,255,.2); }
+  .s75-card.good { border-color: rgba(61,220,132,.8); box-shadow: 0 0 36px rgba(61,220,132,.22); }
+  .s75-card.bad { border-color: rgba(255,77,94,.8); box-shadow: 0 0 36px rgba(255,77,94,.25); }
+  .s75-card.warn { border-color: rgba(255,176,32,.8); box-shadow: 0 0 36px rgba(255,176,32,.2); }
+  .s75-num { position: absolute; font-weight: 850; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; }
+  .s75-rule { position: absolute; left: 30px; right: 30px; height: 78px; display: flex; align-items: center; gap: 24px; font-size: 46px; font-weight: 800; opacity: 0; white-space: nowrap; }
+  .s75-x2 { position: relative; width: 84px; height: 50px; flex: none; border-radius: 14px; border: 3px solid var(--red); color: var(--red); font-family: var(--mono);
+    font-size: 26px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .s75-x2 i { position: absolute; left: -6px; top: 50%; height: 4px; width: 0; background: var(--red); transform: rotate(-18deg); }
+  .s75-tile { position: absolute; top: 76px; width: 430px; height: 300px; border-radius: 24px; border: 2px solid #26354d; background: #0b1322;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; opacity: 0; }
+  .s75-tile .s75-ic { width: 90px; height: 90px; color: #6f7d94; }
+  .s75-tile b { font-size: 50px; font-weight: 820; letter-spacing: -.01em; }
+  .s75-tile i { font-style: normal; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); }
+  .s75-tile .s75-x { position: absolute; left: 60px; right: 60px; top: 183px; height: 5px; width: 0; background: #8a96aa; }
+  .s75-tile.good { border-color: var(--green); box-shadow: 0 0 40px rgba(61,220,132,.3); }
+  .s75-tile.good .s75-ic { color: var(--green); }
+
+  /* the whiteboard */
+  .s75-nd { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 4px;
+    background: #0d1626; border: 2px solid #26354d; border-radius: 20px; font-size: 25px; font-weight: 760; line-height: 1.1; opacity: 0; white-space: nowrap; }
+  .s75-nd small { display: block; font-family: var(--mono); font-size: 15px; letter-spacing: .1em; color: var(--dim); font-weight: 500; }
+  .s75-nd .s75-ic { width: 32px; height: 32px; color: #8fa3c0; }
+  .s75-nd.row { flex-direction: row; gap: 14px; }
+  .s75-nd.ext { border-style: dashed; border-color: #3a4d6c; background: #0a111e; }
+  .s75-nd.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); }
+  .s75-nd.hot .s75-ic { color: var(--cyan); }
+  .s75-nd.vio { border-color: var(--violet); box-shadow: 0 0 26px rgba(169,139,255,.28); }
+  .s75-nd.vio .s75-ic { color: var(--violet); }
+  .s75-nd.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); }
+  .s75-nd.bad .s75-ic { color: var(--red); }
+  .s75-nd.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); }
+  .s75-nd.good .s75-ic { color: var(--green); }
+  .s75-nd.warn { border-color: var(--amber); box-shadow: 0 0 26px rgba(255,176,32,.28); }
+  .s75-nd.warn .s75-ic { color: var(--amber); }
+  .s75-pills { display: flex; gap: 6px; margin-top: 3px; }
+  .s75-pill { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; padding: 2px 7px; border-radius: 7px; border: 1.5px solid #2a3a55; color: #6f7d94; font-weight: 600; }
+  .s75-pill.on { color: #061019; background: var(--cyan); border-color: var(--cyan); }
+  .s75-pill.late { color: #1a1205; background: var(--amber); border-color: var(--amber); }
+  .s75-pill.bad { color: #fff; background: var(--red); border-color: var(--red); }
+  .s75-ent { position: absolute; left: 158px; width: 94px; height: 20px; border-radius: 5px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .04em;
+    display: flex; align-items: center; padding-left: 6px; color: #061019; opacity: 0; white-space: nowrap; }
+  .s75-ent.ghost { background: transparent !important; border: 1.5px dashed var(--red); color: var(--red); }
+  .s75-sh { position: absolute; border-radius: 20px; border: 2px solid #22324a; background: #0a111e; opacity: 0; }
+  svg.s75-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  svg.s75-links path, svg.s75-links line { stroke: #2a3a55; stroke-width: 4; fill: none; }
+  .s75-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 16px var(--cyan); opacity: 0; }
+  .s75-dot.amber { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+  .s75-dot.red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .s75-dot.green { background: var(--green); box-shadow: 0 0 16px var(--green); }
+  .s75-dot.violet { background: var(--violet); box-shadow: 0 0 16px var(--violet); }
+  .s75-tok { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: var(--amber); color: #1a1205; padding: 7px;
+    box-shadow: 0 0 18px rgba(255,176,32,.75); opacity: 0; }
+  .s75-tok svg { width: 100%; height: 100%; display: block; }
+  .s75-tok.green { background: var(--green); color: #04140b; box-shadow: 0 0 18px rgba(61,220,132,.75); }
+  .s75-key { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 15px; font-weight: 800;
+    letter-spacing: .06em; color: #1a1205; background: var(--amber); border-radius: 10px; padding: 3px 9px 3px 6px; box-shadow: 0 0 16px rgba(255,176,32,.6); opacity: 0; white-space: nowrap; }
+  .s75-key .s75-ic { width: 20px; height: 20px; }
+  .s75-key.green { background: var(--green); color: #04140b; box-shadow: 0 0 16px rgba(61,220,132,.6); }
+  .s75-badge { position: absolute; min-width: 42px; height: 42px; padding: 0 10px; border-radius: 21px; background: var(--amber); color: #1a1205; font-weight: 850;
+    font-size: 20px; font-family: var(--mono); display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 0 18px rgba(255,176,32,.6); opacity: 0; white-space: nowrap; }
+  .s75-badge.red { background: var(--red); color: #fff; box-shadow: 0 0 18px rgba(255,77,94,.6); }
+  .s75-badge.green { background: var(--green); color: #04140b; box-shadow: 0 0 18px rgba(61,220,132,.6); }
+  .s75-badge.violet { background: var(--violet); color: #0d0620; box-shadow: 0 0 18px rgba(169,139,255,.6); }
+  .s75-badge .s75-ic { width: 24px; height: 24px; }
+  .s75-stamp { position: absolute; font-weight: 900; font-size: 44px; color: var(--red); border: 6px solid var(--red); border-radius: 18px; padding: 2px 22px 6px;
+    text-transform: uppercase; background: rgba(40,6,12,.82); white-space: nowrap; box-shadow: 0 0 36px rgba(255,77,94,.35); opacity: 0; }
+
+  /* the panel under the board */
+  .s75-pan { position: absolute; left: 0; right: 0; top: 700px; height: 480px; opacity: 0; }
+  .s75-row { position: absolute; left: 0; right: 0; height: 84px; border-radius: 20px; background: #0d1626; border: 2px solid #22324a;
+    display: flex; align-items: center; gap: 20px; padding: 0 22px; opacity: 0; }
+  .s75-row b { display: block; font-size: 30px; font-weight: 760; white-space: nowrap; }
+  .s75-row i { display: block; font-style: normal; font-family: var(--mono); font-size: 16px; letter-spacing: .07em; color: var(--dim); text-transform: uppercase; margin-top: 5px; white-space: nowrap; }
+  .s75-row.on { border-color: var(--cyan); box-shadow: 0 0 24px rgba(63,210,255,.2); }
+  .s75-row.ok { border-color: rgba(61,220,132,.75); box-shadow: 0 0 24px rgba(61,220,132,.18); }
+  .s75-row.bad { border-color: rgba(255,77,94,.75); box-shadow: 0 0 24px rgba(255,77,94,.2); }
+  .s75-row.warn { border-color: rgba(255,176,32,.75); box-shadow: 0 0 24px rgba(255,176,32,.18); }
+  .s75-row.vio { border-color: rgba(169,139,255,.75); box-shadow: 0 0 24px rgba(169,139,255,.18); }
+  .s75-n { width: 42px; height: 42px; flex: none; border-radius: 50%; background: #16233a; color: var(--cyan); font-family: var(--mono); font-size: 20px;
+    display: flex; align-items: center; justify-content: center; }
+  .s75-row.ok .s75-n { background: var(--green); color: #04140b; }
+</style>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- the interview clock: five phases (S7E01's names, the draft's minutes) -->
+<section class="scene" id="sClock">
+  <span class="s75-clk" id="kClk"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="4"/><line id="kHand" x1="26" y1="26" x2="26" y2="11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="26" cy="26" r="3.5" fill="currentColor"/></svg></span>
+  <div class="s75-seg" id="k0" style="left:66px"><b>CLARIFY</b><span>4 MIN</span><i></i></div>
+  <div class="s75-seg" id="k1" style="left:240px"><b>ESTIMATE</b><span>3 MIN</span><i></i></div>
+  <div class="s75-seg" id="k2" style="left:414px"><b>DESIGN</b><span>10 MIN</span><i></i></div>
+  <div class="s75-seg" id="k3" style="left:588px"><b>SCALE</b><span>6 MIN</span><i></i></div>
+  <div class="s75-seg" id="k4" style="left:762px;width:178px"><b>FAILURES</b><span>4 MIN</span><i></i></div>
+</section>
+
+<!-- 1 · the question; where strong answers spend their time -->
+<section class="scene" id="sHook">
+  <div class="kicker s75-a" id="hK" style="left:0;top:0">Season 7 · interview mastery</div>
+  <div class="tag s75-dim s75-a" id="hK2" style="left:0;top:50px">a full walkthrough</div>
+  <div class="bubble them s75-a" id="hQ" style="left:0;top:110px;width:940px;max-width:none;height:206px"><span class="who">INTERVIEWER</span><span id="hQt"></span></div>
+  <svg class="s75-links" width="940" height="1180">
+    <line id="hL1" x1="260" y1="480" x2="340" y2="480"/>
+    <line id="hL2" x1="600" y1="480" x2="680" y2="480"/>
+  </svg>
+  <div class="s75-who" id="hB" style="left:0;top:400px"><span class="s75-ic" data-i="user"></span>Buyer</div>
+  <div class="s75-who" id="hM" style="left:340px;top:400px"><span class="s75-ic" data-i="store"></span>Marketplace</div>
+  <div class="s75-who" id="hS" style="left:680px;top:400px"><span class="s75-ic" data-i="user"></span>Seller</div>
+  <div class="tag s75-cyan s75-xs s75-bg s75-a" id="hLc" style="left:244px;top:362px">charge</div>
+  <div class="tag s75-green s75-xs s75-bg s75-a" id="hLp" style="left:576px;top:362px">pay out</div>
+  <div class="s75-coin" id="hC1">₹</div><div class="s75-coin" id="hC2">₹</div>
+  <div class="s75-coin green" id="hP1">₹</div><div class="s75-coin green" id="hP2">₹</div>
+  <div class="s75-badge red s75-a" id="hX1" style="left:279px;top:459px">✕</div>
+  <div class="s75-badge red s75-a" id="hX2" style="left:619px;top:459px">✕</div>
+  <div class="tag s75-red s75-xs s75-bg s75-a" id="hT1" style="left:10px;top:582px">charged twice?</div>
+  <div class="tag s75-red s75-xs s75-bg s75-a" id="hT2" style="left:376px;top:582px">record lost?</div>
+  <div class="tag s75-red s75-xs s75-bg s75-a" id="hT3" style="left:690px;top:582px">paid out twice?</div>
+  <div class="s75-card" id="hTime" style="left:0;right:0;top:668px;height:380px">
+    <div class="s75-a s75-mk" style="left:30px;top:26px">where strong answers spend their time</div>
+    <div class="tag s75-dim s75-xs s75-a" style="right:28px;top:20px">not to scale</div>
+    <div class="s75-a" id="hWl" style="left:30px;top:84px;font-size:34px;font-weight:780">What can go wrong</div>
+    <div class="s75-bar" id="hWb" style="left:30px;top:138px;background:linear-gradient(90deg,#ff4d5e,#ffb020);box-shadow:0 0 26px rgba(255,77,94,.4)"></div>
+    <div class="s75-a" id="hHl" style="left:30px;top:226px;font-size:34px;font-weight:780;color:#c6cfdc">Happy path</div>
+    <div class="s75-bar" id="hHb" style="left:30px;top:280px;background:var(--cyan);box-shadow:0 0 20px rgba(63,210,255,.35)"></div>
+  </div>
+</section>
+
+<!-- 2 · clarify -->
+<section class="scene" id="sClar">
+  <div class="kicker s75-a" style="left:0;top:122px">Clarify · ask first</div>
+  <div class="tag s75-solid s75-a" style="right:0;top:114px">our assumptions</div>
+  <div class="s75-req" id="q0" style="top:192px"><span class="s75-ic" data-i="user"></span><span class="s75-q">Who pays whom, and when?</span>
+    <span class="s75-ans" id="q0a">Buyer charged at booking</span><span class="s75-det" id="q0d">seller paid out later</span>
+    <span class="s75-a" id="q0v" style="left:640px;top:30px;width:270px;height:90px"></span></div>
+  <div class="s75-req" id="q1" style="top:356px"><span class="s75-ic" data-i="card"></span><span class="s75-q">External processors?</span>
+    <span class="s75-ans" id="q1a">Card processor for charges</span><span class="s75-det" id="q1d">bank transfers for payouts</span>
+    <span class="s75-ic s75-a" id="q1c" data-i="card" style="left:760px;top:44px;width:60px;height:60px;color:var(--cyan);opacity:0"></span>
+    <span class="s75-ic s75-a" id="q1b" data-i="bank" style="left:846px;top:44px;width:60px;height:60px;color:var(--green);opacity:0"></span></div>
+  <div class="s75-req" id="q2" style="top:520px"><span class="s75-ic" data-i="undo"></span><span class="s75-q">Refunds?</span>
+    <span class="s75-ans" id="q2a">Yes: full and partial</span>
+    <span class="s75-a" id="q2v" style="left:640px;top:52px;width:270px;height:46px"></span></div>
+  <div class="s75-card" id="qRule" style="left:0;right:0;top:700px;height:448px">
+    <div class="kicker problem s75-a" style="left:30px;top:28px;font-size:24px">The non-negotiable</div>
+    <div class="s75-rule" id="r0" style="top:82px"><span class="s75-x2">×2<i></i></span>Never charge twice</div>
+    <div class="s75-rule" id="r1" style="top:176px"><span class="s75-x2">×2<i></i></span>Never pay out twice</div>
+    <div class="s75-rule" id="r2" style="top:270px"><span class="s75-x2" style="font-size:21px">LOST<i></i></span>Never lose a payment record</div>
+    <div class="tag s75-gsolid s75-sm s75-a" id="rAmo" style="left:30px;top:376px">= at-most-once money movement</div>
+  </div>
+</section>
+
+<!-- 3 · estimate -->
+<section class="scene" id="sEst">
+  <div class="kicker s75-a" style="left:0;top:122px">Estimate · back of the envelope</div>
+  <div class="tag s75-solid s75-a" style="right:0;top:114px">our arithmetic</div>
+  <div class="s75-card" id="e1" style="left:0;right:0;top:196px;height:430px">
+    <div class="s75-a s75-mk" style="left:30px;top:26px">bookings</div>
+    <div class="s75-num" id="e1a" style="left:30px;top:70px;font-size:72px">1,000,000 <span style="font-size:38px;color:#c6cfdc;letter-spacing:0">a day</span></div>
+    <div class="s75-num mono" id="e1b" style="left:30px;top:166px;font-size:30px;color:#9aa8bd;letter-spacing:.02em;font-weight:600">÷ 86,400 seconds in a day</div>
+    <div class="s75-num" id="e1c" style="left:30px;top:224px;font-size:104px;color:var(--cyan);text-shadow:0 0 30px rgba(63,210,255,.35)">≈ 12 <span style="font-size:44px;letter-spacing:0">a second</span></div>
+    <div class="s75-a" id="e1t" style="left:30px;top:358px;width:880px;height:40px;opacity:0"></div>
+    <div class="tag s75-cyan s75-xs s75-bg s75-a" id="e1low" style="right:28px;top:22px">low volume, next to feeds or chat</div>
+  </div>
+  <div class="s75-card" id="e3" style="left:0;right:0;top:656px;height:500px">
+    <div class="s75-a s75-mk" style="left:30px;top:26px">so the hard part is…</div>
+    <div class="tag s75-solid s75-xs s75-a" id="e3say" style="right:28px;top:20px">say this out loud</div>
+    <div class="s75-tile" id="e3a" style="left:30px"><span class="s75-ic" data-i="gauge"></span><b>Throughput</b><i>REQUESTS A SECOND</i><span class="s75-x"></span></div>
+    <div class="s75-tile" id="e3b" style="left:480px"><span class="s75-ic" data-i="shield"></span><b>Correctness</b><i>UNDER FAILURE</i></div>
+    <div class="s75-a mono" id="e3n" style="left:30px;top:410px;font-size:19px;letter-spacing:.08em;color:var(--dim);opacity:0">MODEST VOLUME · CORRECTNESS UNDER FAILURE IS WHAT MATTERS</div>
+  </div>
+</section>
+
+<!-- 4 · the whiteboard: design, scale, failures, trade-offs, interview, your turn -->
+<section class="scene" id="sBoard">
+  <div class="kicker s75-a" id="bK" style="left:0;top:118px">The whiteboard</div>
+  <div class="tag s75-solid s75-sm s75-a" id="bOurs" style="right:0;top:112px">our model answer</div>
+  <svg class="s75-links" width="940" height="1180">
+    <line id="lClGw" x1="260" y1="209" x2="340" y2="209"/>
+    <line id="lGwCo" x1="600" y1="209" x2="680" y2="209"/>
+    <path id="lCoPa" d="M810 248 V 269 H 470 V 290"/>
+    <line id="lPaId" x1="340" y1="340" x2="260" y2="340"/>
+    <line id="lPaAd" x1="600" y1="340" x2="680" y2="340"/>
+    <line id="lAdCp" x1="810" y1="390" x2="810" y2="430"/>
+    <path id="lPaLg" d="M400 390 V 410 H 130 V 430"/>
+    <line id="lPaEv" x1="530" y1="390" x2="530" y2="430"/>
+    <line id="lPoBk" x1="600" y1="620" x2="680" y2="620"/>
+    <path id="lPoLg" d="M340 620 H 300 V 480 H 260"/>
+    <line id="lRcLg" x1="130" y1="570" x2="130" y2="530" style="stroke-dasharray:7 8"/>
+  </svg>
+  <!-- shard stacks behind the two tables -->
+  <div class="s75-sh" id="shI2" style="left:16px;top:306px;width:260px;height:100px"></div>
+  <div class="s75-sh" id="shI1" style="left:8px;top:298px;width:260px;height:100px"></div>
+  <div class="s75-sh" id="shL2" style="left:16px;top:446px;width:260px;height:100px"></div>
+  <div class="s75-sh" id="shL1" style="left:8px;top:438px;width:260px;height:100px"></div>
+  <!-- row 0 -->
+  <div class="s75-nd row" id="nCl" style="left:0;top:170px;width:260px;height:78px"><span class="s75-ic" data-i="phone"></span>Client</div>
+  <div class="s75-nd row" id="nGw" style="left:340px;top:170px;width:260px;height:78px"><span class="s75-ic" data-i="gate"></span>API gateway</div>
+  <div class="s75-nd row" id="nCo" style="left:680px;top:170px;width:260px;height:78px"><span class="s75-ic" data-i="cart"></span>Checkout</div>
+  <!-- row 1 -->
+  <div class="s75-nd" id="nId" style="left:0;top:290px;width:260px;height:100px"><span class="s75-ic" data-i="db"></span>Idempotency table<small id="nIdS">RELATIONAL DB</small></div>
+  <div class="s75-nd" id="nPa" style="left:340px;top:290px;width:260px;height:100px"><span class="s75-ic" data-i="server"></span>Payments service<small id="nPaS">SERVICE</small></div>
+  <div class="s75-nd" id="nAd" style="left:680px;top:290px;width:260px;height:100px"><span class="s75-ic" data-i="plug"></span>Processor adapter<small>PASSES THE KEY ON</small></div>
+  <!-- row 2 -->
+  <div class="s75-nd" id="nLg" style="left:0;top:430px;width:260px;height:100px;align-items:flex-start;padding-left:14px">
+    <span style="display:flex;align-items:center;gap:10px"><span class="s75-ic" data-i="book"></span>Ledger</span><small style="margin-top:4px">APPEND-ONLY</small>
+    <div id="lgEnt"></div>
+  </div>
+  <div class="s75-nd" id="nEv" style="left:340px;top:430px;width:260px;height:100px"><span style="display:flex;align-items:center;gap:10px"><span class="s75-ic" data-i="stream"></span>Event stream</span>
+    <span class="s75-pills"><span class="s75-pill" id="pv0">BOOKING</span><span class="s75-pill" id="pv1">EMAIL</span><span class="s75-pill" id="pv2">ANALYTICS</span></span></div>
+  <div class="s75-nd ext" id="nCp" style="left:680px;top:430px;width:260px;height:100px"><span class="s75-ic" data-i="card"></span>Card processor<small id="nCpS">EXTERNAL</small></div>
+  <!-- row 3 -->
+  <div class="s75-nd" id="nRc" style="left:0;top:570px;width:260px;height:100px"><span class="s75-ic" data-i="scan"></span>Reconciliation<small>ASYNC REPAIR</small></div>
+  <div class="s75-nd" id="nPo" style="left:340px;top:570px;width:260px;height:100px"><span class="s75-ic" data-i="clock"></span>Payout worker<small id="nPoS">SCHEDULED · LATER</small></div>
+  <div class="s75-nd ext" id="nBk" style="left:680px;top:570px;width:260px;height:100px"><span class="s75-ic" data-i="bank"></span>Bank transfers<small>EXTERNAL</small></div>
+  <!-- tags and badges on the board -->
+  <div class="tag s75-cyan s75-xs s75-bg s75-a" id="bLaneC" style="left:356px;top:536px">▲ charge path</div>
+  <div class="tag s75-violet s75-xs s75-bg s75-a" id="bLaneP" style="left:700px;top:536px">▼ payout path</div>
+  <div class="s75-badge green" id="bStrI" style="left:196px;top:270px;font-size:15px">STRONG</div>
+  <div class="s75-badge green" id="bStrL" style="left:174px;top:400px;height:36px;font-size:15px">STRONG</div>
+  <div class="s75-badge" id="bEvt" style="left:500px;top:410px;font-size:15px">EVENTUAL</div>
+  <div class="s75-badge violet" id="bShI" style="left:4px;top:396px;height:30px;font-size:14px">SHARDED</div>
+  <div class="s75-badge violet" id="bShL" style="left:4px;top:536px;height:30px;font-size:14px">SHARDED</div>
+  <div class="s75-badge" id="bLib" style="left:500px;top:270px;font-size:15px"><span class="s75-ic" data-i="key"></span>CHECK INSIDE</div>
+  <div class="s75-badge" id="bPoKey" style="left:540px;top:550px;font-size:15px"><span class="s75-ic" data-i="key"></span>KEY</div>
+  <div class="s75-badge red" id="bTo" style="left:890px;top:410px"><span class="s75-ic" data-i="clock"></span>?</div>
+  <div class="s75-badge" id="bLock" style="left:214px;top:270px;font-size:15px"><span class="s75-ic" data-i="lock"></span>LEASED</div>
+  <div class="s75-badge" id="bX2" style="left:214px;top:150px">×2</div>
+  <div class="s75-badge red" id="bBkX" style="left:500px;top:404px;height:36px;font-size:15px">✕ BOOKING</div>
+  <div class="s75-badge red" id="bCrash" style="left:540px;top:550px;font-size:15px">✕ CRASH</div>
+  <div class="s75-badge green" id="bSent" style="left:880px;top:550px;font-size:15px">✓ PAID</div>
+  <div class="s75-badge" id="bAgain" style="left:332px;top:676px;font-size:15px">SECOND PAYOUT?</div>
+  <div class="tag s75-amber s75-xs s75-bg s75-a" id="bTSame" style="left:690px;top:536px">↻ same key</div>
+  <div class="tag s75-green s75-xs s75-bg s75-a" id="bTRes" style="left:690px;top:536px">✓ the stored result</div>
+  <div class="tag s75-green s75-xs s75-bg s75-a" id="bTRef" style="left:654px;top:536px;white-space:nowrap">↩ refund · compensation</div>
+  <div class="s75-tok" id="kKey" data-i="key"></div>
+  <div class="s75-tok" id="kSame" data-i="key"></div>
+  <div class="s75-tok green" id="kRes" data-i="check"></div>
+  <div class="s75-tok green" id="kRef" data-i="undo"></div>
+  <div id="bDots"></div>
+
+  <!-- panel: design -->
+  <div class="s75-pan" id="pD">
+    <div class="s75-row" id="pDa" style="top:0"><span class="s75-n">1</span><span><b>Checkout → payments</b><i>idempotency table · relational db · strongly consistent</i></span></div>
+    <div class="s75-row" id="pDb" style="top:94px"><span class="s75-n">2</span><span><b>Processor adapter</b><i>calls the card processor · passes the key onward</i></span></div>
+    <div class="s75-row" id="pDc" style="top:188px"><span class="s75-n">3</span><span><b>Ledger</b><i>append-only records of money movements</i></span></div>
+    <div class="s75-row" id="pDd" style="top:282px"><span class="s75-n">4</span><span><b>Payouts, later</b><i>a scheduler / worker · also idempotent</i></span></div>
+    <div class="s75-row" id="pDe" style="top:376px"><span class="s75-n">5</span><span><b>Event stream</b><i>after a charge succeeds → booking · email · analytics</i></span></div>
+  </div>
+  <!-- panel: scale -->
+  <div class="s75-pan" id="pS">
+    <div class="kicker s75-a" style="left:0;top:0;font-size:24px">Isolation, not size</div>
+    <div class="s75-row" id="pSa" style="top:48px"><span class="s75-n">1</span><span><b>Split charges from payouts</b><i>separate charge and payout paths</i></span></div>
+    <div class="s75-row" id="pSb" style="top:146px"><span class="s75-n">2</span><span><b>Shard the key + ledger tables</b><i>by account or payment id</i></span></div>
+    <div class="s75-row" id="pSc" style="top:244px"><span class="s75-n">3</span><span><b>Keep the key check inside</b><i>airbnb chose a library, not a service · low latency · ↩ S5E12</i></span></div>
+  </div>
+  <!-- panel: failures -->
+  <div class="s75-pan" id="pF">
+    <div class="s75-a s75-mk" style="left:0;top:0">as stripe and airbnb publish · ↩ season 5</div>
+    <div class="s75-row" id="pFa" style="top:40px"><span class="s75-n">1</span><span><b>Timeout → retry, same key</b><i>the stored result comes back · stripe · ↩ S5E04</i></span></div>
+    <div class="s75-row" id="pFb" style="top:136px"><span class="s75-n">2</span><span><b>Double click → a lease on the key</b><i>the second waits · lease longer than the rpc timeout · airbnb</i></span></div>
+    <div class="s75-row" id="pFc" style="top:232px"><span class="s75-n">3</span><span><b>Charge, then payout: a saga</b><i>booking fails → refund · or one db transaction where possible</i></span></div>
+    <div class="s75-card warn" id="pFq" style="left:0;right:0;top:330px;height:146px;opacity:0">
+      <span class="s75-ic s75-a" data-i="wrench" style="left:26px;top:30px;width:46px;height:46px;color:var(--amber)"></span>
+      <div class="s75-a" style="left:96px;top:20px;right:24px;font-size:27px;font-weight:650;line-height:1.28;color:#e6ecf5">“an inconsistent state of entities that often required manual intervention”</div>
+      <div class="s75-a mono" style="left:96px;top:106px;font-size:16px;letter-spacing:.1em;color:var(--amber)">UBER, 29 SEP 2021 · THE COST OF SAGAS · ↩ S5E07</div>
+    </div>
+  </div>
+  <!-- panel: trade-offs -->
+  <div class="s75-pan" id="pT">
+    <div class="kicker amber s75-a" style="left:0;top:0">Say it out loud · the trade-offs</div>
+    <div class="s75-row" id="pTa" style="top:48px"><span class="s75-n" style="color:var(--green)">≡</span><span><b>Strong consistency</b><i>the ledger + the idempotency table</i></span></div>
+    <div class="s75-row" id="pTb" style="top:146px"><span class="s75-n" style="color:var(--amber)">~</span><span><b>Eventual consistency</b><i>notifications + analytics</i></span></div>
+    <div class="s75-row" id="pTc" style="top:244px"><span class="s75-n" style="color:var(--green)">✓</span><span><b>Reconciliation as a backstop</b><i>asynchronous repair · airbnb uses it too · a second line of defence</i></span></div>
+  </div>
+  <!-- panel: in your interview -->
+  <div class="s75-pan" id="pI">
+    <div class="kicker s75-a" style="left:0;top:0">In your interview</div>
+    <div class="s75-card good" id="pIc" style="left:0;right:0;top:50px;height:330px;opacity:0">
+      <div class="s75-a" id="pI1" style="left:34px;top:34px;font-size:34px;font-weight:700;color:#c6cfdc;opacity:0">Lead with the requirement:</div>
+      <div class="s75-a" id="pI2" style="left:34px;top:92px;font-size:62px;font-weight:850;letter-spacing:-.02em;line-height:1.05;color:var(--green);opacity:0">At-most-once<br>money movement</div>
+      <div class="s75-a mono" id="pI3" style="left:34px;top:262px;font-size:19px;letter-spacing:.08em;color:var(--dim);opacity:0">THEN DESIGN AROUND IT: KEYS · LEASES · RETRY RULES</div>
+    </div>
+  </div>
+  <!-- panel: your turn, then the series end card -->
+  <div class="s75-pan" id="pY">
+    <div class="kicker amber s75-a" style="left:0;top:0">Your turn</div>
+    <div class="tag s75-solid s75-sm s75-a" style="right:0;top:-6px">practice question</div>
+    <div class="h2 s75-a" id="pYq" style="left:0;right:0;top:46px;font-size:40px;line-height:1.2">The payout worker crashes after paying, <span class="c-red">before recording it.</span></div>
+    <div class="h2 s75-a" id="pYq2" style="left:0;right:0;top:152px;font-size:42px;color:var(--amber)">What stops a second payout?</div>
+    <div class="tag s75-solid s75-a" id="pYc" style="left:0;top:220px">tell me in the comments</div>
+    <div class="s75-card good s75-a" id="pYe" style="left:0;right:0;top:290px;height:184px;opacity:0">
+      <div class="kicker fix s75-a" style="left:30px;top:24px;font-size:24px">That's the series</div>
+      <div class="s75-a mono" style="left:30px;top:68px;font-size:20px;letter-spacing:.12em;color:#8f9bb0">START AGAIN · S1E01</div>
+      <div class="s75-a" style="left:30px;top:104px;font-size:38px;font-weight:780">You tap Order. What actually happens?</div>
+    </div>
+  </div>
+</section>
+
+</main></div>
+<script>
+// ---------- icons (our own strokes) ----------
+const SV = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const ICON = {
+  user: SV('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.8-6.2 7.5-6.2s6.7 2.2 7.5 6.2"/>'),
+  store: SV('<path d="M4.5 11v9h15v-9"/><path d="M3 10.5L5 4.5h14l2 6c0 1.4-1.2 2.4-2.6 2.4s-2.6-1-2.6-2.4c0 1.4-1.2 2.4-2.6 2.4h-.4c-1.4 0-2.6-1-2.6-2.4 0 1.4-1.2 2.4-2.6 2.4S3 11.9 3 10.5z"/><path d="M10 20v-4.5h4V20"/>'),
+  phone: SV('<rect x="7" y="2.5" width="10" height="19" rx="2.3"/><path d="M10.5 18.5h3"/>'),
+  gate: SV('<path d="M3.5 20V9.5L12 4l8.5 5.5V20"/><path d="M8 20v-6.5h8V20"/><path d="M3.5 20h17"/>'),
+  cart: SV('<path d="M3 4h2.5l2.2 10.5h10.3l2-7.5H6.6"/><circle cx="9.5" cy="18.8" r="1.5"/><circle cx="16.5" cy="18.8" r="1.5"/>'),
+  db: SV('<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>'),
+  server: SV('<rect x="3.5" y="4" width="17" height="6.5" rx="1.5"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="1.5"/><path d="M7 7.2h.01M7 16.7h.01M11 7.2h6M11 16.7h6"/>'),
+  plug: SV('<path d="M9 3v5M15 3v5"/><path d="M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z"/><path d="M12 17v4"/>'),
+  book: SV('<path d="M5 4.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11.5"/><path d="M9 8.5h6M9 11.5h6"/>'),
+  stream: SV('<path d="M3 8c3-3 6 3 9 0s6-3 9 0"/><path d="M3 13c3-3 6 3 9 0s6-3 9 0"/><path d="M3 18c3-3 6 3 9 0s6-3 9 0"/>'),
+  card: SV('<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6 15h4"/>'),
+  bank: SV('<path d="M3 9.5L12 4l9 5.5"/><path d="M5 10v7.5M9.5 10v7.5M14.5 10v7.5M19 10v7.5"/><path d="M3 20h18"/>'),
+  clock: SV('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  key: SV('<circle cx="8" cy="12" r="3.8"/><path d="M11.8 12H21M17.5 12v3M20.5 12v2.5"/>', 'stroke-width="2.4"'),
+  lock: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>', 'stroke-width="2.4"'),
+  undo: SV('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4.6h4.6"/>', 'stroke-width="2.2"'),
+  scan: SV('<path d="M4 7.5V4.5h3M17 4.5h3v3M20 16.5v3h-3M7 19.5H4v-3"/><path d="M4 12h16"/>'),
+  gauge: SV('<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4.5-5.5"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/>'),
+  shield: SV('<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+  check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3.2"'),
+  wrench: SV('<path d="M15 4.5a4.5 4.5 0 0 0-4.2 6.1L4.5 16.9a1.9 1.9 0 0 0 2.6 2.6l6.3-6.3A4.5 4.5 0 0 0 19.5 9l-2.7 2.7-2.6-.7-.7-2.6 2.7-2.7A4.5 4.5 0 0 0 15 4.5z"/>'),
+};
+
+const $ = (s) => document.querySelector(s);
+const W = (id, w, off = 0) => R.w(id, w) + off;
+const T = (id, which = "start", off = 0) => R.t(id, which) + off;
+const EO = R.ease.out, EIO = R.ease.inOut, LIN = R.ease.lin;
+function vis(el, t, a, b = 1e9, din = 0.35, dout = 0.25, dy = 26, extra = "") {
+  const pin = R.ramp(t, a, a + din), pout = R.ramp(t, b - dout, b, R.ease.in);
+  el.style.opacity = pin * (1 - pout);
+  el.style.transform = `translateY(${(1 - pin) * dy}px) ${extra}`;
+  return pin * (1 - pout);
+}
+function pop(el, t, a, din = 0.3, base = "") {
+  const p = R.ramp(t, a, a + din, R.ease.back);
+  el.style.opacity = R.clamp(p * 1.5);
+  el.style.transform = `${base} scale(${0.6 + 0.4 * p})`;
+  return p;
+}
+/** pop in at a, gone by b */
+function popUntil(el, t, a, b, base = "") {
+  pop(el, t, a, 0.3, base);
+  if (t > b - 0.2) el.style.opacity = parseFloat(el.style.opacity) * (1 - R.ramp(t, b - 0.2, b));
+}
+function place(el, x, y) { el.style.left = x + "px"; el.style.top = y + "px"; }
+function stamp(el, t, a, rot = -6) {
+  const sp = R.ramp(t, a, a + 0.35, R.ease.back);
+  el.style.opacity = R.clamp(sp * 2);
+  el.style.transform = `rotate(${rot}deg) scale(${1.6 - 0.6 * sp})`;
+}
+function polyAt(pts, p) {
+  const seg = []; let L = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+  let s = R.clamp(p) * L;
+  for (let i = 0; i < seg.length; i++) {
+    if (s <= seg[i] || i === seg.length - 1) { const q = seg[i] ? R.clamp(s / seg[i]) : 0; return [R.lerp(pts[i][0], pts[i + 1][0], q), R.lerp(pts[i][1], pts[i + 1][1], q)]; }
+    s -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+function run(el, t, a, b, pts, ease = EIO, hold = 0.15) {
+  if (t < a || t > b + hold) { el.style.opacity = 0; return false; }
+  const p = R.ramp(t, a, b, ease);
+  const [x, y] = polyAt(pts, p); place(el, x, y);
+  el.style.opacity = t > b ? 1 - R.ramp(t, b, b + hold) : 1;
+  return true;
+}
+/** a dot that hops link by link: each link in `per` s, a short pause inside each node. Returns the link index or -1. */
+function hop(el, t, t0, segs, per = 0.34, gap = 0.12) {
+  if (t < t0) { el.style.opacity = 0; return -1; }
+  const k = Math.floor((t - t0) / (per + gap));
+  if (k >= segs.length) { el.style.opacity = 0; return -1; }
+  const local = (t - t0) - k * (per + gap);
+  if (local > per) { el.style.opacity = 0; return k; }
+  const [x, y] = polyAt(segs[k], EIO(local / per)); place(el, x, y);
+  el.style.opacity = 1;
+  return k;
+}
+/** the same, repeating every `period` s from t0 until t1 */
+function loopHop(el, t, t0, t1, segs, period, per = 0.34, gap = 0.12) {
+  if (t < t0 || t > t1) { el.style.opacity = 0; return -1; }
+  const start = t0 + Math.floor((t - t0) / period) * period;
+  return hop(el, t, start, segs, per, gap);
+}
+const flick = (t, a, hz = 3) => t > a && Math.floor((t - a) * hz) % 2 === 0;
+
+document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = ICON[el.dataset.i]));
+
+// =============== the interview clock ===============
+R.scene("#sClock", { from: T("clar", "start", -0.3), fadeIn: 0.3, update(t) {
+  const ph = [[T("clar"), T("est")], [T("est"), T("d1")], [T("d1"), T("scale")], [T("scale"), T("fail")], [T("fail"), T("trade")]];
+  const p0 = T("clar", "start", -0.3);
+  for (let i = 0; i < 5; i++) {
+    const s = $("#k" + i);
+    pop(s, t, p0 + i * 0.08, 0.3);
+    const [a, b] = ph[i];
+    const on = t >= a && t < b, done = t >= b;
+    s.classList.toggle("on", on);
+    s.classList.toggle("done", done);
+    s.querySelector("i").style.width = (100 * R.ramp(t, a, b, LIN)) + "%";
+    s.querySelector("b").textContent = (done ? "✓ " : "") + ["CLARIFY", "ESTIMATE", "DESIGN", "SCALE", "FAILURES"][i];
+  }
+  pop($("#kClk"), t, p0, 0.3);
+  $("#kHand").setAttribute("transform", `rotate(${Math.max(0, t - p0) * 150} 26 26)`);
+} });
+
+// =============== the question; where strong answers spend their time ===============
+const qText = "Design checkout for a marketplace. Charge the buyer, pay the seller.";
+R.scene("#sHook", { from: 0, to: T("clar", "start", 0.05), fadeIn: 0.2, update(t) {
+  const end = T("clar", "start", -0.3);
+  vis($("#hK"), t, 0.05, end, 0.3, 0.25, 10);
+  vis($("#hK2"), t, 0.2, end, 0.3, 0.25, 10);
+  vis($("#hQ"), t, 0.1, 1e9, 0.3, 0.2, 20);
+  const typ = $("#hQt");
+  const p = R.ramp(t, W("hook", "design", -0.05), T("hook", "end", -0.15), LIN);
+  R.type(typ, qText, p);
+  if (p === 0) typ.textContent = Math.floor(t * 3) % 2 ? "▍" : "";
+  // buyer, marketplace, seller
+  const mk = W("hook", "marketplace", -0.1), ch = W("hook", "charge", -0.1), py = W("hook", "pay", -0.1);
+  pop($("#hM"), t, mk, 0.35);
+  pop($("#hB"), t, mk + 0.25, 0.35);
+  pop($("#hS"), t, mk + 0.4, 0.35);
+  $("#hL1").style.opacity = R.ramp(t, mk + 0.3, mk + 0.6);
+  $("#hL2").style.opacity = R.ramp(t, mk + 0.45, mk + 0.75);
+  const fl = W("why", "failure", -0.1), ex = W("why", "expensive", -0.1), st = W("why", "strong", -0.1);
+  const red = t > fl;
+  pop($("#hLc"), t, ch, 0.3); pop($("#hLp"), t, py, 0.3);
+  $("#hB").classList.toggle("hot", t > ch && t < fl); $("#hS").classList.toggle("hot", t > py && t < fl);
+  $("#hM").classList.toggle("hot", t > ch && t < fl);
+  // money moving: buyer -> marketplace on "charge", marketplace -> seller on "pay"
+  [["#hC1", ch, 0], ["#hC2", ch, 0.5], ["#hP1", py, 0], ["#hP2", py, 0.5]].forEach(([s, a, off], i) => {
+    const el = $(s);
+    if (t < a) { el.style.opacity = 0; return; }
+    const ph = ((t - a) * 0.9 + off) % 1;
+    const x0 = i < 2 ? 262 : 602;
+    place(el, x0 + ph * 76, 480);
+    el.style.opacity = Math.sin(Math.PI * ph) * R.ramp(t, a, a + 0.2);
+    el.className = "s75-coin" + (red ? " red" : i < 2 ? "" : " green");
+  });
+  ["#hL1", "#hL2"].forEach((s) => {
+    const el = $(s);
+    el.style.stroke = red ? "#ff4d5e" : "#3fd2ff";
+    el.style.strokeDasharray = red ? "6 8" : "10 8";
+    el.style.strokeDashoffset = -t * 30;
+  });
+  pop($("#hX1"), t, fl + 0.1, 0.25); pop($("#hX2"), t, fl + 0.25, 0.25);
+  ["#hB", "#hM", "#hS"].forEach((s, i) => {
+    const el = $(s);
+    el.classList.toggle("bad", t > ex + 0.15 * i && t < st + 0.3);
+    if (t > ex + 0.15 * i && t < ex + 0.15 * i + 0.5) el.style.transform += ` translateX(${Math.sin(t * 40) * 5}px)`;
+  });
+  [["#hT1", 0], ["#hT2", 1], ["#hT3", 2]].forEach(([s, i]) => pop($(s), t, ex + 0.15 * i, 0.3));
+  // where the time goes
+  vis($("#hTime"), t, st - 0.15, 1e9, 0.35, 0.2, 24);
+  const mo = W("why", "more", -0.1), hp = W("why", "happy", -0.1);
+  $("#hWb").style.width = 30 + 820 * R.ramp(t, mo, mo + 1.0, EO) + "px";
+  $("#hHb").style.width = 30 + 210 * R.ramp(t, hp, hp + 0.6, EO) + "px";
+  $("#hWb").style.opacity = R.ramp(t, st, st + 0.3);
+  $("#hHb").style.opacity = R.ramp(t, st, st + 0.3);
+  $("#hTime").classList.toggle("warn", t > mo + 0.6);
+} });
+
+// =============== clarify ===============
+{ const h = `<svg class="s75-a" style="left:0;top:0;overflow:visible" width="270" height="90"><line x1="30" y1="40" x2="240" y2="40" stroke="#2a3a55" stroke-width="4" stroke-dasharray="6 8"/></svg>` +
+    `<div class="s75-pdot" id="q0b" style="left:30px;top:40px;width:20px;height:20px;margin:-10px 0 0 -10px"></div>` +
+    `<div class="s75-pdot" id="q0l" style="left:240px;top:40px;width:20px;height:20px;margin:-10px 0 0 -10px"></div>` +
+    `<div class="s75-a mono" id="q0bt" style="left:0;top:62px;font-size:15px;letter-spacing:.08em;color:var(--cyan);opacity:0">BOOKING</div>` +
+    `<div class="s75-a mono" id="q0lt" style="left:206px;top:62px;font-size:15px;letter-spacing:.08em;color:var(--green);opacity:0">LATER</div>` +
+    `<div class="s75-coin" id="q0c" style="width:24px;height:24px;margin:-12px 0 0 -12px;font-size:13px">₹</div>`;
+  $("#q0v").innerHTML = h;
+  $("#q2v").innerHTML = `<span class="tag s75-green s75-xs s75-a" id="q2f" style="left:0;top:4px;opacity:0">full</span><span class="tag s75-green s75-xs s75-a" id="q2p" style="left:90px;top:4px;opacity:0">partial</span>` +
+    `<span class="s75-ic s75-a" id="q2u" data-i="undo" style="left:214px;top:-2px;width:46px;height:46px;color:var(--green);opacity:0"></span>`;
+  $("#q2u").innerHTML = ICON.undo; }
+R.scene("#sClar", { from: T("clar", "start", -0.05), to: T("est", "start", -0.05), update(t) {
+  const by = W("clar", "buyer", -0.15), sl = W("clar", "seller", -0.1), cd = W("clar", "card", -0.15), bk = W("clar", "bank", -0.1), rf = W("clar", "refunds", -0.15);
+  const starts = [by, cd, rf];
+  starts.forEach((w, i) => {
+    const el = $("#q" + i);
+    vis(el, t, w - 0.15, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, w - 0.15, w + 0.2, EO)) * 60}px)`);
+    el.classList.toggle("on", t >= w && t < (starts[i + 1] || T("rule")));
+  });
+  vis($("#q0a"), t, by, 1e9, 0.3, 0.2, 8); vis($("#q0d"), t, sl, 1e9, 0.3, 0.2, 8);
+  vis($("#q1a"), t, cd, 1e9, 0.3, 0.2, 8); vis($("#q1d"), t, bk, 1e9, 0.3, 0.2, 8);
+  vis($("#q2a"), t, rf, 1e9, 0.3, 0.2, 8);
+  // booking now, the seller later: a coin waits, then moves on
+  $("#q0b").style.background = t > by + 0.1 ? "var(--cyan)" : "#233149";
+  $("#q0l").style.background = t > sl + 0.1 ? "var(--green)" : "#233149";
+  vis($("#q0bt"), t, by + 0.1, 1e9, 0.3, 0.2, 4); vis($("#q0lt"), t, sl + 0.1, 1e9, 0.3, 0.2, 4);
+  const c = $("#q0c");
+  if (t < by + 0.2) c.style.opacity = 0;
+  else {
+    const ph = t < sl ? 0 : ((t - sl) * 0.6) % 1.3;
+    place(c, 30 + 210 * R.clamp(EIO(R.clamp(ph))), 40);
+    c.style.opacity = R.ramp(t, by + 0.2, by + 0.4) * (ph > 1 ? 1 - R.ramp(ph, 1, 1.3, LIN) : 1);
+    c.className = "s75-coin" + (ph > 0.6 ? " green" : "");
+  }
+  pop($("#q1c"), t, cd + 0.1, 0.3); pop($("#q1b"), t, bk + 0.1, 0.3);
+  pop($("#q2f"), t, rf + 0.15, 0.3); pop($("#q2p"), t, rf + 0.3, 0.3);
+  vis($("#q2u"), t, rf + 0.2, 1e9, 0.3, 0.2, 0, `rotate(${-360 * R.ramp(t, rf + 0.2, rf + 1.2, EIO)}deg)`);
+  // the rule: never twice, never lose
+  const R0 = T("rule"), r0 = W("rule", "charge", -0.35), r1 = W("rule", "pay", -0.3), r2 = W("rule", "lose", -0.3);
+  vis($("#qRule"), t, R0 - 0.1, 1e9, 0.35, 0.2, 24);
+  $("#qRule").classList.toggle("bad", t > R0 && t < T("rule", "end", 0.1));
+  $("#qRule").classList.toggle("good", t > T("rule", "end", 0.1));
+  [[0, r0], [1, r1], [2, r2]].forEach(([i, a]) => {
+    const el = $("#r" + i);
+    vis(el, t, a, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, a, a + 0.35, EO)) * 50}px)`);
+    el.querySelector("i").style.width = 96 * R.ramp(t, a + 0.35, a + 0.7, EO) + "px";
+  });
+  pop($("#rAmo"), t, T("rule", "end", 0.05), 0.35);
+} });
+
+// =============== estimate ===============
+{ let h = ""; for (let k = 0; k < 12; k++) h += `<div class="s75-pdot" id="es${k}" style="left:${12 + k * 52}px;top:20px;width:22px;height:22px;margin:-11px 0 0 -11px"></div>`;
+  h += `<div class="s75-a mono" style="left:640px;top:8px;font-size:17px;letter-spacing:.1em;color:#7f91ad">← ONE SECOND</div>`;
+  $("#e1t").innerHTML = h; }
+R.scene("#sEst", { from: T("est", "start", -0.05), to: T("d1", "start", -0.05), update(t) {
+  const E = T("est");
+  vis($("#e1"), t, E + 0.05, 1e9, 0.3, 0.2, 20);
+  const mil = W("est", "million", -0.1), day = W("est", "day", -0.1), tw = W("est", "twelve", -0.1);
+  pop($("#e1a"), t, mil, 0.3); pop($("#e1b"), t, day, 0.3); pop($("#e1c"), t, tw, 0.35);
+  $("#e1").classList.toggle("hot", t > tw && t < W("est", "hard", -0.1));
+  vis($("#e1t"), t, tw + 0.2, 1e9, 0.3, 0.2, 6);
+  pop($("#e1low"), t, tw + 0.5, 0.3);
+  // twelve slots light in turn, once a second
+  for (let k = 0; k < 12; k++) {
+    const d = $("#es" + k);
+    const ph = ((t - tw - 0.2) % 1 + 1) % 1;
+    const lit = t > tw + 0.2 && ph * 12 >= k;
+    d.style.background = lit ? "var(--cyan)" : "#233149";
+    d.style.boxShadow = lit && Math.floor(ph * 12) === k ? "0 0 14px var(--cyan)" : "none";
+  }
+  // so: correctness, not throughput
+  const hd = W("est", "hard", -0.15), co = W("est", "correctness", -0.1), th = W("est", "throughput", -0.1);
+  vis($("#e3"), t, hd, 1e9, 0.3, 0.2, 20);
+  pop($("#e3a"), t, hd + 0.1, 0.35);
+  pop($("#e3b"), t, co, 0.35);
+  $("#e3b").classList.toggle("good", t > co + 0.1);
+  if (t > co + 0.1) $("#e3b").style.transform += ` scale(${1 + 0.025 * Math.sin((t - co) * 5)})`;
+  $("#e3a").querySelector(".s75-x").style.width = 310 * R.ramp(t, th, th + 0.4, EO) + "px";
+  if (t > th) $("#e3a").style.opacity = 1 - 0.45 * R.ramp(t, th, th + 0.4);
+  // the throughput gauge sits low
+  $("#e3a").querySelector("svg path:nth-of-type(2)").setAttribute("transform", `rotate(${-70 + 6 * Math.sin(t * 3)} 12 17)`);
+  pop($("#e3say"), t, co + 0.3, 0.3);
+  vis($("#e3n"), t, th + 0.35, 1e9, 0.3, 0.2, 6);
+  $("#e3").classList.toggle("good", t > co + 0.2);
+} });
+
+// =============== the whiteboard ===============
+const P = {
+  ClGw: [[262, 209], [338, 209]], GwCo: [[602, 209], [678, 209]], CoPa: [[810, 250], [810, 269], [470, 269], [470, 288]],
+  PaId: [[338, 340], [262, 340]], IdPa: [[262, 340], [338, 340]], PaAd: [[602, 340], [678, 340]], AdPa: [[678, 340], [602, 340]],
+  AdCp: [[810, 392], [810, 428]], CpAd: [[810, 428], [810, 392]],
+  PaLg: [[400, 392], [400, 410], [130, 410], [130, 428]], PaEv: [[530, 392], [530, 428]],
+  PoBk: [[602, 620], [678, 620]], PoLg: [[338, 620], [300, 620], [300, 480], [262, 480]], RcLg: [[130, 568], [130, 532]],
+  GwCl: [[338, 209], [262, 209]], CoGw: [[678, 209], [602, 209]], PaCo: [[470, 288], [470, 269], [810, 269], [810, 250]],
+};
+const CHARGE_IN = [P.ClGw, P.GwCo, P.CoPa];
+// ledger entries: [label, colour, anchor]
+const ENT = [["+ CHARGE", "var(--cyan)", () => W("d3", "ledger", -0.05)], ["+ PAYOUT", "var(--violet)", () => W("d3", "idempotent", -0.2)],
+             ["+ REFUND", "var(--green)", () => W("saga", "refund", 0.5)], ["PAYOUT ?", "var(--red)", () => W("turn", "recording", -0.1)]];
+$("#lgEnt").innerHTML = ENT.map((e, i) => `<div class="s75-ent${i === 3 ? " ghost" : ""}" id="le${i}" style="background:${e[1]}">${e[0]}</div>`).join("");
+$("#bDots").innerHTML = ["dA", "dB", "dC", "dD", "dE", "dF", "dG", "dH"].map((id) => `<div class="s75-dot" id="${id}"></div>`).join("");
+
+R.scene("#sBoard", { from: T("d1", "start", -0.05), update(t) {
+  const D1 = T("d1"), D2 = T("d2"), D3 = T("d3"), D4 = T("d4"), SC = T("scale"), F = T("fail"), SG = T("saga"), TR = T("trade"), IV = T("intv"), YT = T("turn");
+  vis($("#bK"), t, D1, 1e9, 0.3, 0.2, 10);
+  vis($("#bOurs"), t, D1 + 0.1, 1e9, 0.3, 0.2, 10);
+  const N = (s) => $(s);
+  const all = ["#nCl", "#nGw", "#nCo", "#nId", "#nPa", "#nAd", "#nLg", "#nEv", "#nCp", "#nRc", "#nPo", "#nBk"];
+  all.forEach((s) => N(s).classList.remove("hot", "good", "bad", "warn", "vio"));
+  // ---- design 1: client -> gateway -> checkout -> payments, with an idempotency table
+  const co = W("d1", "checkout", -0.2), pa = W("d1", "payments", -0.15), idm = W("d1", "idempotency", -0.15), rel = W("d1", "relational", -0.1);
+  pop(N("#nCl"), t, D1 - 0.05, 0.3); pop(N("#nGw"), t, D1 + 0.1, 0.3); pop(N("#nCo"), t, co, 0.3);
+  pop(N("#nPa"), t, pa, 0.35); pop(N("#nId"), t, idm, 0.35);
+  const lk = (s, a) => ($(s).style.opacity = R.ramp(t, a, a + 0.3));
+  lk("#lClGw", D1 + 0.15); lk("#lGwCo", co + 0.1); lk("#lCoPa", pa + 0.05); lk("#lPaId", idm + 0.1);
+  // the first request: in, then a check against the table
+  hop($("#dA"), t, co + 0.15, [...CHARGE_IN, P.PaId, P.IdPa], 0.3, 0.1);
+  if (t > rel && t < D2 + 0.3) N("#nId").classList.add("hot");
+  N("#nIdS").textContent = t > rel ? "RELATIONAL DB · STRONG" : "RELATIONAL DB";
+  // ---- design 2: an adapter, the card processor, the key passed on
+  const ad = W("d2", "adapter", -0.15), cpw = W("d2", "card", -0.15), ps = W("d2", "passing", -0.15);
+  pop(N("#nAd"), t, ad, 0.35); pop(N("#nCp"), t, cpw, 0.35);
+  lk("#lPaAd", ad + 0.1); lk("#lAdCp", cpw + 0.1);
+  const kk = $("#kKey");
+  const kkIdx = hop(kk, t, ps, [P.PaAd, P.AdCp], 0.45, 0.15);
+  if (t > ps + 1.2 && t < D3 + 0.2) { place(kk, 810, 410); kk.style.opacity = 1 - R.ramp(t, D3 - 0.1, D3 + 0.2); }
+  if (t > ps + 0.5 && t < D3 + 0.3) { N("#nAd").classList.add("hot"); }
+  if (t > ps + 1.1 && t < D3 + 0.3) { N("#nCp").classList.add("hot"); }
+  // ---- design 3: ledger (append-only), payouts later (also idempotent)
+  const lg = W("d3", "ledger", -0.2), po = W("d3", "payouts", -0.15), lt = W("d3", "later", -0.1), ip = W("d3", "idempotent", -0.15);
+  pop(N("#nLg"), t, W("d3", "money", -0.1), 0.35);
+  lk("#lPaLg", W("d3", "money", 0.1));
+  hop($("#dB"), t, lg - 0.25, [P.PaLg], 0.4, 0.1);
+  pop(N("#nPo"), t, po, 0.35); pop(N("#nBk"), t, po + 0.2, 0.35);
+  lk("#lPoBk", po + 0.3); lk("#lPoLg", lt);
+  popUntil($("#bPoKey"), t, ip, SC);
+  if (t > lg && t < po) N("#nLg").classList.add("hot");
+  if (t > po && t < D4) { N("#nPo").classList.add("vio"); }
+  // payout: worker -> bank, then -> ledger
+  hop($("#dC"), t, lt + 0.1, [P.PoBk, [[678, 620], [602, 620]], P.PoLg], 0.35, 0.1);
+  $("#dC").className = "s75-dot violet";
+  // ledger entries append (append-only: they only ever add)
+  const shown = ENT.map((e) => t > e[2]());
+  const n = shown.filter(Boolean).length;
+  ENT.forEach((e, i) => {
+    const el = $("#le" + i), a = e[2]();
+    if (!shown[i]) { el.style.opacity = 0; return; }
+    const order = shown.slice(0, i + 1).filter(Boolean).length - 1;   // its place among the shown
+    const fromBottom = n - 1 - order;
+    const y = 70 - fromBottom * 25 + (1 - R.ramp(t, a, a + 0.35, EO)) * 18;
+    el.style.top = y + "px";
+    el.style.opacity = R.ramp(t, a, a + 0.3) * (fromBottom > 2 ? 0 : 1) * (i === 3 && !flick(t, a, 2.5) && t < a + 3 ? 0.35 : 1);
+  });
+  // ---- design 4: the event stream after a charge succeeds
+  const ev = W("d4", "event", -0.15);
+  pop(N("#nEv"), t, ev, 0.35); lk("#lPaEv", ev + 0.1);
+  const pw = [W("d4", "booking", -0.1), W("d4", "email", -0.1), W("d4", "analytics", -0.1)];
+  // ---- scale: isolation, not size
+  const iso = W("scale", "isolation", -0.1), sp = W("scale", "split", -0.15), sh = W("scale", "shard", -0.15), acc = W("scale", "account", -0.1);
+  const lanes = t > sp && t < F;
+  popUntil($("#bLaneC"), t, sp + 0.1, F); popUntil($("#bLaneP"), t, sp + 0.3, F);
+  ["#shI1", "#shL1"].forEach((s) => vis($(s), t, sh, F + 0.3, 0.3, 0.3, -10));
+  ["#shI2", "#shL2"].forEach((s) => vis($(s), t, sh + 0.15, F + 0.3, 0.3, 0.3, -10));
+  popUntil($("#bShI"), t, sh + 0.3, F); popUntil($("#bShL"), t, sh + 0.45, F);
+  popUntil($("#bLib"), t, T("scale", "end", -0.3), F);
+  if (lanes) {
+    ["#nCl", "#nGw", "#nCo", "#nPa", "#nAd", "#nCp"].forEach((s) => N(s).classList.add("hot"));
+    ["#nPo", "#nBk"].forEach((s) => N(s).classList.add("vio"));
+  }
+  if (t > sh && t < F) { N("#nId").classList.add("vio"); N("#nLg").classList.add("vio"); }
+  // ---- failures: a timeout, the same key, the stored result
+  const to = W("fail", "timeout", -0.15), re = W("fail", "retry", -0.1), dc = W("fail", "double", -0.15), ls = W("fail", "lease", -0.15), wt = W("fail", "wait", -0.1);
+  const timeout = t > to && t < re + 0.9;
+  popUntil($("#bTo"), t, to, re + 1.0);
+  if (timeout) { N("#nCp").classList.add("bad"); N("#nCpS").textContent = "TIMEOUT · CHARGED?"; }
+  else N("#nCpS").textContent = "EXTERNAL";
+  // a call goes out and never comes back
+  hop($("#dD"), t, to - 0.35, [P.PaAd, P.AdCp], 0.3, 0.08);
+  hop($("#kSame"), t, re + 0.1, [P.PaAd, P.AdCp], 0.32, 0.1);
+  hop($("#kRes"), t, re + 0.95, [P.CpAd, P.AdPa], 0.32, 0.1);
+  popUntil($("#bTSame"), t, re + 0.1, re + 0.95); popUntil($("#bTRes"), t, re + 0.95, dc);
+  if (t > re + 0.9 && t < dc) { N("#nCp").classList.add("good"); N("#nPa").classList.add("good"); }
+  // a double click: two requests; the second waits on the key's lease
+  popUntil($("#bX2"), t, dc, SG);
+  const d1 = hop($("#dE"), t, dc + 0.05, [...CHARGE_IN, P.PaId], 0.26, 0.06);
+  const t2 = dc + 0.3;
+  const dF = $("#dF");
+  if (t > t2 && t < t2 + 4 * 0.32) hop(dF, t, t2, [...CHARGE_IN, [[338, 340], [300, 340]]], 0.26, 0.06);
+  else if (t >= t2 + 4 * 0.32 && t < SG - 0.1) { place(dF, 302 + Math.sin(t * 22) * 3, 340); dF.style.opacity = 1; }
+  else dF.style.opacity = 0;
+  dF.className = "s75-dot" + (t > ls ? " amber" : "");
+  popUntil($("#bLock"), t, ls, SG);
+  if (t > ls && t < SG) { N("#nId").classList.add("warn"); $("#bLock").style.transform += ` scale(${1 + 0.06 * Math.sin(t * 8)})`; }
+  if (t > dc && t < ls) N("#nPa").classList.add("bad");
+  // ---- the saga: charge, then payout; booking fails -> refund (a compensation)
+  const sa = W("saga", "saga", -0.15), bf = W("saga", "fails", -0.15), rfd = W("saga", "refund", -0.15), cost = W("saga", "cost", -0.1);
+  if (t > SG && t < bf) { N("#nCp").classList.add("good"); N("#nPo").classList.add("vio"); N("#nBk").classList.add("vio"); }
+  hop($("#dG"), t, SG + 0.05, [P.PaAd, P.AdCp], 0.3, 0.08);
+  $("#dG").className = "s75-dot green";
+  popUntil($("#bBkX"), t, bf, TR);
+  if (t > bf && t < TR) N("#nEv").classList.add("bad");
+  hop($("#kRef"), t, rfd, [P.PaAd, P.AdCp], 0.4, 0.12);
+  popUntil($("#bTRef"), t, rfd + 0.1, TR);
+  if (t > rfd + 1.0 && t < TR) N("#nCp").classList.add("good");
+  if (t > cost && t < TR) { N("#nLg").classList.add("warn"); }
+  // ---- trade-offs: strong for the ledger, eventual for notifications, reconciliation behind it
+  const sg = W("trade", "strong", -0.1), evn = W("trade", "eventual", -0.1), rc = W("trade", "reconciliation", -0.15);
+  popUntil($("#bStrI"), t, sg + 0.1, IV); popUntil($("#bStrL"), t, sg + 0.25, IV);
+  popUntil($("#bEvt"), t, evn, IV);
+  if (t > sg && t < IV) { N("#nId").classList.add("good"); N("#nLg").classList.add("good"); N("#nLg").classList.remove("warn"); }
+  if (t > evn && t < IV) N("#nEv").classList.add("warn");
+  pop(N("#nRc"), t, rc, 0.35); lk("#lRcLg", rc + 0.15);
+  if (t > rc && t < IV) N("#nRc").classList.add("good");
+  // reconciliation walks the ledger
+  const rd = $("#dH");
+  if (t > rc + 0.3 && t < YT) {
+    const ph = ((t - rc - 0.3) * 0.7) % 1;
+    const [x, y] = polyAt(P.RcLg, ph); place(rd, x, y);
+    rd.style.opacity = Math.sin(Math.PI * ph); rd.className = "s75-dot green";
+  } else rd.style.opacity = 0;
+  // ---- interview + your turn
+  const ld = W("intv", "lead", -0.1), rq = W("intv", "requirement", -0.1), amo = W("intv", "atmostonce", -0.1);
+  if (t > amo && t < YT) {
+    const order = ["#nCl", "#nGw", "#nCo", "#nPa", "#nId", "#nAd", "#nCp", "#nLg", "#nEv", "#nPo", "#nBk", "#nRc"];
+    order.forEach((s, i) => { if (t > amo + 0.08 * i) N(s).classList.add("good"); });
+  }
+  // the payout worker pays, crashes before recording it, restarts
+  const crash = W("turn", "crashes", 0.3), paid = W("turn", "crashes", -0.35), recd = W("turn", "recording", -0.1), sec = W("turn", "second", -0.1);
+  hop($("#dD"), t, Math.max(YT + 0.1, paid - 0.55), [P.PoBk], 0.45, 0.1);
+  if (t > YT) $("#dD").className = "s75-dot violet"; else $("#dD").className = "s75-dot";
+  popUntil($("#bSent"), t, paid, 1e9);
+  popUntil($("#bCrash"), t, crash, 1e9);
+  if (t > crash) { N("#nPo").classList.add("bad"); N("#nPoS").textContent = "CRASHED · RESTARTING " + "◐◓◑◒"[Math.floor(t * 6) % 4]; }
+  else N("#nPoS").textContent = "SCHEDULED · LATER";
+  if (t > crash && t < crash + 0.5) N("#nPo").style.transform += ` translateX(${Math.sin(t * 40) * 5}px)`;
+  if (t > paid) N("#nBk").classList.add("good");
+  if (t > recd) $("#lPoLg").style.stroke = "#7a2a36"; else $("#lPoLg").style.stroke = "";
+  $("#lPoLg").style.strokeDasharray = t > recd ? "5 9" : "none";
+  pop($("#bAgain"), t, sec, 0.3);
+  if (t > sec) $("#bAgain").style.opacity = flick(t, sec, 2) ? 1 : 0.55;
+  if (t > YT) { N("#nLg").classList.add("warn"); }
+  // ---- flowing links: requests keep moving through the design
+  const flowOn = t > D4 && t < F;
+  const ambient = $("#dA");
+  if (t > ev + 0.2 && t < F) {
+    // charges: client -> ... -> processor, then the event stream
+    loopHop(ambient, t, ev + 0.2, F, [...CHARGE_IN, P.PaAd, P.AdCp], 3.2, 0.28, 0.08);
+  }
+  if (t > ev + 0.6 && t < F) {
+    const k = loopHop($("#dB"), t, ev + 0.6, F, [P.PaEv], 1.6, 0.4, 0.1);
+    $("#dB").className = "s75-dot";
+  }
+  if (lanes) { loopHop($("#dC"), t, sp, F, [P.PoBk], 1.4, 0.45, 0.1); }
+  if (t > amo && t < YT) { loopHop($("#dA"), t, amo, YT, [...CHARGE_IN, P.PaAd, P.AdCp], 2.6, 0.26, 0.06); }
+  // event stream pills: booking, email, analytics; late and out of order once "eventual"
+  pw.forEach((a, i) => {
+    const el = $("#pv" + i);
+    el.classList.remove("on", "late", "bad");
+    if (t > bf && t < TR && i === 0) { el.classList.add("bad"); return; }
+    if (t > evn && t < IV) { const ph = ((t - evn) * 0.8 + [0.55, 0, 0.3][i]) % 1; if (ph > 0.5) el.classList.add("late"); return; }
+    if (t > a) el.classList.add("on");
+  });
+  // links: colour + flow
+  const styleLink = (s, col, on) => { const el = $(s); el.style.stroke = on ? col : ""; el.style.strokeDasharray = on ? "12 8" : "none"; el.style.strokeDashoffset = -t * 40; };
+  ["#lClGw", "#lGwCo", "#lCoPa", "#lPaAd", "#lAdCp"].forEach((s) => styleLink(s, "#3fd2ff", lanes || (t > amo && t < YT)));
+  styleLink("#lPoBk", "#a98bff", lanes || (t > YT && t < paid + 0.3));
+  if (t > to && t < re + 0.9) { $("#lAdCp").style.stroke = "#ff4d5e"; $("#lAdCp").style.strokeDasharray = "5 8"; }
+  // ---- the panels under the board
+  const pans = [["#pD", D1, SC], ["#pS", SC, F], ["#pF", F, TR], ["#pT", TR, IV], ["#pI", IV, YT], ["#pY", YT, 1e9]];
+  pans.forEach(([s, a, b]) => vis($(s), t, a - 0.05, b - 0.02, 0.3, 0.22, 24));
+  const row = (s, a, b = 1e9, cls = "on") => { const el = $(s); vis(el, t, a, 1e9, 0.3, 0.2, 0, `translateX(${(1 - R.ramp(t, a, a + 0.35, EO)) * 50}px)`); el.classList.toggle(cls, t >= a && t < b); return el; };
+  row("#pDa", co, ad); row("#pDb", ad, W("d3", "money", -0.15)); row("#pDc", W("d3", "money", -0.15), po); row("#pDd", po, ev); row("#pDe", ev, SC);
+  row("#pSa", sp, sh, "on"); row("#pSb", sh, T("scale", "end", -0.3), "vio"); row("#pSc", T("scale", "end", -0.3), F, "warn");
+  const fa = row("#pFa", to, dc, "bad"); fa.classList.toggle("ok", t > re + 0.9); if (t > re + 0.9) fa.classList.remove("bad");
+  const fb = row("#pFb", dc, sa, "bad"); fb.classList.toggle("ok", t > ls + 0.2); if (t > ls + 0.2) fb.classList.remove("bad");
+  const fc = row("#pFc", sa, TR, "on"); fc.classList.toggle("bad", t > bf && t < rfd); fc.classList.toggle("ok", t > rfd + 0.2);
+  if (t > bf) fc.classList.remove("on");
+  vis($("#pFq"), t, cost, 1e9, 0.35, 0.2, 14);
+  row("#pTa", sg, evn, "ok"); row("#pTb", evn, rc, "warn"); row("#pTc", rc, IV, "ok");
+  vis($("#pIc"), t, IV + 0.05, 1e9, 0.35, 0.2, 16);
+  vis($("#pI1"), t, IV + 0.2, 1e9, 0.3, 0.2, 8);
+  vis($("#pI2"), t, amo, 1e9, 0.35, 0.2, 10);
+  vis($("#pI3"), t, T("intv", "end", -0.2), 1e9, 0.3, 0.2, 6);
+  vis($("#pYq"), t, YT, 1e9, 0.3, 0.2, 14);
+  vis($("#pYq2"), t, W("turn", "what", -0.1), 1e9, 0.3, 0.2, 14);
+  vis($("#pYc"), t, W("turn", "tell", -0.1), 1e9, 0.3, 0.2, 10);
+  vis($("#pYe"), t, W("turn", "comments", 0.25), 1e9, 0.4, 0.2, 18);
+} });
+
+window.EPISODE = {
+  code: "S7E05",
+  asof: "the posts' dates",
+  source: "Chew & Khisti, Airbnb Tech Blog, 16 Apr 2019; Stripe Blog; Uber, 29 Sep 2021. Walkthrough and estimates: ours.",
+  moods: [["hook", "amber"], [["why", "failure", -0.1], "problem"], [["why", "strong", -0.1], "amber"], ["clar", "neutral"], ["rule", "amber"],
+          ["est", "neutral"], [["est", "correctness", -0.1], "fix"], ["d1", "neutral"],
+          [["fail", "timeout", -0.15], "problem"], [["fail", "retry", -0.1], "fix"], [["fail", "double", -0.15], "problem"], [["fail", "lease", -0.15], "fix"],
+          [["saga", "fails", -0.15], "problem"], [["saga", "refund", -0.15], "fix"], [["saga", "cost", -0.1], "amber"],
+          ["trade", "amber"], ["intv", "fix"], ["turn", "amber"]],
+};
+window.addEventListener("load", () => window.ready.then(() => { EPISODE.poster = T("intv", "end", -0.1); }));
+</script>
+</body></html>
