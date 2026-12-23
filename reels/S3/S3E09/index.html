@@ -1,0 +1,703 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>S3E09 · One database is a single point of failure</title>
+<link rel="stylesheet" href="../../kit/reel.css">
+<style>
+.scene > *, .s9-abs, .s9-win > *, .s9-nx, .s9-cm, .s9-cm > *, #rP4 > *, #csVs > *, #csClk > *, #csAg > *, #csBg > * { position: absolute; }
+.s9-ks { font-family: var(--mono); font-size: 22px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; white-space: nowrap; }
+.s9-pill { font-family: var(--mono); font-size: 22px; display: inline-block; letter-spacing: .1em; padding: 8px 18px; border-radius: 999px;
+  border: 2px solid currentColor; text-transform: uppercase; white-space: nowrap; background: rgba(4,7,13,.75); }
+.s9-stamp { font-weight: 900; font-size: 84px; letter-spacing: .01em; color: var(--red); border: 7px solid var(--red);
+  border-radius: 22px; padding: 4px 34px 8px; background: rgba(40,6,12,.7); text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 0 44px rgba(255,77,94,.35); opacity: 0; }
+.s9-strk { position: absolute; height: 6px; width: 0; background: var(--red); border-radius: 3px; box-shadow: 0 0 10px rgba(255,77,94,.7); }
+
+/* nodes with our own line icons */
+.s9-nx { display: flex; align-items: center; gap: 16px; padding: 0 22px; background: #0d1626; border: 2px solid #26354d;
+  border-radius: 20px; font-size: 30px; font-weight: 750; line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.s9-nx .ic { width: 46px; height: 46px; flex: none; color: #8fa3c0; }
+.ic * { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ic .f { fill: currentColor; stroke: none; }
+.s9-nx small { display: block; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; color: var(--dim); font-weight: 500; margin-top: 6px; }
+.s9-nx.db { align-items: flex-start; padding-top: 18px; }
+.s9-nx.hot { border-color: var(--cyan); box-shadow: 0 0 26px rgba(63,210,255,.25); } .s9-nx.hot .ic { color: var(--cyan); }
+.s9-nx.bad { border-color: var(--red); box-shadow: 0 0 30px rgba(255,77,94,.35); } .s9-nx.bad .ic { color: var(--red); }
+.s9-nx.good { border-color: var(--green); box-shadow: 0 0 26px rgba(61,220,132,.28); } .s9-nx.good .ic { color: var(--green); }
+.s9-nx.vio { border-color: var(--violet); box-shadow: 0 0 26px rgba(169,139,255,.28); } .s9-nx.vio .ic { color: var(--violet); }
+
+/* replica mini node */
+.s9-rep { position: absolute; width: 86px; height: 130px; background: #0d1626; border: 2px solid #26354d; border-radius: 16px; }
+.s9-rep .ic { position: absolute; left: 22px; top: 12px; width: 40px; height: 44px; color: #8fa3c0; }
+.s9-rep .nm { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font-family: var(--mono); font-size: 17px; letter-spacing: .06em; color: #9aa6ba; }
+.s9-rep .bb { position: absolute; left: 11px; right: 11px; top: 98px; height: 12px; border-radius: 6px; background: #172338; overflow: hidden; }
+.s9-rep .bb i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: var(--teal); }
+.s9-rep.hot { border-color: var(--cyan); box-shadow: 0 0 22px rgba(63,210,255,.25); } .s9-rep.hot .ic { color: var(--cyan); }
+.s9-rep.bad { border-color: var(--red); box-shadow: 0 0 24px rgba(255,77,94,.4); } .s9-rep.bad .ic { color: var(--red); } .s9-rep.bad .nm { color: var(--red); }
+.s9-rep.good { border-color: var(--green); box-shadow: 0 0 22px rgba(61,220,132,.3); } .s9-rep.good .ic { color: var(--green); } .s9-rep.good .nm { color: var(--green); }
+
+.s9-xm { width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: #2a0910; border: 3px solid var(--red);
+  display: grid; place-items: center; box-shadow: 0 0 18px rgba(255,77,94,.6); }
+.pkt.s9-v { background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+.pkt.s9-g { background: var(--teal); box-shadow: 0 0 14px var(--teal); width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+.pkt.s9-a { background: var(--amber); box-shadow: 0 0 16px var(--amber); width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+.pkt.s9-r { background: var(--red); box-shadow: 0 0 16px var(--red); width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+.pkt.s9-k { background: var(--green); box-shadow: 0 0 16px var(--green); width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+.s9-mbar { height: 22px; border-radius: 11px; background: #172338; overflow: hidden; position: relative; }
+.s9-mbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 11px; }
+.s9-panel { background: linear-gradient(180deg, rgba(17,27,44,.94), rgba(10,17,30,.94)); border: 2px solid var(--line); border-radius: 26px; }
+.s9-quote { font-size: 36px; font-weight: 700; line-height: 1.28; color: #dfe7f2; }
+
+/* the pull-request window (our drawing) */
+.s9-win { background: #0a1220; border: 2px solid #22314a; border-radius: 26px; overflow: hidden; }
+.s9-cm { left: 24px; right: 24px; height: 140px; border: 2px solid #1b2638; border-radius: 20px; background: #0d1626; }
+.s9-av { position: absolute; left: 22px; top: 22px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--mono); font-size: 24px; font-weight: 700; color: #061019; }
+.s9-cm .who { position: absolute; left: 108px; top: 24px; font-family: var(--mono); font-size: 22px; letter-spacing: .08em; color: #9aa6ba; }
+.s9-sk { position: absolute; height: 16px; border-radius: 8px; background: #1d2a40; }
+
+/* lists */
+.s9-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 24px; background: #0b1424; border: 2px solid #1b2638;
+  border-radius: 24px; padding: 22px 28px; font-size: 40px; font-weight: 750; line-height: 1.15; color: #56637a; }
+.s9-row .ck { width: 50px; height: 50px; border-radius: 50%; border: 3px solid #2a3a55; flex: none; display: grid; place-items: center; }
+.s9-row .ck svg { opacity: 0; }
+.s9-row .sub { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: .08em; color: var(--dim); font-weight: 500; margin-top: 8px; }
+.s9-row.on { color: var(--ink); border-color: rgba(61,220,132,.7); box-shadow: 0 0 30px rgba(61,220,132,.16); }
+.s9-row.on .ck { border-color: var(--green); background: rgba(61,220,132,.14); }
+.s9-row.on .ck svg { opacity: 1; }
+.s9-pr { font-size: 34px; font-weight: 750; color: #3a4558; line-height: 1.2; display: flex; gap: 18px; align-items: baseline; }
+.s9-pr b { font-family: var(--mono); font-size: 24px; font-weight: 600; }
+.s9-pr small { display: block; font-family: var(--mono); font-size: 19px; letter-spacing: .08em; font-weight: 500; color: #3a4558; margin-top: 4px; }
+.s9-pr.on { color: var(--ink); } .s9-pr.on b { color: var(--green); } .s9-pr.on small { color: var(--dim); }
+.s9-sq { position: absolute; width: 22px; height: 22px; border-radius: 5px; border: 2px solid #2a3a55; }
+.s9-sq.c { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(63,210,255,.5); }
+.s9-sq.r { background: var(--red); border-color: var(--red); box-shadow: 0 0 10px rgba(255,77,94,.55); }
+.s9-sq.v { background: var(--violet); border-color: var(--violet); box-shadow: 0 0 8px rgba(169,139,255,.5); }
+</style>
+<script src="voice.js"></script><script src="../../kit/reel.js"></script>
+</head><body><div id="stage"><main id="scenes">
+
+<!-- 1 · HOOK: a deleted comment that comes back -->
+<section class="scene" id="sHook">
+  <div class="kicker" id="hkK" style="left:0;top:0">Your pull request</div>
+  <div class="s9-win" id="hkWin" style="left:0;top:60px;width:940px;height:640px">
+    <div style="left:0;top:0;right:0;height:92px;background:#0d1626;border-bottom:2px solid #1b2638"></div>
+    <div id="hkRfB" style="left:24px;top:18px;width:56px;height:56px;border-radius:50%;border:2px solid #2a3a55;display:grid;place-items:center">
+      <svg id="hkRf" class="ic" viewBox="0 0 44 44" style="width:34px;height:34px;color:#9aa6ba"><path d="M36 22a14 14 0 1 1-4.1-9.9"/><path d="M33 4v9h-9"/></svg></div>
+    <div style="left:102px;top:30px;font-size:30px;font-weight:700;color:#c6cfdc">Pull request <span class="muted" style="font-weight:600">· Conversation</span></div>
+    <div class="s9-pill" id="hkState" style="right:24px;top:24px;font-size:20px">Still there</div>
+    <div id="hkBody" style="left:0;top:92px;right:0;bottom:0">
+      <div class="s9-cm" id="hkC1" style="top:28px"><div class="s9-av" style="background:var(--cyan)">YOU</div><div class="who">YOU</div>
+        <div class="s9-sk" style="left:108px;top:66px;width:620px"></div><div class="s9-sk" style="left:108px;top:96px;width:410px"></div></div>
+      <div class="s9-cm" id="hkC2" style="top:192px"><div class="s9-av" style="background:var(--amber)">TM</div><div class="who">TEAMMATE</div>
+        <div class="s9-sk" style="left:108px;top:66px;width:560px"></div><div class="s9-sk" style="left:108px;top:96px;width:470px"></div>
+        <div class="s9-pill c-red" id="hkDel" style="right:22px;top:20px;font-size:19px">Deleted</div></div>
+      <div class="s9-cm" id="hkC3" style="top:356px"><div class="s9-av" style="background:var(--cyan)">YOU</div><div class="who">YOU</div>
+        <div class="s9-sk" style="left:108px;top:66px;width:520px"></div><div class="s9-sk" style="left:108px;top:96px;width:300px"></div></div>
+    </div>
+  </div>
+  <div class="s9-ks" id="hkBeh" style="left:0;top:738px">Behind the page · which copy answered?</div>
+  <svg class="links" width="940" height="1180">
+    <path id="hkP0" d="M470 700 C470 800 130 790 130 880"/><path id="hkP1" d="M470 700 L470 880"/><path id="hkP2" d="M470 700 C470 800 810 790 810 880"/></svg>
+  <div class="s9-nx db" id="hkD0" style="left:0;top:880px;width:260px;height:110px"><i data-ic="db"></i><span>Copy A<small>DATABASE</small></span></div>
+  <div class="s9-nx db" id="hkD1" style="left:340px;top:880px;width:260px;height:110px"><i data-ic="db"></i><span>Copy B<small>DATABASE</small></span></div>
+  <div class="s9-nx db" id="hkD2" style="left:680px;top:880px;width:260px;height:110px"><i data-ic="db"></i><span>Copy C<small>DATABASE</small></span></div>
+  <div id="hkPk" style="left:0;top:0"></div>
+  <div class="s9-pill c-green" id="hkT0" style="left:28px;top:1010px;font-size:19px">Up to date</div>
+  <div class="s9-pill c-green" id="hkT1" style="left:368px;top:1010px;font-size:19px">Up to date</div>
+  <div class="s9-pill c-red" id="hkT2" style="left:738px;top:1010px;font-size:19px">Behind</div>
+  <div class="h2" id="hkSome" style="left:0;top:1080px;width:940px;text-align:center;font-size:46px">Some copies are <span class="c-red">behind.</span></div>
+</section>
+
+<!-- 2 · THE INTERVIEW + the naive design breaks -->
+<section class="scene" id="sAsk">
+  <div class="bubble them" id="bThem" style="left:0;top:0;width:820px;font-size:42px"><span class="who">INTERVIEWER</span><span id="qT"></span></div>
+  <div class="bubble you" id="bYou" style="right:0;top:218px;width:760px;font-size:42px"><span class="who">YOU</span><span id="yT"></span>
+    <i class="s9-strk" id="yS1"></i><i class="s9-strk" id="yS2"></i></div>
+  <svg class="links" width="940" height="1180" id="nvLinks"></svg>
+  <div id="nvApps" class="s9-abs" style="left:0;top:0"></div>
+  <div id="nvPk" class="s9-abs" style="left:0;top:0"></div>
+  <div class="s9-nx db" id="nvDb" style="left:270px;top:770px;width:400px;height:130px;font-size:36px"><i data-ic="db"></i><span>Database<small>ONE BIG SERVER</small></span></div>
+  <div class="s9-xm" id="nvX" style="left:640px;top:775px"><svg width="22" height="22" viewBox="0 0 20 20"><path d="M3 3 L17 17 M17 3 L3 17" stroke="#ff4d5e" stroke-width="4"/></svg></div>
+  <div class="s9-ks" id="nvLoadL" style="left:160px;top:922px;font-size:20px">Load</div>
+  <div class="s9-mbar" id="nvLoad" style="left:270px;top:924px;width:400px"><i id="nvLoadI"></i></div>
+  <div class="s9-ks" id="nvLeg" style="left:0;top:1135px;width:940px;text-align:center;font-size:20px"><span style="color:var(--cyan)">● READ</span> &nbsp;&nbsp; <span style="color:var(--violet)">● WRITE</span></div>
+  <div class="s9-pill c-cyan" id="nvMost" style="left:40px;top:985px;font-size:21px">Most traffic: reads</div>
+  <div class="s9-pill c-red" id="nvWait" style="left:540px;top:985px;font-size:21px">Writes wait</div>
+  <div class="s9-pill c-red" id="nvSpof" style="left:40px;top:1055px;font-size:21px">Single point of failure</div>
+  <div class="s9-pill c-amber" id="nvOurs" style="left:610px;top:1055px;font-size:21px">Our reading</div>
+  <div class="s9-stamp" id="nvDown" style="left:330px;top:790px;font-size:70px">Down</div>
+</section>
+
+<!-- 3 · THE REAL STAT -->
+<section class="scene" id="sStat">
+  <div class="kicker" id="stK" style="left:0;top:0">GitHub · 2018</div>
+  <div class="s9-pill c-cyan" id="stPub" style="right:0;top:-6px;font-size:19px">As publicly described</div>
+  <div class="card" id="stA" style="left:0;top:66px;width:940px;height:470px"></div>
+  <div class="s9-ks" id="stAk" style="left:38px;top:96px">Many MySQL clusters</div>
+  <div id="stNum" style="left:38px;top:170px;width:430px">
+    <div class="s9-ks" style="font-size:24px;color:#9aa6ba">Up to nearly</div>
+    <div class="stat"><div class="num c-cyan" style="font-size:150px">5<small>TB</small></div>
+      <div class="lbl" style="font-size:30px">per cluster, at the largest</div></div>
+  </div>
+  <svg id="stCyl" width="940" height="1180" style="position:absolute;left:0;top:0;overflow:visible"></svg>
+  <div class="s9-ks" id="stSmall" style="left:448px;top:470px;font-size:18px">Hundreds of GB</div>
+  <div class="s9-ks c-cyan" id="stBig" style="right:30px;top:470px;font-size:18px;color:var(--cyan)">Nearly 5 TB</div>
+  <div class="s9-ks" id="stScale" style="left:38px;top:470px;font-size:17px">Sizes drawn, not to scale</div>
+  <div class="card" id="stB" style="left:0;top:570px;width:940px;height:600px"></div>
+  <div class="s9-ks" id="stBk" style="left:38px;top:598px">Each cluster</div>
+  <svg class="links" id="stFan" width="940" height="1180"></svg>
+  <div class="s9-nx db hot" id="stPri" style="left:300px;top:630px;width:340px;height:96px;padding-top:14px"><i data-ic="db"></i><span>Primary<small>ONE PER CLUSTER</small></span></div>
+  <div id="stReps" class="s9-abs" style="left:0;top:0"></div>
+  <div id="stDz" style="left:38px;top:1000px;width:870px;display:flex;align-items:baseline;gap:20px">
+    <span class="s9-ks" style="font-size:26px;color:#9aa6ba">Up to</span>
+    <span class="c-cyan" style="font-size:104px;font-weight:800;letter-spacing:-.03em;line-height:1">dozens</span>
+    <span style="font-size:32px;color:#b4bfcf;line-height:1.2">of read replicas<br>per cluster</span></div>
+  <div class="s9-ks" id="stDrawn" style="right:30px;top:598px;font-size:17px">Drawn, not counted</div>
+</section>
+
+<!-- 4 · REPLICATION: the pattern, GitHub's setup, lag, catch-up -->
+<section class="scene" id="sRep">
+  <div id="rhA" style="left:0;top:0;width:940px">
+    <div class="kicker fix">This is called</div>
+    <div class="h1 c-green" style="font-size:92px;margin-top:12px">Replication</div></div>
+  <div class="s9-pill c-amber" id="rhAp" style="right:0;top:-6px;font-size:19px">The general pattern · our reading</div>
+  <div id="rhB" style="left:0;top:0;width:940px">
+    <div class="kicker">GitHub · 2018 · as publicly described</div>
+    <div class="h2" style="font-size:50px;margin-top:14px"><span class="c-violet">Writes</span> to the primary. <span class="c-cyan">Reads</span> to replicas.</div></div>
+  <div id="rhC" style="left:0;top:0;width:940px">
+    <div class="kicker problem">The catch</div>
+    <div class="h1 c-red" style="font-size:92px;margin-top:12px">Replication lag</div></div>
+  <div class="s9-pill c-red" id="rhCp" style="right:0;top:-6px;font-size:19px">Hours behind the primary</div>
+  <div id="rhD" style="left:0;top:0;width:940px">
+    <div class="kicker fix">Catching up</div>
+    <div class="h2" style="font-size:50px;margin-top:14px"><span id="rhD1">Slower than predicted.</span> <span id="rhD2" class="c-green">More replicas, less load on each.</span></div></div>
+
+  <svg class="links" id="rLinks" width="940" height="1180">
+    <path id="rW" d="M320 765 L50 765 Q30 765 30 745 L30 285 Q30 265 50 265 L280 265" style="stroke:#3b3466"/>
+  </svg>
+  <div id="rPk" class="s9-abs" style="left:0;top:0"></div>
+  <div class="s9-nx db vio" id="rPri" style="left:280px;top:190px;width:380px;height:150px;font-size:36px"><i data-ic="db"></i><span>Primary<small>EVERY WRITE</small></span></div>
+  <div class="s9-ks" id="rLogL" style="left:302px;top:298px;font-size:18px;color:var(--violet)">Log</div>
+  <div id="rLog" style="left:352px;top:296px;width:286px;height:24px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%)"></div>
+  <div class="s9-ks" id="rWl" style="left:60px;top:278px;font-size:19px;color:var(--violet)">Writes →</div>
+  <div class="s9-ks" id="rCl" style="left:680px;top:298px;font-size:19px;color:var(--teal)">Async copy ↓</div>
+  <div id="rReps" class="s9-abs" style="left:0;top:0"></div>
+  <div class="s9-nx" id="rApp" style="left:320px;top:720px;width:300px;height:90px"><i data-ic="app"></i><span>App servers</span></div>
+  <div class="s9-ks" id="rRl" style="left:640px;top:750px;font-size:19px;color:var(--cyan)">← Reads</div>
+  <div class="s9-pill" id="rRes" style="left:650px;top:800px;font-size:19px">Old data</div>
+
+  <div class="s9-panel" id="rPan" style="left:0;top:850px;width:940px;height:330px"></div>
+  <div id="rP1" style="left:34px;top:876px;width:872px">
+    <div class="s9-ks" style="color:var(--green)">The pattern</div>
+    <div class="s9-pr" id="rp1" style="margin-top:18px"><b>1</b><span>Every write goes to the primary's log</span></div>
+    <div class="s9-pr" id="rp2" style="margin-top:16px"><b>2</b><span>Replicas copy the log, asynchronously<small>USUALLY A LITTLE BEHIND</small></span></div>
+    <div class="s9-pr" id="rp3" style="margin-top:16px"><b>3</b><span>Reads go to the replicas</span></div>
+  </div>
+  <div id="rP2" style="left:34px;top:876px;width:872px">
+    <div class="s9-ks" style="color:#9aa6ba">GitHub's post-incident analysis · 2018</div>
+    <div class="s9-quote" style="margin-top:16px;font-size:34px">“direct writes to the relevant primary for each cluster, but delegate read requests to a <span id="rQh" style="border-radius:8px;padding:0 4px">subset of replica servers</span> in the vast majority of cases”</div>
+  </div>
+  <div id="rP3" style="left:34px;top:876px;width:872px">
+    <div class="s9-ks" style="color:var(--red)">In one 2018 incident · after the primaries were restored</div>
+    <div style="font-size:46px;font-weight:800;line-height:1.2;margin-top:20px">Dozens of read replicas were <span class="c-red">“multiple hours delayed behind the primary”</span></div>
+  </div>
+  <div id="rP4" style="left:34px;top:876px;width:872px;height:280px">
+    <div class="s9-win" style="left:0;top:0;width:330px;height:276px">
+      <div class="s9-ks" style="left:18px;top:14px;font-size:16px">What a user sees</div>
+      <div class="s9-cm" style="left:14px;right:14px;top:48px;height:64px"><div class="s9-av" style="left:12px;top:12px;width:38px;height:38px;font-size:13px;background:var(--cyan)">YOU</div>
+        <div class="s9-sk" style="left:62px;top:24px;width:200px;height:12px"></div></div>
+      <div class="s9-cm" id="rG" style="left:14px;right:14px;top:122px;height:64px"><div class="s9-av" style="left:12px;top:12px;width:38px;height:38px;font-size:13px;background:var(--amber)">TM</div>
+        <div class="s9-sk" style="left:62px;top:24px;width:170px;height:12px"></div></div>
+      <div class="s9-cm" id="rG3" style="left:14px;right:14px;top:196px;height:64px"><div class="s9-av" style="left:12px;top:12px;width:38px;height:38px;font-size:13px;background:var(--cyan)">YOU</div>
+        <div class="s9-sk" style="left:62px;top:24px;width:140px;height:12px"></div></div>
+    </div>
+    <div style="left:370px;top:10px;width:500px">
+      <div class="s9-ks" style="color:var(--red);font-size:20px;white-space:normal;line-height:1.4">Each request: “a good chance” of hitting a replica hours behind</div>
+      <div class="h2 c-red" style="font-size:64px;margin-top:22px">Inconsistent data</div>
+      <div class="s9-pill" id="rGs" style="margin-top:22px;font-size:20px">The comment: shown</div>
+    </div>
+  </div>
+  <div id="rP5" style="left:0;top:850px;width:940px;height:330px">
+    <svg width="940" height="330" viewBox="0 0 940 330" style="position:absolute;left:0;top:0;overflow:visible">
+      <path d="M80 40 L80 270 L900 270" stroke="#2a3a55" stroke-width="3" fill="none"/>
+      <text x="40" y="160" transform="rotate(-90 40 160)" text-anchor="middle" style="font-family:'JB Mono';font-size:19px;fill:#7d8aa0;letter-spacing:2px">LAG</text>
+      <text x="900" y="302" text-anchor="end" style="font-family:'JB Mono';font-size:19px;fill:#7d8aa0;letter-spacing:2px">TIME →</text>
+      <path id="cPred" d="M80 60 L449 270" stroke="#7d8aa0" stroke-width="4" stroke-dasharray="12 10" fill="none"/>
+      <text id="cPredT" x="150" y="130" transform="rotate(29.6 150 130)" style="font-family:'JB Mono';font-size:19px;fill:#9aa6ba;letter-spacing:1px">PREDICTED</text>
+      <path id="cAct" d="" stroke="#ff4d5e" stroke-width="6" fill="none" style="filter:drop-shadow(0 0 6px rgba(255,77,94,.6))"/>
+      <path id="cAct2" d="" stroke="#3ddc84" stroke-width="6" fill="none" style="filter:drop-shadow(0 0 6px rgba(61,220,132,.6))"/>
+      <text id="cActT" x="190" y="72" style="font-family:'JB Mono';font-size:19px;fill:#ff8a95;letter-spacing:1px">ACTUAL · A POWER DECAY</text>
+      <g id="cMark"><path d="M531 40 L531 270" stroke="#3ddc84" stroke-width="3" stroke-dasharray="8 8"/>
+        <text x="545" y="52" style="font-family:'JB Mono';font-size:19px;fill:#3ddc84;letter-spacing:1px">+ MORE REPLICAS</text></g>
+      <text x="900" y="20" text-anchor="end" style="font-family:'JB Mono';font-size:17px;fill:#ffb020;letter-spacing:1px">OUR SKETCH · SCHEMATIC, NOT GITHUB'S DATA</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 5 · THE COST -->
+<section class="scene" id="sCost">
+  <div class="kicker amber" id="csK" style="left:0;top:0">The cost</div>
+  <div id="csAg" style="left:0;top:0;width:940px;height:600px">
+  <div class="card" id="csA" style="left:0;top:60px;width:940px;height:520px;border-color:rgba(255,176,32,.55)"></div>
+  <div class="h2" id="csAh" style="left:38px;top:90px;font-size:50px">Copies can <span class="c-amber">disagree</span></div>
+  <div class="s9-nx db" id="csE" style="left:38px;top:180px;width:360px;height:110px"><i data-ic="db"></i><span>East Coast<small>PRIMARY</small></span></div>
+  <div class="s9-nx db" id="csW" style="left:542px;top:180px;width:360px;height:110px"><i data-ic="db"></i><span>West Coast<small>THE OTHER COPY</small></span></div>
+  <div id="csNe" style="left:440px;top:186px;font-size:84px;font-weight:800;color:var(--amber)">≠</div>
+  <div id="csSqE" class="s9-abs" style="left:0;top:0"></div><div id="csSqW" class="s9-abs" style="left:0;top:0"></div>
+  <div id="csN" style="left:38px;top:370px;width:870px;display:flex;align-items:center;gap:30px">
+    <div class="c-red" style="font-size:130px;font-weight:800;letter-spacing:-.03em;line-height:1">954</div>
+    <div><div style="font-size:34px;font-weight:750;line-height:1.22">writes on one busy cluster <span class="c-red">never reached the other coast</span></div>
+      <div class="s9-ks" style="margin-top:12px;font-size:18px;white-space:normal;line-height:1.4">Reconciled by hand · the failover story is S5E01</div></div>
+  </div>
+  </div>
+  <div id="csBg" style="left:0;top:0;width:940px;height:1180px">
+  <div class="card" id="csB" style="left:0;top:615px;width:940px;height:555px"></div>
+  <div class="h2" id="csBh" style="left:38px;top:645px;font-size:50px">A replica <span class="c-red">isn't</span> a backup</div>
+  <div id="csVs" style="left:38px;top:740px;width:870px;height:110px">
+    <div class="s9-nx db" style="left:0;top:0;width:330px;height:100px;padding-top:14px"><i data-ic="db"></i><span>Replica<small>A LIVE COPY</small></span></div>
+    <div style="left:370px;top:2px;font-size:76px;font-weight:800;color:var(--red)">≠</div>
+    <div class="s9-nx db good" id="csBk" style="left:470px;top:0;width:400px;height:100px;padding-top:14px"><i data-ic="box"></i><span>Backup<small>SEPARATE, STORED REMOTELY</small></span></div>
+  </div>
+  <div id="csClk" style="left:38px;top:890px;width:870px;height:250px">
+    <svg width="160" height="160" viewBox="0 0 160 160" style="position:absolute;left:0;top:10px">
+      <circle cx="80" cy="80" r="70" fill="#0d1626" stroke="#3ddc84" stroke-width="5"/>
+      <g stroke="#2f6b4c" stroke-width="5" stroke-linecap="round"><path d="M80 18v12M80 130v12M18 80h12M130 80h12"/></g>
+      <path id="csHand" d="M80 80 L80 30" stroke="#3ddc84" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="80" cy="80" r="7" fill="#3ddc84"/></svg>
+    <div style="left:200px;top:8px">
+      <div class="s9-ks" style="color:var(--green);font-size:22px">Backups</div>
+      <div style="font-size:72px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin-top:6px">Every <span class="c-green">4 hours</span></div>
+      <div class="s9-ks" style="margin-top:14px;font-size:19px;white-space:normal;line-height:1.45">Kept for many years · stored remotely in a public cloud<br>Restoring took hours: mostly moving terabytes</div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<!-- 6 · IN YOUR INTERVIEW -->
+<section class="scene" id="sIyi">
+  <div class="kicker fix" id="iyK" style="left:0;top:0">In your interview</div>
+  <div class="s9-ks" id="iyQ" style="left:0;top:48px;font-size:22px;color:#9aa6ba">When the design has a database under heavy reads</div>
+  <div class="s9-row" id="iy1" style="top:110px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Writes to the primary, reads to replicas<span class="sub">ADD READ REPLICAS</span></span></div>
+  <div class="s9-row" id="iy2" style="top:300px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Say what lag means for users<span class="sub">AND WHERE IT MATTERS</span></span></div>
+  <div class="s9-row" id="iy3" style="top:490px"><span class="ck"><svg width="26" height="20" viewBox="0 0 26 20"><path d="M2 10 L10 18 L24 2" stroke="#3ddc84" stroke-width="4" fill="none"/></svg></span><span>Read your own writes<span class="sub">AFTER POSTING: READ THE PRIMARY, OR WAIT</span></span></div>
+  <div class="card" id="iyRecap" style="left:0;top:720px;width:940px">
+    <div class="s9-ks">Recap</div>
+    <div class="body" style="margin-top:12px;color:#dfe7f2">One primary takes writes; replicas copy and serve reads. <b class="c-green">Lag is the price. Backups are separate.</b></div>
+  </div>
+  <div class="s9-ks" id="iyCv" style="left:0;top:1000px;width:940px;white-space:normal;line-height:1.5;font-size:20px">On the Canvas: a Relational DB (primary) with replica nodes · label the arrows “async replication”</div>
+</section>
+
+<!-- 7 · YOUR TURN -->
+<section class="scene" id="sTurn">
+  <div class="kicker amber" id="tnK" style="left:0;top:0">Your turn</div>
+  <div class="s9-pill c-amber" id="tnOurs" style="right:0;top:-6px;font-size:19px">Practice question · ours</div>
+  <div class="card" id="tnCard" style="left:0;top:60px;width:940px;height:560px;border-color:rgba(255,176,32,.6)"></div>
+  <svg class="links" id="tnLinks" width="940" height="1180"></svg>
+  <div id="tnApps" class="s9-abs" style="left:0;top:0"></div>
+  <div id="tnPk" class="s9-abs" style="left:0;top:0"></div>
+  <div class="s9-nx db" id="tnPri" style="left:280px;top:290px;width:380px;height:120px;font-size:36px"><i data-ic="db"></i><span>Primary<small>EVERY WRITE</small></span></div>
+  <div id="tnReps" class="s9-abs" style="left:0;top:0"></div>
+  <div class="s9-pill c-green" id="tnSpread" style="left:40px;top:430px;font-size:19px">Reads: spread</div>
+  <div class="s9-pill c-red" id="tnOne" style="left:690px;top:330px;font-size:19px">Writes: one box</div>
+  <div class="c-amber" id="tnQ" style="left:0;top:650px;width:940px;font-size:76px;font-weight:800;line-height:1.08;letter-spacing:-.02em">When writes are the bottleneck, then what?</div>
+  <div class="s9-pill" id="tnPill" style="left:0;top:850px;background:var(--cyan);color:#061019;border-color:var(--cyan);font-size:26px;padding:12px 26px">Tell me in the comments</div>
+  <div class="card" id="tnNext" style="left:0;top:950px;width:940px;padding:26px 34px">
+    <div class="s9-ks">Next episode · S4E01</div>
+    <div style="font-size:44px;font-weight:800;margin-top:10px">When one database isn't enough</div>
+  </div>
+</section>
+
+</main></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const E_ = R.ease;
+const W = (id, i) => R.w(id, i);
+const IC = {
+  db: '<svg class="ic" viewBox="0 0 40 48"><ellipse cx="20" cy="9" rx="16" ry="6"/><path d="M4 9v30c0 3.3 7.2 6 16 6s16-2.7 16-6V9"/><path d="M4 24c0 3.3 7.2 6 16 6s16-2.7 16-6"/></svg>',
+  app: '<svg class="ic" viewBox="0 0 44 44"><rect x="4" y="7" width="36" height="30" rx="5"/><path d="M4 15h36"/><path d="M11 23h14M11 29h20"/></svg>',
+  box: '<svg class="ic" viewBox="0 0 44 44"><path d="M6 14 22 6l16 8v18l-16 8-16-8z"/><path d="M6 14l16 8 16-8M22 22v18"/></svg>',
+};
+document.querySelectorAll("[data-ic]").forEach((el) => { el.outerHTML = IC[el.dataset.ic]; });
+
+function pop(el, t, a, dur = 0.4) {
+  const p = R.ramp(t, a, a + dur, E_.back);
+  el.style.opacity = R.clamp(R.ramp(t, a, a + dur * 0.6));
+  el.style.transform = `scale(${0.7 + 0.3 * p})`;
+  return p;
+}
+function stamp(el, t, a, rot = -6) {
+  const p = R.ramp(t, a, a + 0.28, E_.out);
+  el.style.opacity = p;
+  el.style.transform = `rotate(${rot}deg) scale(${1.9 - 0.9 * p})`;
+  return p;
+}
+function win(el, t, a, b, dy = 22) {
+  const i = R.ramp(t, a, a + 0.35);
+  const p = i * (1 - R.ramp(t, b - 0.25, b));
+  el.style.opacity = p;
+  el.style.transform = `translateY(${(1 - i) * dy}px)`;
+  return p;
+}
+const on = (el, v) => el.classList.toggle("on", !!v);
+const cls = (el, base, extra) => { el.className = base + (extra ? " " + extra : ""); };
+function makePk(box, n, c) { const out = []; for (let i = 0; i < n; i++) { const el = document.createElement("div"); el.className = "pkt " + (c || ""); box.appendChild(el); out.push(el); } return out; }
+const place = (el, pt, dx = 0, dy = 0) => { el.style.left = pt.x + dx + "px"; el.style.top = pt.y + dy + "px"; };
+const NS = "http://www.w3.org/2000/svg";
+function svgPath(svg, d, style) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); if (style) p.setAttribute("style", style); svg.appendChild(p); return p; }
+function el(tag, cls_, html, parent, css) { const e = document.createElement(tag); if (cls_) e.className = cls_; if (html) e.innerHTML = html; if (css) e.style.cssText = css; parent.appendChild(e); return e; }
+/** strike each wrapped line of an inline span, inside its positioned container */
+function strikeLines(span, bars, box, t, a, dur = 0.35) {
+  const rs = [...span.getClientRects()].filter((r) => r.width > 4);
+  const b = box.getBoundingClientRect();
+  const sc = b.width / box.offsetWidth || 1;
+  bars.forEach((bar, i) => {
+    const r = rs[i];
+    if (!r) { bar.style.width = "0"; return; }
+    const p = R.ramp(t, a + i * 0.12, a + i * 0.12 + dur);
+    bar.style.left = (r.left - b.left) / sc - 6 + "px";
+    bar.style.top = (r.top - b.top) / sc + r.height / sc * 0.52 + "px";
+    bar.style.width = ((r.width / sc) + 12) * p + "px";
+  });
+}
+
+/* ---------- builds ---------- */
+// hook
+const hkDot = makePk($("#hkPk"), 1, "s9-a")[0];
+// naive design: five apps -> one database
+const nvLinks = [], nvApps = [];
+for (let i = 0; i < 5; i++) {
+  const x = i * 195;
+  nvApps.push(el("div", "s9-nx", IC.app + "<span>App</span>", $("#nvApps"), `left:${x}px;top:480px;width:160px;height:84px;font-size:28px;gap:12px;padding:0 18px`));
+  nvLinks.push(svgPath($("#nvLinks"), `M${x + 80} 564 C${x + 80} 680 470 650 470 770`));
+}
+const nvRd = makePk($("#nvPk"), 10), nvWr = makePk($("#nvPk"), 3, "s9-v");
+const nvQ = [];
+for (let k = 0; k < 24; k++) nvQ.push(el("div", "pkt" + (k % 5 === 3 ? " s9-v" : ""), "", $("#nvPk")));
+// stat: cluster cylinders + a fan of replicas
+const CYL = [70, 120, 170, 230, 300];
+const cyls = CYL.map((h, i) => {
+  const g = document.createElementNS(NS, "g"); $("#stCyl").appendChild(g);
+  g.dataset.x = 470 + i * 92; g.dataset.h = h; return g;
+});
+function drawCyl(g, h, lit) {
+  const x = +g.dataset.x, w = 70, base = 455, top = base - h, ry = 11;
+  const col = lit ? "#3fd2ff" : "#4a5a78", fill = lit ? "rgba(63,210,255,.14)" : "rgba(40,55,80,.35)";
+  g.innerHTML = h < 2 ? "" : `<path d="M${x} ${top} L${x} ${base} A${w / 2} ${ry} 0 0 0 ${x + w} ${base} L${x + w} ${top}" fill="${fill}" stroke="${col}" stroke-width="3"/>` +
+    `<ellipse cx="${x + w / 2}" cy="${top}" rx="${w / 2}" ry="${ry}" fill="#0d1626" stroke="${col}" stroke-width="3"/>`;
+  if (lit) g.setAttribute("style", "filter:drop-shadow(0 0 10px rgba(63,210,255,.5))");
+}
+const stReps = [], stFan = [];
+for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) {
+  const x = 24 + i * 76, y = 790 + r * 92;
+  stReps.push(el("div", "", IC.db, $("#stReps"), `position:absolute;left:${x}px;top:${y}px;width:56px;height:66px;color:#3fd2ff`));
+  if (r === 0) stFan.push(svgPath($("#stFan"), `M470 726 C470 770 ${x + 28} 750 ${x + 28} 790`, "stroke-width:3"));
+}
+stReps.forEach((e) => { e.firstChild.style.cssText = "width:56px;height:66px"; });
+const stFanPk = makePk($("#stReps"), 12, "s9-g");
+// replication diagram
+const SLOT = (s) => 137.5 + 95 * s;
+const REPS = [1, 2, 3, 4, 5, 6, 0, 7].map((s, i) => {
+  const x = SLOT(s);
+  const node = el("div", "s9-rep", IC.db + `<div class="nm">R${i + 1}</div><div class="bb"><i></i></div>`, $("#rReps"), `left:${x - 43}px;top:470px`);
+  const copy = svgPath($("#rLinks"), `M470 340 C470 410 ${x} 400 ${x} 470`, "stroke:#1f4a48");
+  const read = svgPath($("#rLinks"), `M470 720 C470 660 ${x} 660 ${x} 600`, "stroke:#1d3d55");
+  return { s, x, node, copy, read, bar: node.querySelector(".bb i"), nm: node.querySelector(".nm"), pool: i < 5 || i > 5, behind: i >= 1 && i <= 4, added: i >= 6 };
+});
+const rWr = makePk($("#rPk"), 3, "s9-v");
+const rCp = REPS.map(() => makePk($("#rPk"), 1, "s9-g")[0]);
+const rRd = REPS.map(() => makePk($("#rPk"), 1)[0]);
+const rReq = makePk($("#rPk"), 1, "s9-a")[0];
+const logSq = []; for (let k = 0; k < 13; k++) logSq.push(el("div", "s9-sq v", "", $("#rLog"), "top:0;width:20px;height:20px"));
+// cost squares
+const csE = [], csW = [];
+for (let i = 0; i < 10; i++) { csE.push(el("div", "s9-sq", "", $("#csSqE"), `left:${38 + i * 34}px;top:310px`)); csW.push(el("div", "s9-sq", "", $("#csSqW"), `left:${542 + i * 34}px;top:310px`)); }
+// your turn: four apps hammer one primary; replicas calm
+const tnApps = [], tnL = [];
+for (let i = 0; i < 4; i++) {
+  const x = 40 + i * 222;
+  tnApps.push(el("div", "s9-nx", IC.app + "<span>App</span>", $("#tnApps"), `left:${x}px;top:100px;width:190px;height:80px;font-size:28px;gap:12px;padding:0 18px`));
+  tnL.push(svgPath($("#tnLinks"), `M${x + 95} 180 C${x + 95} 240 470 230 470 290`));
+}
+const tnRep = [];
+for (let i = 0; i < 5; i++) {
+  const x = 210 + i * 130;
+  tnRep.push(el("div", "s9-rep good", IC.db + `<div class="nm">R${i + 1}</div><div class="bb"><i style="width:88%"></i></div>`, $("#tnReps"), `left:${x - 43}px;top:470px;height:120px`));
+  svgPath($("#tnLinks"), `M470 410 C470 440 ${x} 440 ${x} 470`, "stroke:#1f4a48");
+}
+const tnWr = makePk($("#tnPk"), 12, "s9-v");
+
+/* ---------- the episode ---------- */
+window.EPISODE = {
+  code: "S3E09",
+  asof: "Oct 2018",
+  source: "GitHub, \u201cOctober 21 post-incident analysis\u201d, The GitHub Blog, 30 Oct 2018.",
+  poster: W("stale", "data") + 0.1,
+  moods: [[["hook2", "back"], "problem"], ["ask", "amber"], ["you", "neutral"], ["brk", "problem"], ["stat", "neutral"],
+          ["name", "fix"], ["lag", "problem"], [["catch", "until"], "fix"], ["cost", "amber"], ["intv", "fix"], ["turn", "amber"]],
+};
+
+// 1 · hook
+R.scene("#sHook", { from: 0, to: "ask", update(t) {
+  const del = W("hook1", "deleted"), st = W("hook1", "still");
+  const r1 = W("hook2", 1), r2 = W("hook2", 5), back = W("hook2", "back");
+  R.enter($("#hkK"), t, 0.05); R.enter($("#hkWin"), t, 0.1);
+  ["#hkC1", "#hkC2", "#hkC3"].forEach((s, i) => R.enter($(s), t, 0.3 + i * 0.12, 0.4, 18));
+  const spin = 360 * (R.ramp(t, r1, r1 + 0.55, E_.inOut) + R.ramp(t, r2, r2 + 0.55, E_.inOut));
+  $("#hkRf").style.transform = `rotate(${spin}deg)`;
+  const fl = (a) => { const p = R.clamp((t - a) / 0.45); return p > 0 && p < 1 ? Math.sin(Math.PI * p) : 0; };
+  $("#hkBody").style.opacity = 1 - 0.8 * Math.max(fl(r1), fl(r2));
+  const sA = r1 + 0.22, sB = r2 + 0.22;
+  const present = t < sA || t >= sB;
+  const c2 = $("#hkC2");
+  if (t > 0.6) c2.style.opacity = present ? 1 : 0;
+  $("#hkC3").style.transform = `translateY(${present ? 0 : -164}px)`;
+  const hot = t >= st && present;
+  c2.style.borderColor = hot ? "rgba(255,77,94,.85)" : "#1b2638";
+  c2.style.borderStyle = hot ? "dashed" : "solid";
+  c2.style.boxShadow = hot ? `0 0 ${18 + 16 * Math.abs(Math.sin(t * 4))}px rgba(255,77,94,.35)` : "none";
+  pop($("#hkDel"), t, del - 0.05);
+  $("#hkDel").textContent = t < sB ? "Teammate deleted it" : "Deleted?!";
+  const sp = $("#hkState");
+  pop(sp, t, st - 0.1, 0.35);
+  sp.textContent = t < sA ? "Still there" : t < sB ? "Gone" : "It's back";
+  cls(sp, "s9-pill", t < sA ? "c-red" : t < sB ? "c-green" : "c-red");
+  // behind the page: each load is answered by some copy
+  R.enter($("#hkBeh"), t, 0.4);
+  ["#hkD0", "#hkD1", "#hkD2"].forEach((s, i) => R.enter($(s), t, 0.35 + i * 0.08, 0.4, 18));
+  const loads = [0.75, r1, r2], tg = [2, 0, 2];
+  let k = -1; loads.forEach((L, i) => { if (t >= L) k = i; });
+  let lit = -1;
+  if (k >= 0) {
+    const L = loads[k], path = $("#hkP" + tg[k]);
+    const go = R.ramp(t, L, L + 0.4, E_.inOut), ret = R.ramp(t, L + 0.45, L + 0.85, E_.inOut);
+    place(hkDot, R.along(path, go * (1 - ret)));
+    hkDot.style.opacity = t < L + 0.9 ? 1 : 0;
+    cls(hkDot, "pkt", ret > 0 ? (tg[k] === 2 ? "s9-r" : "s9-k") : "s9-a");
+    if (t >= L + 0.35) lit = tg[k];
+  } else hkDot.style.opacity = 0;
+  ["#hkD0", "#hkD1", "#hkD2"].forEach((s, i) => cls($(s), "s9-nx db", i === lit ? (i === 2 && t >= r2 ? "bad" : "hot") : ""));
+  ["#hkP0", "#hkP1", "#hkP2"].forEach((s, i) => { $(s).style.stroke = i === lit ? (i === 2 && t >= r2 ? "#ff4d5e" : "#3fd2ff") : "#2a3a55"; });
+  const tag = r2 + 0.5;
+  pop($("#hkT0"), t, tag); pop($("#hkT1"), t, tag + 0.08); pop($("#hkT2"), t, tag + 0.16);
+  R.enter($("#hkSome"), t, back + 0.1, 0.35, 16);
+}});
+
+// 2 · the interview, and the naive design breaks
+const Q = "Design the database for a site like GitHub.";
+const Y = "One big server, for every read and write.";
+R.scene("#sAsk", { from: "ask", to: "stat", update(t) {
+  const a = R.t("ask"), y = R.t("you"), b = R.t("brk"), rd = W("brk", "reads"), wr = W("brk", "writes"), di = W("brk", "dies"), ev = W("brk", "everything");
+  R.enter($("#bThem"), t, a - 0.05);
+  R.type($("#qT"), Q, R.ramp(t, a + 0.5, R.t("ask", "end") - 0.1, E_.lin));
+  R.enter($("#bYou"), t, y);
+  R.type($("#yT"), Y, R.ramp(t, W("you", "one") - 0.1, R.t("you", "end") - 0.05, E_.lin));
+  nvApps.forEach((e, i) => R.enter(e, t, a + 0.25 + i * 0.06, 0.4, 18));
+  R.enter($("#nvDb"), t, a + 0.5);
+  R.enter($("#nvLoadL"), t, a + 0.6); R.enter($("#nvLoad"), t, a + 0.6); R.enter($("#nvLeg"), t, a + 0.7);
+  const dead = t >= di;
+  nvLinks.forEach((p, i) => { p.style.opacity = R.ramp(t, a + 0.3 + i * 0.06, a + 0.7 + i * 0.06); p.style.stroke = dead ? "#5a2530" : "#2a3a55"; p.style.strokeDasharray = dead ? "12 10" : "none"; });
+  const crowd = R.ramp(t, rd - 0.1, wr + 0.4, E_.lin);
+  const flow = R.ramp(t, a + 0.8, a + 1.2) * (1 - R.ramp(t, di, di + 0.2));
+  const spd = 0.85 + 0.6 * crowd;
+  nvRd.forEach((d, i) => { const li = i % 5; place(d, R.along(nvLinks[li], ((t * spd) + i * 0.37 + li * 0.13) % 1)); d.style.opacity = flow; });
+  nvWr.forEach((d, i) => { const li = [1, 3, 4][i]; const ph = ((t * spd * 0.8) + i * 0.29) % 1; place(d, R.along(nvLinks[li], crowd > 0.3 ? Math.min(ph, 0.86) : ph)); d.style.opacity = flow; });
+  // the queue in front of the one server
+  const n = Math.floor(24 * crowd);
+  nvQ.forEach((d, k) => {
+    const side = k % 2 ? 1 : -1, col = Math.ceil(k / 2);
+    d.style.left = 470 + side * col * 24 + "px"; d.style.top = (k >= 18 ? 724 : 748) + "px";
+    if (k >= 18) d.style.left = 470 + side * (col - 9) * 24 + "px";
+    d.style.opacity = (k < n ? 1 : 0) * (1 - R.ramp(t, di, di + 0.4));
+    if (dead) d.style.filter = "grayscale(1)"; else d.style.filter = "";
+  });
+  const load = dead ? 0 : 0.38 + 0.05 * Math.sin(t * 3) + 0.6 * crowd;
+  const li = $("#nvLoadI");
+  li.style.width = 100 * R.clamp(load) + "%";
+  li.style.background = crowd > 0.5 ? "var(--red)" : "var(--cyan)";
+  li.style.boxShadow = crowd > 0.5 ? "0 0 12px var(--red)" : "0 0 10px var(--cyan)";
+  pop($("#nvMost"), t, rd - 0.05); pop($("#nvWait"), t, wr); pop($("#nvOurs"), t, b + 0.3);
+  cls($("#nvDb"), "s9-nx db", dead ? "bad" : crowd > 0.5 ? "bad" : "hot");
+  if (!dead && crowd > 0.5) $("#nvDb").style.boxShadow = `0 0 ${20 + 26 * Math.abs(Math.sin(t * 6))}px rgba(255,77,94,.5)`; else $("#nvDb").style.boxShadow = "";
+  pop($("#nvX"), t, di, 0.3);
+  stamp($("#nvDown"), t, di + 0.1, -6);
+  pop($("#nvSpof"), t, ev - 0.05);
+  nvApps.forEach((e) => cls(e, "s9-nx", t >= ev ? "bad" : ""));
+  strikeLines($("#yT"), [$("#yS1"), $("#yS2")], $("#bYou"), t, ev + 0.15);
+}});
+
+// 3 · the real stat
+R.scene("#sStat", { from: "stat", to: "name", update(t) {
+  const a = R.t("stat"), cl = W("stat", "clusters"), nr = W("stat", "nearly"), fv = W("stat", "five"), ea = W("stat", "each"), dz = W("stat", "dozens"), rp = W("stat", "replicas");
+  R.enter($("#stK"), t, a); pop($("#stPub"), t, a + 0.2);
+  R.enter($("#stA"), t, a + 0.05); R.enter($("#stAk"), t, a + 0.15);
+  const c0 = Math.min(cl - 0.25, a + 0.45);
+  cyls.forEach((g, i) => drawCyl(g, +g.dataset.h * R.ramp(t, c0 + i * 0.16, c0 + 0.5 + i * 0.16, E_.out), i === 4 && t >= fv));
+  R.enter($("#stSmall"), t, cl + 0.3, 0.3, 10); R.enter($("#stScale"), t, cl + 0.5, 0.3, 10);
+  R.enter($("#stNum"), t, nr - 0.15, 0.35, 16);
+  $("#stNum").querySelector(".num").style.opacity = R.ramp(t, fv - 0.1, fv + 0.15);
+  pop($("#stBig"), t, fv);
+  R.enter($("#stB"), t, ea - 0.45); R.enter($("#stBk"), t, ea - 0.35); R.enter($("#stDrawn"), t, ea - 0.2);
+  pop($("#stPri"), t, ea - 0.3);
+  const span = rp - ea;
+  stReps.forEach((e, i) => pop(e, t, ea + (i / 24) * span, 0.3));
+  stFan.forEach((p, i) => { p.style.opacity = R.ramp(t, ea + (i / 24) * span, ea + (i / 24) * span + 0.3) * 0.9; });
+  stFanPk.forEach((d, i) => { place(d, R.along(stFan[i], ((t - a) * 0.8 + i * 0.27) % 1)); d.style.opacity = R.ramp(t, ea + (i / 24) * span + 0.2, ea + (i / 24) * span + 0.5); });
+  R.enter($("#stDz"), t, dz - 0.15, 0.35, 16);
+}});
+
+// 4 · replication: the pattern, GitHub, lag, catching up
+R.scene("#sRep", { from: "name", to: "cost", update(t) {
+  const n0 = R.t("name"), wr = W("name", "write"), lg = W("name", "logs");
+  const c0 = R.t("copy"), cp = W("copy", "copy"), rd = W("copy", "reads");
+  const g0 = R.t("gh"), gs = W("gh", "subset");
+  const l0 = R.t("lag"), ll = W("lag", "lag"), hr = W("lag", "hours");
+  const s0 = R.t("stale");
+  const k0 = R.t("catch"), sl = W("catch", "slower"), un = W("catch", "until"), ad = W("catch", "added");
+  const end = R.t("cost");
+  // headers
+  win($("#rhA"), t, n0, g0, 16); pop($("#rhAp"), t, n0 + 0.4); if (t > g0 - 0.25) $("#rhAp").style.opacity = 1 - R.ramp(t, g0 - 0.25, g0);
+  win($("#rhB"), t, g0, l0, 16);
+  win($("#rhC"), t, l0, k0, 16); pop($("#rhCp"), t, hr); if (t > k0 - 0.25) $("#rhCp").style.opacity = 1 - R.ramp(t, k0 - 0.25, k0);
+  win($("#rhD"), t, k0, end + 1, 16);
+  $("#rhD2").style.opacity = R.ramp(t, ad - 0.1, ad + 0.3);
+  // primary, app, writes
+  R.enter($("#rPri"), t, n0 + 0.05); R.enter($("#rApp"), t, n0 + 0.2);
+  R.enter($("#rWl"), t, wr - 0.1, 0.3, 10); R.enter($("#rLogL"), t, lg - 0.2, 0.3, 10); R.enter($("#rLog"), t, lg - 0.2, 0.3, 10);
+  const wp = $("#rW"); wp.style.opacity = R.ramp(t, n0 + 0.2, n0 + 0.6);
+  rWr.forEach((d, i) => { place(d, R.along(wp, ((t - n0) * 0.55 + i / 3) % 1)); d.style.opacity = R.ramp(t, wr - 0.3, wr); });
+  const off = ((t - n0) * 0.55 * 3 * 27) % 27;
+  logSq.forEach((s, k) => { s.style.left = 286 - 22 - k * 27 + off + "px"; s.style.opacity = t >= lg - 0.2 ? 1 : 0; });
+  // replicas
+  const fresh = (i) => 0.86 + 0.07 * Math.sin(t * 2.3 + i * 1.7);
+  const catchP = R.ramp(t, ad + 0.3, end - 0.2, E_.inOut);
+  REPS.forEach((r, i) => {
+    const enterAt = r.added ? ad : c0 + i * 0.06;
+    pop(r.node, t, enterAt, 0.35);
+    r.copy.style.opacity = R.ramp(t, enterAt, enterAt + 0.3);
+    const readOn = r.pool && t >= (r.added ? ad + 0.25 : rd - 0.15);
+    r.read.style.opacity = readOn ? R.ramp(t, r.added ? ad + 0.25 : rd - 0.15, (r.added ? ad + 0.25 : rd - 0.15) + 0.3) : 0;
+    // how far behind
+    let f = fresh(i), state = "";
+    if (r.behind) {
+      const fall = R.ramp(t, ll + (i - 1) * 0.22, ll + (i - 1) * 0.22 + 0.7, E_.inOut);
+      const low = 0.2 + 0.02 * Math.sin(t * 3 + i);
+      f = R.lerp(fresh(i), low, fall);
+      if (catchP > 0) f = R.lerp(low, fresh(i), catchP);
+      state = fall > 0.5 && catchP < 0.75 ? "bad" : "";
+    }
+    if (r.added) state = "good";
+    else if (!state && t >= g0 && t < l0 && r.pool) state = "hot";
+    cls(r.node, "s9-rep", state);
+    r.node.style.opacity = (!r.pool && t >= gs) ? 0.5 * R.clamp(+r.node.style.opacity) + 0.0 : r.node.style.opacity;
+    r.bar.style.width = 100 * f + "%";
+    r.bar.style.background = state === "bad" ? "var(--red)" : state === "good" ? "var(--green)" : "var(--teal)";
+    r.nm.textContent = state === "bad" ? "BEHIND" : r.added ? "NEW" : "R" + (i + 1);
+    // the async copy stream (slow to the replicas that are behind)
+    const cpOn = t >= cp - 0.1 && t >= enterAt + 0.2;
+    place(rCp[i], R.along(r.copy, ((t - c0) * (state === "bad" ? 0.35 : 0.8) + i * 0.17) % 1));
+    rCp[i].style.opacity = cpOn ? 1 : 0;
+    // reads
+    place(rRd[i], R.along(r.read, ((t - c0) * 0.75 + i * 0.23) % 1));
+    rRd[i].style.opacity = readOn ? (t >= s0 && t < k0 ? 0.35 : 1) : 0;
+  });
+  R.enter($("#rCl"), t, cp - 0.1, 0.3, 10); if (t > ad - 0.3) $("#rCl").style.opacity = 1 - R.ramp(t, ad - 0.3, ad);
+  R.enter($("#rRl"), t, rd - 0.1, 0.3, 10);
+  // stale reads: a request picks a replica and gets whatever it has
+  const qs = [s0 - 0.05, W("stale", "chance") - 0.05, W("stale", "Users") - 0.1, W("stale", "like") - 0.05], tg = [2, 0, 3, 4];
+  let k = -1; qs.forEach((q, i) => { if (t >= q) k = i; });
+  let shown = null;
+  if (k >= 0 && t < k0) {
+    const q = qs[k], r = REPS[tg[k]], stale = REPS[tg[k]].behind;
+    const go = R.ramp(t, q, q + 0.4, E_.inOut), ret = R.ramp(t, q + 0.45, q + 0.85, E_.inOut);
+    place(rReq, R.along(r.read, 1 - (go * (1 - ret))));
+    rReq.style.opacity = 1;
+    cls(rReq, "pkt", ret > 0 ? (stale ? "s9-r" : "s9-k") : "s9-a");
+    // what the user got back (the latest answered request)
+    const done = qs.map((qq, i) => (t >= qq + 0.85 ? i : -1)).filter((i) => i >= 0);
+    if (done.length) shown = REPS[tg[done[done.length - 1]]].behind;
+  } else rReq.style.opacity = 0;
+  const res = $("#rRes");
+  res.style.opacity = shown === null || t >= k0 ? 0 : 1;
+  res.textContent = shown ? "Old data" : "Fresh";
+  cls(res, "s9-pill", shown ? "c-red" : "c-green");
+  // panels
+  R.enter($("#rPan"), t, n0 + 0.3, 0.35, 16);
+  if (t > k0 - 0.25) $("#rPan").style.opacity = 1 - R.ramp(t, k0 - 0.25, k0);
+  win($("#rP1"), t, n0 + 0.35, g0);
+  on($("#rp1"), t >= wr - 0.1); on($("#rp2"), t >= cp - 0.1); on($("#rp3"), t >= rd - 0.1);
+  win($("#rP2"), t, g0, l0);
+  const qh = R.ramp(t, gs - 0.25, gs + 0.15);
+  $("#rQh").style.background = `rgba(63,210,255,${0.25 * qh})`; $("#rQh").style.color = qh > 0.5 ? "#9fe6ff" : "";
+  win($("#rP3"), t, l0, s0);
+  win($("#rP4"), t, s0, k0);
+  const g = $("#rG");
+  const ghost = shown === null ? true : shown;
+  g.style.opacity = ghost ? 1 : 0;
+  g.style.borderColor = ghost ? "rgba(255,77,94,.85)" : "#1b2638"; g.style.borderStyle = ghost ? "dashed" : "solid";
+  $("#rG3").style.transform = `translateY(${ghost ? 0 : -74}px)`;
+  $("#rGs").textContent = ghost ? "The deleted comment: shown" : "The deleted comment: gone";
+  cls($("#rGs"), "s9-pill", ghost ? "c-red" : "c-green");
+  // catching up: our sketch
+  win($("#rP5"), t, k0, end + 1);
+  $("#cPred").style.opacity = R.ramp(t, sl - 0.3, sl); $("#cPredT").style.opacity = R.ramp(t, sl - 0.2, sl + 0.1);
+  const pAct = R.ramp(t, k0 + 0.1, ad, E_.lin), pEnd = R.ramp(t, ad, end - 0.1, E_.out);
+  const curve = (x) => (x <= 0.55 ? 1 / (1 + 3 * x) : (1 / (1 + 3 * 0.55)) * Math.pow(1 - (x - 0.55) / 0.3, 2));
+  const seg = (x0, x1, n) => { const out = []; for (let j = 0; j <= n; j++) { const x = x0 + (x1 - x0) * j / n; out.push(`${(80 + x * 820).toFixed(1)} ${(270 - curve(x) * 210).toFixed(1)}`); } return out.length > 1 && x1 > x0 + 1e-4 ? "M" + out.join(" L") : ""; };
+  $("#cAct").setAttribute("d", seg(0, 0.55 * pAct, 40));
+  $("#cAct2").setAttribute("d", seg(0.55, 0.55 + 0.3 * pEnd, 24));
+  $("#cActT").style.opacity = R.ramp(t, k0 + 0.4, k0 + 0.7);
+  $("#cMark").style.opacity = R.ramp(t, ad - 0.1, ad + 0.2);
+}});
+
+// 5 · the cost
+R.scene("#sCost", { from: "cost", to: "intv", update(t) {
+  const a = R.t("cost"), dg = W("cost", "disagree"), n954 = W("cost", 5), nv = W("cost", "never");
+  const b0 = R.t("backup"), bk = W("backup", "backup"), kp = W("backup", "kept"), ev = W("backup", "every");
+  R.enter($("#csK"), t, a); R.enter($("#csA"), t, a + 0.05); R.enter($("#csAh"), t, a + 0.15);
+  $("#csAg").style.transform = `translateY(${270 * (1 - R.ramp(t, b0 - 0.45, b0 + 0.1, E_.inOut))}px)`;
+  R.enter($("#csE"), t, a + 0.2); R.enter($("#csW"), t, a + 0.28);
+  pop($("#csNe"), t, dg - 0.1);
+  csE.forEach((s, i) => { s.style.opacity = R.ramp(t, a + 0.3, a + 0.6); s.className = "s9-sq " + (t >= a + 0.35 + i * 0.08 ? (i >= 7 && t >= nv - 0.1 + (i - 7) * 0.12 ? "r" : "c") : ""); });
+  csW.forEach((s, i) => { s.style.opacity = R.ramp(t, a + 0.3, a + 0.6); s.className = "s9-sq " + (i < 7 && t >= a + 0.5 + i * 0.08 ? "c" : ""); s.style.borderStyle = i >= 7 ? "dashed" : "solid"; });
+  cls($("#csE"), "s9-nx db", t >= nv ? "bad" : "");
+  // the stranded writes keep pulsing; the gap keeps flickering
+  const pu = 0.5 + 0.5 * Math.sin(t * 5);
+  csE.forEach((sq, i) => { if (i >= 7 && t >= nv) sq.style.boxShadow = `0 0 ${8 + 14 * pu}px rgba(255,77,94,${0.4 + 0.4 * pu})`; else sq.style.boxShadow = ""; });
+  csW.forEach((sq, i) => { if (i >= 7) sq.style.borderColor = t >= nv ? `rgba(255,77,94,${0.35 + 0.5 * pu})` : ""; });
+  if (t >= dg) $("#csNe").style.transform += ` scale(${1 + 0.06 * Math.sin(t * 4)})`;
+  R.enter($("#csN"), t, n954 - 0.1, 0.35, 16);
+  R.enter($("#csB"), t, b0 - 0.1); R.enter($("#csBh"), t, b0);
+  R.enter($("#csVs"), t, bk - 0.2, 0.35, 16);
+  R.enter($("#csClk"), t, kp - 0.2, 0.35, 16);
+  const turns = R.ramp(t, ev - 0.2, R.t("backup", "end") + 0.4, E_.inOut) * 4 * 30 + (t - b0) * 6;
+  $("#csHand").setAttribute("transform", `rotate(${turns} 80 80)`);
+}});
+
+// 6 · in your interview
+R.scene("#sIyi", { from: "intv", to: "turn", update(t) {
+  const a = R.t("intv"), m = [W("intv", 3), W("intv", 10), W("intv", 15)];
+  R.enter($("#iyK"), t, a); R.enter($("#iyQ"), t, a + 0.1);
+  ["#iy1", "#iy2", "#iy3"].forEach((s, i) => { R.enter($(s), t, a + 0.15 + i * 0.1, 0.35, 20); on($(s), t >= m[i] - 0.1); });
+  R.enter($("#iyRecap"), t, m[2] + 0.4);
+  R.enter($("#iyCv"), t, m[2] + 0.9);
+}});
+
+// 7 · your turn
+R.scene("#sTurn", { from: "turn", update(t) {
+  const a = R.t("turn"), sp = W("turn", "spread"), ev = W("turn", "every"), wh = W("turn", "When"), tl = W("turn", "Tell");
+  R.enter($("#tnK"), t, a); pop($("#tnOurs"), t, a + 0.3); R.enter($("#tnCard"), t, a + 0.05);
+  tnApps.forEach((e, i) => R.enter(e, t, a + 0.15 + i * 0.05, 0.35, 14));
+  R.enter($("#tnPri"), t, a + 0.25);
+  tnRep.forEach((e, i) => R.enter(e, t, a + 0.3 + i * 0.05, 0.35, 14));
+  pop($("#tnSpread"), t, sp);
+  const hot = t >= ev;
+  cls($("#tnPri"), "s9-nx db", hot ? "bad" : "vio");
+  $("#tnPri").style.boxShadow = hot ? `0 0 ${20 + 28 * Math.abs(Math.sin(t * 6))}px rgba(255,77,94,.5)` : "";
+  pop($("#tnOne"), t, W("turn", "one"));
+  const dense = R.ramp(t, ev - 0.2, ev + 0.6);
+  tnWr.forEach((d, i) => { const li = i % 4; place(d, R.along(tnL[li], ((t - a) * (0.7 + 0.5 * dense) + i * 0.19) % 1)); d.style.opacity = R.ramp(t, a + 0.4, a + 0.7) * (i < 4 ? 1 : dense); });
+  tnL.forEach((p) => { p.style.stroke = hot ? "#4a3a7a" : "#2a3a55"; });
+  R.enter($("#tnQ"), t, wh - 0.15, 0.35, 16);
+  pop($("#tnPill"), t, tl - 0.1);
+  R.enter($("#tnNext"), t, tl + 0.5);
+}});
+</script></body></html>
