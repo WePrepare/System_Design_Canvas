@@ -1,0 +1,96 @@
+{
+ "voice": "af_heart",
+ "speed": 1.05,
+ "lead_in": 0.4,
+ "tail": 1.6,
+ "lines": [
+  {
+   "id": "hook1",
+   "text": "Your database takes every write. It's already on the biggest machine you can rent.",
+   "pause": 0.3
+  },
+  {
+   "id": "hook2",
+   "text": "Some tables are so big that routine maintenance shakes the whole site.",
+   "pause": 0.45
+  },
+  {
+   "id": "ask",
+   "text": "The interviewer asks: your database is too big. What now?",
+   "pause": 0.25
+  },
+  {
+   "id": "you",
+   "text": "You say: split it by feature.",
+   "pause": 0.4
+  },
+  {
+   "id": "stat",
+   "text": "Figma, 2020: one Postgres database on AWS's largest physical instance. Since then, their database stack grew almost a hundredfold.",
+   "say": "Figma, twenty twenty: one Post-gres database on A W S's largest physical instance. Since then, their database stack grew almost a hundredfold.",
+   "pause": 0.35
+  },
+  {
+   "id": "vert",
+   "text": "By the end of 2022, they had done just that, with a dozen separate databases.",
+   "say": "By the end of twenty twenty-two, they had done just that, with a dozen separate databases.",
+   "pause": 0.4
+  },
+  {
+   "id": "brk",
+   "text": "Still, some single tables held several terabytes and billions of rows.",
+   "pause": 0.3
+  },
+  {
+   "id": "vac",
+   "text": "Background maintenance began to hurt reliability.",
+   "pause": 0.35
+  },
+  {
+   "id": "quote",
+   "text": "Splitting by feature can't help. The smallest piece is a whole table.",
+   "pause": 0.45
+  },
+  {
+   "id": "name",
+   "text": "So split the rows. This is horizontal sharding.",
+   "pause": 0.35
+  },
+  {
+   "id": "key",
+   "text": "A shard key picks the shard for each row. Figma used a few, like user ID, file ID or org ID.",
+   "say": "A shard key picks the shard for each row. Figma used a few, like user I D, file I D, or org I D.",
+   "pause": 0.3
+  },
+  {
+   "id": "hash",
+   "text": "Sequential IDs would pile onto one shard, so they route by a hash of the key.",
+   "say": "Sequential I Ds would pile onto one shard, so they route by a hash of the key.",
+   "pause": 0.4
+  },
+  {
+   "id": "proxy",
+   "text": "A new proxy reads each query. With the key, it goes to one shard. Without it, to every shard.",
+   "pause": 0.4
+  },
+  {
+   "id": "result",
+   "text": "The first table took about nine months. The switch: ten seconds of partial availability.",
+   "pause": 0.45
+  },
+  {
+   "id": "cost",
+   "text": "The cost? No atomic transactions across shards, and slower range scans.",
+   "pause": 0.6
+  },
+  {
+   "id": "intv",
+   "text": "In your interview: cheaper steps first. Then your shard key, your routing, and what you give up.",
+   "pause": 0.4
+  },
+  {
+   "id": "turn",
+   "text": "Your turn. Keys are hashed across four shards. You add a fifth. Which rows have to move? Tell me in the comments."
+  }
+ ]
+}
