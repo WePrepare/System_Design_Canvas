@@ -169,6 +169,18 @@ export class SyncHub {
     this.rooms.delete(room.id);
   }
 
+  /** The session is being deleted: let go of its document without saving it, and disconnect whoever has it open. */
+  drop(id: string) {
+    const room = this.rooms.get(id);
+    if (!room) return;
+    clearTimeout(room.timer);
+    room.timer = undefined;
+    const open = [...room.conns.keys()];
+    room.conns.clear();
+    this.close(room);
+    for (const ws of open) ws.close(1001, "session deleted");
+  }
+
   /** Save any pending edits now. Call before reading a session's design (grading, phase snapshots). */
   flush(id: string) {
     const room = this.rooms.get(id);

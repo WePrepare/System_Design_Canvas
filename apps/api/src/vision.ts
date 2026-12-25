@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { VISION_SYSTEM_PROMPT } from "@sdc/core";
-import { DEFAULT_MODEL, DEFAULT_OPENAI_MODEL, chooseProvider, type FetchLike, type MessagesClient } from "./graders";
+import { DEFAULT_MODEL, DEFAULT_OPENAI_MODEL, chooseProvider, postChat, type FetchLike, type MessagesClient } from "./graders";
 
 export type ImageType = "image/png" | "image/jpeg" | "image/webp";
 
@@ -61,10 +61,11 @@ export class OpenAiVision implements VisionReader {
   }
   async read(image: { mediaType: ImageType; base64: string }, prompt: string): Promise<string> {
     if (!this.apiKey) throw new Error("OPENAI_API_KEY is not set");
-    const res = await this.fetchFn(`${this.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${this.apiKey}` },
-      body: JSON.stringify({
+    const res = await postChat({
+      fetchFn: this.fetchFn,
+      baseUrl: this.baseUrl,
+      apiKey: this.apiKey,
+      body: {
         model: this.model,
         messages: [
           { role: "system", content: VISION_SYSTEM_PROMPT },
@@ -78,22 +79,28 @@ export class OpenAiVision implements VisionReader {
         ],
         response_format: { type: "json_object" },
         max_completion_tokens: 6000,
-      }),
+      },
     });
-    const text = await res.text();
     if (!res.ok) throw new Error(`OpenAI ${res.status}`); // never echo the provider's message: it can contain the key
-    const m = (JSON.parse(text) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null; refusal?: string | null } }> }).choices?.[0];
+    const m = (JSON.parse(res.text) as { choices?: Array<{ finish_reason?: string; message?: { content?: string | null; refusal?: string | null } }> }).choices?.[0];
     if (!m?.message || m.message.refusal) throw new Error("the model declined");
     if (m.finish_reason === "length") throw new Error("the reply was cut off");
     return m.message.content ?? "";
   }
 }
 
-/** VISION=off disables it. Otherwise the same provider rules as the grader; no key means no reader. */
+/**
+ * VISION=off disables it. Otherwise the same provider rules as the grader; no key means no reader.
+ * On an OpenAI-compatible gateway (OPENAI_BASE_URL) the text model is often one that cannot see pictures, so the
+ * reader is offered only when VISION_MODEL names one that can: a button that always fails is worse than none.
+ */
 export function chooseVision(env: NodeJS.ProcessEnv = process.env): VisionReader | null {
   if (env.VISION === "off") return null;
   const provider = chooseProvider(env);
-  if (provider === "openai") return new OpenAiVision({ apiKey: env.OPENAI_API_KEY });
+  if (provider === "openai") {
+    if (env.OPENAI_BASE_URL && !env.VISION_MODEL) return null;
+    return new OpenAiVision({ apiKey: env.OPENAI_API_KEY, model: env.VISION_MODEL || undefined });
+  }
   if (provider === "anthropic") return new AnthropicVision();
   return null;
 }

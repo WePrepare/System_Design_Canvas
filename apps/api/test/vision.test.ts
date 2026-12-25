@@ -208,5 +208,9 @@ describe("vision providers", () => {
     expect(chooseVision({})).toBeNull();
     expect(chooseVision({ OPENAI_API_KEY: "k", VISION: "off" })).toBeNull();
     expect(chooseVision({ OPENAI_API_KEY: "k" })?.name).toMatch(/^openai:/);
+    // a gateway's text model may not see pictures: offered only when a model that can is named
+    const groq = { OPENAI_API_KEY: "k", OPENAI_BASE_URL: "https://api.groq.com/openai/v1", OPENAI_MODEL: "openai/gpt-oss-120b" };
+    expect(chooseVision(groq)).toBeNull();
+    expect(chooseVision({ ...groq, VISION_MODEL: "a-model-that-sees" })?.name).toBe("openai:a-model-that-sees");
   });
 });

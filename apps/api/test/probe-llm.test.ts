@@ -170,6 +170,23 @@ describe("providers", () => {
     expect(await ok.write("s", "u")).toBe("Why?");
   });
 
+  it("OpenAI writer asks for an effort every model takes, and does without it if refused", async () => {
+    const sent: any[] = [];
+    const w = new OpenAiWriter({
+      apiKey: "k",
+      fetch: async (_url, init) => {
+        sent.push(JSON.parse(init.body));
+        return sent.length === 1
+          ? { ok: false, status: 400, text: async () => JSON.stringify({ error: { message: "`reasoning_effort` is not supported with this model" } }) }
+          : { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: "Why?" } }] }) };
+      },
+    });
+    expect(await w.write("s", "u")).toBe("Why?");
+    // gpt-oss on Groq takes low, medium and high only
+    expect(sent[0].reasoning_effort).toBe(process.env.OPENAI_REASONING_EFFORT || "low");
+    expect(sent[1]).not.toHaveProperty("reasoning_effort");
+  });
+
   it("chooseWriter is null without a key and when switched off", () => {
     expect(chooseWriter({})).toBeNull();
     expect(chooseWriter({ OPENAI_API_KEY: "k", PROBE_LLM: "off" })).toBeNull();

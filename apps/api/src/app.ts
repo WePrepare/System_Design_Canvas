@@ -91,7 +91,7 @@ export function createApp(opts: AppOptions) {
   const nowMs = () => (opts.now ? opts.now() : Date.now());
 
   if (opts.corsOrigins?.length) {
-    app.use("/api/*", cors({ origin: opts.corsOrigins, allowHeaders: ["Content-Type", "Authorization"], allowMethods: ["GET", "POST", "PUT", "OPTIONS"] }));
+    app.use("/api/*", cors({ origin: opts.corsOrigins, allowHeaders: ["Content-Type", "Authorization"], allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"] }));
   }
 
   app.onError((err, c) => {
@@ -362,6 +362,19 @@ export function createApp(opts: AppOptions) {
     const { s, p } = sessionOr404(c.req.param("id"));
     ensureNudges(s);
     return c.json(publicSession(s, p));
+  });
+
+  const removeSession = (id: string) => {
+    hub.drop(id);
+    return store.deleteSession(id);
+  };
+
+  /** A student removes a practice they started: the design, answers, scores and history, for good. */
+  app.delete("/api/sessions/:id", (c) => {
+    const { s } = sessionOr404(c.req.param("id"));
+    if (s.mode === "interview") throw new HttpError(403, "this belongs to an interview; delete it where the interview is kept");
+    removeSession(s.id);
+    return c.json({ ok: true });
   });
 
   /** The one way a design is saved, whether it came over REST or from the live-sync document. */
@@ -712,6 +725,12 @@ export function createApp(opts: AppOptions) {
       })),
     ),
   );
+
+  /** Settings' "Delete everything", this module's part. The host system (M06) opened these rooms, so it asks. */
+  app.delete("/api/agent/candidates/:candidateId", (c) => {
+    const ids = store.sessionIdsOf(c.req.param("candidateId"));
+    return c.json({ module: "M08", deleted: { sessions: ids.filter(removeSession).length } });
+  });
 
   app.get("/api/agent/sessions/:id", (c) => {
     const { s, p } = sessionOr404(c.req.param("id"));

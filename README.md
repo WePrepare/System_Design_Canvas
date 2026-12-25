@@ -51,7 +51,7 @@ Design **findings** come from 38 deterministic rules over the drawn graph and th
 
 ### Start from a photo
 
-**From a photo** in the header takes a picture of a whiteboard or page. It is made smaller and sharper on your device, read once by a vision model, and not stored. You then see what was read, drawn on the canvas next to editable forms, with guesses marked and anything unreadable listed. **Nothing from the photo is used, graded or reported until you press Confirm**; discard it and your own drawing is untouched. If the reader is unsure the screen asks you to check more carefully, and with no API key or on any failure it says to draw on the canvas instead. `VISION=off` disables it; `VISION_MODEL` picks the model. `npm run check-vision -w @sdc/api -- <folder>` measures accuracy on a folder of photos with `name.json` ground truths.
+**From a photo** in the header takes a picture of a whiteboard or page. It is made smaller and sharper on your device, read once by a vision model, and not stored. You then see what was read, drawn on the canvas next to editable forms, with guesses marked and anything unreadable listed. **Nothing from the photo is used, graded or reported until you press Confirm**; discard it and your own drawing is untouched. If the reader is unsure the screen asks you to check more carefully, and with no API key or on any failure it says to draw on the canvas instead. `VISION=off` disables it; `VISION_MODEL` picks the model, and with `OPENAI_BASE_URL` set (Groq, for example) photo reading stays off until it names a model that can see pictures. `npm run check-vision -w @sdc/api -- <folder>` measures accuracy on a folder of photos with `name.json` ground truths.
 
 ### History
 
@@ -60,6 +60,10 @@ Design **findings** come from 38 deterministic rules over the drawn graph and th
 ### Inside the Mock Interview Engine
 
 M06 asks system-design questions on this canvas (reserved ports: API 8108, M06 8106). See `docs/integration.md`, section "The Mock Interview Engine (M06)", for the endpoints, and note that an embedded interview-mode session hides the photo, History and Evaluate buttons.
+
+### Deleting
+
+The **×** beside a problem under *Continue* deletes that practice from the server (`DELETE /api/sessions/:id`) and from the browser. Rooms opened by a host system for one student are deleted with `DELETE /api/agent/candidates/:candidateId` (interviewer key); M06 calls it when a student deletes everything.
 
 ### Small screens and latency
 
@@ -126,7 +130,7 @@ To add a problem:
 
 ## Known limitations
 
-- No photo-to-diagram path, no Yjs sync, no outline (text) editor, and probes are rule-phrased rather than model-phrased. `plan_in_depth/M08_System_Design_Canvas_TODO.md` lists what is left.
+- `plan_in_depth/M08_System_Design_Canvas_TODO.md` lists what is left.
 - No user accounts. A session id is the candidate's capability link, so put it behind your own auth before exposing it.
 - Keyword grading (no API key) is approximate. The OpenAI grader has run against the live API. The Anthropic grader is tested only against a fake client.
 - The default OpenAI model is `gpt-5.4-mini`, chosen by comparing output tokens and latency on one problem. Prices were not checked.

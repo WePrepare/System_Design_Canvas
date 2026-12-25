@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ProblemSummary } from "@sdc/core";
 import { api, type Meta } from "./api";
+import { forgetLocalCopy } from "./sync";
 import { HOST_THEME, SMALL_SCREEN_PX, useSmallScreen, useTheme } from "./util";
 
 interface Recent {
@@ -25,6 +26,17 @@ const saveRecent = (r: Recent) => {
   }
 };
 
+const dropRecent = (id: string): Recent[] => {
+  const rest = loadRecent().filter((x) => x.id !== id);
+  try {
+    localStorage.setItem("sdc-recent", JSON.stringify(rest));
+  } catch {
+    /* storage unavailable */
+  }
+  return rest;
+};
+const shortTitle = (t: string) => t.replace(/^Design (a |an )?/, "").replace(/\s*\(.*\)/, "");
+
 export function Home() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
@@ -36,7 +48,9 @@ export function Home() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [theme, cycleTheme] = useTheme();
-  const recent = loadRecent();
+  const [recent, setRecent] = useState(loadRecent);
+  // the practice whose × was pressed once: the second press deletes it (a framed page may not open a confirm box)
+  const [asking, setAsking] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([api.meta(), api.problems()])
@@ -59,6 +73,20 @@ export function Home() {
       setErr((e as Error).message);
       setBusy(false);
     }
+  }
+
+  async function remove(r: Recent) {
+    if (asking !== r.id) return setAsking(r.id);
+    setAsking(null);
+    setErr(null);
+    try {
+      await api.removeSession(r.id);
+    } catch (e) {
+      // already gone from the server: clear it here too
+      if ((e as Error).message !== "session not found") return setErr((e as Error).message);
+    }
+    forgetLocalCopy(r.id);
+    setRecent(dropRecent(r.id));
   }
 
   const shown = problems.filter((p) => (!level || p.difficulty === level) && (!q || `${p.title} ${p.tags.join(" ")} ${p.concepts.join(" ")}`.toLowerCase().includes(q.toLowerCase())));
@@ -87,9 +115,12 @@ export function Home() {
           <h3>Continue</h3>
           <div className="plist">
             {recent.map((r) => (
-              <a key={r.id} className="prob" href={`#/s/${r.id}`}>
-                {r.title.replace(/^Design (a |an )?/, "").replace(/\s*\(.*\)/, "")}
-              </a>
+              <span key={r.id} className="prob">
+                <a href={`#/s/${r.id}`}>{shortTitle(r.title)}</a>
+                <button type="button" className="link" onClick={() => void remove(r)} onBlur={() => setAsking(null)} aria-label={`Delete ${shortTitle(r.title)}`} title="Delete the design, your answers and the scores for good">
+                  {asking === r.id ? "Delete for good?" : "×"}
+                </button>
+              </span>
             ))}
           </div>
         </section>

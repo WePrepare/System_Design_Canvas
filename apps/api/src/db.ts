@@ -177,6 +177,16 @@ export class Store {
     return r ? this.toSession(r) : null;
   }
 
+  /** Remove a session with everything recorded in it (the other tables follow it out). */
+  deleteSession(id: string): boolean {
+    return Number(this.db.prepare("DELETE FROM sessions WHERE id = ?").run(id).changes) > 0;
+  }
+
+  /** The sessions opened for one student, failure drills on them included. */
+  sessionIdsOf(candidateId: string): string[] {
+    return (this.db.prepare("SELECT id FROM sessions WHERE candidate_id = ?").all(candidateId) as Array<{ id: string }>).map((r) => r.id);
+  }
+
   listSessions(limit = 100): SessionRow[] {
     return (this.db.prepare("SELECT * FROM sessions ORDER BY updated_at DESC LIMIT ?").all(limit) as Raw[]).map((r) =>
       this.toSession(r),

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { TextWriter } from "@sdc/core";
-import { DEFAULT_OPENAI_MODEL, chooseProvider, type FetchLike, type MessagesClient } from "./graders";
+import { DEFAULT_OPENAI_MODEL, chooseProvider, postChat, type FetchLike, type MessagesClient } from "./graders";
 
 /** Probes are one sentence, so a small fast model is enough. Override with PROBE_MODEL. */
 export const DEFAULT_PROBE_MODEL = "claude-haiku-5-5";
@@ -34,20 +34,22 @@ export class OpenAiWriter implements TextWriter {
   }
   async write(system: string, user: string): Promise<string> {
     if (!this.apiKey) throw new Error("OPENAI_API_KEY is not set");
-    const res = await this.fetchFn(`${this.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${this.apiKey}` },
-      body: JSON.stringify({
+    const res = await postChat({
+      fetchFn: this.fetchFn,
+      baseUrl: this.baseUrl,
+      apiKey: this.apiKey,
+      body: {
         model: this.model,
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
-        max_completion_tokens: 400,
-        reasoning_effort: "minimal",
-      }),
+        // the question is one sentence; the rest is room for a model that thinks before it writes
+        max_completion_tokens: 1000,
+        // "low" is taken by every model with an effort setting; "minimal" is refused by some (gpt-oss on Groq)
+        reasoning_effort: process.env.OPENAI_REASONING_EFFORT || "low",
+      },
     });
-    const text = await res.text();
     // never echo the provider's message: it can contain the key
     if (!res.ok) throw new Error(`OpenAI ${res.status}`);
-    const data = JSON.parse(text) as { choices?: Array<{ message?: { content?: string | null; refusal?: string | null } }> };
+    const data = JSON.parse(res.text) as { choices?: Array<{ message?: { content?: string | null; refusal?: string | null } }> };
     const m = data.choices?.[0]?.message;
     if (!m || m.refusal) throw new Error("the model declined");
     return m.content ?? "";
