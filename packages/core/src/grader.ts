@@ -303,7 +303,7 @@ export async function evaluate(problem: Problem, design: Design, opts: EvaluateO
     grades = await new HeuristicGrader().grade(input);
   }
   if (mode === "heuristic" && !note) {
-    note = "Approximate keyword-based grading. Set ANTHROPIC_API_KEY on the server for rubric-based LLM grading.";
+    note = "Approximate marking: your words were matched against the points a good answer has. It cannot judge whether the reasoning is right.";
   }
   for (const r of llmCriteria) {
     const g = grades[r.id] ?? { score: 0 };

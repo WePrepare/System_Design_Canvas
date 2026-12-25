@@ -67,7 +67,7 @@ const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST || "12
       (grader.mode === "heuristic" ? " (set OPENAI_API_KEY or ANTHROPIC_API_KEY for rubric-based LLM grading)" : ""),
   );
   console.log(`  probe wording   : ${writer?.name ?? "rule wording (no API key, or PROBE_LLM=off)"}`);
-  console.log(`  photo reading   : ${vision?.name ?? "off (no API key, or VISION=off)"}`);
+  console.log(`  photo reading   : ${vision?.name ?? "off (no API key, VISION=off, or OPENAI_BASE_URL set without VISION_MODEL)"}`);
   console.log(`  interviewer key : ${interviewerToken}${tokenNote}`);
   console.log(`  live sync       : ws://${info.address}:${info.port}/sync/<session id>`);
   console.log(`  database        : ${dbPath}`);

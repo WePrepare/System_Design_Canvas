@@ -67,6 +67,45 @@ export type FetchLike = (
   init: { method: string; headers: Record<string, string>; body: string },
 ) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
+/** The least room worth asking for: a rubric's grades take a few hundred tokens. */
+const MIN_REPLY_TOKENS = 500;
+
+/**
+ * One Chat Completions call, shared by the grader, the probe writer and the photo reader. It retries for the two
+ * refusals a smaller request cures:
+ *  - a model that does not take the reasoning effort asked for (400): sent once more without it;
+ *  - a provider whose per-minute allowance is smaller than the question plus the reply we asked room for (413, as on
+ *    Groq's free tier, which counts the whole reply cap as spent): sent once more asking for the room it says is left.
+ */
+export async function postChat(o: { fetchFn: FetchLike; baseUrl: string; apiKey: string; body: Record<string, unknown> }) {
+  const body = { ...o.body };
+  const send = async () => {
+    const res = await o.fetchFn(`${o.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${o.apiKey}` },
+      body: JSON.stringify(body),
+    });
+    return { ok: res.ok, status: res.status, text: await res.text() };
+  };
+  let r = await send();
+  if (!r.ok && r.status === 400 && body.reasoning_effort && /reasoning_effort/i.test(r.text)) {
+    delete body.reasoning_effort;
+    r = await send();
+  }
+  const size = r.status === 413 ? /limit\s+(\d+),\s*requested\s+(\d+)/i.exec(r.text) : null;
+  const cap = Number(body.max_completion_tokens);
+  if (size && cap) {
+    const question = Number(size[2]) - cap;
+    // a twentieth kept back: the provider's count of the question can shift a little between two calls
+    const room = Math.floor((Number(size[1]) - question) * 0.95);
+    if (room >= MIN_REPLY_TOKENS && room < cap) {
+      body.max_completion_tokens = room;
+      r = await send();
+    }
+  }
+  return r;
+}
+
 /** Default grader model: the newest "mini" tier. Chosen by running the same grading prompt on gpt-5-mini,
  *  gpt-5.4-mini and gpt-5.4-nano with a real key (all separated a strong from a weak answer; gpt-5.4-mini used the
  *  fewest output tokens and was fastest). Prices were not checked. Re-test with `npm run check-grader -w @sdc/api`. */
@@ -135,15 +174,6 @@ export class OpenAiGrader implements LlmGrader {
     return out;
   }
 
-  private async post(body: Record<string, unknown>) {
-    const res = await this.fetchFn(`${this.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${this.apiKey}` },
-      body: JSON.stringify(body),
-    });
-    return { ok: res.ok, status: res.status, text: await res.text() };
-  }
-
   async grade(input: GraderInput): Promise<Record<string, LlmGrade>> {
     if (!this.apiKey) throw new Error("OPENAI_API_KEY is not set");
     const body: Record<string, unknown> = {
@@ -157,12 +187,7 @@ export class OpenAiGrader implements LlmGrader {
     };
     if (this.effort) body.reasoning_effort = this.effort;
 
-    let r = await this.post(body);
-    // Models without reasoning controls reject the parameter: retry once without it.
-    if (!r.ok && r.status === 400 && body.reasoning_effort && /reasoning_effort/i.test(r.text)) {
-      delete body.reasoning_effort;
-      r = await this.post(body);
-    }
+    const r = await postChat({ fetchFn: this.fetchFn, baseUrl: this.baseUrl, apiKey: this.apiKey, body });
     if (!r.ok) {
       let msg = r.text.slice(0, 200);
       try {

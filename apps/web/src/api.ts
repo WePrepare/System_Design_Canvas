@@ -147,6 +147,7 @@ export const api = {
   createSession: (problemId: string, mode: string, candidateId?: string) =>
     request<SessionPublic>("POST", "/api/sessions", { problemId, mode, candidateId }),
   session: (id: string) => request<SessionPublic>("GET", `/api/sessions/${id}`),
+  removeSession: (id: string) => request<{ ok: true }>("DELETE", `/api/sessions/${id}`),
   saveDesign: (id: string, d: Design) => request<{ ok: true }>("PUT", `/api/sessions/${id}/design`, d),
   clarify: (id: string, index: number) =>
     request<{ index: number; question: string; answer: string }>("POST", `/api/sessions/${id}/clarify`, { index }),

@@ -121,6 +121,8 @@ M06 asks system-design questions on this canvas the way it asks coding questions
 | `POST /api/agent/sessions` | Opens the room: `{problemId, candidateId, mode:"interview"}` returns `embedUrl`. Set `PUBLIC_URL` so the link is one the student's browser can reach. |
 | `GET /api/agent/sessions/:id/handoff[?score=1]` | The design as text, the write-up, how it grew phase by phase (`evolution`), what changed since the last phase, and with `score=1` the evaluation. Scoring may call the grader, so it is opt-in. |
 
+When a student deletes everything, M06 also calls `DELETE /api/agent/candidates/:candidateId`, which removes every room opened for them.
+
 M06 holds the interviewer key (`M08_INTERVIEWER_TOKEN` on its side) and never sends it to a browser: the student's browser asks M06 for `/v1/interviews/{id}/design`, and M06 asks this service. A design round is kept in M06's plan only while M08 answers its health check; if M08 goes down mid-interview that round is skipped with a sentence and the interview continues.
 
 Not done: M06 does not score the design round yet (no rubric type exists for it in M13), and M08's own evaluation is available through `handoff?score=1` but is not written into M06's report.

@@ -19,6 +19,17 @@ export interface SyncHandle {
   stop(): void;
 }
 
+/** The name of the copy this browser keeps of a session's design. */
+const localCopy = (sessionId: string) => `sdc-design-${sessionId}`;
+/** Forget this browser's copy (the session was deleted). */
+export const forgetLocalCopy = (sessionId: string) => {
+  try {
+    indexedDB.deleteDatabase(localCopy(sessionId));
+  } catch {
+    /* no IndexedDB, so nothing was kept */
+  }
+};
+
 const LOCAL = "local";
 /** If the socket has never opened after this long, the page falls back to plain HTTP saves. */
 const GIVE_UP_MS = 4000;
@@ -31,7 +42,7 @@ export function startSync(
   const doc = new Y.Doc();
   let idb: IndexeddbPersistence | null = null;
   try {
-    idb = new IndexeddbPersistence(`sdc-design-${sessionId}`, doc);
+    idb = new IndexeddbPersistence(localCopy(sessionId), doc);
   } catch {
     /* private mode or no IndexedDB: live sync still works, offline restore does not */
   }

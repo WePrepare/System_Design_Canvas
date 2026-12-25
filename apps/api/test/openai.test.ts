@@ -149,3 +149,30 @@ describe("provider selection", () => {
     expect(chooseGrader("llm", {}).name).toMatch(/^anthropic:/);
   });
 });
+
+describe("a provider with a small allowance", () => {
+  const input = { problem, design: referenceAsDesign(problem), designText: "x", criteria: problem.rubric.filter((r) => r.check.kind === "llm") };
+  const tooLarge = (limit: number, requested: number) => ({
+    status: 413,
+    body: JSON.stringify({ error: { message: `Request too large for model \`m\` on tokens per minute (TPM): Limit ${limit}, Requested ${requested}, please reduce your message size and try again.` } }),
+  });
+
+  it("asks again for the room that is left, so the design is still graded by the model", async () => {
+    // 2,700 tokens of question plus the 8,000 asked for the reply, against 8,000 a minute
+    const { fn, calls } = fakeFetch([tooLarge(8000, 10700), { body: okBody(0.5) }]);
+    const ev = await evaluate(problem, referenceAsDesign(problem), { grader: new OpenAiGrader({ apiKey: KEY, maxTokens: 8000, fetch: fn }), label: bank.label });
+    expect(ev.llm.mode).toBe("llm");
+    expect(calls).toHaveLength(2);
+    expect(calls[1].body.max_completion_tokens).toBeLessThanOrEqual(8000 - 2700);
+    expect(calls[1].body.max_completion_tokens).toBeGreaterThan(4000);
+  });
+
+  it("gives up when the question alone does not fit, or the reply names no numbers", async () => {
+    const full = fakeFetch([tooLarge(8000, 15900)]);
+    await expect(new OpenAiGrader({ apiKey: KEY, maxTokens: 8000, fetch: full.fn }).grade(input)).rejects.toThrow(/413/);
+    expect(full.calls).toHaveLength(1);
+    const plain = fakeFetch([{ status: 413, body: "too big" }]);
+    await expect(new OpenAiGrader({ apiKey: KEY, fetch: plain.fn }).grade(input)).rejects.toThrow(/413/);
+    expect(plain.calls).toHaveLength(1);
+  });
+});
