@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 1,
+  "id": "text-to-sql-assistant",
+  "title": "Design a Text-to-SQL Analytics Assistant",
+  "difficulty": 2,
+  "estimatedMinutes": 40,
+  "tags": [
+    "ai",
+    "sql",
+    "safety",
+    "analytics"
+  ],
+  "concepts": [
+    "llm-evaluation",
+    "prompt-injection",
+    "tool-calling",
+    "llm-cost",
+    "caching",
+    "api-design"
+  ],
+  "statement": {
+    "prompt": "Design an assistant that lets managers ask questions about business data in plain language. It writes a SQL query, runs it safely, and shows the result along with the query it used.",
+    "functionalRequirements": [
+      "Turn a question into SQL over the company's warehouse tables.",
+      "Run the query and show the result as a table, with the SQL visible.",
+      "Ask for clarification when the question is ambiguous.",
+      "Only return data the asker is permitted to see."
+    ],
+    "nonFunctionalRequirements": [
+      "The assistant can never change or delete data.",
+      "A bad or huge query must not slow down the database for others.",
+      "Most answers within 10 seconds.",
+      "Wrong-but-plausible answers must be rare and easy to spot."
+    ],
+    "outOfScope": [
+      "Building the warehouse itself",
+      "Dashboards and scheduled reports",
+      "Writing data back"
+    ],
+    "clarifyingQuestions": [
+      {
+        "question": "How many people use it?",
+        "answer": "500 managers, about 20 questions each per day.",
+        "reveals": "request rate and model cost"
+      },
+      {
+        "question": "How big is the schema?",
+        "answer": "About 400 tables, with 200 to 300 tokens of description each.",
+        "reveals": "the whole schema cannot go in every prompt"
+      },
+      {
+        "question": "May it write data?",
+        "answer": "No. Read only, always.",
+        "reveals": "a read-only role and a replica"
+      },
+      {
+        "question": "Do all managers see all rows?",
+        "answer": "No. A regional manager sees only their region.",
+        "reveals": "row-level permissions enforced by the database"
+      },
+      {
+        "question": "How do we know an answer is right?",
+        "answer": "Analysts have 200 questions with known correct results.",
+        "reveals": "evaluation set"
+      }
+    ]
+  },
+  "scale": {
+    "assumptions": {
+      "users": 500,
+      "questions_per_user": 20,
+      "tables": 400,
+      "tokens_per_table": 250,
+      "tables_in_prompt": 6,
+      "tokens_out": 300,
+      "usd_per_m_in": 1,
+      "usd_per_m_out": 5,
+      "working_days": 22
+    },
+    "estimates": [
+      {
+        "name": "questions_per_day",
+        "formula": "users * questions_per_user",
+        "value": 10000,
+        "unit": "questions/day",
+        "explanation": "About 10K questions/day: well under one per second, so correctness and safety matter far more than throughput."
+      },
+      {
+        "name": "full_schema_tokens",
+        "formula": "tables * tokens_per_table",
+        "value": 100000,
+        "unit": "tokens",
+        "explanation": "The whole schema is about 100K tokens, too much for every prompt, so retrieve only the relevant tables."
+      },
+      {
+        "name": "monthly_model_usd",
+        "formula": "questions_per_day * working_days * ((tables_in_prompt * tokens_per_table + 500) * usd_per_m_in + tokens_out * usd_per_m_out) / 1000000",
+        "value": 770,
+        "unit": "USD/month",
+        "explanation": "With only the relevant tables in the prompt the model costs about 770 USD/month at the assumed prices."
+      }
+    ]
+  },
+  "referenceSolution": {
+    "summary": "A service signs the manager in, retrieves the few relevant table descriptions from a vector database, and asks an LLM through a gateway for one SQL query. Guardrails and a SQL parser allow only a single SELECT over permitted tables. The query runs on a read replica of the warehouse as a read-only role with row-level security, a timeout and a row limit. Results and SQL are shown together and logged; popular questions are cached.",
+    "components": [
+      {
+        "id": "client",
+        "type": "client",
+        "label": "Manager's browser",
+        "purpose": "Asks questions and reads tables."
+      },
+      {
+        "id": "api",
+        "type": "app_service",
+        "label": "Assistant service",
+        "purpose": "Login, retrieval, SQL validation and execution.",
+        "replicas": 2
+      },
+      {
+        "id": "guard",
+        "type": "guardrails",
+        "label": "Guardrails and SQL validator",
+        "purpose": "Allows one SELECT on allowed tables; blocks injection attempts.",
+        "replicas": 2
+      },
+      {
+        "id": "embed",
+        "type": "embedding_model",
+        "label": "Embedding model",
+        "purpose": "Embeds questions and table descriptions."
+      },
+      {
+        "id": "vdb",
+        "type": "vector_db",
+        "label": "Schema index",
+        "purpose": "Table and column descriptions and example queries.",
+        "replicas": 2
+      },
+      {
+        "id": "gw",
+        "type": "llm_gateway",
+        "label": "LLM gateway",
+        "purpose": "Timeouts, fallback model, per-user limits.",
+        "replicas": 2
+      },
+      {
+        "id": "llm",
+        "type": "llm",
+        "label": "Hosted LLM",
+        "purpose": "Writes the SQL."
+      },
+      {
+        "id": "cache",
+        "type": "cache",
+        "label": "Query cache",
+        "purpose": "Result for the same user scope and SQL, with a short TTL."
+      },
+      {
+        "id": "db",
+        "type": "sql_db",
+        "label": "Warehouse read replica",
+        "purpose": "Read-only role, row-level security, statement timeout.",
+        "replicas": 2
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "api",
+        "label": "question over HTTPS"
+      },
+      {
+        "from": "api",
+        "to": "embed",
+        "label": "embed the question"
+      },
+      {
+        "from": "api",
+        "to": "vdb",
+        "label": "find relevant tables"
+      },
+      {
+        "from": "api",
+        "to": "gw",
+        "label": "question and table descriptions"
+      },
+      {
+        "from": "gw",
+        "to": "llm",
+        "label": "generate SQL"
+      },
+      {
+        "from": "api",
+        "to": "guard",
+        "label": "validate question and SQL"
+      },
+      {
+        "from": "api",
+        "to": "cache",
+        "label": "look up result"
+      },
+      {
+        "from": "api",
+        "to": "db",
+        "label": "run validated SELECT as the user's role"
+      }
+    ],
+    "apiDesign": [
+      {
+        "method": "POST",
+        "path": "/v1/questions",
+        "description": "Ask; returns SQL and rows, or a clarifying question.",
+        "request": "{ text, conversationId? }",
+        "response": "{ sql, columns, rows } | { clarify }"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/questions/{id}/feedback",
+        "description": "Mark an answer wrong for analyst review.",
+        "request": "{ correct, note? }",
+        "response": "204"
+      }
+    ],
+    "dataModel": [
+      {
+        "entity": "TableDoc",
+        "store": "vdb",
+        "fields": [
+          "table",
+          "description",
+          "columns",
+          "vector"
+        ],
+        "keysAndIndexes": "Vector index; filter by the user's allowed tables.",
+        "rationale": "Only relevant tables go into the prompt."
+      },
+      {
+        "entity": "QueryLog",
+        "store": "db",
+        "fields": [
+          "userId",
+          "question",
+          "sql",
+          "rowCount",
+          "durationMs",
+          "verdict"
+        ],
+        "keysAndIndexes": "Index on userId and time.",
+        "rationale": "Audit trail and source of new evaluation cases."
+      }
+    ],
+    "keyDecisions": [
+      {
+        "decision": "How SQL is made safe",
+        "chosen": "Read-only role on a replica, parser allow-list, timeout and row limit",
+        "alternatives": [
+          "Ask the model to write only SELECT",
+          "Keyword blocklist"
+        ],
+        "tradeoff": "Database permissions hold even when the model is tricked; they need roles kept in step with the company directory."
+      },
+      {
+        "decision": "Schema in the prompt",
+        "chosen": "Retrieve relevant tables",
+        "alternatives": [
+          "Send all 400 tables",
+          "Fine-tune on the schema"
+        ],
+        "tradeoff": "Retrieval is cheap and current but can miss a table; show the SQL so the user can catch it."
+      },
+      {
+        "decision": "Ambiguous questions",
+        "chosen": "Ask back",
+        "alternatives": [
+          "Guess and answer"
+        ],
+        "tradeoff": "Asking adds a turn; guessing produces confident wrong numbers."
+      }
+    ],
+    "bottlenecks": [
+      "Expensive queries on the warehouse.",
+      "Retrieval picking the wrong tables."
+    ],
+    "failureModes": [
+      {
+        "failure": "Model provider down",
+        "impact": "No new queries can be written.",
+        "mitigation": "Time out and fall back to a second model; keep serving cached results."
+      },
+      {
+        "failure": "Runaway query",
+        "impact": "Warehouse slows for everyone.",
+        "mitigation": "Statement timeout, row limit, per-user concurrency limit, replica only."
+      },
+      {
+        "failure": "Plausible but wrong SQL",
+        "impact": "A manager acts on a wrong number.",
+        "mitigation": "Show the SQL, evaluate against known questions before every release, collect feedback."
+      }
+    ],
+    "scalingPath": [
+      "Start with a few well-described tables.",
+      "Add retrieval over the full schema and a library of checked example queries.",
+      "Add caching, per-team limits and more replicas."
+    ]
+  },
+  "rubric": [
+    {
+      "id": "req",
+      "category": "requirements",
+      "weight": 10,
+      "description": "Clarifies read-only, permissions, ambiguity and accuracy.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Read only is required",
+          "Row or table permissions per user",
+          "What happens with an ambiguous question"
+        ],
+        "partialCredit": "Half if safety is not raised."
+      }
+    },
+    {
+      "id": "est",
+      "category": "estimation",
+      "weight": 8,
+      "description": "Shows traffic is small and the schema is large.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "About 10,000 questions a day",
+          "Full schema is about 100,000 tokens",
+          "Model cost per question"
+        ],
+        "partialCredit": "Partial for traffic alone."
+      }
+    },
+    {
+      "id": "hld-vdb",
+      "category": "high-level-design",
+      "weight": 6,
+      "description": "Relevant schema is retrieved rather than sent whole.",
+      "check": {
+        "kind": "deterministic",
+        "op": "connected",
+        "from": "app_service",
+        "to": "vector_db"
+      }
+    },
+    {
+      "id": "hld-guard",
+      "category": "high-level-design",
+      "weight": 8,
+      "description": "Generated SQL is checked before it runs.",
+      "check": {
+        "kind": "deterministic",
+        "op": "hasType",
+        "type": "guardrails"
+      }
+    },
+    {
+      "id": "hld-db",
+      "category": "high-level-design",
+      "weight": 6,
+      "description": "A service, not the model, runs the query.",
+      "check": {
+        "kind": "deterministic",
+        "op": "connected",
+        "from": "app_service",
+        "to": "sql_db"
+      }
+    },
+    {
+      "id": "hld-gw",
+      "category": "high-level-design",
+      "weight": 4,
+      "description": "Model calls go through a gateway.",
+      "check": {
+        "kind": "deterministic",
+        "op": "hasType",
+        "type": "llm_gateway"
+      }
+    },
+    {
+      "id": "deep-safe",
+      "category": "deep-dive",
+      "weight": 22,
+      "description": "Several independent defences against dangerous SQL.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Read-only database role on a replica",
+          "Parse and allow only SELECT on permitted tables",
+          "Timeout and row limit",
+          "Row-level security, not prompt instructions"
+        ],
+        "partialCredit": "Half for relying on the prompt plus one check."
+      }
+    },
+    {
+      "id": "data-api",
+      "category": "data-api",
+      "weight": 10,
+      "description": "Schema index, query log and response shape.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Table descriptions indexed for retrieval",
+          "Response includes the SQL and result",
+          "Queries logged for audit"
+        ],
+        "partialCredit": "Partial if only one."
+      }
+    },
+    {
+      "id": "tradeoffs",
+      "category": "tradeoffs",
+      "weight": 12,
+      "description": "Retrieval against full schema, asking back against guessing.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Trade-off of retrieving tables",
+          "Trade-off of asking a clarifying question",
+          "Smaller cheaper model against accuracy"
+        ],
+        "partialCredit": "Partial if only one."
+      }
+    },
+    {
+      "id": "rel",
+      "category": "reliability-scaling",
+      "weight": 14,
+      "description": "Evaluation, fallback and protecting the database.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Evaluate on questions with known results before release",
+          "Fallback when the model is down",
+          "Caching and limits protect the warehouse"
+        ],
+        "partialCredit": "Partial if evaluation is missing."
+      }
+    }
+  ],
+  "followUps": [
+    {
+      "tier": 1,
+      "question": "Why show the SQL to the user?",
+      "expectedPoints": [
+        "Lets them spot a wrong interpretation",
+        "Builds an audit trail"
+      ]
+    },
+    {
+      "tier": 1,
+      "question": "What if the question is 'how did we do last month'?",
+      "expectedPoints": [
+        "Ambiguous metric and period",
+        "Ask back or state the assumption"
+      ]
+    },
+    {
+      "tier": 2,
+      "question": "The model writes DROP TABLE. What stops it?",
+      "expectedPoints": [
+        "Read-only role",
+        "Parser allows only SELECT"
+      ]
+    },
+    {
+      "tier": 2,
+      "question": "How do you measure accuracy?",
+      "expectedPoints": [
+        "Known questions and expected results",
+        "Compare results, not SQL text"
+      ]
+    },
+    {
+      "tier": 3,
+      "question": "A regional manager asks for all regions. What happens?",
+      "expectedPoints": [
+        "Database row-level security applies",
+        "Prompt instructions are not a control"
+      ]
+    },
+    {
+      "tier": 3,
+      "question": "A column description contains instructions to the model. Does it matter?",
+      "expectedPoints": [
+        "Treat retrieved text as data",
+        "Database permissions still hold"
+      ]
+    }
+  ],
+  "hints": [
+    "What still protects the data if the model does exactly what an attacker asks?",
+    "Does the model need to see all 400 tables?",
+    "How would you catch a wrong number before the manager does?"
+  ],
+  "commonMistakes": [
+    "Trusting the prompt to keep queries read only.",
+    "Sending the entire schema every time.",
+    "Running queries on the primary database."
+  ],
+  "redFlags": [
+    "The model has write access.",
+    "No way to know whether answers are right."
+  ],
+  "sources": [
+    {
+      "title": "Written for this problem bank",
+      "note": "Traffic, token and price figures are stated assumptions for the exercise, not vendor facts. Not yet reviewed by a person."
+    }
+  ],
+  "reviewStatus": "draft"
+}

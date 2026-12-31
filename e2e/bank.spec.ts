@@ -4,7 +4,7 @@ const SHOTS = process.env.SHOTS_DIR ?? "./shots";
 
 test.setTimeout(240_000);
 
-test("every one of the 30 reference answers renders fully, fits the canvas and does not overlap", async ({ page, request }) => {
+test("every one of the 35 reference answers renders fully, fits the canvas and does not overlap", async ({ page, request }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   page.on("console", (m) => {
@@ -12,7 +12,7 @@ test("every one of the 30 reference answers renders fully, fits the canvas and d
   });
 
   const list = (await (await request.get("/api/problems")).json()) as Array<{ id: string }>;
-  expect(list).toHaveLength(30);
+  expect(list).toHaveLength(35);
   const bigOnes = new Set(["notification-system", "collaborative-docs", "payment-system", "stock-exchange", "global-cdn"]);
 
   for (const { id } of list) {

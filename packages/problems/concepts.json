@@ -38,6 +38,13 @@
     {"id": "distributed-locks", "name": "Distributed locks and fencing tokens", "level": 4, "prereqs": ["consensus"]},
     {"id": "order-matching", "name": "Low-latency matching engines, sequencers", "level": 4, "prereqs": ["event-streaming"]},
     {"id": "multi-region", "name": "Multi-region replication and failover", "level": 4, "prereqs": ["replication", "cap-theorem"]},
-    {"id": "reliability-observability", "name": "SLOs, monitoring, failure handling", "level": 2, "prereqs": []}
+    {"id": "reliability-observability", "name": "SLOs, monitoring, failure handling", "level": 2, "prereqs": []},
+    {"id": "rag", "name": "Retrieval-augmented generation", "level": 2, "prereqs": ["search-indexing"]},
+    {"id": "embeddings-vector-search", "name": "Embeddings and vector search", "level": 2, "prereqs": []},
+    {"id": "prompt-injection", "name": "Prompt injection and guardrails", "level": 2, "prereqs": []},
+    {"id": "tool-calling", "name": "Tool calling and agents", "level": 2, "prereqs": ["api-design"]},
+    {"id": "llm-evaluation", "name": "Evaluating model output", "level": 2, "prereqs": []},
+    {"id": "llm-cost", "name": "Token cost and latency control", "level": 2, "prereqs": ["capacity-estimation"]},
+    {"id": "llm-serving", "name": "Model providers, routing and failover", "level": 3, "prereqs": ["rate-limiting"]}
   ]
 }

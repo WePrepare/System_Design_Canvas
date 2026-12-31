@@ -41,6 +41,7 @@ export function Home() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [level, setLevel] = useState(0);
+  const [aiOnly, setAiOnly] = useState(false);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<ProblemSummary | null>(null);
   const small = useSmallScreen();
@@ -89,7 +90,7 @@ export function Home() {
     setRecent(dropRecent(r.id));
   }
 
-  const shown = problems.filter((p) => (!level || p.difficulty === level) && (!q || `${p.title} ${p.tags.join(" ")} ${p.concepts.join(" ")}`.toLowerCase().includes(q.toLowerCase())));
+  const shown = problems.filter((p) => (!level || p.difficulty === level) && (!aiOnly || p.tags.includes("ai")) && (!q || `${p.title} ${p.tags.join(" ")} ${p.concepts.join(" ")}`.toLowerCase().includes(q.toLowerCase())));
 
   return (
     <div className="home">
@@ -128,7 +129,7 @@ export function Home() {
 
       <div className="filters">
         <div className="levels">
-          <button type="button" className="lvlbtn" aria-pressed={level === 0} onClick={() => setLevel(0)}>
+          <button type="button" className="lvlbtn" aria-pressed={level === 0 && !aiOnly} onClick={() => { setLevel(0); setAiOnly(false); }}>
             All
           </button>
           {meta?.levels.map((l) => (
@@ -136,6 +137,9 @@ export function Home() {
               <b>L{l.level}</b> {l.name} <span className="cnt">{l.count}</span>
             </button>
           ))}
+          <button type="button" className="lvlbtn" aria-pressed={aiOnly} onClick={() => setAiOnly((v) => !v)}>
+            AI systems <span className="cnt">{problems.filter((p) => p.tags.includes("ai")).length}</span>
+          </button>
         </div>
         <input className="search" type="search" placeholder="Search problems or concepts" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>

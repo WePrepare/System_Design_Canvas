@@ -125,6 +125,29 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
     </>
   ),
+  llm: <path d="M12 3l2 5.5L19.5 10.5 14 12.5 12 18l-2-5.5L4.5 10.5 10 8.5zM18 16l1 2.5 2.5 1-2.5 1L18 23l-1-2.5-2.5-1 2.5-1z" />,
+  llm_gateway: (
+    <>
+      <path d="M3 6h5l4 6-4 6H3M21 12h-9" />
+      <path d="M17 8l4 4-4 4" />
+    </>
+  ),
+  embedding_model: <path d="M5 4H3v16h2M19 4h2v16h-2M8 12h.01M12 12h.01M16 12h.01" />,
+  vector_db: (
+    <>
+      <path d="M4 4v16h16" />
+      <path d="M4 20l7-9M4 20l13-5" />
+      <circle cx="12.5" cy="9" r="2" />
+      <circle cx="19" cy="14" r="2" />
+    </>
+  ),
+  reranker: <path d="M4 6h16M4 12h11M4 18h6M19 11v9M16 17l3 3 3-3" />,
+  guardrails: (
+    <>
+      <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+      <path d="M12 8v5M12 16h.01" />
+    </>
+  ),
   text: <path d="M5 6V4h14v2M12 4v16M9 20h6" />,
   note: (
     <>

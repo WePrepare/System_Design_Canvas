@@ -1,6 +1,6 @@
 # System Design Canvas
 
-A practice platform for system design interviews. Students pick one of 30 problems (four difficulty levels), draw the architecture on a canvas, write their reasoning, and get graded against a verified reference answer. Beginners get free progressive clues on every step.
+A practice platform for system design interviews. Students pick one of 35 problems (four difficulty levels), draw the architecture on a canvas, write their reasoning, and get graded against a verified reference answer. Beginners get free progressive clues on every step.
 
 The same platform runs live interviews. An interviewer (a person using the built-in console, or an agent over the API) watches the candidate's canvas, pushes questions to their screen and reads their answers. See [docs/integration.md](docs/integration.md).
 
@@ -41,7 +41,7 @@ There is no rotation (it has no meaning in an architecture diagram) and no move-
 
 A round has five phases, shown in the header: Clarify, Estimate, Design, Scale, Failures. Click one for a one-line explanation. Students can step forward with **Next**, never back; an interviewer can set any phase from the Findings tab.
 
-Design **findings** come from 38 deterministic rules over the drawn graph and the written text, for example "no replica on the database", "cache with no invalidation story", "a single point of failure", "sharded but no key named", and a check of the arithmetic in the estimation section. A rule never fires before its phase, so a half-drawn diagram is not judged as finished. Per component only the most severe finding is asked about; the rest appear as "Also noticed". A wrong sum is never scored: it becomes a question ("Let me check that with you…").
+Design **findings** come from 45 deterministic rules over the drawn graph and the written text, for example "no replica on the database", "cache with no invalidation story", "a single point of failure", "sharded but no key named", and a check of the arithmetic in the estimation section. A rule never fires before its phase, so a half-drawn diagram is not judged as finished. Per component only the most severe finding is asked about; the rest appear as "Also noticed". A wrong sum is never scored: it becomes a question ("Let me check that with you…").
 
 - **Interviewers** see the findings for the current phase (or preview a later one) and push any of them to the candidate with **Ask this**, pinned to the component.
 - **Students** get "Your design, reviewed" in the Score tab after the first evaluation, plus **Save as JSON** and **Save as PNG**.
@@ -89,7 +89,7 @@ Every Level 1 problem has 3 progressive clues for each of 7 steps (components, r
 
 | Path | What it is |
 |---|---|
-| `packages/problems/` | The 30 problems as JSON, the component palette and the concept taxonomy |
+| `packages/problems/` | The 35 problems as JSON, the component palette and the concept taxonomy |
 | `packages/schema/` | JSON Schema for a problem |
 | `packages/core/` | Pure TypeScript: schemas, rubric checks, formula evaluator, grader, redaction, layout, phase rules, quantity parser |
 | `apps/api/` | Hono API on Node's built-in SQLite: sessions, event log, evaluation, interviewer endpoints |
@@ -105,15 +105,17 @@ npm test
 npm run validate
 ```
 
-`npm test` runs the core and API tests. `npm run validate` checks all 30 problems: schema, rubric totals, capacity estimates re-derived from their formulas, and reference designs earning full structural points. The browser tests in `e2e/` run against a separate instance so they never spend grader tokens.
+`npm test` runs the core and API tests. `npm run validate` checks all 35 problems: schema, rubric totals, capacity estimates re-derived from their formulas, and reference designs earning full structural points. The browser tests in `e2e/` run against a separate instance so they never spend grader tokens.
 
 Tests also check that the student view never contains the reference answer, rubric, follow-ups or hints, both per problem and over HTTP.
 
 ## Problem bank
 
-Levels: L1 Foundations (7), L2 Intermediate (8), L3 Advanced (8), L4 Expert (7). Each problem has a statement with the interviewer's canned answers, a scale model with machine-checked formulas, a reference design, a weighted rubric, tiered follow-ups, red flags and sources.
+Levels: L1 Foundations (7), L2 Intermediate (10), L3 Advanced (11), L4 Expert (7). Each problem has a statement with the interviewer's canned answers, a scale model with machine-checked formulas, a reference design, a weighted rubric, tiered follow-ups, red flags and sources.
 
 All problems are `reviewStatus: "draft"`: structure and math are machine-checked, but the design advice has not been reviewed by a human expert.
+
+Five of them are AI system design (tag `ai`, the **AI systems** filter on the home page): a company knowledge chatbot (RAG), a text-to-SQL assistant, a support agent that takes actions, an LLM gateway and a document processing pipeline. The palette's AI group (LLM, LLM gateway, embedding model, vector database, reranker, guardrails) unlocks at level 2, and seven of the rules comment only on designs that use it. Their traffic and price figures are assumptions for the exercise, not vendor facts.
 
 To add a problem:
 

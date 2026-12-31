@@ -54,7 +54,7 @@ interface Rule {
 
 /* ---------- graph helpers ---------- */
 
-const DATA_STORES = new Set(["sql_db", "nosql_db", "graph_db", "timeseries_db", "object_store", "search_index"]);
+const DATA_STORES = new Set(["sql_db", "nosql_db", "graph_db", "timeseries_db", "object_store", "search_index", "vector_db"]);
 const DATABASES = new Set(["sql_db", "nosql_db", "graph_db", "timeseries_db"]);
 const QUEUES = new Set(["message_queue", "event_stream", "pubsub"]);
 const PASS_THROUGH = new Set(["load_balancer", "api_gateway", "cdn", "rate_limiter", "dns"]);
@@ -501,6 +501,35 @@ const RULES: Rule[] = [
   rule("no_backup_plan", "observation", "failures", false, (g) =>
     g.ofType(...DATABASES).length > 0 && !g.mentions(/backup|snapshot|restore|point[- ]in[- ]time|pitr|disaster|dr\b|multi[- ]region|cross[- ]region/)
       ? one("No backup or disaster-recovery plan", "If the whole region went away, what do you restore from, and how much data do you lose?")
+      : []),
+  /* ---- AI systems: each needs an AI part on the canvas, so classic designs are never affected ---- */
+  rule("llm_no_guardrail", "significant", "design", false, (g) =>
+    g.ofType("llm").length > 0 && g.ofType("client").length > 0 && g.ofType("guardrails").length === 0 && !g.mentions(/guardrail|prompt[- ]injection|moderation|content filter|saniti[sz]|input validation/)
+      ? one("User text reaches the model with no guardrail", "A user types instructions meant to make the model misbehave. What checks the message going in and the reply coming out?", g.ofType("llm").map((n) => n.id))
+      : []),
+  rule("llm_no_fallback", "significant", "failures", false, (g) =>
+    g.ofType("llm").length === 1 && !g.mentions(/fall[- ]?back|fall back|time[- ]?out|circuit[- ]?breaker|secondary|(second|another|backup) (model|provider)|degrad/)
+      ? one("One model with no fallback", "The model provider is down or very slow. What do your users see?", g.ofType("llm").map((n) => n.id))
+      : []),
+  rule("llm_no_evaluation", "significant", "scale", false, (g) =>
+    g.ofType("llm").length > 0 && !g.mentions(/\bevals?\b|evaluat|golden|test (set|cases|questions|conversations)|labell?ed|known (questions|answers|results)|regression|human review|ground truth|a\/b test/)
+      ? one("No way of measuring answer quality", "You change the prompt or the model. How do you know the answers did not get worse?", g.ofType("llm").map((n) => n.id))
+      : []),
+  rule("llm_no_cost_control", "minor", "scale", false, (g) =>
+    g.ofType("llm").length > 0 && !g.mentions(/\bcosts?\b|budget|cheap|small(er)? model|semantic cache|prompt cach|cache (repeated |common )?(answers|responses)|max[_ -]?tokens|token limit|spend/)
+      ? one("Model cost was never considered", "What does one request cost in tokens, and what would you do to halve the monthly bill?", g.ofType("llm").map((n) => n.id))
+      : []),
+  rule("vectors_no_embedder", "minor", "design", false, (g) =>
+    g.ofType("vector_db").length > 0 && g.ofType("embedding_model").length === 0 && !g.mentions(/embed/)
+      ? one("A vector database with nothing that makes vectors", "How does text get into your vector database, and how is a question turned into something you can search with?", g.ofType("vector_db").map((n) => n.id))
+      : []),
+  rule("retrieval_no_access_control", "significant", "design", false, (g, ctx) =>
+    g.ofType("vector_db").length > 0 && /permission|(allowed|permitted) to (read|see)/i.test(ctx.problemText ?? "") && !g.mentions(/permission|access control|\bacl|filter|tenant|\broles?\b|groups?\b|row[- ]level/)
+      ? one("Retrieval ignores who is asking", "Two people ask the same question but may read different pages. What stops one seeing the other's content?", g.ofType("vector_db").map((n) => n.id))
+      : []),
+  rule("agent_action_unchecked", "significant", "design", false, (g, ctx) =>
+    g.ofType("llm").length > 0 && /refund|takes? actions?|places? orders?|sends? payments?/i.test(ctx.problemText ?? "") && !g.mentions(/approv|confirm|human|allow[- ]?list|refund limit|limit(ed)? (on|to)|(over|above|under|up to) \$?\d|max(imum)? (amount|refund)/)
+      ? one("The model can act with no limit or approval", "The model decides to take an action that costs money. What limits it, and who can stop it?", g.ofType("llm").map((n) => n.id))
       : []),
 ];
 

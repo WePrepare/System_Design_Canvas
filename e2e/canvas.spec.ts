@@ -25,17 +25,20 @@ function overlaps(a: { x: number; y: number; w: number; h: number }, b: { x: num
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-test("home lists all 30 problems, filters by level and search", async ({ page }) => {
+test("home lists all 35 problems, filters by level and search", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/");
-  await expect(page.locator(".card")).toHaveCount(30);
+  await expect(page.locator(".card")).toHaveCount(35);
   await page.getByRole("button", { name: /L3 Advanced/ }).click();
-  await expect(page.locator(".card")).toHaveCount(8);
+  await expect(page.locator(".card")).toHaveCount(11);
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByRole("button", { name: /AI systems/ }).click();
+  await expect(page.locator(".card")).toHaveCount(5);
   await page.getByRole("button", { name: "All", exact: true }).click();
   await page.getByPlaceholder("Search problems or concepts").fill("consensus");
   const n = await page.locator(".card").count();
   expect(n).toBeGreaterThan(2);
-  expect(n).toBeLessThan(30);
+  expect(n).toBeLessThan(35);
   await page.screenshot({ path: `${SHOTS}/01-home.png` });
   expect(errors).toEqual([]);
 });
