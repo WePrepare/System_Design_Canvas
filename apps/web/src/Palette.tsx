@@ -1,7 +1,7 @@
 import { Icon } from "./icons";
 import { useStore } from "./store";
 
-const CATEGORY_TITLES: Record<string, string> = { annotation: "Draw (not graded)" };
+const CATEGORY_TITLES: Record<string, string> = { ai: "AI", annotation: "Draw (not graded)" };
 const short = (label: string) => label.replace(/\s*\(.*?\)\s*/g, " ").trim();
 
 export function Palette({ level, disabled }: { level: number; disabled: boolean }) {

@@ -13,6 +13,8 @@ const C = { id: "c", type: "client" };
 const GW = { id: "g", type: "api_gateway", label: "gw" };
 const SVC = { id: "s", type: "app_service", label: "svc" };
 const DB = (extra: Partial<N> = {}) => ({ id: "db", type: "sql_db", label: "pg", ...extra });
+const LLM = { id: "m", type: "llm", label: "hosted model" };
+const VDB = { id: "v", type: "vector_db", label: "vectors" };
 const fires = (x: Design, id: string, text = "") => evaluateRules(x, { phase: "failures", problemText: text }).some((f) => f.ruleId === id);
 
 /** One design that must fire the rule and one that must not. A rule with no positive case here cannot ship. */
@@ -54,6 +56,13 @@ const CASES: Record<string, { yes: [Design, string?]; no: [Design, string?] }> =
   no_idempotency: { yes: [d([SVC, { id: "q", type: "message_queue" }], [["s", "q", true]])], no: [d([SVC, { id: "q", type: "message_queue" }], [["s", "q", true]], { notes: "consumers are idempotent" })] },
   external_no_fallback: { yes: [d([SVC, { id: "x", type: "external_service", label: "payments" }], [["s", "x"]])], no: [d([SVC, { id: "x", type: "external_service", label: "payments" }], [["s", "x"]], { notes: "3s timeout then fallback" })] },
   lb_no_health_checks: { yes: [d([{ id: "l", type: "load_balancer" }])], no: [d([{ id: "l", type: "load_balancer" }], [], { notes: "health checks every 5s" })] },
+  llm_no_guardrail: { yes: [d([C, SVC, LLM], [["c", "s"], ["s", "m"]])], no: [d([C, SVC, LLM, { id: "gr", type: "guardrails" }], [["c", "s"], ["s", "m"]])] },
+  llm_no_fallback: { yes: [d([SVC, LLM], [["s", "m"]])], no: [d([SVC, LLM], [["s", "m"]], { notes: "3s timeout, then fall back to a second model" })] },
+  llm_no_evaluation: { yes: [d([SVC, LLM], [["s", "m"]])], no: [d([SVC, LLM], [["s", "m"]], { notes: "200 saved questions are evaluated before each release" })] },
+  llm_no_cost_control: { yes: [d([SVC, LLM], [["s", "m"]])], no: [d([SVC, LLM], [["s", "m"]], { notes: "cache repeated answers and use a cheaper model for easy turns" })] },
+  vectors_no_embedder: { yes: [d([SVC, VDB], [["s", "v"]])], no: [d([SVC, VDB, { id: "em", type: "embedding_model" }], [["s", "v"]])] },
+  retrieval_no_access_control: { yes: [d([SVC, VDB], [["s", "v"]]), "only pages they are allowed to read"], no: [d([SVC, VDB], [["s", "v"]], { notes: "search is filtered by the user's groups" }), "only pages they are allowed to read"] },
+  agent_action_unchecked: { yes: [d([SVC, LLM], [["s", "m"]]), "the agent gives refunds"], no: [d([SVC, LLM], [["s", "m"]], { notes: "refunds over 20 dollars need human approval" }), "the agent gives refunds"] },
   no_backup_plan: { yes: [d([DB()])], no: [d([DB()], [], { notes: "nightly snapshot to another region" })] },
 };
 

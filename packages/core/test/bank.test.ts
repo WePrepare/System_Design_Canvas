@@ -32,10 +32,10 @@ for (const lvl of readdirSync(join(root, "data")).sort()) {
 const heuristic = new HeuristicGrader();
 
 describe("problem bank", () => {
-  it("loads all 30 problems with the Zod schema", () => {
-    expect(problems.length).toBe(30);
+  it("loads all 35 problems with the Zod schema", () => {
+    expect(problems.length).toBe(35);
     const byLevel = [1, 2, 3, 4].map((l) => problems.filter((p) => p.difficulty === l).length);
-    expect(byLevel).toEqual([7, 8, 8, 7]);
+    expect(byLevel).toEqual([7, 10, 11, 7]);
   });
 
   it("rubric weights sum to 100", () => {

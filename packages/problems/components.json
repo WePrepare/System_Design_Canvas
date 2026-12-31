@@ -27,6 +27,12 @@
     {"type": "coordination_service", "label": "Coordination (ZooKeeper/etcd)", "unlockLevel": 3, "category": "coordination"},
     {"type": "metrics_monitoring", "label": "Metrics / Monitoring", "unlockLevel": 2, "category": "ops"},
     {"type": "external_service", "label": "External / 3rd-party Service", "unlockLevel": 2, "category": "edge"},
+    {"type": "llm", "label": "LLM", "unlockLevel": 2, "category": "ai"},
+    {"type": "llm_gateway", "label": "LLM Gateway", "unlockLevel": 2, "category": "ai"},
+    {"type": "embedding_model", "label": "Embedding Model", "unlockLevel": 2, "category": "ai"},
+    {"type": "vector_db", "label": "Vector Database", "unlockLevel": 2, "category": "ai"},
+    {"type": "reranker", "label": "Reranker", "unlockLevel": 2, "category": "ai"},
+    {"type": "guardrails", "label": "Guardrails", "unlockLevel": 2, "category": "ai"},
     {"type": "text", "label": "Text box", "unlockLevel": 1, "category": "annotation"},
     {"type": "note", "label": "Sticky note", "unlockLevel": 1, "category": "annotation"},
     {"type": "frame", "label": "Group frame (region, VPC, tier)", "unlockLevel": 1, "category": "annotation"}

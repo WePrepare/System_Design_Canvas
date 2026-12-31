@@ -32,16 +32,16 @@ function makeApp(grader = new HeuristicGrader() as ConstructorParameters<typeof 
 const refDesign = (id: string): Design => referenceAsDesign(bank.byId.get(id)!);
 
 describe("catalogue", () => {
-  it("loads 30 problems and reports meta", async () => {
+  it("loads 35 problems and reports meta", async () => {
     const { call } = makeApp();
-    expect(bank.problems.length).toBe(30);
+    expect(bank.problems.length).toBe(35);
     const h = await call("GET", "/api/health");
-    expect(h.data).toMatchObject({ ok: true, problems: 30, grader: "heuristic" });
+    expect(h.data).toMatchObject({ ok: true, problems: 35, grader: "heuristic" });
     const m = await call("GET", "/api/meta");
-    expect(m.data.levels.map((l: any) => l.count)).toEqual([7, 8, 8, 7]);
+    expect(m.data.levels.map((l: any) => l.count)).toEqual([7, 10, 11, 7]);
     expect(m.data.components.length).toBeGreaterThan(20);
     const list = await call("GET", "/api/problems?level=3");
-    expect(list.data.length).toBe(8);
+    expect(list.data.length).toBe(11);
     expect(list.data[0]).not.toHaveProperty("referenceSolution");
   });
 });

@@ -1,0 +1,608 @@
+{
+  "schemaVersion": 1,
+  "id": "llm-gateway-platform",
+  "title": "Design an LLM Gateway for Many Teams",
+  "difficulty": 3,
+  "estimatedMinutes": 45,
+  "tags": [
+    "ai",
+    "platform",
+    "reliability",
+    "cost"
+  ],
+  "concepts": [
+    "llm-serving",
+    "llm-cost",
+    "rate-limiting",
+    "caching",
+    "prompt-injection",
+    "llm-evaluation"
+  ],
+  "statement": {
+    "prompt": "Design one gateway that all of a company's teams use to call language models. It must keep working when a model provider goes down, stop any team from using up everyone's quota, and show who spent what.",
+    "functionalRequirements": [
+      "One API for calling any approved model, including streamed replies.",
+      "Per-team keys, rate limits and monthly budgets.",
+      "Fail over to another provider or model when one is unhealthy.",
+      "Record tokens and cost for every call."
+    ],
+    "nonFunctionalRequirements": [
+      "Adds under 50 ms before the model starts replying.",
+      "The gateway itself must not be a single point of failure.",
+      "Prompts may contain sensitive data: control what is stored and who can read it.",
+      "A provider outage is detected and routed around within a minute."
+    ],
+    "outOfScope": [
+      "Training or fine-tuning models",
+      "Each team's application logic",
+      "A chat interface"
+    ],
+    "clarifyingQuestions": [
+      {
+        "question": "How much traffic?",
+        "answer": "20 million calls a day, peak about five times average, typical reply takes 4 seconds.",
+        "reveals": "concurrency and gateway size"
+      },
+      {
+        "question": "How many providers?",
+        "answer": "Two hosted providers and one self-hosted model.",
+        "reveals": "routing and failover"
+      },
+      {
+        "question": "How are teams limited?",
+        "answer": "Tokens per minute and a monthly budget per team.",
+        "reveals": "shared counters"
+      },
+      {
+        "question": "May prompts be logged?",
+        "answer": "Metadata always; prompt text only if the team opts in, with sensitive data masked.",
+        "reveals": "redaction and access control"
+      },
+      {
+        "question": "Can a fallback model give different answers?",
+        "answer": "Teams choose which fallbacks are acceptable.",
+        "reveals": "per-team routing rules"
+      }
+    ]
+  },
+  "scale": {
+    "assumptions": {
+      "calls_per_day": 20000000,
+      "peak_factor": 5,
+      "seconds_per_reply": 4,
+      "bytes_per_usage_record": 500,
+      "days_retained": 90,
+      "streams_per_instance": 500
+    },
+    "estimates": [
+      {
+        "name": "peak_qps",
+        "formula": "calls_per_day / 86400 * peak_factor",
+        "value": 1157,
+        "unit": "calls/s",
+        "explanation": "About 1,157 calls/s at peak."
+      },
+      {
+        "name": "peak_open_streams",
+        "formula": "peak_qps * seconds_per_reply",
+        "value": 4628,
+        "unit": "streams",
+        "explanation": "Replies are slow, so about 4,628 streams are open at once: size for connections, not CPU."
+      },
+      {
+        "name": "gateway_instances",
+        "formula": "peak_open_streams / streams_per_instance",
+        "value": 9.256,
+        "unit": "instances",
+        "explanation": "About 9.26 instances, plus spares."
+      },
+      {
+        "name": "usage_bytes",
+        "formula": "calls_per_day * bytes_per_usage_record * days_retained",
+        "value": 900000000000,
+        "unit": "bytes",
+        "explanation": "Usage metadata for 90 days is about 900 GB: write it asynchronously to a column or time-series store."
+      }
+    ]
+  },
+  "referenceSolution": {
+    "summary": "Stateless gateway instances behind a load balancer authenticate the team key, check token limits and budget in a shared cache, mask sensitive data with guardrails, then pick a model by the team's routing rules and provider health. A circuit breaker moves traffic to a fallback when a provider errors or slows. Usage records go to a queue and are written by workers for billing and dashboards.",
+    "components": [
+      {
+        "id": "client",
+        "type": "client",
+        "label": "Team applications",
+        "purpose": "Call one API with a team key."
+      },
+      {
+        "id": "lb",
+        "type": "load_balancer",
+        "label": "Load Balancer",
+        "purpose": "Health-checked, two zones.",
+        "replicas": 2
+      },
+      {
+        "id": "gw",
+        "type": "llm_gateway",
+        "label": "Gateway instances",
+        "purpose": "Auth, limits, routing, retries, circuit breaker, streaming.",
+        "replicas": 10
+      },
+      {
+        "id": "cache",
+        "type": "cache",
+        "label": "Limits and response cache",
+        "purpose": "Token counters per team and cached answers.",
+        "replicas": 3
+      },
+      {
+        "id": "guard",
+        "type": "guardrails",
+        "label": "Guardrails",
+        "purpose": "Masks personal data and blocks disallowed requests.",
+        "replicas": 3
+      },
+      {
+        "id": "llm_a",
+        "type": "llm",
+        "label": "Provider A models",
+        "purpose": "Primary hosted models."
+      },
+      {
+        "id": "llm_b",
+        "type": "llm",
+        "label": "Provider B models",
+        "purpose": "Fallback hosted models."
+      },
+      {
+        "id": "llm_self",
+        "type": "llm",
+        "label": "Self-hosted model",
+        "purpose": "Cheap and private fallback.",
+        "replicas": 2
+      },
+      {
+        "id": "config",
+        "type": "sql_db",
+        "label": "Keys, budgets and routing rules",
+        "purpose": "Team configuration, cached in the gateway.",
+        "replicas": 2
+      },
+      {
+        "id": "queue",
+        "type": "message_queue",
+        "label": "Usage queue",
+        "purpose": "Tokens and cost per call."
+      },
+      {
+        "id": "worker",
+        "type": "worker",
+        "label": "Usage writers",
+        "purpose": "Aggregate and store usage.",
+        "replicas": 3
+      },
+      {
+        "id": "usage",
+        "type": "timeseries_db",
+        "label": "Usage store",
+        "purpose": "Spend and latency by team and model.",
+        "replicas": 2
+      },
+      {
+        "id": "mon",
+        "type": "metrics_monitoring",
+        "label": "Monitoring and alerts",
+        "purpose": "Provider health, latency, budget alerts."
+      }
+    ],
+    "edges": [
+      {
+        "from": "client",
+        "to": "lb",
+        "label": "chat completion request"
+      },
+      {
+        "from": "lb",
+        "to": "gw",
+        "label": "route request"
+      },
+      {
+        "from": "gw",
+        "to": "cache",
+        "label": "check and count tokens; look up cached answer"
+      },
+      {
+        "from": "gw",
+        "to": "config",
+        "label": "load team rules"
+      },
+      {
+        "from": "gw",
+        "to": "guard",
+        "label": "mask and screen the prompt"
+      },
+      {
+        "from": "gw",
+        "to": "llm_a",
+        "label": "primary call, streamed"
+      },
+      {
+        "from": "gw",
+        "to": "llm_b",
+        "label": "fallback when A is unhealthy"
+      },
+      {
+        "from": "gw",
+        "to": "llm_self",
+        "label": "fallback or private data"
+      },
+      {
+        "from": "gw",
+        "to": "queue",
+        "label": "usage record",
+        "async": true
+      },
+      {
+        "from": "queue",
+        "to": "worker",
+        "label": "consume usage"
+      },
+      {
+        "from": "worker",
+        "to": "usage",
+        "label": "store aggregates"
+      },
+      {
+        "from": "gw",
+        "to": "mon",
+        "label": "latency and errors per provider",
+        "async": true
+      }
+    ],
+    "apiDesign": [
+      {
+        "method": "POST",
+        "path": "/v1/chat",
+        "description": "Call a model by alias; the gateway chooses the real one.",
+        "request": "{ model: alias, messages, stream }",
+        "response": "reply with { modelUsed, tokens }"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/teams/{id}/usage",
+        "description": "Spend against budget.",
+        "response": "{ spendUsd, budgetUsd, byModel }"
+      }
+    ],
+    "dataModel": [
+      {
+        "entity": "TeamPolicy",
+        "store": "config",
+        "fields": [
+          "teamId",
+          "keyHash",
+          "tpmLimit",
+          "monthlyBudget",
+          "allowedModels",
+          "fallbacks"
+        ],
+        "keysAndIndexes": "Key = teamId; unique keyHash.",
+        "rationale": "Small and rarely changed, so cached in each instance."
+      },
+      {
+        "entity": "UsageRecord",
+        "store": "usage",
+        "fields": [
+          "requestId",
+          "teamId",
+          "model",
+          "tokensIn",
+          "tokensOut",
+          "costUsd",
+          "latencyMs"
+        ],
+        "keysAndIndexes": "Time and teamId; dedupe on requestId.",
+        "rationale": "Billing must not count a redelivered record twice."
+      }
+    ],
+    "keyDecisions": [
+      {
+        "decision": "Limit unit",
+        "chosen": "Tokens per minute as well as requests",
+        "alternatives": [
+          "Requests only"
+        ],
+        "tradeoff": "Token limits match what providers charge for; the count is only known after the reply, so reserve an estimate first."
+      },
+      {
+        "decision": "Failover trigger",
+        "chosen": "Circuit breaker on errors and slow first token",
+        "alternatives": [
+          "Manual switch",
+          "Retry the same provider"
+        ],
+        "tradeoff": "Automatic failover can flap and changes answer style; teams choose acceptable fallbacks."
+      },
+      {
+        "decision": "Response caching",
+        "chosen": "Exact-match cache, semantic only where a team opts in",
+        "alternatives": [
+          "Semantic cache for everyone"
+        ],
+        "tradeoff": "Semantic matching saves more money but can return the wrong answer or another team's data."
+      }
+    ],
+    "bottlenecks": [
+      "Provider quotas.",
+      "Shared counter store on the hot path."
+    ],
+    "failureModes": [
+      {
+        "failure": "A fallback model answers worse than the primary",
+        "impact": "Teams get poor results during an outage without knowing.",
+        "mitigation": "Evaluate every fallback on each team's saved questions before it is allowed, and return the model used."
+      },
+      {
+        "failure": "A provider goes down or slows",
+        "impact": "Calls fail or hang.",
+        "mitigation": "Timeout, circuit breaker, fallback to another provider, probe for recovery."
+      },
+      {
+        "failure": "Limit store unavailable",
+        "impact": "Cannot count tokens.",
+        "mitigation": "Fail open with conservative local limits and alert."
+      },
+      {
+        "failure": "Usage queue backlog",
+        "impact": "Spend reports lag.",
+        "mitigation": "Retry, dead-letter, idempotent writes by request id; budgets also tracked in the cache."
+      }
+    ],
+    "scalingPath": [
+      "One provider behind a thin proxy with keys and logging.",
+      "Add limits, budgets and a second provider.",
+      "Add caching, self-hosted capacity and quality checks for every fallback."
+    ]
+  },
+  "rubric": [
+    {
+      "id": "req",
+      "category": "requirements",
+      "weight": 8,
+      "description": "Clarifies traffic, limits, failover and logging.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Per-team limits and budgets",
+          "What failover is allowed",
+          "What may be logged",
+          "Added latency budget"
+        ],
+        "partialCredit": "Half if only the proxy role is stated."
+      }
+    },
+    {
+      "id": "est",
+      "category": "estimation",
+      "weight": 10,
+      "description": "Sizes concurrent streams and usage storage.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "About 1,200 calls per second at peak",
+          "Several thousand open streams",
+          "Hundreds of GB of usage records"
+        ],
+        "partialCredit": "Partial for calls per second only."
+      }
+    },
+    {
+      "id": "hld-gw",
+      "category": "high-level-design",
+      "weight": 4,
+      "description": "A gateway sits between the teams and the models.",
+      "check": {
+        "kind": "deterministic",
+        "op": "pathThrough",
+        "from": "client",
+        "through": "llm_gateway",
+        "to": "llm"
+      }
+    },
+    {
+      "id": "hld-two",
+      "category": "high-level-design",
+      "weight": 6,
+      "description": "There is more than one model to fail over to.",
+      "check": {
+        "kind": "deterministic",
+        "op": "replicated",
+        "type": "llm",
+        "min": 2
+      }
+    },
+    {
+      "id": "hld-replicated",
+      "category": "reliability-scaling",
+      "weight": 4,
+      "description": "The gateway is replicated.",
+      "check": {
+        "kind": "deterministic",
+        "op": "replicated",
+        "type": "llm_gateway",
+        "min": 2
+      }
+    },
+    {
+      "id": "hld-cache",
+      "category": "high-level-design",
+      "weight": 4,
+      "description": "Limits use a shared store.",
+      "check": {
+        "kind": "deterministic",
+        "op": "connected",
+        "from": "llm_gateway",
+        "to": "cache"
+      }
+    },
+    {
+      "id": "hld-usage",
+      "category": "high-level-design",
+      "weight": 4,
+      "description": "Usage is recorded asynchronously.",
+      "check": {
+        "kind": "deterministic",
+        "op": "asyncEdgeTo",
+        "to": "message_queue"
+      }
+    },
+    {
+      "id": "deep-fail",
+      "category": "deep-dive",
+      "weight": 20,
+      "description": "Detects and routes around a bad provider.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Timeouts on first token and total",
+          "Circuit breaker with recovery probes",
+          "Fallback model chosen by team rules",
+          "Handles a stream that dies midway"
+        ],
+        "partialCredit": "Half for plain retries."
+      }
+    },
+    {
+      "id": "deep-limit",
+      "category": "deep-dive",
+      "weight": 10,
+      "description": "Fair token limits and budgets.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Token-based counting in a shared store",
+          "Reserve before the call and settle after",
+          "Budget alerts or cut-off"
+        ],
+        "partialCredit": "Half for request limits only."
+      }
+    },
+    {
+      "id": "data-api",
+      "category": "data-api",
+      "weight": 8,
+      "description": "One API, team policy and usage records.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Model alias in the API",
+          "Team policy record",
+          "Usage record with tokens and cost"
+        ],
+        "partialCredit": "Partial for one."
+      }
+    },
+    {
+      "id": "tradeoffs",
+      "category": "tradeoffs",
+      "weight": 12,
+      "description": "Caching, failover and logging trade-offs.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Exact against semantic cache",
+          "Fallback changes answer quality",
+          "Privacy against debuggability"
+        ],
+        "partialCredit": "Partial if only one."
+      }
+    },
+    {
+      "id": "rel",
+      "category": "reliability-scaling",
+      "weight": 10,
+      "description": "Gateway availability and monitoring.",
+      "check": {
+        "kind": "llm",
+        "expectedPoints": [
+          "Stateless instances in two zones",
+          "Behaviour when the counter store fails",
+          "Evaluate fallback models before trusting them",
+          "Alerts on provider errors and spend"
+        ],
+        "partialCredit": "Partial for replication alone."
+      }
+    }
+  ],
+  "followUps": [
+    {
+      "tier": 1,
+      "question": "Why not let each team call providers directly?",
+      "expectedPoints": [
+        "Keys, spend, failover and logging in one place"
+      ]
+    },
+    {
+      "tier": 1,
+      "question": "Why limit tokens and not only requests?",
+      "expectedPoints": [
+        "Cost and provider quotas are per token"
+      ]
+    },
+    {
+      "tier": 2,
+      "question": "Provider A is not down, only very slow. What happens?",
+      "expectedPoints": [
+        "Time to first token timeout",
+        "Breaker opens and traffic shifts"
+      ]
+    },
+    {
+      "tier": 2,
+      "question": "The reply fails halfway through a stream.",
+      "expectedPoints": [
+        "Cannot silently restart",
+        "Tell the client and let it retry"
+      ]
+    },
+    {
+      "tier": 3,
+      "question": "Failover sends all traffic to B and B throttles you.",
+      "expectedPoints": [
+        "Priorities per team",
+        "Shed low-priority work",
+        "Self-hosted capacity"
+      ]
+    },
+    {
+      "tier": 3,
+      "question": "A team turns on semantic caching. What can go wrong?",
+      "expectedPoints": [
+        "Wrong answer for a similar question",
+        "Leak across users or teams",
+        "Scope and expire entries"
+      ]
+    }
+  ],
+  "hints": [
+    "What is scarce here: your servers or the providers' quota?",
+    "How do you notice a provider is unhealthy before users complain?",
+    "Which team should suffer when capacity runs short?"
+  ],
+  "commonMistakes": [
+    "Retrying a failing provider with no breaker.",
+    "Counting requests when cost is per token.",
+    "Logging full prompts by default."
+  ],
+  "redFlags": [
+    "The gateway is a single instance.",
+    "No idea which team spent the money."
+  ],
+  "sources": [
+    {
+      "title": "Written for this problem bank",
+      "note": "Traffic, token and price figures are stated assumptions for the exercise, not vendor facts. Not yet reviewed by a person."
+    }
+  ],
+  "reviewStatus": "draft"
+}
